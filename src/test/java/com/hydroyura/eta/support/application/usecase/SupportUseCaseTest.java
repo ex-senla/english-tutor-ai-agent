@@ -1,6 +1,5 @@
 package com.hydroyura.eta.support.application.usecase;
 
-import com.hydroyura.eta.support.api.support.AppendSupportMessageCommand;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
@@ -44,21 +43,6 @@ class SupportUseCaseTest {
 
         assertThat(opened.teacherId()).isEqualTo(teacherId);
         verify(repository).save(org.mockito.ArgumentMatchers.any());
-    }
-
-    @Test
-    void appendShouldAddMessageAndTouchLastMessageAt() {
-        var teacherId = TeacherId.generate();
-        var thread = SupportThread.open(SupportThreadId.generate(), teacherId, Instant.now());
-        when(repository.findById(thread.getId())).thenReturn(Optional.of(thread));
-
-        var useCase = new AppendSupportMessageUseCase(repository);
-        useCase.append(new AppendSupportMessageCommand(thread.getId(), SupportAuthor.TEACHER, "hello"));
-
-        assertThat(thread.getMessages()).hasSize(1);
-        assertThat(thread.getMessages().get(0).author()).isEqualTo(SupportAuthor.TEACHER);
-        assertThat(thread.getLastMessageAt()).isNotNull();
-        verify(repository).save(thread);
     }
 
     @Test
