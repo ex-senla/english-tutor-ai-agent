@@ -24,6 +24,7 @@ import java.util.UUID;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import static com.hydroyura.eta.chatbot.view.Messages.CHOOSE_EXERCISE_TYPE_HINT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -68,6 +69,14 @@ public class ExerciseSteps {
     @Когда("учитель выбирает слово {string}")
     public void учительВыбираетСлово(String word) {
         state.getBotTester().callback("exword:" + state.getWordInfoId());
+    }
+
+    @Тогда("бот показывает подсказку о типах упражнения")
+    public void ботПоказываетПодсказкуОТипахУпражнения() {
+        var botTester = state.getBotTester();
+        var edits = botTester.edits();
+        assertThat(edits).isNotEmpty();
+        assertThat(edits.get(edits.size() - 1).text()).isEqualTo(CHOOSE_EXERCISE_TYPE_HINT);
     }
 
     @Тогда("бот генерирует упражнение и отправляет два PDF")

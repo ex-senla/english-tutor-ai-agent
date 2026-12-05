@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -77,6 +78,9 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
 
         botTester.callback("action:exercise");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TYPE");
+
+        var typeSelectionEdit = botTester.edits().get(botTester.edits().size() - 1);
+        assertThat(typeSelectionEdit.text()).isEqualTo(Messages.CHOOSE_EXERCISE_TYPE_HINT);
 
         botTester.callback("exercise:fillintheblank");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");

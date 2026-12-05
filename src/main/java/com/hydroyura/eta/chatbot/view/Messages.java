@@ -4,6 +4,16 @@ public final class Messages {
 
     public static final String CHOOSE_EXERCISE_TYPE = "Выберите тип упражнения кнопками ниже";
 
+    public static final String CHOOSE_EXERCISE_TYPE_HINT = """
+            Выберите тип упражнения:
+
+            ✏️ Fill in the blank — предложение с пропуском, ученик вписывает пропущенное слово сам.
+            Пример: She ___ to school every day.
+
+            🔤 Multiple choice — предложение с пропуском и 4 вариантами, из которых верный только один.
+            Пример: She ___ to school every day.
+            goes / go / going / gone""";
+
     public static final String TOPIC_SELECTION = "Выберите грамматическую тему:";
 
     public static final String TOPIC_SEARCH = "🔍 Введите текст для поиска";
