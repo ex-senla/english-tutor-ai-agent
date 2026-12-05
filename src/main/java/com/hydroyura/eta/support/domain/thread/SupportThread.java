@@ -61,7 +61,7 @@ public class SupportThread {
         Objects.requireNonNull(author, "SupportAuthor must not be null");
         Objects.requireNonNull(text, "Text must not be null");
         Objects.requireNonNull(createdAt, "createdAt must not be null");
-        this.messages.add(new SupportMessage(author, text, createdAt));
+        this.messages.add(new SupportMessage(SupportMessageId.generate(), author, text, createdAt));
         this.lastMessageAt = createdAt;
     }
 

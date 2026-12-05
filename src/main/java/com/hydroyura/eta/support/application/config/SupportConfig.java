@@ -4,6 +4,7 @@ import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.support.api.support.OpenSupportThread;
+import com.hydroyura.eta.support.application.usecase.AppendSupportMessageAttempt;
 import com.hydroyura.eta.support.application.usecase.AppendSupportMessageUseCase;
 import com.hydroyura.eta.support.application.usecase.FindSupportMessagesUseCase;
 import com.hydroyura.eta.support.application.usecase.FindSupportThreadsUseCase;
@@ -21,8 +22,13 @@ public class SupportConfig {
     }
 
     @Bean
-    AppendSupportMessage appendSupportMessage(SupportThreadRepository repository) {
-        return new AppendSupportMessageUseCase(repository);
+    AppendSupportMessageAttempt appendSupportMessageAttempt(SupportThreadRepository repository) {
+        return new AppendSupportMessageAttempt(repository);
+    }
+
+    @Bean
+    AppendSupportMessage appendSupportMessage(AppendSupportMessageAttempt attempt) {
+        return new AppendSupportMessageUseCase(attempt);
     }
 
     @Bean
