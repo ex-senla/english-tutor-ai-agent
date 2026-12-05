@@ -182,11 +182,13 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 `SendMessageConverterTest`, `BotCommandsTest`, `WordViewTest`, `TopicFlowTransitionTest`.
 
 In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
-- `BotE2eTestBase` — наследует `PostgresIntegrationTestBase`; `@DynamicPropertySource` задаёт
-  `telegram.bot.enabled=true` (реальный бин `EnglishTutorBot` и его коллабораторы) и
-  `telegrambots.enabled=false` (нет стартерных `TelegramBotsApi`/`TelegramBotInitializer`);
-  `@MockitoBean` на `BotInitializer`, `ResponseSender`, `WordTranslator`, `ExerciseGenerator`,
-  `CustomTopicValidator`; `@BeforeEach` очищает 14 таблиц (общий перечень `E2eTestTables`)
+- `BotE2eTestBase` — наследует промежуточную базу `BotEnabledIntegrationTestBase` (а та —
+  `PostgresIntegrationTestBase`); реальный бин `EnglishTutorBot` и его коллабораторы,
+  `telegram.bot.enabled=true` и `telegrambots.enabled=false` (нет стартерных
+  `TelegramBotsApi`/`TelegramBotInitializer`) задаются `@TestPropertySource`; `@MockitoBean` на
+  `BotInitializer`, `WordTranslator`, `ExerciseGenerator`, `CustomTopicValidator`; исходящий порт
+  `ResponseSender` перехватывается `@Bean @Primary`-моком nested `@TestConfiguration` при сохранении
+  реального `TelegramResponseSender`; очистка БД — канонический `TestDatabaseCleaner`
 - `BotTester` — фасад: `TestUpdates` (фабрика Update: текст/команда/reply-кнопка/callback),
   `OutgoingCallsRecorder` (перехват исходящих вызовов в порядке вызова, синтетические `messageId`),
   `BotDbInspector` (JDBC-чтение `chat` и таблиц в обход JPA-кэшей)
@@ -195,15 +197,16 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
 
 Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/cucumber/`
 и `src/test/resources/features/`):
-- `BotE2eCucumberConfig` — `@CucumberContextConfiguration` + `@SpringBootTest`; зеркалит конфигурацию
-  `BotE2eTestBase` (реальный `EnglishTutorBot`, `telegram.bot.enabled=true`, `telegrambots.enabled=false`,
-  `@MockitoBean` на 5 портов/адаптеров) с eager static `PostgreSQLContainer("postgres:17-alpine")` и
-  `@DynamicPropertySource` (datasource из контейнера) — JUnit-расширения в cucumber-прогоне не используются
+- `BotE2eCucumberConfig` — `@CucumberContextConfiguration`, наследует `BotEnabledIntegrationTestBase`
+  (реальный `EnglishTutorBot`, `telegram.bot.enabled=true`, `telegrambots.enabled=false`, `@MockitoBean`
+  на порты/адаптеры, `@Primary`-мок `ResponseSender`); datasource — общий singleton-холдер
+  `TestPostgres` + `TestcontainersDatasourceInitializer`, без eager-контейнера и `@DynamicPropertySource`;
+  делит Spring-контекст bot-e2e с JUnit E2E-классами в одном surefire-JVM
 - `BotE2eCucumberTest` — `@Suite` + `@IncludeEngines("cucumber")` + `@SelectClasspathResource("features")`,
   glue `chatbot/infrastructure/bot/e2e/cucumber`, отчёты JSON+HTML в `target/cucumber-reports/`
 - `CucumberScenarioState` (singleton) + `CucumberE2eHooks` (`@Before`: `Mockito.reset` пяти моков →
-  очистка таблиц через `E2eTestTables` → свежий `OutgoingCallsRecorder`/`BotTester` с chatId `777L`,
-  ассерт непересоздания контекста)
+  очистка таблиц через `TestDatabaseCleaner` → свежий `OutgoingCallsRecorder`/`BotTester` с chatId `777L`,
+  ассерт непересоздания контекста + кросс-движковый `E2eContextWitness.record`)
 - 4 русских `.feature`-сценария (AC-1…AC-5): регистрация, добавление ученика, урок + слово,
   генерация упражнения; step definitions делегируют `BotTester`/`BotDbInspector` и не дублируют логику
   прогона/ассертов; LLM-моки конфигурируются внутри сценариев

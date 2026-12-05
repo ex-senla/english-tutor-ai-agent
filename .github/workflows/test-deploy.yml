@@ -31,6 +31,17 @@ jobs:
       - name: Verify
         run: ./mvnw -B verify
 
+      - name: Test context budget guard
+        run: |
+          EXPECTED=$(./mvnw -q help:evaluate -Dexpression=eta.test.expected-contexts -DforceStdout)
+          ACTUAL=$(jq -r '.contextsCreated' target/spring-test-profiler/results.json)
+          echo "expected contexts: ${EXPECTED}"
+          echo "actual contexts:   ${ACTUAL}"
+          if [ "${ACTUAL}" -gt "${EXPECTED}" ]; then
+            echo "::error::Test context budget exceeded: ${ACTUAL} > ${EXPECTED}"
+            exit 1
+          fi
+
   deploy:
     needs: build
     if: github.event_name != 'pull_request'

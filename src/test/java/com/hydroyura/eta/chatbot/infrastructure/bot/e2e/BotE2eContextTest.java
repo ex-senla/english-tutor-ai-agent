@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.testsupport.E2eContextWitness;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,8 @@ class BotE2eContextTest extends BotE2eTestBase {
 
     @Test
     void contextStartsWithRealPipeline() {
+        E2eContextWitness.record(applicationContext);
+
         assertThat(bot).isNotNull();
         assertThat(Mockito.mockingDetails(bot).isMock()).isFalse();
 
