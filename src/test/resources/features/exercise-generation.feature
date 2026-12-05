@@ -11,6 +11,7 @@
     Тогда бот показывает опции ученика
     Когда учитель нажимает callback "action:exercise"
     Тогда бот переходит в состояние "AWAITING_EXERCISE_TYPE"
+    И бот показывает подсказку о типах упражнения
     Когда учитель нажимает callback "exercise:fillintheblank"
     Тогда бот переходит в состояние "AWAITING_EXERCISE_TOPIC"
     Когда учитель нажимает callback "topic:present-simple"

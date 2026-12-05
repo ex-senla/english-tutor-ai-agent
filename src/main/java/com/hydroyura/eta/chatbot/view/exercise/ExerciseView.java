@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.view.Callbacks;
 
 import java.util.List;
 
+import static com.hydroyura.eta.chatbot.view.Messages.CHOOSE_EXERCISE_TYPE_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.FILL_IN_THE_BLANK;
 import static com.hydroyura.eta.chatbot.view.Messages.MULTIPLE_CHOICE;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
@@ -18,7 +19,7 @@ public class ExerciseView {
                 List.of(new ActionResult.InlineButton(MULTIPLE_CHOICE, createCallbackData(Callbacks.EXERCISE,
                         Callbacks.MULTIPLE_CHOICE)))
         );
-        return new ActionResult.EditMessageText(messageId, "Выберите тип упражнения:", keyboard);
+        return new ActionResult.EditMessageText(messageId, CHOOSE_EXERCISE_TYPE_HINT, keyboard);
     }
 
 }
