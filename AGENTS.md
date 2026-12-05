@@ -14,6 +14,29 @@ student and teacher (see `docs/TODO.md` for remaining work).
   work on an issue; when an issue is implemented/closed on GitHub, reflect that here and in
   `docs/TODO.md`.
 
+## GitHub automation (agent tooling)
+
+The agent operates the GitHub repo and the org project board directly via the API (`gh` CLI is NOT
+installed; use `curl`).
+
+- **Token**: `GITHUB_PI_FLOW_TOKEN` is stored in `~/.bashrc` (`export GITHUB_PI_FLOW_TOKEN="github_pat_…"`).
+  Always read it from the file — the Pi process env may hold a stale value:
+  ```bash
+  TOKEN=$(grep '^export GITHUB_PI_FLOW_TOKEN=' ~/.bashrc | sed 's/.*="\(.*\)"/\1/')
+  ```
+- **REST API** — base `https://api.github.com/repos/ex-senla/english-tutor-ai-agent`, header `Authorization: token $TOKEN`:
+  - list issues: `GET /issues` · create issue: `POST /issues` body `{"title":…,"body":…}`
+  - create PR: `POST /pulls` body `{"head":"<branch>","base":"master","title":…,"body":…}`
+  - merge PR: `PUT /pulls/{n}/merge` (blocked if branch protection requires an approving review)
+- **GraphQL API** — `https://api.github.com/graphql`, header `Authorization: bearer $TOKEN` — for the project board
+  `ex-senla` → `projectsV2` **#1 "english-tutor-ai-agent-project"** (node `PVT_kwDOE0vDZs4BiJxT`):
+  - Status field `PVTSSF_lADOE0vDZs4BiJxTzhhC09o`: `Todo` (`f75ad846`) / `In progress` (`47fc9ee4`) / `Done` (`98236657`)
+  - Size field `PVTSSF_lADOE0vDZs4BiJxTzhhC1bE`: `XS/S/M/L/XL`
+  - add issue to board: `addProjectV2ItemById(projectId, contentId)` → item id
+  - move status: `updateProjectV2ItemFieldValue(fieldId=Status, value:{singleSelectOptionId:"<optionId>"})`
+  - re-discover ids via `projectsV2(first:10){nodes{id number title}}` if the board changes
+- **Verified capabilities**: create issues, create/merge PRs (`contents:write`), move board statuses (`projects:write`).
+
 ## Tech Stack
 
 - Java 26, Maven (wrapper included: `mvnw` / `mvnw.cmd`)
