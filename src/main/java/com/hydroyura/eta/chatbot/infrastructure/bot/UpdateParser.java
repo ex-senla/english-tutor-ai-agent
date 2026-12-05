@@ -18,22 +18,33 @@ import static java.lang.Boolean.FALSE;
 @Component
 public final class UpdateParser {
 
-    public Action parseUpdate(Update update) {
+    public Optional<Action> parseUpdate(Update update) {
 
         // check if callBack
         if (update.hasCallbackQuery()) {
             var callbackQuery = update.getCallbackQuery();
+            if (callbackQuery.getMessage() == null) {
+                return Optional.empty();
+            }
             var data = callbackQuery.getData();
             var messageId = callbackQuery.getMessage().getMessageId();
             // "student:<uuid>" -> prefix="student", payload="<uuid>"
             var idx = data.indexOf(':');
             var prefix = idx < 0 ? data : data.substring(0, idx);
             var payload = idx < 0 ? "" : data.substring(idx + 1);
-            return new Action.Callback(prefix, payload, messageId);
+            return Optional.of(new Action.Callback(prefix, payload, messageId));
         }
 
         // check if command or input param
         if (update.hasMessage()) {
+            var text = update.getMessage().getText();
+
+            // non-text messages (stickers, voice, photo, caption-only photo) have no text;
+            // guard must run before command/reply-button detection to avoid Set.contains(null) NPE
+            if (text == null) {
+                return Optional.empty();
+            }
+
             var isCommand = Optional.ofNullable(update.getMessage().getEntities())
                     .stream()
                     .flatMap(List::stream)
@@ -42,17 +53,15 @@ public final class UpdateParser {
                     .map("BOT_COMMAND"::equalsIgnoreCase)
                     .orElse(FALSE);
 
-            var text = update.getMessage().getText();
-
             if (isCommand) {
-                return new Action.Command(text);
+                return Optional.of(new Action.Command(text));
             }
 
             if (Buttons.getReplyButtons().contains(text)) {
-                return new Action.Button(text);
+                return Optional.of(new Action.Button(text));
             }
 
-            return new Action.Input(text);
+            return Optional.of(new Action.Input(text));
         }
 
         throw new RuntimeException("Can't parse Update object");

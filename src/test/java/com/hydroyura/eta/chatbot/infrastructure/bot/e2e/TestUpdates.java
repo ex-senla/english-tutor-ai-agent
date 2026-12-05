@@ -33,6 +33,14 @@ public final class TestUpdates {
         return text(chatId, buttonText);
     }
 
+    /**
+     * Не-текстовое сообщение (стикер/войс/фото/фото с подписью): детекция строится только на
+     * {@code text == null}, поэтому реальные вложения (Sticker/Photo) заполнять не требуется.
+     */
+    public static Update nonText(Long chatId) {
+        return update(message(chatId, null, List.of()));
+    }
+
     public static Update callback(Long chatId, int messageId, String data) {
         var message = new Message();
         message.setMessageId(messageId);

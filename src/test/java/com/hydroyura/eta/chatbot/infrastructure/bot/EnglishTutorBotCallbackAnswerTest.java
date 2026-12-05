@@ -12,6 +12,8 @@ import org.telegram.telegrambots.meta.api.objects.Chat;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
+import java.util.Optional;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
@@ -52,7 +54,7 @@ class EnglishTutorBotCallbackAnswerTest {
 
         when(chatService.getOrCreate(anyLong()))
                 .thenReturn(mock(com.hydroyura.eta.chatbot.domain.chat.Chat.class));
-        when(updateParser.parseUpdate(any())).thenReturn(new Action.Input("ignored"));
+        when(updateParser.parseUpdate(any())).thenReturn(Optional.of(new Action.Input("ignored")));
         when(stateMachine.applyAction(any(), any())).thenReturn(new ActionResult.TextResponse("ok"));
         when(converter.convert(any(), any()))
                 .thenReturn(SendMessage.builder().chatId(CHAT_ID.toString()).text("ok").build());

@@ -53,6 +53,13 @@ public final class BotTester {
         receive(TestUpdates.callback(chatId, messageId, data));
     }
 
+    /**
+     * Отправляет не-текстовый апдейт (стикер/войс/фото) через реальный {@code onUpdateReceived}.
+     */
+    public void sticker() {
+        receive(TestUpdates.nonText(chatId));
+    }
+
     public int lastMessageId() {
         return recorder.lastMessageId();
     }

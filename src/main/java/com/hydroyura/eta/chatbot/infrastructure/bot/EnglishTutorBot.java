@@ -24,6 +24,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TO
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.view.Messages.CHECKING_TOPIC;
 import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_EXERCISE;
+import static com.hydroyura.eta.chatbot.view.Messages.PLEASE_SEND_TEXT;
 
 @Slf4j
 @Component
@@ -77,20 +78,42 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             answerCallbackQuery(update.getCallbackQuery());
         }
 
-        // 0.1 get chatId
+        // 0.1 guard: callback query without message has no chatId in payload; nothing to answer
+        if (update.hasCallbackQuery() && update.getCallbackQuery().getMessage() == null) {
+            log.warn("Callback query has no message, chatId unavailable; skipping update");
+            return;
+        }
+
+        // 0.2 parse update to select action (before chat lookup: parser needs no chat)
+        var action = updateParser.parseUpdate(update);
+
+        // 0.3 non-text updates (sticker/voice/photo/caption-only): one hint, no state machine / chat mutation
+        if (action.isEmpty()) {
+            if (update.hasMessage()) {
+                var chatId = extractChatId(update);
+                responseSender.send(SendMessage.builder()
+                        .chatId(chatId.toString())
+                        .text(PLEASE_SEND_TEXT)
+                        .build());
+            } else {
+                log.warn("Non-actionable update without message; skipping");
+            }
+            return;
+        }
+
+        // 0.4 get chatId
         var chatId = extractChatId(update);
         // 1. get chat
         var chat = chatService.getOrCreate(chatId);
 
-        // 2. parse update to select action
-        var action = updateParser.parseUpdate(update);
+        var parsedAction = action.get();
 
         // 2.1 показать индикатор длительной обработки (если предстоит долгая операция)
-        var progressMessageId = showProcessingIndicator(chat, action, chatId);
+        var progressMessageId = showProcessingIndicator(chat, parsedAction, chatId);
 
         // 3. perform action in chat
         var oldState = chat.getState();
-        var result = stateMachine.applyAction(chat, action);
+        var result = stateMachine.applyAction(chat, parsedAction);
         var newState = chat.getState();
 
         // 3.1 удалить сообщение-индикатор после завершения обработки
@@ -162,12 +185,21 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
         }
     }
 
+    /**
+     * Извлекает {@code chatId} из апдейта. Инвариант: guard для callback без сообщения
+     * (задача 3.1) обязан выполняться ДО {@code extractChatId}; null-safe ветка ниже —
+     * defence-in-depth и в штатном порядке недостижима.
+     */
     private Long extractChatId(Update update) {
         if (update.hasMessage()) {
             return update.getMessage().getChatId();
         }
         if (update.hasCallbackQuery()) {
-            return update.getCallbackQuery().getMessage().getChatId();
+            var callbackQuery = update.getCallbackQuery();
+            if (callbackQuery.getMessage() == null) {
+                throw new IllegalArgumentException("Callback query has no message: chatId unavailable");
+            }
+            return callbackQuery.getMessage().getChatId();
         }
         throw new IllegalArgumentException("Update has neither message nor callback query");
     }
