@@ -43,6 +43,32 @@ student and teacher (see `docs/TODO.md` for remaining work).
 Tests do not require Telegram/AI credentials (the bot/LLM are disabled with dummy values and
 `telegram.bot.enabled=false`).
 
+### Test infrastructure conventions (issue #61)
+
+- Один разделяемый Testcontainers-PostgreSQL на весь тестовый прогон (JUnit + Cucumber в одном
+  surefire-JVM). Контейнер создаётся только в singleton-холдере
+  `src/test/java/com/hydroyura/eta/testsupport/TestPostgres.java`; в тестах запрещены
+  `@DirtiesContext`, `@Testcontainers`, `@Container` и собственный `new PostgreSQLContainer`
+  (ловится структурным гард-тестом `TestInfrastructureGuardTest`).
+- Канонический набор тестовых контекстов: 3 PostgreSQL/`@SpringBootTest`-конфигурации
+  (`PostgresIntegrationTestBase` = main, `BotEnabledIntegrationTestBase` = bot-e2e,
+  `SeededMocksIntegrationTestBase` = seeded-mocks) + 1 предсуществующий non-Postgres
+  slice-контекст (`DictionaryModuleConfigTest`). Свойства промежуточных баз задаются через
+  `@TestPropertySource` (наследуется и перекрывает `@SpringBootTest`-свойства по ключу), НЕ
+  переобъявлением `@SpringBootTest` (свойства подкласса затеняют список суперкласса). Datasource
+  поставляется общим `ApplicationContextInitializer` (`TestcontainersDatasourceInitializer`) через
+  `@ContextConfiguration(initializers = ...)` — в Boot 4 у `@SpringBootTest` нет атрибута
+  `initializers`.
+- В bot-e2e исходящий порт `ResponseSender` перехватывается `@Bean @Primary`-моком через nested
+  `@TestConfiguration` при сохранении реального `TelegramResponseSender` бином (тест
+  `TelegramResponseSenderIntegrationTest` инъектирует конкретный тип и проверяет реальный бин).
+- Изоляция данных — единым каноническим `TestDatabaseCleaner` (14 доменных таблиц, `DELETE FROM`
+  в `@BeforeEach`, транзакция строго `PROPAGATION_REQUIRES_NEW`); собственные копии списков
+  таблиц в тестах запрещены.
+- Бюджет контекстов пинится Maven-property `eta.test.expected-contexts` в `pom.xml` и охраняется
+  spring-test-profiler (`target/spring-test-profiler/results.json` → `contextsCreated`) + CI-шаг
+  «Test context budget guard» в `.github/workflows/test-deploy.yml` (hard fail при превышении).
+
 Local dev database: `docker compose up -d postgres` (credentials match the local defaults in
 `application.yaml`; see `.env.example`). `./mvnw spring-boot:run` connects to it by default.
 Demo students seeding is **dev-only and off by default** (`eta.demo-students.enabled=false`);

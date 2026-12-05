@@ -18,6 +18,7 @@
 		<jmolecules.version>2025.0.2</jmolecules.version>
 		<spring-ai.version>2.0.0</spring-ai.version>
 		<cucumber.version>8.1.0</cucumber.version>
+		<eta.test.expected-contexts>4</eta.test.expected-contexts>
 	</properties>
 
 	<dependencies>
@@ -138,6 +139,12 @@
 		<dependency>
 			<groupId>org.junit.platform</groupId>
 			<artifactId>junit-platform-suite</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>digital.pragmatech.testing</groupId>
+			<artifactId>spring-test-profiler</artifactId>
+			<version>0.5.2</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

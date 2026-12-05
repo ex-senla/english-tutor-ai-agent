@@ -6,23 +6,17 @@ import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
+import com.hydroyura.eta.teacher.application.config.properties.DemoStudentsSpringProperties;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DemoStudentsSeederIdempotencyTest extends PostgresIntegrationTestBase {
-
-    @DynamicPropertySource
-    static void enableDemoSeeding(DynamicPropertyRegistry registry) {
-        registry.add("eta.demo-students.enabled", () -> "true");
-    }
 
     @Autowired
     private RegisterTeacher registerTeacher;
@@ -43,22 +37,16 @@ class DemoStudentsSeederIdempotencyTest extends PostgresIntegrationTestBase {
     private TransactionTemplate transactionTemplate;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    private DemoStudentsSpringProperties demoProperties;
 
     @BeforeEach
-    void cleanDatabase() {
-        jdbcTemplate.execute("DELETE FROM exercise_word_info");
-        jdbcTemplate.execute("DELETE FROM word_info_translation");
-        jdbcTemplate.execute("DELETE FROM word_info");
-        jdbcTemplate.execute("DELETE FROM lesson_word_info");
-        jdbcTemplate.execute("DELETE FROM lesson");
-        jdbcTemplate.execute("DELETE FROM student");
-        jdbcTemplate.execute("DELETE FROM teacher_identifier");
-        jdbcTemplate.execute("DELETE FROM teacher_student");
-        jdbcTemplate.execute("DELETE FROM teacher");
-        jdbcTemplate.execute("DELETE FROM dictionary");
-        jdbcTemplate.execute("DELETE FROM exercise");
-        jdbcTemplate.execute("DELETE FROM chat");
+    void enableDemoSeeding() {
+        demoProperties.setEnabled(true);
+    }
+
+    @AfterEach
+    void disableDemoSeeding() {
+        demoProperties.setEnabled(false);
     }
 
     @Test

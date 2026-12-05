@@ -1,24 +1,18 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
-import com.hydroyura.eta.PostgresIntegrationTestBase;
+import com.hydroyura.eta.SeededMocksIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
-import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.util.List;
 import java.util.Set;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -26,28 +20,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-class GenerateExerciseAtomicityTest extends PostgresIntegrationTestBase {
+class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
 
     @Autowired
     private GenerateExercise generateExercise;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
-    @MockitoBean
-    private FindWords findWords;
-
-    @MockitoBean
-    private ExerciseGenerator exerciseGenerator;
-
-    @MockitoBean
-    private IncrementWordRepetitions incrementWordRepetitions;
-
-    @BeforeEach
-    void cleanDatabase() {
-        jdbcTemplate.execute("DELETE FROM exercise_word_info");
-        jdbcTemplate.execute("DELETE FROM exercise");
-    }
 
     @Test
     void shouldNotPersistExerciseWhenIncrementFails() {
