@@ -69,12 +69,16 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
         var items = new ArrayList<ExerciseItemView>();
         for (var item : exercise.items()) {
+            // Исключение из конвенции «сырые данные в модель + th:text»: предложение выводится
+            // шаблоном через th:utext, потому что bold() добавляет HTML-разметку <b> вокруг слов
+            // словаря. Порядок обязателен: сначала экранируем спецсимволы (& < >), затем оборачиваем
+            // найденные слова в <b> — иначе сущности или разметка будут повреждены.
             var sentence = bold(escapeHtml(item.sentence()), values);
 
             var options = new ArrayList<String>();
             for (var j = 0; j < item.options().size(); j++) {
                 var letter = (char) ('A' + j);
-                options.add(letter + ") " + escapeHtml(item.options().get(j)));
+                options.add(letter + ") " + item.options().get(j));
             }
 
             items.add(new ExerciseItemView(sentence, options));
@@ -95,12 +99,12 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
         var answers = new ArrayList<AnswerItemView>();
         for (var i = 0; i < exercise.items().size(); i++) {
             var item = exercise.items().get(i);
-            answers.add(new AnswerItemView(i + 1, escapeHtml(item.correctAnswer())));
+            answers.add(new AnswerItemView(i + 1, item.correctAnswer()));
         }
 
         var used = usedWords.stream()
-                .map(word -> new UsedWordView(escapeHtml(word.value()),
-                        escapeHtml(String.join(", ", word.translations()))))
+                .map(word -> new UsedWordView(word.value(),
+                        String.join(", ", word.translations())))
                 .toList();
 
         Map<String, Object> model = new HashMap<>();
