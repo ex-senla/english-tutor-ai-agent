@@ -17,7 +17,7 @@ public class CancelCmdTransition implements Transition<Action.Command> {
 
     @Override
     public ActionResult transit(Chat chat, Action.Command command) {
-        rule.keysToRemove().forEach(key -> chat.getContext().remove(key.getValue()));
+        chat.removeAll(rule.keysToRemove());
         chat.updateState(rule.target());
         return withCancelledPrefix(renderer.render(chat));
     }

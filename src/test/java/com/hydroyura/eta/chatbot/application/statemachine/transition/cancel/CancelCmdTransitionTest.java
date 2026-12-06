@@ -8,6 +8,9 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -33,15 +36,15 @@ class CancelCmdTransitionTest {
         var transition = new CancelCmdTransition(rule, renderer);
 
         var chat = chat(ChatState.AWAITING_STUDENT_NAME);
-        chat.getContext().put(PENDING_STUDENT_NAME.getValue(), "Иван");
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), "id");
-        chat.getContext().put(ACTIVE_LESSON_ID.getValue(), "lesson");
+        chat.put(PENDING_STUDENT_NAME, "Иван");
+        chat.put(SELECTED_STUDENT_ID, "id");
+        chat.put(ACTIVE_LESSON_ID, "lesson");
 
         var result = transition.transit(chat, new Action.Command("/cancel"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(chat.getContext()).doesNotContainKey(PENDING_STUDENT_NAME.getValue());
-        assertThat(chat.getContext()).containsKeys(SELECTED_STUDENT_ID.getValue(), ACTIVE_LESSON_ID.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(PENDING_STUDENT_NAME.getValue());
+        assertThat(chat.contextView()).containsKeys(SELECTED_STUDENT_ID.getValue(), ACTIVE_LESSON_ID.getValue());
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(CANCELLED);
     }
 
@@ -52,15 +55,15 @@ class CancelCmdTransitionTest {
         var transition = new CancelCmdTransition(rule, renderer);
 
         var chat = chat(ChatState.AWAITING_POS);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
-        chat.getContext().put(WORD_POS.getValue(), "noun");
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.of("яблоко"));
+        chat.put(WORD_VALUE, "apple");
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
         transition.transit(chat, new Action.Command("/cancel"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
-        assertThat(chat.getContext()).doesNotContainKey(WORD_VALUE.getValue());
-        assertThat(chat.getContext()).containsKeys(WORD_POS.getValue(), WORD_TRANSLATIONS.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(WORD_VALUE.getValue());
+        assertThat(chat.contextView()).containsKeys(WORD_POS.getValue(), WORD_TRANSLATIONS.getValue());
     }
 
     @Test
@@ -70,14 +73,14 @@ class CancelCmdTransitionTest {
         var transition = new CancelCmdTransition(rule, renderer);
 
         var chat = chat(ChatState.AWAITING_TRANSLATION_CHOICE);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
-        chat.getContext().put(WORD_POS.getValue(), "noun");
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.of("яблоко"));
+        chat.put(WORD_VALUE, "apple");
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
         transition.transit(chat, new Action.Command("/cancel"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
-        assertThat(chat.getContext()).doesNotContainKeys(WORD_VALUE.getValue(), WORD_POS.getValue(),
+        assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), WORD_POS.getValue(),
                 WORD_TRANSLATIONS.getValue());
     }
 
@@ -88,16 +91,16 @@ class CancelCmdTransitionTest {
         var transition = new CancelCmdTransition(rule, renderer);
 
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
-        chat.getContext().put(EXERCISE_TYPE.getValue(), "FILL_IN_THE_BLANK");
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), "Past Simple");
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), "id");
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("past-simple"));
+        chat.put(SELECTED_STUDENT_ID, "id");
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Command("/cancel"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue());
-        assertThat(chat.getContext()).containsKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME.getValue());
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue());
+        assertThat(chat.contextView()).containsKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 

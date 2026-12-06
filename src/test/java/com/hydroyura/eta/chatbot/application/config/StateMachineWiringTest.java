@@ -176,9 +176,9 @@ class StateMachineWiringTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), UUID.randomUUID().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
+        chat.put(SELECTED_STUDENT_ID, UUID.randomUUID().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = stateMachine.applyAction(chat, new Action.Input("Travel"));
 
@@ -200,15 +200,15 @@ class StateMachineWiringTest {
     private void assertNotDefault(ChatState state, Action.Callback callback) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(state);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), UUID.randomUUID().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, UUID.randomUUID().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         if (state == ChatState.AWAITING_EXERCISE_WORD_SELECTION) {
-            chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-            chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
-            chat.getContext().put(WORD_SELECTION.getValue(), java.util.Set.of());
-            chat.getContext().put(WORD_FILTER.getValue(), "ALL");
-            chat.getContext().put(SELECTION_PAGE.getValue(), 0);
+            chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+            chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+            chat.putStringSet(WORD_SELECTION, java.util.Set.of());
+            chat.put(WORD_FILTER, "ALL");
+            chat.put(SELECTION_PAGE, 0);
         }
 
         var result = stateMachine.applyAction(chat, callback);

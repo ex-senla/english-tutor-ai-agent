@@ -42,7 +42,7 @@ class InputAwaitingRegistrationNameTransitionTest {
 
         verify(completeOnboarding).execute(teacherId);
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(chat.getContext()).containsEntry(TEACHER_NAME.getValue(), "Иван");
+        assertThat(chat.contextView()).containsEntry(TEACHER_NAME.getValue(), "Иван");
 
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
         var text = ((ActionResult.TextWithReplyKeyboard) result).text();

@@ -48,8 +48,7 @@ public final class StudentDictionarySupport {
     }
 
     private static int currentPage(Chat chat) {
-        var raw = chat.getContext().get(DICTIONARY_PAGE.getValue());
-        return raw instanceof Integer page ? page : 0;
+        return chat.getOrDefault(DICTIONARY_PAGE, Integer.class, 0);
     }
 
     private static int clampPage(int page, int totalPages) {

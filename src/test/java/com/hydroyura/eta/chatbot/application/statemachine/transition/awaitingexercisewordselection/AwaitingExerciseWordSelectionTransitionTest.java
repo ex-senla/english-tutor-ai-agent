@@ -87,10 +87,10 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
 
         transition.transit(chat, new Action.Callback("exword", appleId.value().toString(), 1));
-        assertThat(chat.getContext().get(WORD_SELECTION.getValue())).isEqualTo(Set.of());
+        assertThat(chat.getStringSet(WORD_SELECTION)).isEqualTo(Set.of());
 
         transition.transit(chat, new Action.Callback("exword", appleId.value().toString(), 1));
-        assertThat(chat.getContext().get(WORD_SELECTION.getValue())).isEqualTo(Set.of(appleId.value().toString()));
+        assertThat(chat.getStringSet(WORD_SELECTION)).isEqualTo(Set.of(appleId.value().toString()));
     }
 
     @Test
@@ -101,13 +101,13 @@ class AwaitingExerciseWordSelectionTransitionTest {
 
         var transition = new FilterCbAwaitingExerciseWordSelectionTransition(support);
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
-        chat.getContext().put(SELECTION_PAGE.getValue(), 1);
+        chat.put(SELECTION_PAGE, 1);
 
         transition.transit(chat, new Action.Callback("exfilter", "new", 1));
 
-        assertThat(chat.getContext().get(WORD_FILTER.getValue())).isEqualTo("NEW");
-        assertThat(chat.getContext().get(SELECTION_PAGE.getValue())).isEqualTo(0);
-        assertThat(chat.getContext().get(WORD_SELECTION.getValue())).isEqualTo(Set.of(appleId.value().toString()));
+        assertThat(chat.get(WORD_FILTER, String.class)).isEqualTo("NEW");
+        assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(0);
+        assertThat(chat.getStringSet(WORD_SELECTION)).isEqualTo(Set.of(appleId.value().toString()));
     }
 
     @Test
@@ -120,13 +120,13 @@ class AwaitingExerciseWordSelectionTransitionTest {
 
         var transition = new PageCbAwaitingExerciseWordSelectionTransition(support);
         var chat = chatWithSelection(Set.of());
-        chat.getContext().put(WORD_FILTER.getValue(), "ALL");
+        chat.put(WORD_FILTER, "ALL");
 
         transition.transit(chat, new Action.Callback("expg", "next", 1));
-        assertThat(chat.getContext().get(SELECTION_PAGE.getValue())).isEqualTo(1);
+        assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(1);
 
         transition.transit(chat, new Action.Callback("expg", "prev", 1));
-        assertThat(chat.getContext().get(SELECTION_PAGE.getValue())).isEqualTo(0);
+        assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(0);
     }
 
     @Test
@@ -162,15 +162,15 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
                 generateExercisePdf, new ChatbotExerciseGenerationProperties());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
-        chat.getContext().put(EXERCISE_THEMATIC_TOPIC.getValue(), "Travel");
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
         var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
 
         assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
 
@@ -194,8 +194,8 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
                 generateExercisePdf, new ChatbotExerciseGenerationProperties());
         var chat = chatWithSelection(Set.of());
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = transition.transit(chat, new Action.Callback("excont", "", 1));
 
@@ -211,14 +211,14 @@ class AwaitingExerciseWordSelectionTransitionTest {
     void shouldReturnToStudentOptionsOnSelectionBack() {
         var transition = new SelectionBackCbAwaitingExerciseWordSelectionTransition();
         var chat = chatWithSelection(Set.of());
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
-        chat.getContext().put(EXERCISE_THEMATIC_TOPIC.getValue(), "Travel");
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
         var result = transition.transit(chat, new Action.Callback("exselback", "", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -239,16 +239,16 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
                 generateExercisePdf, new ChatbotExerciseGenerationProperties());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
-        chat.getContext().put(EXERCISE_THEMATIC_TOPIC.getValue(), "Travel");
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
         var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo(EXERCISE_PDF_ERROR);
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
     }
@@ -267,20 +267,20 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
                 generateExercisePdf, properties);
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
-        chat.getContext().put(EXERCISE_THEMATIC_TOPIC.getValue(), "Travel");
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
         var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo("Генерация не удалась");
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
-        assertThat(chat.getContext()).containsEntry(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        assertThat(chat.getContext()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "Anna");
         verifyNoInteractions(generateExercisePdf);
     }
 
@@ -297,19 +297,19 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
                 generateExercisePdf, properties);
         var chat = chatWithSelection(Set.of());
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = transition.transit(chat, new Action.Callback("excont", "", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo("Генерация не удалась");
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
-        assertThat(chat.getContext()).containsEntry(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        assertThat(chat.getContext()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "Anna");
         verifyNoInteractions(generateExercisePdf);
     }
 
@@ -325,8 +325,8 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
                 generateExercisePdf, properties);
         var chat = chatWithSelection(Set.of());
-        chat.getContext().put(EXERCISE_TYPE.getValue(), ExerciseType.FILL_IN_THE_BLANK);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = transition.transit(chat, new Action.Callback("excont", "", 1));
 
@@ -338,11 +338,11 @@ class AwaitingExerciseWordSelectionTransitionTest {
     private Chat chatWithSelection(Set<String> selection) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
-        chat.getContext().put(WORD_SELECTION.getValue(), selection);
-        chat.getContext().put(WORD_FILTER.getValue(), "ALL");
-        chat.getContext().put(SELECTION_PAGE.getValue(), 0);
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
+        chat.putStringSet(WORD_SELECTION, selection);
+        chat.put(WORD_FILTER, "ALL");
+        chat.put(SELECTION_PAGE, 0);
         return chat;
     }
 

@@ -126,8 +126,8 @@ public final class ChatContextJson {
             case "int" -> node.asInt();
             case "str-list" -> readList(node);
             case "str-set" -> readSet(node);
-            case "part-of-speech" -> PartOfSpeech.valueOf(node.asText());
-            case "exercise-type" -> ExerciseType.valueOf(node.asText());
+            case "part-of-speech" -> decodeEnum(node, "part-of-speech", PartOfSpeech::valueOf);
+            case "exercise-type" -> decodeEnum(node, "exercise-type", ExerciseType::valueOf);
             case "exercise-id" -> new ExerciseId(UUID.fromString(node.asText()));
             case "catalog-topic" -> new CatalogTopic(node.asText());
             case "custom-topic" -> new CustomTopic(node.asText());
@@ -136,6 +136,16 @@ public final class ChatContextJson {
                 yield null;
             }
         };
+    }
+
+    private Object decodeEnum(JsonNode node, String tag, java.util.function.Function<String, ?> valueOf) {
+        var name = node.asText();
+        try {
+            return valueOf.apply(name);
+        } catch (IllegalArgumentException e) {
+            log.warn("Unknown enum value '{}' for tag '{}', skipping key", name, tag);
+            return null;
+        }
     }
 
     private List<String> readList(JsonNode node) {

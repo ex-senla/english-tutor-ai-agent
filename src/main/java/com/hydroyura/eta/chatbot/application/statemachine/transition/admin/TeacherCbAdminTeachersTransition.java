@@ -36,8 +36,8 @@ public class TeacherCbAdminTeachersTransition implements Transition<Action.Callb
                 .orElseThrow(() -> new IllegalStateException("Teacher not found: " + teacherId));
         var students = studentQuery.findStudentsByIds(teacherDirectory.getStudentIds(teacherId));
 
-        chat.getContext().put(ADMIN_SELECTED_TEACHER_ID.getValue(), teacherId.value().toString());
-        chat.getContext().put(ADMIN_SELECTED_TEACHER_NAME.getValue(), teacher.name());
+        chat.put(ADMIN_SELECTED_TEACHER_ID, teacherId.value().toString());
+        chat.put(ADMIN_SELECTED_TEACHER_NAME, teacher.name());
         chat.updateState(ChatState.ADMIN_TEACHER_STUDENTS);
         return AdminView.teacher(teacher.name(), students, teacherId.value().toString());
     }

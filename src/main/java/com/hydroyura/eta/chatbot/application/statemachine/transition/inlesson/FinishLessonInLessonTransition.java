@@ -41,7 +41,7 @@ public class FinishLessonInLessonTransition implements Transition<Action> {
 
     @Override
     public ActionResult transit(Chat chat, Action action) {
-        var studentIdStr = (String) chat.getContext().get(SELECTED_STUDENT_ID.getValue());
+        var studentIdStr = chat.get(SELECTED_STUDENT_ID, String.class);
         var studentId = new StudentId(UUID.fromString(studentIdStr));
 
         var lessonId = findActiveLesson.findByStudentId(studentId)
@@ -65,7 +65,7 @@ public class FinishLessonInLessonTransition implements Transition<Action> {
 
         chat.updateState(ChatState.STUDENT_OPTIONS);
 
-        var studentName = (String) chat.getContext().getOrDefault(SELECTED_STUDENT_NAME.getValue(), "?");
+        var studentName = chat.getOrDefault(SELECTED_STUDENT_NAME, String.class, "?");
         return LessonView.finishMenuWithKeyBoard(date, duration, wordValues, studentName);
     }
 

@@ -36,7 +36,7 @@ class InputAwaitingExerciseTopicTransitionTest {
         var chat = chat();
         var result = transition.transit(chat, new Action.Input("simple"));
 
-        assertThat(chat.getContext().get(TOPIC_SEARCH_QUERY.getValue())).isEqualTo("simple");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("simple");
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 

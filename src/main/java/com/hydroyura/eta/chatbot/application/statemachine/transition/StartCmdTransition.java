@@ -21,7 +21,7 @@ public class StartCmdTransition implements Transition<Action.Command> {
 
     @Override
     public ActionResult transit(Chat chat, Action.Command command) {
-        chat.getContext().remove(ACTING_TEACHER_ID.getValue());
+        chat.remove(ACTING_TEACHER_ID);
         chat.updateState(ChatState.ACTIVE);
         return activeMenuSupport.render(chat);
     }

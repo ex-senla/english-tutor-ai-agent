@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StateMachineRenderTest {
@@ -18,13 +19,13 @@ class StateMachineRenderTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);
-        chat.getContext().put("k", "v");
+        chat.put(SELECTED_STUDENT_NAME, "v");
 
         var result = stateMachine.render(chat);
 
         assertThat(result).isEqualTo(new ActionResult.TextResponse("default-view"));
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(chat.getContext()).containsEntry("k", "v");
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "v");
     }
 
     private Handler handler(ChatState state, String text) {

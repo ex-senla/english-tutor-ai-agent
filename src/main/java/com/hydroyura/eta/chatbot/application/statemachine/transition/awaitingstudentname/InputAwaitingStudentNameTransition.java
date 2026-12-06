@@ -14,7 +14,7 @@ public class InputAwaitingStudentNameTransition implements Transition<Action.Inp
 
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
-        chat.getContext().put(PENDING_STUDENT_NAME.getValue(), input.text());
+        chat.put(PENDING_STUDENT_NAME, input.text());
         chat.updateState(ChatState.AWAITING_STUDENT_LEVEL);
         return new ActionResult.TextWithInlineKeyboard(CHOOSE_LEVEL, StudentView.levelKeyboard());
     }

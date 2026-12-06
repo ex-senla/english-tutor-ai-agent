@@ -14,6 +14,7 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -65,7 +66,7 @@ class TopicFlowTransitionTest {
         var result = transition.transit(chat, new Action.Callback("topicnav", "present", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.getContext().get(TOPIC_NODE.getValue())).isEqualTo("present");
+        assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("present");
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 
@@ -77,7 +78,7 @@ class TopicFlowTransitionTest {
         var result = transition.transit(chat, new Action.Callback("topic", "present-simple", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        assertThat(chat.getContext().get(EXERCISE_TOPIC.getValue())).isEqualTo(new CatalogTopic("present-simple"));
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("present-simple"));
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -88,7 +89,7 @@ class TopicFlowTransitionTest {
 
         var result = transition.transit(chat, new Action.Input("simple"));
 
-        assertThat(chat.getContext().get(TOPIC_SEARCH_QUERY.getValue())).isEqualTo("simple");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("simple");
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -123,7 +124,7 @@ class TopicFlowTransitionTest {
         topicTransition.transit(chat, new Action.Callback("topic", "present-simple", 1));
         thematicTransition.transit(chat, new Action.Input("Travel"));
 
-        var selection = (Set<?>) chat.getContext().get(WORD_SELECTION.getValue());
+        var selection = chat.getStringSet(WORD_SELECTION);
         assertThat(selection).isNotEmpty();
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
     }
@@ -131,7 +132,7 @@ class TopicFlowTransitionTest {
     private Chat chat(ChatState state) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(state);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         return chat;
     }
 }

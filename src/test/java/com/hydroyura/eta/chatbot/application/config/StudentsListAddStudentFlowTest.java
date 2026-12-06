@@ -111,7 +111,7 @@ class StudentsListAddStudentFlowTest {
         var result = stateMachine.applyAction(chat, new Action.Input("Anna"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_LEVEL);
-        assertThat(chat.getContext().get(PENDING_STUDENT_NAME.getValue())).isEqualTo("Anna");
+        assertThat(chat.get(PENDING_STUDENT_NAME, String.class)).isEqualTo("Anna");
         assertThat(textOf(result)).isEqualTo(Messages.CHOOSE_LEVEL);
     }
 

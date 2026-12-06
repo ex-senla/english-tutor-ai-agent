@@ -66,13 +66,13 @@ class AdminTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), TeacherId.generate().value().toString());
+        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
 
         var result = new AdminCmdActiveTransition(new AdminGuard(findTeacher, teacherDirectory))
                 .transit(chat, new Action.Command("/admin"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_MENU);
-        assertThat(chat.getContext()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -83,13 +83,13 @@ class AdminTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), TeacherId.generate().value().toString());
+        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
 
         var result = new ImpersonationExitCmdActiveTransition(resolver)
                 .transit(chat, new Action.Command("/cancel"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_MENU);
-        assertThat(chat.getContext()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -129,7 +129,7 @@ class AdminTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ADMIN_THREAD_VIEW);
-        chat.getContext().put(SUPPORT_THREAD_ID.getValue(), threadId.value().toString());
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
 
         var transition = new InputAdminThreadViewTransition(append, findThreads, findMessages, teacherDirectory,
                 notifier, guard);
@@ -155,7 +155,7 @@ class AdminTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ADMIN_THREAD_VIEW);
-        chat.getContext().put(SUPPORT_THREAD_ID.getValue(), threadId.value().toString());
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
 
         var transition = new InputAdminThreadViewTransition(append, findThreads, findMessages, teacherDirectory,
                 notifier, guard);
@@ -178,7 +178,7 @@ class AdminTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ADMIN_THREAD_VIEW);
-        chat.getContext().put(SUPPORT_THREAD_ID.getValue(), SupportThreadId.generate().value().toString());
+        chat.put(SUPPORT_THREAD_ID, SupportThreadId.generate().value().toString());
 
         var transition = new InputAdminThreadViewTransition(append, findThreads, findMessages, teacherDirectory,
                 notifier, guard);
@@ -203,16 +203,16 @@ class AdminTransitionsTest {
         var teacherId = TeacherId.generate();
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ADMIN_TEACHER_STUDENTS);
-        chat.getContext().put(ADMIN_SELECTED_TEACHER_NAME.getValue(), "B");
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), "stale");
+        chat.put(ADMIN_SELECTED_TEACHER_NAME, "B");
+        chat.put(SELECTED_STUDENT_ID, "stale");
 
         var transition = new ImpersonateCbAdminTransition(new AdminGuard(findTeacher, teacherDirectory),
                 activeMenuSupport);
         var result = transition.transit(chat, new Action.Callback("adm", "imp:" + teacherId.value(), 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(chat.getContext().get(ACTING_TEACHER_ID.getValue())).isEqualTo(teacherId.value().toString());
-        assertThat(chat.getContext()).doesNotContainKey(SELECTED_STUDENT_ID.getValue());
+        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isEqualTo(teacherId.value().toString());
+        assertThat(chat.contextView()).doesNotContainKey(SELECTED_STUDENT_ID.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
     }
 }

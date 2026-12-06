@@ -23,8 +23,8 @@ public class InputAwaitingManualTranslationTransition implements Transition<Acti
 
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
-        var word = (String) chat.getContext().get(WORD_VALUE.getValue());
-        var pos = (PartOfSpeech) chat.getContext().get(WORD_POS.getValue());
+        var word = chat.get(WORD_VALUE, String.class);
+        var pos = chat.get(WORD_POS, PartOfSpeech.class);
 
         var translations = Arrays.stream(input.text().split("\\s*,\\s*"))
                 .map(String::trim)

@@ -32,8 +32,8 @@ class DeleteCbStudentDetailsTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_DETAILS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE, "", 42));
 
@@ -52,8 +52,8 @@ class DeleteCbStudentDetailsTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_DETAILS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE, "", 42));
 

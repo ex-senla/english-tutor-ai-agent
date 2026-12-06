@@ -27,7 +27,7 @@ public class DeleteCbStudentDetailsTransition implements Transition<Action.Callb
         }
 
         chat.updateState(ChatState.AWAITING_STUDENT_DELETE);
-        var name = (String) chat.getContext().get(SELECTED_STUDENT_NAME.getValue());
+        var name = chat.get(SELECTED_STUDENT_NAME, String.class);
         return StudentView.deleteConfirmation(callback.messageId(), name);
     }
 }

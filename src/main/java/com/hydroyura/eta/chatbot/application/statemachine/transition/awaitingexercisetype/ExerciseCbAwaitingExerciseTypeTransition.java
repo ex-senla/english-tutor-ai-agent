@@ -31,7 +31,7 @@ public class ExerciseCbAwaitingExerciseTypeTransition implements Transition<Acti
         if (exerciseType == null) {
             return new ActionResult.TextResponse(CHOOSE_EXERCISE_TYPE);
         }
-        chat.getContext().put(EXERCISE_TYPE.getValue(), exerciseType);
+        chat.put(EXERCISE_TYPE, exerciseType);
         chat.updateState(ChatState.AWAITING_EXERCISE_TOPIC);
         return topicFlowSupport.enterTopicSelection(chat, callback.messageId());
     }

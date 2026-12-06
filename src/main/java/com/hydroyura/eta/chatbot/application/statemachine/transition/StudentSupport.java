@@ -21,9 +21,8 @@ public final class StudentSupport {
     }
 
     public static StudentId selectedStudentId(Chat chat) {
-        var raw = Objects.requireNonNull(chat.getContext().get("selectedStudentId"),
+        var id = Objects.requireNonNull(chat.get(SELECTED_STUDENT_ID, String.class),
                 "selectedStudentId must be present in chat context");
-        var id = (String) raw;
         if (id.isBlank()) {
             throw new IllegalStateException("selectedStudentId must not be blank");
         }
@@ -62,8 +61,8 @@ public final class StudentSupport {
             return StudentView.studentNotFoundOrDeleted(messageId, students);
         }
 
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId);
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), selected.get().name());
+        chat.put(SELECTED_STUDENT_ID, studentId);
+        chat.put(SELECTED_STUDENT_NAME, selected.get().name());
         chat.updateState(ChatState.STUDENT_OPTIONS);
         return StudentView.options(messageId, selected.get().name());
     }

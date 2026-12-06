@@ -20,7 +20,7 @@ public class SkipCbAwaitingExerciseThematicTopicTransition implements Transition
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        chat.getContext().remove(EXERCISE_THEMATIC_TOPIC.getValue());
+        chat.remove(EXERCISE_THEMATIC_TOPIC);
         return support.enterWordSelection(chat);
     }
 }

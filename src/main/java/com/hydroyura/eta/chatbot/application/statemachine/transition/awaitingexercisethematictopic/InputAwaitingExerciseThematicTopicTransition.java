@@ -34,7 +34,7 @@ public class InputAwaitingExerciseThematicTopicTransition implements Transition<
             return TopicSelectionView.thematicPrompt(THEMATIC_TOPIC_TOO_LONG);
         }
 
-        chat.getContext().put(EXERCISE_THEMATIC_TOPIC.getValue(), trimmed);
+        chat.put(EXERCISE_THEMATIC_TOPIC, trimmed);
         return support.enterWordSelection(chat);
     }
 }

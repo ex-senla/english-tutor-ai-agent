@@ -73,13 +73,13 @@ class StudentDictionaryTransitionTest {
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
         transition.transit(chat, new Action.Callback("wdpg", "next", 1));
-        assertThat(chat.getContext().get(DICTIONARY_PAGE.getValue())).isEqualTo(1);
+        assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(1);
 
         transition.transit(chat, new Action.Callback("wdpg", "prev", 1));
-        assertThat(chat.getContext().get(DICTIONARY_PAGE.getValue())).isEqualTo(0);
+        assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
 
         transition.transit(chat, new Action.Callback("wdpg", "prev", 1));
-        assertThat(chat.getContext().get(DICTIONARY_PAGE.getValue())).isEqualTo(0);
+        assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
     }
 
     @Test
@@ -132,8 +132,8 @@ class StudentDictionaryTransitionTest {
     private Chat chat(ChatState state) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(state);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
         return chat;
     }
 }

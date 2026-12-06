@@ -16,13 +16,13 @@ final class ChatJpaMapper {
 
     void sync(ChatJpa entity, Chat domain) {
         entity.state = domain.getState();
-        entity.context = contextJson.write(domain.getContext());
+        entity.context = contextJson.write(domain.contextView());
     }
 
     Chat toDomain(ChatJpa entity) {
         var chat = Chat.ofDefaults(new ChatId(entity.getChatId()));
         chat.updateState(entity.getState());
-        chat.getContext().putAll(contextJson.read(entity.getContext()));
+        chat.restoreContext(contextJson.read(entity.getContext()));
         return chat;
     }
 }

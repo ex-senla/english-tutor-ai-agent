@@ -92,8 +92,7 @@ public final class ExerciseWordSelectionSupport {
     }
 
     public String currentFilter(Chat chat) {
-        var raw = chat.getContext().get(WORD_FILTER.getValue());
-        return raw instanceof String filter ? filter : ExerciseWordSelectionView.FILTER_IN_PROGRESS;
+        return chat.getOrDefault(WORD_FILTER, String.class, ExerciseWordSelectionView.FILTER_IN_PROGRESS);
     }
 
     public void toggleWord(Chat chat, String id) {
@@ -101,28 +100,25 @@ public final class ExerciseWordSelectionSupport {
         if (!selection.remove(id)) {
             selection.add(id);
         }
-        chat.getContext().put(WORD_SELECTION.getValue(), selection);
+        chat.putStringSet(WORD_SELECTION, selection);
     }
 
     public void setFilter(Chat chat, String filter) {
-        chat.getContext().put(WORD_FILTER.getValue(), filter);
-        chat.getContext().put(SELECTION_PAGE.getValue(), 0);
+        chat.put(WORD_FILTER, filter);
+        chat.put(SELECTION_PAGE, 0);
     }
 
     public void setPage(Chat chat, int page) {
-        chat.getContext().put(SELECTION_PAGE.getValue(), Math.max(0, page));
+        chat.put(SELECTION_PAGE, Math.max(0, page));
     }
 
     public static int currentPage(Chat chat) {
-        var raw = chat.getContext().get(SELECTION_PAGE.getValue());
-        return raw instanceof Integer page ? page : 0;
+        return chat.getOrDefault(SELECTION_PAGE, Integer.class, 0);
     }
 
     private static Set<String> selectedIdStrings(Chat chat) {
-        var raw = chat.getContext().get(WORD_SELECTION.getValue());
-        return raw instanceof Set<?> selection
-                ? selection.stream().map(String.class::cast).collect(Collectors.toSet())
-                : Set.of();
+        var selection = chat.getStringSet(WORD_SELECTION);
+        return selection == null ? Set.of() : selection;
     }
 
     private static int clampPage(int page, int totalPages) {

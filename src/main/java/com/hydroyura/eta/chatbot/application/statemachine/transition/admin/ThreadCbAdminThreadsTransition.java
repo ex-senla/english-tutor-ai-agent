@@ -44,7 +44,7 @@ public class ThreadCbAdminThreadsTransition implements Transition<Action.Callbac
                 .map(info -> info.name())
                 .orElse("?");
 
-        chat.getContext().put(SUPPORT_THREAD_ID.getValue(), threadId.value().toString());
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
         chat.updateState(ChatState.ADMIN_THREAD_VIEW);
         return AdminView.threadView(teacherName, findSupportMessages.findByThreadId(threadId));
     }

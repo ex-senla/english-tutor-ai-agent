@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,9 +111,9 @@ class InputAwaitingManualTranslationTransitionTest {
     private Chat chat() {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_MANUAL_TRANSLATION);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
-        chat.getContext().put(WORD_POS.getValue(), PartOfSpeech.NOUN);
-        chat.getContext().put("selectedStudentId", studentId.value().toString());
+        chat.put(WORD_VALUE, "apple");
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         return chat;
     }
 }

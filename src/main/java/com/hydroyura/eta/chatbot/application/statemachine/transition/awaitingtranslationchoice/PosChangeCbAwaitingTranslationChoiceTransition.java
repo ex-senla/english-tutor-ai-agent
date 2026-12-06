@@ -18,11 +18,11 @@ public class PosChangeCbAwaitingTranslationChoiceTransition implements Transitio
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        chat.getContext().remove(WORD_POS.getValue());
-        chat.getContext().remove(WORD_TRANSLATIONS.getValue());
+        chat.remove(WORD_POS);
+        chat.remove(WORD_TRANSLATIONS);
         chat.updateState(ChatState.AWAITING_POS);
 
-        var word = (String) chat.getContext().get(WORD_VALUE.getValue());
+        var word = chat.get(WORD_VALUE, String.class);
         return WordView.posMenuEdit(callback.messageId(), word);
     }
 }

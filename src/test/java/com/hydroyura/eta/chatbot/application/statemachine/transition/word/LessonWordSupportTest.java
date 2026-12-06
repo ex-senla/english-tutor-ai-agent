@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -97,7 +98,7 @@ class LessonWordSupportTest {
 
     private Chat chat() {
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.getContext().put("selectedStudentId", studentId.value().toString());
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         chat.updateState(ChatState.IN_LESSON);
         return chat;
     }

@@ -34,26 +34,26 @@ public class TopicConfirmCbAwaitingExerciseTopicConfirmTransition implements Tra
     }
 
     private ActionResult use(Chat chat) {
-        var canonical = (String) chat.getContext().get(TOPIC_CANONICAL_NAME.getValue());
+        var canonical = chat.get(TOPIC_CANONICAL_NAME, String.class);
         if (canonical == null || canonical.isBlank()) {
             chat.updateState(ChatState.AWAITING_CUSTOM_TOPIC);
             return TopicSelectionView.selfInputFresh();
         }
-        chat.getContext().remove(TOPIC_CANONICAL_NAME.getValue());
-        chat.getContext().remove(TOPIC_MATCHED_SLUG.getValue());
+        chat.remove(TOPIC_CANONICAL_NAME);
+        chat.remove(TOPIC_MATCHED_SLUG);
         return support.enterThematicTopicStep(chat, new CustomTopic(canonical));
     }
 
     private ActionResult reenter(Chat chat, Action.Callback callback) {
-        chat.getContext().remove(TOPIC_CANONICAL_NAME.getValue());
-        chat.getContext().remove(TOPIC_MATCHED_SLUG.getValue());
+        chat.remove(TOPIC_CANONICAL_NAME);
+        chat.remove(TOPIC_MATCHED_SLUG);
         chat.updateState(ChatState.AWAITING_CUSTOM_TOPIC);
         return TopicSelectionView.selfInput(callback.messageId());
     }
 
     private ActionResult back(Chat chat, Action.Callback callback) {
-        chat.getContext().remove(TOPIC_CANONICAL_NAME.getValue());
-        chat.getContext().remove(TOPIC_MATCHED_SLUG.getValue());
+        chat.remove(TOPIC_CANONICAL_NAME);
+        chat.remove(TOPIC_MATCHED_SLUG);
         return support.backToTopicSelection(chat, callback.messageId());
     }
 }

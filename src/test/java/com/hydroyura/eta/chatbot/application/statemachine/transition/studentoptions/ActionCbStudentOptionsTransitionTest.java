@@ -55,13 +55,13 @@ class ActionCbStudentOptionsTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.DICTIONARY, 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DICTIONARY);
-        assertThat(chat.getContext().get(DICTIONARY_PAGE.getValue())).isEqualTo(0);
+        assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 
@@ -77,8 +77,8 @@ class ActionCbStudentOptionsTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.START_LESSON, 1));
 

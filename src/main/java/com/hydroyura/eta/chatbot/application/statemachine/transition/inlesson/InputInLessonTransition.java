@@ -39,14 +39,14 @@ public class InputInLessonTransition implements Transition<Action.Input> {
         var suggestion = wordTranslator.suggestPosAndTranslations(normalized);
 
         if (suggestion.partOfSpeech() == null || suggestion.translations().isEmpty()) {
-            chat.getContext().put(WORD_VALUE.getValue(), normalized);
+            chat.put(WORD_VALUE, normalized);
             chat.updateState(ChatState.AWAITING_POS);
             return WordView.posMenu(normalized);
         }
 
-        chat.getContext().put(WORD_VALUE.getValue(), normalized);
-        chat.getContext().put(WORD_POS.getValue(), suggestion.partOfSpeech());
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.copyOf(suggestion.translations()));
+        chat.put(WORD_VALUE, normalized);
+        chat.put(WORD_POS, suggestion.partOfSpeech());
+        chat.putStringList(WORD_TRANSLATIONS, List.copyOf(suggestion.translations()));
         chat.updateState(ChatState.AWAITING_TRANSLATION_CHOICE);
         return WordView.wordConfirmation(normalized, suggestion.partOfSpeech(), suggestion.translations());
     }

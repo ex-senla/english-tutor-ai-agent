@@ -79,4 +79,59 @@ class ChatContextJsonTest {
 
         assertThat(result).isEmpty();
     }
+
+    @Test
+    void shouldSkipUnknownPartOfSpeechNameOnRead() {
+        var result = converter.read("{\"wordPos\":{\"t\":\"part-of-speech\",\"v\":\"NOT_A_POS\"}}");
+
+        assertThat(result).doesNotContainKey("wordPos");
+    }
+
+    @Test
+    void shouldSkipUnknownExerciseTypeNameOnRead() {
+        var result = converter.read("{\"exerciseType\":{\"t\":\"exercise-type\",\"v\":\"NOT_A_TYPE\"}}");
+
+        assertThat(result).doesNotContainKey("exerciseType");
+    }
+
+    @Test
+    void shouldReadOldFormatRecordFully() {
+        var exerciseId = new ExerciseId(UUID.randomUUID());
+        var json = "{"
+                + "\"string\":{\"t\":\"string\",\"v\":\"value\"},"
+                + "\"int\":{\"t\":\"int\",\"v\":42},"
+                + "\"str-list\":{\"t\":\"str-list\",\"v\":[\"a\",\"b\"]},"
+                + "\"str-set\":{\"t\":\"str-set\",\"v\":[\"x\",\"y\"]},"
+                + "\"part-of-speech\":{\"t\":\"part-of-speech\",\"v\":\"VERB\"},"
+                + "\"exercise-type\":{\"t\":\"exercise-type\",\"v\":\"FILL_IN_THE_BLANK\"},"
+                + "\"exercise-id\":{\"t\":\"exercise-id\",\"v\":\"" + exerciseId.value() + "\"},"
+                + "\"catalog-topic\":{\"t\":\"catalog-topic\",\"v\":\"present-simple\"},"
+                + "\"custom-topic\":{\"t\":\"custom-topic\",\"v\":\"Past Simple\"}"
+                + "}";
+
+        var result = converter.read(json);
+
+        assertThat(result.get("string")).isEqualTo("value");
+        assertThat(result.get("int")).isEqualTo(42);
+        assertThat((List<String>) result.get("str-list")).containsExactly("a", "b");
+        assertThat((Set<String>) result.get("str-set")).containsExactlyInAnyOrder("x", "y");
+        assertThat(result.get("part-of-speech")).isEqualTo(PartOfSpeech.VERB);
+        assertThat(result.get("exercise-type")).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
+        assertThat(result.get("exercise-id")).isEqualTo(exerciseId);
+        assertThat(result.get("catalog-topic")).isEqualTo(new CatalogTopic("present-simple"));
+        assertThat(result.get("custom-topic")).isEqualTo(new CustomTopic("Past Simple"));
+    }
+
+    @Test
+    void shouldWriteIdenticalWireFormat() {
+        var context = new LinkedHashMap<String, Object>();
+        context.put("wordPos", PartOfSpeech.NOUN);
+        context.put("exerciseType", ExerciseType.FILL_IN_THE_BLANK);
+        context.put("topicPage", 3);
+
+        assertThat(converter.write(context))
+                .isEqualTo("{\"wordPos\":{\"t\":\"part-of-speech\",\"v\":\"NOUN\"},"
+                        + "\"exerciseType\":{\"t\":\"exercise-type\",\"v\":\"FILL_IN_THE_BLANK\"},"
+                        + "\"topicPage\":{\"t\":\"int\",\"v\":3}}");
+    }
 }

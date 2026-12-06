@@ -23,7 +23,7 @@ public class BackCbStudentDetailsTransition implements Transition<Action.Callbac
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         chat.updateState(ChatState.STUDENT_OPTIONS);
-        var studentId = (String) chat.getContext().get(SELECTED_STUDENT_ID.getValue());
+        var studentId = chat.get(SELECTED_STUDENT_ID, String.class);
 
         var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
         var name = studentQuery.findStudentsByIds(studentIds).stream()
@@ -32,7 +32,7 @@ public class BackCbStudentDetailsTransition implements Transition<Action.Callbac
                 .findFirst()
                 .orElse("?");
 
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), name);
+        chat.put(SELECTED_STUDENT_NAME, name);
         return StudentView.options(callback.messageId(), name);
     }
 

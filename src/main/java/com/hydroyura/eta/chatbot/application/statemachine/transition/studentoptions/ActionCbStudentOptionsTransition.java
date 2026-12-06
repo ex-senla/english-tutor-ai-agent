@@ -82,18 +82,18 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
 
     private ActionResult openDictionary(Chat chat, int messageId) {
         chat.updateState(ChatState.STUDENT_DICTIONARY);
-        chat.getContext().put(DICTIONARY_PAGE.getValue(), 0);
+        chat.put(DICTIONARY_PAGE, 0);
         return new StudentDictionarySupport(studentQuery, findWords, paginationProperties)
                 .render(chat, messageId);
     }
 
     private ActionResult startLesson(Chat chat, int messageId) {
         var studentId = StudentSupport.selectedStudentId(chat);
-        var name = (String) chat.getContext().getOrDefault(SELECTED_STUDENT_NAME.getValue(), "?");
+        var name = chat.getOrDefault(SELECTED_STUDENT_NAME, String.class, "?");
 
         try {
             var lessonId = startLesson.execute(new StartLessonCommand(studentId, LESSON.formatted(name)));
-            chat.getContext().put(ACTIVE_LESSON_ID.getValue(), lessonId.value().toString());
+            chat.put(ACTIVE_LESSON_ID, lessonId.value().toString());
             chat.updateState(ChatState.IN_LESSON);
             log.info("Lesson {} started for student {}", lessonId, studentId);
 

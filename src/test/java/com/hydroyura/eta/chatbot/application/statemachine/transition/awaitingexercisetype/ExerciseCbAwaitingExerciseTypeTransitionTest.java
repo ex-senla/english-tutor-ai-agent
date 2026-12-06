@@ -30,7 +30,7 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var result = transition.transit(chat, new Action.Callback("exercise", "fillintheblank", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.getContext().get(EXERCISE_TYPE.getValue())).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
+        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
         assertThat(result).isNotNull();
     }
 
@@ -42,7 +42,7 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var result = transition.transit(chat, new Action.Callback("exercise", "multiplechoice", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.getContext().get(EXERCISE_TYPE.getValue())).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
+        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
         assertThat(result).isNotNull();
     }
 

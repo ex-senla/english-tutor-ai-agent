@@ -31,13 +31,13 @@ class PosCbAwaitingPosTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_POS);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
+        chat.put(WORD_VALUE, "apple");
 
         var result = transition.transit(chat, new Action.Callback("pos", "noun", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_TRANSLATION_CHOICE);
-        assertThat(chat.getContext().get(WORD_POS.getValue())).isEqualTo(PartOfSpeech.NOUN);
-        assertThat((List<?>) chat.getContext().get(WORD_TRANSLATIONS.getValue())).hasSize(3);
+        assertThat(chat.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.NOUN);
+        assertThat(chat.getStringList(WORD_TRANSLATIONS)).hasSize(3);
 
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.keyboard()).hasSize(5);
@@ -52,13 +52,13 @@ class PosCbAwaitingPosTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_POS);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
+        chat.put(WORD_VALUE, "apple");
 
         var result = transition.transit(chat, new Action.Callback("pos", "verb", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_MANUAL_TRANSLATION);
-        assertThat(chat.getContext().get(WORD_POS.getValue())).isEqualTo(PartOfSpeech.VERB);
-        assertThat(chat.getContext()).doesNotContainKey(WORD_TRANSLATIONS.getValue());
+        assertThat(chat.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.VERB);
+        assertThat(chat.contextView()).doesNotContainKey(WORD_TRANSLATIONS.getValue());
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 
@@ -69,7 +69,7 @@ class PosCbAwaitingPosTransitionTest {
         var transition = new PosCbAwaitingPosTransition(wordTranslator);
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
+        chat.put(WORD_VALUE, "apple");
 
         transition.transit(chat, new Action.Callback("pos", "adjective", 42));
 

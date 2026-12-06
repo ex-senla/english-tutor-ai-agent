@@ -34,9 +34,9 @@ class ActiveMenuSupportTest {
                 new TeacherInfo(actingTeacherId, "TeacherB", false)));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), actingTeacherId.value().toString());
+        chat.put(ACTING_TEACHER_ID, actingTeacherId.value().toString());
         // stale inline-button name must be ignored
-        chat.getContext().put(ADMIN_SELECTED_TEACHER_NAME.getValue(), "StaleName");
+        chat.put(ADMIN_SELECTED_TEACHER_NAME, "StaleName");
 
         var result = support.render(chat);
 

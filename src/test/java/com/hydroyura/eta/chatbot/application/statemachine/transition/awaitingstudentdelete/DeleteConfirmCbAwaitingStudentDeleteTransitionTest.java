@@ -46,8 +46,8 @@ class DeleteConfirmCbAwaitingStudentDeleteTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_STUDENT_DELETE);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), deletedId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, deletedId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE_CONFIRM, "", 42));
 
@@ -56,7 +56,7 @@ class DeleteConfirmCbAwaitingStudentDeleteTransitionTest {
         assertThat(captor.getValue().studentId()).isEqualTo(deletedId);
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
-        assertThat(chat.getContext()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
+        assertThat(chat.contextView()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
                 .getValue());
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -83,8 +83,8 @@ class DeleteConfirmCbAwaitingStudentDeleteTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_STUDENT_DELETE);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), deletedId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, deletedId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
         var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE_CONFIRM, "", 42));
 

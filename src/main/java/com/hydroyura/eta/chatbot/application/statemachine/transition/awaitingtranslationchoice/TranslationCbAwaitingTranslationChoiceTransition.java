@@ -13,7 +13,6 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordValidationException;
 import lombok.RequiredArgsConstructor;
 
-import java.util.List;
 import java.util.Set;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
@@ -29,8 +28,8 @@ public class TranslationCbAwaitingTranslationChoiceTransition implements Transit
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        var word = (String) chat.getContext().get(WORD_VALUE.getValue());
-        var pos = (PartOfSpeech) chat.getContext().get(WORD_POS.getValue());
+        var word = chat.get(WORD_VALUE, String.class);
+        var pos = chat.get(WORD_POS, PartOfSpeech.class);
 
         if (Callbacks.OWN.equals(callback.payload())) {
             chat.updateState(ChatState.AWAITING_MANUAL_TRANSLATION);
@@ -38,7 +37,7 @@ public class TranslationCbAwaitingTranslationChoiceTransition implements Transit
         }
 
         var index = parseIndex(callback.payload());
-        var translations = (List<String>) chat.getContext().get(WORD_TRANSLATIONS.getValue());
+        var translations = chat.getStringList(WORD_TRANSLATIONS);
         if (index == null || translations == null || index < 0 || index >= translations.size()) {
             chat.updateState(ChatState.IN_LESSON);
             return LessonView.lessonKeyboard(WORD_NOT_FOUND);

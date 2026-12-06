@@ -68,7 +68,7 @@ class AccountSupportTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.SUPPORT);
-        chat.getContext().put(SUPPORT_THREAD_ID.getValue(), threadId.value().toString());
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
 
         var result = new InputSupportTransition(append, findMessages)
                 .transit(chat, new Action.Input("Не работает генерация"));
@@ -88,11 +88,11 @@ class AccountSupportTransitionsTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), TeacherId.generate().value().toString());
+        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
 
         var result = new StartCmdTransition(activeMenuSupport).transit(chat, new Action.Command("/start"));
 
-        assertThat(chat.getContext()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
     }

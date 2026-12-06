@@ -28,7 +28,7 @@ public class InputAwaitingRegistrationNameTransition implements Transition<Actio
     public ActionResult transit(Chat chat, Action.Input input) {
         String name = input.text();
         var teacherId = registerTeacher.execute(new RegisterTeacherCommand(chat.getId().chatId(), name));
-        chat.getContext().put(TEACHER_NAME.getValue(), name);
+        chat.put(TEACHER_NAME, name);
         chat.updateState(ChatState.ACTIVE);
         completeOnboarding.execute(teacherId);
         log.info("Teacher registered: chatId={}, name={}", chat.getId().chatId(), name);

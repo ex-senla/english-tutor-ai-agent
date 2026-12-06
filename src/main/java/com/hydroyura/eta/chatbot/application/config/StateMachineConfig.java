@@ -96,6 +96,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdict
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.domain.chat.ContextKey;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Commands;
@@ -132,6 +133,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -167,25 +169,20 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_OPTIONS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_SEARCH;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENTS_LIST;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.SUPPORT;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_ID;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_NAME;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SESSION_KEYS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_FLOW_KEYS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_SETUP_KEYS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.PENDING_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SUPPORT_THREAD_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_CANONICAL_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_MATCHED_SLUG;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_SEARCH_QUERY;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FLOW_KEYS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION_KEYS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON_INSTRUCTION;
 import static com.hydroyura.eta.chatbot.view.Messages.WELCOME;
@@ -455,7 +452,7 @@ public class StateMachineConfig {
         var activeRenderer = (CancelScreenRenderer) chat -> activeMenuSupport.render(chat);
         var lessonRenderer = (CancelScreenRenderer) chat -> LessonView.lessonKeyboard(LESSON_INSTRUCTION);
         var studentOptionsRenderer = (CancelScreenRenderer) chat -> StudentView.optionsFresh(
-                (String) chat.getContext().getOrDefault(SELECTED_STUDENT_NAME.getValue(), "?"));
+                chat.getOrDefault(SELECTED_STUDENT_NAME, String.class, "?"));
         var studentDetailsRenderer = (CancelScreenRenderer) chat -> StudentSupport.studentDetailsFresh(studentQuery,
                 chat);
         var accountRenderer = (CancelScreenRenderer) chat -> activeMenuSupport.render(chat);
@@ -474,48 +471,34 @@ public class StateMachineConfig {
 
         var cancelRules = new EnumMap<ChatState, CancelRule>(ChatState.class);
         cancelRules.put(AWAITING_REGISTRATION_NAME, new CancelRule(INITIAL, List.of()));
-        cancelRules.put(AWAITING_STUDENT_NAME, new CancelRule(ACTIVE, List.of(PENDING_STUDENT_NAME)));
-        cancelRules.put(AWAITING_STUDENT_LEVEL, new CancelRule(ACTIVE, List.of(PENDING_STUDENT_NAME)));
+        cancelRules.put(AWAITING_STUDENT_NAME, new CancelRule(ACTIVE, EnumSet.of(PENDING_STUDENT_NAME)));
+        cancelRules.put(AWAITING_STUDENT_LEVEL, new CancelRule(ACTIVE, EnumSet.of(PENDING_STUDENT_NAME)));
         cancelRules.put(AWAITING_STUDENT_LEVEL_CHANGE, new CancelRule(STUDENT_DETAILS, List.of()));
         cancelRules.put(AWAITING_STUDENT_DELETE, new CancelRule(STUDENT_DETAILS, List.of()));
-        cancelRules.put(AWAITING_POS, new CancelRule(IN_LESSON, List.of(WORD_VALUE)));
-        cancelRules.put(AWAITING_TRANSLATION_CHOICE,
-                new CancelRule(IN_LESSON, List.of(WORD_VALUE, WORD_POS, WORD_TRANSLATIONS)));
-        cancelRules.put(AWAITING_MANUAL_TRANSLATION,
-                new CancelRule(IN_LESSON, List.of(WORD_VALUE, WORD_POS, WORD_TRANSLATIONS)));
+        cancelRules.put(AWAITING_POS, new CancelRule(IN_LESSON, EnumSet.of(WORD_VALUE)));
+        cancelRules.put(AWAITING_TRANSLATION_CHOICE, new CancelRule(IN_LESSON, WORD_FLOW_KEYS));
+        cancelRules.put(AWAITING_MANUAL_TRANSLATION, new CancelRule(IN_LESSON, WORD_FLOW_KEYS));
         cancelRules.put(STUDENT_SEARCH, new CancelRule(ACTIVE, List.of()));
         cancelRules.put(AWAITING_EXERCISE_TYPE, new CancelRule(STUDENT_OPTIONS, List.of()));
         cancelRules.put(AWAITING_EXERCISE_TOPIC,
-                new CancelRule(STUDENT_OPTIONS, List.of(EXERCISE_TYPE, TOPIC_SEARCH_QUERY, TOPIC_PAGE)));
-        cancelRules.put(AWAITING_CUSTOM_TOPIC, new CancelRule(STUDENT_OPTIONS, List.of(EXERCISE_TYPE)));
+                new CancelRule(STUDENT_OPTIONS, EnumSet.of(EXERCISE_TYPE, TOPIC_SEARCH_QUERY, TOPIC_PAGE)));
+        cancelRules.put(AWAITING_CUSTOM_TOPIC, new CancelRule(STUDENT_OPTIONS, EnumSet.of(EXERCISE_TYPE)));
         cancelRules.put(AWAITING_EXERCISE_TOPIC_CONFIRM,
-                new CancelRule(STUDENT_OPTIONS, List.of(EXERCISE_TYPE, TOPIC_CANONICAL_NAME, TOPIC_MATCHED_SLUG)));
-        cancelRules.put(AWAITING_EXERCISE_THEMATIC_TOPIC,
-                new CancelRule(STUDENT_OPTIONS, List.of(EXERCISE_TYPE, EXERCISE_TOPIC, EXERCISE_THEMATIC_TOPIC)));
+                new CancelRule(STUDENT_OPTIONS,
+                        EnumSet.of(EXERCISE_TYPE, TOPIC_CANONICAL_NAME, TOPIC_MATCHED_SLUG)));
+        cancelRules.put(AWAITING_EXERCISE_THEMATIC_TOPIC, new CancelRule(STUDENT_OPTIONS, EXERCISE_SETUP_KEYS));
         cancelRules.put(AWAITING_EXERCISE_WORD_SELECTION,
-                new CancelRule(STUDENT_OPTIONS, List.of(EXERCISE_TYPE, EXERCISE_TOPIC, EXERCISE_THEMATIC_TOPIC,
-                        WORD_SELECTION, WORD_FILTER, SELECTION_PAGE)));
-        cancelRules.put(AWAITING_EXERCISE_ANSWER,
-                new CancelRule(STUDENT_OPTIONS, List.of(EXERCISE_ID, EXERCISE_TOPIC, EXERCISE_TYPE)));
-        cancelRules.put(STUDENT_DICTIONARY, new CancelRule(STUDENT_DETAILS, List.of(DICTIONARY_PAGE)));
+                new CancelRule(STUDENT_OPTIONS, union(EXERCISE_SETUP_KEYS, WORD_SELECTION_KEYS)));
+        cancelRules.put(AWAITING_EXERCISE_ANSWER, new CancelRule(STUDENT_OPTIONS, EXERCISE_FLOW_KEYS));
+        cancelRules.put(STUDENT_DICTIONARY, new CancelRule(STUDENT_DETAILS, EnumSet.of(DICTIONARY_PAGE)));
 
         cancelRules.put(ACCOUNT, new CancelRule(ACTIVE, List.of()));
-        cancelRules.put(SUPPORT, new CancelRule(ACTIVE, List.of(SUPPORT_THREAD_ID)));
-        cancelRules.put(ADMIN_TEACHERS,
-                new CancelRule(ADMIN_MENU, List.of(ADMIN_SELECTED_TEACHER_ID, ADMIN_SELECTED_TEACHER_NAME,
-                        SUPPORT_THREAD_ID)));
-        cancelRules.put(ADMIN_TEACHER_STUDENTS,
-                new CancelRule(ADMIN_MENU, List.of(ADMIN_SELECTED_TEACHER_ID, ADMIN_SELECTED_TEACHER_NAME,
-                        SUPPORT_THREAD_ID)));
-        cancelRules.put(ADMIN_THREADS,
-                new CancelRule(ADMIN_MENU, List.of(ADMIN_SELECTED_TEACHER_ID, ADMIN_SELECTED_TEACHER_NAME,
-                        SUPPORT_THREAD_ID)));
-        cancelRules.put(ADMIN_THREAD_VIEW,
-                new CancelRule(ADMIN_MENU, List.of(ADMIN_SELECTED_TEACHER_ID, ADMIN_SELECTED_TEACHER_NAME,
-                        SUPPORT_THREAD_ID)));
-        cancelRules.put(ADMIN_MENU,
-                new CancelRule(ADMIN_MENU, List.of(ADMIN_SELECTED_TEACHER_ID, ADMIN_SELECTED_TEACHER_NAME,
-                        SUPPORT_THREAD_ID)));
+        cancelRules.put(SUPPORT, new CancelRule(ACTIVE, EnumSet.of(SUPPORT_THREAD_ID)));
+        cancelRules.put(ADMIN_TEACHERS, new CancelRule(ADMIN_MENU, ADMIN_SESSION_KEYS));
+        cancelRules.put(ADMIN_TEACHER_STUDENTS, new CancelRule(ADMIN_MENU, ADMIN_SESSION_KEYS));
+        cancelRules.put(ADMIN_THREADS, new CancelRule(ADMIN_MENU, ADMIN_SESSION_KEYS));
+        cancelRules.put(ADMIN_THREAD_VIEW, new CancelRule(ADMIN_MENU, ADMIN_SESSION_KEYS));
+        cancelRules.put(ADMIN_MENU, new CancelRule(ADMIN_MENU, ADMIN_SESSION_KEYS));
 
         cancelRules.forEach((state, rule) -> stateMachine.onCommand(state, Commands.CANCEL,
                 new CancelCmdTransition(rule, renderers.get(rule.target()))));
@@ -526,5 +509,11 @@ public class StateMachineConfig {
         }
         // ACTIVE: имперсонация выходит, иначе no-op
         stateMachine.onCommand(ACTIVE, Commands.CANCEL, new ImpersonationExitCmdActiveTransition(resolver));
+    }
+
+    private static EnumSet<ContextKey> union(EnumSet<ContextKey> first, EnumSet<ContextKey> second) {
+        var keys = EnumSet.copyOf(first);
+        keys.addAll(second);
+        return keys;
     }
 }
