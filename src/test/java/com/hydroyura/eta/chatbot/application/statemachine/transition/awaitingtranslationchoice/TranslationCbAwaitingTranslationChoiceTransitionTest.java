@@ -62,7 +62,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
         var chat = chat();
         chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко", "фрукт"));
 
-        var result = transition.transit(chat, new Action.Callback("translation", "1", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "1", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
@@ -76,7 +76,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     void shouldMoveToManualTranslationOnOwn() {
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("translation", "own", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "own", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_MANUAL_TRANSLATION);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -88,7 +88,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
         var chat = chat();
         chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
-        var result = transition.transit(chat, new Action.Callback("translation", "5", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "5", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(WORD_NOT_FOUND);
@@ -99,7 +99,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
         var chat = chat();
         chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
-        var result = transition.transit(chat, new Action.Callback("translation", "abc", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "abc", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(WORD_NOT_FOUND);
@@ -109,7 +109,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     void shouldReturnToLessonWhenTranslationsMissing() {
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("translation", "0", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "0", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(WORD_NOT_FOUND);

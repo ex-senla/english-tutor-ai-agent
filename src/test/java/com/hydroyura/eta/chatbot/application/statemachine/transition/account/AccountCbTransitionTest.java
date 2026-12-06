@@ -25,7 +25,7 @@ class AccountCbTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(777L));
         chat.updateState(ChatState.ACCOUNT);
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.ACCOUNT, Callbacks.ONBOARDING, 1));
+        var result = transition.transit(chat, Action.callback(Callbacks.ACCOUNT + ":" + Callbacks.ONBOARDING, 1));
 
         assertThat(result).isEqualTo(new ActionResult.TextResponse(Messages.ONBOARDING_REVIEW));
         assertThat(chat.getState()).isEqualTo(ChatState.ACCOUNT);
@@ -36,7 +36,18 @@ class AccountCbTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(777L));
         chat.updateState(ChatState.ACCOUNT);
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.ACCOUNT, "unknown", 1));
+        var result = transition.transit(chat, Action.callback(Callbacks.ACCOUNT + ":" + "unknown", 1));
+
+        assertThat(result).isEqualTo(new ActionResult.TextResponse(Messages.USE_BUTTONS_BELOW));
+        assertThat(chat.getState()).isEqualTo(ChatState.ACCOUNT);
+    }
+
+    @Test
+    void backWithExtraPartShouldShowHintAndKeepAccountState() {
+        var chat = Chat.ofDefaults(new ChatId(777L));
+        chat.updateState(ChatState.ACCOUNT);
+
+        var result = transition.transit(chat, Action.callback(Callbacks.ACCOUNT + ":" + "back:x", 1));
 
         assertThat(result).isEqualTo(new ActionResult.TextResponse(Messages.USE_BUTTONS_BELOW));
         assertThat(chat.getState()).isEqualTo(ChatState.ACCOUNT);

@@ -72,41 +72,41 @@ class StateMachineWiringTest {
     @Test
     void dictionaryCallbacksShouldBeWired() {
         var uuid = UUID.randomUUID().toString();
-        assertNotDefault(ChatState.STUDENT_DICTIONARY, new Action.Callback("wdpg", "prev", 1));
-        assertNotDefault(ChatState.STUDENT_DICTIONARY, new Action.Callback("wdpg", "next", 1));
-        assertNotDefault(ChatState.STUDENT_DICTIONARY, new Action.Callback("wdreset", uuid, 1));
-        assertNotDefault(ChatState.STUDENT_DICTIONARY, new Action.Callback("wdback", "", 1));
+        assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdpg" + ":" + "prev", 1));
+        assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdpg" + ":" + "next", 1));
+        assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdreset" + ":" + uuid, 1));
+        assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdback", 1));
     }
 
     @Test
     void wordSelectionCallbacksShouldBeWired() {
         var uuid = UUID.randomUUID().toString();
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("exword", uuid, 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("exfilter", "all", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("expg", "prev", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("expg", "next", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("exdone", "", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("excont", "", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("exback", "", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new Action.Callback("exselback", "", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("exword" + ":" + uuid, 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("exfilter" + ":" + "all", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("expg" + ":" + "prev", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("expg" + ":" + "next", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("exdone", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("excont", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("exback", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("exselback", 1));
     }
 
     @Test
     void topicCallbacksShouldBeWired() {
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, new Action.Callback("topicnav", "present", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, new Action.Callback("topic", "present-simple", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, new Action.Callback("topicsearch", "", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, new Action.Callback("topicself", "", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, new Action.Callback("topicpg", "next", 1));
-        assertNotDefault(ChatState.AWAITING_CUSTOM_TOPIC, new Action.Callback("topicconfirm", "back", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, new Action.Callback("topicconfirm", "use", 1));
-        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, new Action.Callback("topiccatalog", "past-simple",
-                1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, Action.callback("topicnav" + ":" + "present", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, Action.callback("topic" + ":" + "present-simple", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, Action.callback("topicsearch", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, Action.callback("topicself", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC, Action.callback("topicpg" + ":" + "next", 1));
+        assertNotDefault(ChatState.AWAITING_CUSTOM_TOPIC, Action.callback("topicconfirm" + ":" + "back", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, Action.callback("topicconfirm" + ":" + "use", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, Action.callback("topiccatalog" + ":"
+                + "past-simple", 1));
     }
 
     @Test
     void thematicTopicShouldBeWired() {
-        assertNotDefault(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, new Action.Callback("topicskip", "", 1));
+        assertNotDefault(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, Action.callback("topicskip", 1));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
@@ -121,14 +121,14 @@ class StateMachineWiringTest {
 
     @Test
     void dictionaryActionShouldBeWiredFromStudentOptions() {
-        assertNotDefault(ChatState.STUDENT_OPTIONS, new Action.Callback("action", "dictionary", 1));
+        assertNotDefault(ChatState.STUDENT_OPTIONS, Action.callback("action" + ":" + "dictionary", 1));
     }
 
     @Test
     void studentDeleteCallbacksShouldBeWired() {
-        assertNotDefault(ChatState.STUDENT_DETAILS, new Action.Callback("studentdel", "", 1));
-        assertNotDefault(ChatState.AWAITING_STUDENT_DELETE, new Action.Callback("studentdelok", "", 1));
-        assertNotDefault(ChatState.AWAITING_STUDENT_DELETE, new Action.Callback("back", "main", 1));
+        assertNotDefault(ChatState.STUDENT_DETAILS, Action.callback("studentdel", 1));
+        assertNotDefault(ChatState.AWAITING_STUDENT_DELETE, Action.callback("studentdelok", 1));
+        assertNotDefault(ChatState.AWAITING_STUDENT_DELETE, Action.callback("back" + ":" + "main", 1));
     }
 
     private void assertNotDefault(ChatState state, Action.Callback callback) {

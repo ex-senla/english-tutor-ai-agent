@@ -65,7 +65,7 @@ class TopicFlowTransitionTest {
         var transition = new TopicNavCbAwaitingExerciseTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        var result = transition.transit(chat, new Action.Callback("topicnav", "present", 1));
+        var result = transition.transit(chat, Action.callback("topicnav" + ":" + "present", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("present");
@@ -77,7 +77,7 @@ class TopicFlowTransitionTest {
         var transition = new TopicCbAwaitingExerciseTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        var result = transition.transit(chat, new Action.Callback("topic", "present-simple", 1));
+        var result = transition.transit(chat, Action.callback("topic" + ":" + "present-simple", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("present-simple"));
@@ -111,7 +111,7 @@ class TopicFlowTransitionTest {
         var transition = new TopicSelfCbAwaitingExerciseTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        var result = transition.transit(chat, new Action.Callback("topicself", "", 1));
+        var result = transition.transit(chat, Action.callback("topicself", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -123,7 +123,7 @@ class TopicFlowTransitionTest {
         var thematicTransition = new InputAwaitingExerciseThematicTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        topicTransition.transit(chat, new Action.Callback("topic", "present-simple", 1));
+        topicTransition.transit(chat, Action.callback("topic" + ":" + "present-simple", 1));
         thematicTransition.transit(chat, new Action.Input("Travel"));
 
         var selection = chat.getStringSet(WORD_SELECTION);

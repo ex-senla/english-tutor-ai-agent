@@ -8,9 +8,25 @@ public sealed interface Action permits Action.Command, Action.Input, Action.Call
     record Input(String text) implements Action {
     }
 
-    record Callback(String prefix, String payload, int messageId) implements Action {
+    record Callback(CallbackData data, int messageId) implements Action {
+
+        public String prefix() {
+            return data.prefix();
+        }
+
+        public String payload() {
+            return data.payload();
+        }
     }
 
     record Button(String command) implements Action {
+    }
+
+    /**
+     * Фабрика callback-действия из сырой строки wire-формата {@code prefix:part[:part…]}.
+     * Проходит через единственный парсер {@link CallbackData#parse(String)}.
+     */
+    static Callback callback(String raw, int messageId) {
+        return new Callback(CallbackData.parse(raw), messageId);
     }
 }

@@ -26,8 +26,7 @@ public class ImpersonateCbAdminTransition implements Transition<Action.Callback>
             return new ActionResult.TextResponse(com.hydroyura.eta.chatbot.view.Messages.ADMIN_ACCESS_DENIED);
         }
 
-        var teacherId = new TeacherId(UUID.fromString(callback.payload()
-                .substring((com.hydroyura.eta.chatbot.view.Callbacks.IMPERSONATE + ":").length())));
+        var teacherId = new TeacherId(UUID.fromString(callback.data().arg(1)));
         chat.put(ACTING_TEACHER_ID, teacherId.value().toString());
         chat.removeAll(ContextKey.TEACHER_BOUND_KEYS);
         chat.updateState(ChatState.ACTIVE);

@@ -86,10 +86,10 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var transition = new WordToggleCbAwaitingExerciseWordSelectionTransition(support);
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
 
-        transition.transit(chat, new Action.Callback("exword", appleId.value().toString(), 1));
+        transition.transit(chat, Action.callback("exword" + ":" + appleId.value().toString(), 1));
         assertThat(chat.getStringSet(WORD_SELECTION)).isEqualTo(Set.of());
 
-        transition.transit(chat, new Action.Callback("exword", appleId.value().toString(), 1));
+        transition.transit(chat, Action.callback("exword" + ":" + appleId.value().toString(), 1));
         assertThat(chat.getStringSet(WORD_SELECTION)).isEqualTo(Set.of(appleId.value().toString()));
     }
 
@@ -103,7 +103,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(SELECTION_PAGE, 1);
 
-        transition.transit(chat, new Action.Callback("exfilter", "new", 1));
+        transition.transit(chat, Action.callback("exfilter" + ":" + "new", 1));
 
         assertThat(chat.get(WORD_FILTER, String.class)).isEqualTo("NEW");
         assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(0);
@@ -122,10 +122,10 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var chat = chatWithSelection(Set.of());
         chat.put(WORD_FILTER, "ALL");
 
-        transition.transit(chat, new Action.Callback("expg", "next", 1));
+        transition.transit(chat, Action.callback("expg" + ":" + "next", 1));
         assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(1);
 
-        transition.transit(chat, new Action.Callback("expg", "prev", 1));
+        transition.transit(chat, Action.callback("expg" + ":" + "prev", 1));
         assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(0);
     }
 
@@ -138,7 +138,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 generateExercisePdf, new ChatbotExerciseGenerationProperties());
         var chat = chatWithSelection(Set.of());
 
-        var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
+        var result = transition.transit(chat, Action.callback("exdone", 1));
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         assertThat(((ActionResult.EditMessageText) result).text()).contains("не выбрали ни одного слова");
@@ -166,7 +166,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
         chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
-        var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
+        var result = transition.transit(chat, Action.callback("exdone", 1));
 
         assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
@@ -197,7 +197,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
-        var result = transition.transit(chat, new Action.Callback("excont", "", 1));
+        var result = transition.transit(chat, Action.callback("excont", 1));
 
         assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
@@ -215,7 +215,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
         chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
-        var result = transition.transit(chat, new Action.Callback("exselback", "", 1));
+        var result = transition.transit(chat, Action.callback("exselback", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
@@ -243,7 +243,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
         chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
-        var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
+        var result = transition.transit(chat, Action.callback("exdone", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo(EXERCISE_PDF_ERROR);
@@ -271,7 +271,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
         chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
 
-        var result = transition.transit(chat, new Action.Callback("exdone", "", 1));
+        var result = transition.transit(chat, Action.callback("exdone", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo("Генерация не удалась");
@@ -300,7 +300,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
-        var result = transition.transit(chat, new Action.Callback("excont", "", 1));
+        var result = transition.transit(chat, Action.callback("excont", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo("Генерация не удалась");
@@ -328,7 +328,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
-        var result = transition.transit(chat, new Action.Callback("excont", "", 1));
+        var result = transition.transit(chat, Action.callback("excont", 1));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text())

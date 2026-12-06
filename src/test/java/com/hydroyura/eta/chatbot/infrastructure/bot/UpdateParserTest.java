@@ -45,7 +45,7 @@ class UpdateParserTest {
     void shouldParseValidCallback() {
         var update = callbackUpdate("student:123", 42);
 
-        assertThat(parser.parseUpdate(update)).contains(new Action.Callback("student", "123", 42));
+        assertThat(parser.parseUpdate(update)).contains(Action.callback("student" + ":" + "123", 42));
     }
 
     @Test

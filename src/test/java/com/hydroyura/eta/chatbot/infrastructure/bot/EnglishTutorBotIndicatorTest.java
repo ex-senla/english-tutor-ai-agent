@@ -35,14 +35,14 @@ class EnglishTutorBotIndicatorTest {
     void shouldNotShowIndicatorOnThematicTopicSkipCallback() {
         var chat = chat(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
 
-        assertThat(bot.indicatorFor(chat, new Action.Callback("topicskip", "", 1))).isNull();
+        assertThat(bot.indicatorFor(chat, Action.callback("topicskip", 1))).isNull();
     }
 
     @Test
     void shouldShowGenerationIndicatorOnWordSelectionDone() {
         var chat = chat(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
 
-        assertThat(bot.indicatorFor(chat, new Action.Callback("exdone", "", 1))).isEqualTo(GENERATING_EXERCISE);
+        assertThat(bot.indicatorFor(chat, Action.callback("exdone", 1))).isEqualTo(GENERATING_EXERCISE);
     }
 
     private Chat chat(ChatState state) {

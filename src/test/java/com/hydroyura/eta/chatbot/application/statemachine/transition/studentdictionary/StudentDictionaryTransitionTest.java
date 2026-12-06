@@ -72,13 +72,13 @@ class StudentDictionaryTransitionTest {
         var transition = new PageCbStudentDictionaryTransition(support);
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
-        transition.transit(chat, new Action.Callback("wdpg", "next", 1));
+        transition.transit(chat, Action.callback("wdpg" + ":" + "next", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(1);
 
-        transition.transit(chat, new Action.Callback("wdpg", "prev", 1));
+        transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
 
-        transition.transit(chat, new Action.Callback("wdpg", "prev", 1));
+        transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
     }
 
@@ -91,7 +91,7 @@ class StudentDictionaryTransitionTest {
         var transition = new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, support);
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
-        var result = transition.transit(chat, new Action.Callback("wdreset", wordId.value().toString(), 1));
+        var result = transition.transit(chat, Action.callback("wdreset" + ":" + wordId.value().toString(), 1));
 
         verify(resetWordLearning).execute(dictionaryId, wordId);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -109,7 +109,7 @@ class StudentDictionaryTransitionTest {
         var transition = new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, support);
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
-        var result = transition.transit(chat, new Action.Callback("wdreset", wordId.value().toString(), 1));
+        var result = transition.transit(chat, Action.callback("wdreset" + ":" + wordId.value().toString(), 1));
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DICTIONARY);
@@ -123,7 +123,7 @@ class StudentDictionaryTransitionTest {
         var transition = new BackCbStudentDictionaryTransition(studentQuery);
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
-        var result = transition.transit(chat, new Action.Callback("wdback", "", 1));
+        var result = transition.transit(chat, Action.callback("wdback", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DETAILS);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);

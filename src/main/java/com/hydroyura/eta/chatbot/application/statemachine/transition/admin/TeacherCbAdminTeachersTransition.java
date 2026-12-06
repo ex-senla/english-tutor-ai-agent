@@ -30,8 +30,7 @@ public class TeacherCbAdminTeachersTransition implements Transition<Action.Callb
         if (!adminGuard.isAdmin(chat)) {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
-        var teacherId = new TeacherId(UUID.fromString(callback.payload()
-                .substring((com.hydroyura.eta.chatbot.view.Callbacks.TEACHER + ":").length())));
+        var teacherId = new TeacherId(UUID.fromString(callback.data().arg(1)));
         var teacher = teacherDirectory.findById(teacherId)
                 .orElseThrow(() -> new IllegalStateException("Teacher not found: " + teacherId));
         var students = studentQuery.findStudentsByIds(teacherDirectory.getStudentIds(teacherId));

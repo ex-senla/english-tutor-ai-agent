@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot;
 
 import com.hydroyura.eta.chatbot.domain.action.Action;
+import com.hydroyura.eta.chatbot.domain.action.CallbackData;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,12 +28,12 @@ public final class UpdateParser {
                 return Optional.empty();
             }
             var data = callbackQuery.getData();
+            if (data == null) {
+                return Optional.empty();
+            }
             var messageId = callbackQuery.getMessage().getMessageId();
-            // "student:<uuid>" -> prefix="student", payload="<uuid>"
-            var idx = data.indexOf(':');
-            var prefix = idx < 0 ? data : data.substring(0, idx);
-            var payload = idx < 0 ? "" : data.substring(idx + 1);
-            return Optional.of(new Action.Callback(prefix, payload, messageId));
+            // Единственная точка разбора callback-данных: "student:<uuid>" -> prefix="student", payload="<uuid>"
+            return Optional.of(new Action.Callback(CallbackData.parse(data), messageId));
         }
 
         // check if command or input param

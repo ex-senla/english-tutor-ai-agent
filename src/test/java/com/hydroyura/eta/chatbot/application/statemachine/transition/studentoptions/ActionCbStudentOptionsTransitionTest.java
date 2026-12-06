@@ -61,7 +61,7 @@ class ActionCbStudentOptionsTransitionTest {
         chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.DICTIONARY, 1));
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.DICTIONARY, 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DICTIONARY);
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
@@ -83,7 +83,7 @@ class ActionCbStudentOptionsTransitionTest {
         chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.START_LESSON, 1));
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);

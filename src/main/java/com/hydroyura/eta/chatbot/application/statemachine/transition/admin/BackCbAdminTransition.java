@@ -21,8 +21,6 @@ import static com.hydroyura.eta.chatbot.view.Messages.USE_BUTTONS_BELOW;
 @RequiredArgsConstructor
 public class BackCbAdminTransition implements Transition<Action.Callback> {
 
-    private static final String BACK_PREFIX = Callbacks.BACK + ":";
-
     private final ActiveMenuSupport activeMenuSupport;
 
     private final TeacherDirectory teacherDirectory;
@@ -36,10 +34,11 @@ public class BackCbAdminTransition implements Transition<Action.Callback> {
         if (!adminGuard.isAdmin(chat)) {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
-        if (!callback.payload().startsWith(BACK_PREFIX)) {
+        var subAction = callback.data().subAction().orElse(null);
+        if (!Callbacks.BACK.equals(subAction) || callback.data().parts().size() != 3) {
             return new ActionResult.TextResponse(USE_BUTTONS_BELOW);
         }
-        var target = callback.payload().substring(BACK_PREFIX.length());
+        var target = callback.data().arg(1);
         return switch (target) {
             case Callbacks.MAIN -> toActive(chat);
             case Callbacks.MENU -> toMenu(chat);

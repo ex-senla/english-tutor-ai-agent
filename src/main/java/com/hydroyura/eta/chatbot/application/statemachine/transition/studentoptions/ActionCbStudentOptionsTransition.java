@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.CallbackDispatcher;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
@@ -16,12 +17,9 @@ import com.hydroyura.eta.student.api.lesson.ActiveLessonAlreadyExistsException;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
 import com.hydroyura.eta.student.api.student.StudentQuery;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
-import java.util.Map;
-import java.util.function.BiFunction;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
@@ -30,13 +28,11 @@ import static com.hydroyura.eta.chatbot.view.Messages.LESSON;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON_ALREADY_ACTIVE;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON_STARTED;
 import static com.hydroyura.eta.chatbot.view.Messages.NO_STUDENTS;
-import static com.hydroyura.eta.chatbot.view.Messages.USE_BUTTONS_BELOW;
 
 /**
  * Обрабатывает все колбэки с префиксом «action» (payload: startlesson/details/exercise/back).
  */
 @Slf4j
-@RequiredArgsConstructor
 public class ActionCbStudentOptionsTransition implements Transition<Action.Callback> {
 
     private final StartLesson startLesson;
@@ -47,23 +43,26 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
 
     private final StudentDictionarySupport studentDictionarySupport;
 
-    private final Map<String, BiFunction<Chat, Integer, ActionResult>> methodStrategy = Map.of(
-            Callbacks.START_LESSON, this::startLesson,
-            Callbacks.DETAILS, this::getStudentDetails,
-            Callbacks.DICTIONARY, this::openDictionary,
-            Callbacks.EXERCISE, this::defineExerciseType,
-            Callbacks.BACK, this::studentsListEdit
-    );
+    private final CallbackDispatcher dispatcher;
+
+    public ActionCbStudentOptionsTransition(StartLesson startLesson, ActingTeacherResolver resolver,
+            StudentQuery studentQuery, StudentDictionarySupport studentDictionarySupport) {
+        this.startLesson = startLesson;
+        this.resolver = resolver;
+        this.studentQuery = studentQuery;
+        this.studentDictionarySupport = studentDictionarySupport;
+        this.dispatcher = CallbackDispatcher.builder()
+                .exact(Callbacks.START_LESSON, (chat, callback) -> startLesson(chat, callback.messageId()))
+                .exact(Callbacks.DETAILS, (chat, callback) -> getStudentDetails(chat, callback.messageId()))
+                .exact(Callbacks.DICTIONARY, (chat, callback) -> openDictionary(chat, callback.messageId()))
+                .exact(Callbacks.EXERCISE, (chat, callback) -> defineExerciseType(chat, callback.messageId()))
+                .exact(Callbacks.BACK, (chat, callback) -> studentsListEdit(chat, callback.messageId()))
+                .build();
+    }
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        var method = methodStrategy.get(callback.payload());
-
-        if (method == null) {
-            return new ActionResult.TextResponse(USE_BUTTONS_BELOW);
-        }
-
-        return method.apply(chat, callback.messageId());
+        return dispatcher.dispatch(chat, callback);
     }
 
     private ActionResult defineExerciseType(Chat chat, int messageId) {

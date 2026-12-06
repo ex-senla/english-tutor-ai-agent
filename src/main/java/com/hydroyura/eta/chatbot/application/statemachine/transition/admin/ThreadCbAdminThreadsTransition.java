@@ -33,8 +33,7 @@ public class ThreadCbAdminThreadsTransition implements Transition<Action.Callbac
         if (!adminGuard.isAdmin(chat)) {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
-        var threadId = new SupportThreadId(UUID.fromString(callback.payload()
-                .substring((com.hydroyura.eta.chatbot.view.Callbacks.THREAD + ":").length())));
+        var threadId = new SupportThreadId(UUID.fromString(callback.data().arg(1)));
         var thread = findSupportThreads.findById(threadId).orElse(null);
         if (thread == null) {
             return new ActionResult.TextResponse(ADMIN_THREAD_NOT_FOUND);

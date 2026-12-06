@@ -208,7 +208,7 @@ class AdminTransitionsTest {
 
         var transition = new ImpersonateCbAdminTransition(new AdminGuard(findTeacher, teacherDirectory),
                 activeMenuSupport);
-        var result = transition.transit(chat, new Action.Callback("adm", "imp:" + teacherId.value(), 1));
+        var result = transition.transit(chat, Action.callback("adm" + ":" + "imp:" + teacherId.value(), 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isEqualTo(teacherId.value().toString());

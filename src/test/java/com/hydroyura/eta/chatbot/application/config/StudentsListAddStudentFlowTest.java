@@ -53,7 +53,7 @@ class StudentsListAddStudentFlowTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENTS_LIST);
 
-        var result = stateMachine.applyAction(chat, new Action.Callback(Callbacks.NEW_STUDENT, "", 42));
+        var result = stateMachine.applyAction(chat, Action.callback(Callbacks.NEW_STUDENT, 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_NAME);
         assertThat(textOf(result)).isEqualTo(Messages.ENTER_NEW_STUDENT_NAME);

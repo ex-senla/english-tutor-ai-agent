@@ -130,7 +130,7 @@ class CustomTopicFlowTest {
         chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
         chat.put(TOPIC_MATCHED_SLUG, "past-simple");
 
-        var result = transition.transit(chat, new Action.Callback("topicconfirm", "use", 1));
+        var result = transition.transit(chat, Action.callback("topicconfirm" + ":" + "use", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CustomTopic("Past Simple"));
@@ -142,7 +142,7 @@ class CustomTopicFlowTest {
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
         chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
 
-        var result = transition.transit(chat, new Action.Callback("topicconfirm", "reenter", 1));
+        var result = transition.transit(chat, Action.callback("topicconfirm" + ":" + "reenter", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
         assertThat(chat.contextView()).doesNotContainKey(TOPIC_CANONICAL_NAME.getValue());
@@ -154,7 +154,19 @@ class CustomTopicFlowTest {
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
         chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
 
-        var result = transition.transit(chat, new Action.Callback("topicconfirm", "back", 1));
+        var result = transition.transit(chat, Action.callback("topicconfirm" + ":" + "back", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        assertThat(chat.contextView()).doesNotContainKey(TOPIC_CANONICAL_NAME.getValue());
+    }
+
+    @Test
+    void shouldBackToTopicSelectionOnUnknownConfirm() {
+        var transition = new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
+        chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
+
+        var result = transition.transit(chat, Action.callback("topicconfirm:whatever", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         assertThat(chat.contextView()).doesNotContainKey(TOPIC_CANONICAL_NAME.getValue());
@@ -167,7 +179,7 @@ class CustomTopicFlowTest {
         chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
         chat.put(TOPIC_MATCHED_SLUG, "past-simple");
 
-        var result = transition.transit(chat, new Action.Callback("topiccatalog", "past-simple", 1));
+        var result = transition.transit(chat, Action.callback("topiccatalog" + ":" + "past-simple", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("past-simple"));

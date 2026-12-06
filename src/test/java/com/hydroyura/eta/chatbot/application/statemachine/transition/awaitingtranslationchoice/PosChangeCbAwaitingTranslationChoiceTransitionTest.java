@@ -25,7 +25,7 @@ class PosChangeCbAwaitingTranslationChoiceTransitionTest {
         chat.put(WORD_POS, PartOfSpeech.NOUN);
         chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
-        var result = transition.transit(chat, new Action.Callback("poschange", "", 42));
+        var result = transition.transit(chat, Action.callback("poschange", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_POS);
         assertThat(chat.contextView()).doesNotContainKeys(WORD_POS.getValue(), WORD_TRANSLATIONS.getValue());

@@ -39,7 +39,8 @@ class StudentCbStudentsListTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENTS_LIST);
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT, studentId.value().toString(), 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT + ":" + studentId.value().toString(),
+                42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
@@ -62,7 +63,8 @@ class StudentCbStudentsListTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENTS_LIST);
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT, deletedId.value().toString(), 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT + ":" + deletedId.value().toString(),
+                42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
         assertThat(chat.contextView()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
@@ -85,7 +87,8 @@ class StudentCbStudentsListTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENTS_LIST);
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT, unknownId.value().toString(), 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT + ":" + unknownId.value().toString(),
+                42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
         assertThat(chat.contextView()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME

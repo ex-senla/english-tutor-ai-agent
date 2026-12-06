@@ -8,8 +8,8 @@
 Sealed-иерархия действий — единственная абстракция «что пришло от пользователя»:
 - `Command(String command)` — команда (`/new`, `/list`, ...) — определяется по `BOT_COMMAND` entity
 - `Input(String text)` — свободный текст (смысл задаётся состоянием)
-- `Callback(String prefix, String payload, int messageId)` — inline-кнопка; `prefix`/`payload`
-  разделены парсером (`"student:<uuid>"` → `student` + `<uuid>`)
+- `Callback(CallbackData data, int messageId)` — inline-кнопка; типизированные данные разобраны
+  парсером один раз; делегирующие доступы `prefix()`/`payload()` для обратной совместимости
 - `Button(String command)` — reply-кнопка; текст совпал со словарём `view/Buttons.REPLY_BUTTONS`
 
 ### ActionResult (Domain, `domain/action`)
@@ -73,6 +73,13 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 Переход — application-оркестратор: вызывает use case-порты других модулей (`RegisterTeacher`,
 `StartLesson`, `AddWordToDictionary`, `GenerateExercise`, `GenerateExercisePdf`, ...),
 мутирует собственный агрегат `Chat` и возвращает `ActionResult`. Чужие репозитории не инжектятся.
+
+Композитные callback-переходы (один префикс → несколько под-действий) диспатчат payload
+через `CallbackDispatcher` (`application/statemachine/transition`): декларативные регистрации
+`exact(tokens…)` (точное совпадение последовательности payload-частей) и `subAction(token)`
+(совпадение первой payload-части при наличии аргумента), плюс явный `otherwise(...)`
+(по умолчанию `USE_BUTTONS_BELOW`). Первичный диспатч по префиксу остаётся в `StateMachine`
+(`TransitionKey(state, prefix)`), под-действия читаются из `CallbackData` без строковой хирургии.
 
 Завершение регистрации (`InputAwaitingRegistrationNameTransition`) вызывает `RegisterTeacher`,
 переводит чат в `ACTIVE`, вызывает порт `CompleteOnboarding` модуля teacher и возвращает одно
@@ -151,7 +158,8 @@ Spring-бины; регистрируемые под несколькими кл
   `"translation"`, `"own"`, `"onboarding"`, ...)
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/cancel"`, ...)
 - `Messages` — тексты сообщений
-- `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"`
+- `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
+  `CallbackData.of(...).raw()` (симметрично разбору)
 - `util/ViewUtils.truncateButtonLabel(...)` — транкирование подписи inline-кнопки до 64 байт
   UTF-8 с «…»; `pageCount/hasPrev/hasNext/pageSlice` — хелперы пагинации
 
@@ -160,8 +168,8 @@ Spring-бины; регистрируемые под несколькими кл
 - `ChatService` — загрузка/сохранение `Chat` через `ChatRepository` (`getOrCreate`, `save`)
 
 ## Инфраструктура (`infrastructure/bot`)
-- `UpdateParser` — `Update` → `Action`: callback-данные делятся на `prefix`/`payload` по первому `:`
-  (payload может быть пустым — `"levelchange"`); `BOT_COMMAND` entity → `Action.Command`;
+- `UpdateParser` — `Update` → `Action`: callback-данные разбираются один раз в
+  `CallbackData.parse(...)` (`prefix:part[:part…]`); `BOT_COMMAND` entity → `Action.Command`;
   текст из `Buttons.REPLY_BUTTONS` → `Action.Button`; остальной текст → `Action.Input`
 - `EnglishTutorBot` — `TelegramLongPollingBot`: chatId → `ChatService.getOrCreate` →
   `UpdateParser` → индикатор «⏳ Генерирую упражнение…» для `AWAITING_EXERCISE_WORD_SELECTION` +

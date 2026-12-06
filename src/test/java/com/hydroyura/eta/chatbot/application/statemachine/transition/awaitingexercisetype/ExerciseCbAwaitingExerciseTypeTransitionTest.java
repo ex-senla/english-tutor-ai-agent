@@ -28,7 +28,7 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("exercise", "fillintheblank", 1));
+        var result = transition.transit(chat, Action.callback("exercise" + ":" + "fillintheblank", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
@@ -40,7 +40,7 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("exercise", "multiplechoice", 1));
+        var result = transition.transit(chat, Action.callback("exercise" + ":" + "multiplechoice", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
@@ -52,7 +52,7 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("exercise", "unknown", 1));
+        var result = transition.transit(chat, Action.callback("exercise" + ":" + "unknown", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TYPE);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);

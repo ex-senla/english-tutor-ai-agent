@@ -33,7 +33,7 @@ class BackCbAwaitingStudentLevelChangeTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
 
-        var result = transition.transit(chat, new Action.Callback("back", "main", 42));
+        var result = transition.transit(chat, Action.callback("back" + ":" + "main", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DETAILS);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);

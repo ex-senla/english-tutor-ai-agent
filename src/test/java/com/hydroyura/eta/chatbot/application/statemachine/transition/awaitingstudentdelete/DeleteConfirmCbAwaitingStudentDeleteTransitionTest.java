@@ -49,7 +49,7 @@ class DeleteConfirmCbAwaitingStudentDeleteTransitionTest {
         chat.put(SELECTED_STUDENT_ID, deletedId.value().toString());
         chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE_CONFIRM, "", 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT_DELETE_CONFIRM, 42));
 
         var captor = ArgumentCaptor.forClass(DeleteStudentCommand.class);
         verify(deleteStudent).execute(captor.capture());
@@ -86,7 +86,7 @@ class DeleteConfirmCbAwaitingStudentDeleteTransitionTest {
         chat.put(SELECTED_STUDENT_ID, deletedId.value().toString());
         chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE_CONFIRM, "", 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT_DELETE_CONFIRM, 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
         var edit = (ActionResult.EditMessageText) result;

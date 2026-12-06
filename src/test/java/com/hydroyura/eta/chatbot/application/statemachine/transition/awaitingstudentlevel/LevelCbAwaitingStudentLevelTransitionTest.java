@@ -48,7 +48,7 @@ class LevelCbAwaitingStudentLevelTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.put(PENDING_STUDENT_NAME, "Иван");
 
-        var result = transition.transit(chat, new Action.Callback("level", "B1", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "B1", 42));
 
         var captor = ArgumentCaptor.forClass(CreateStudentWithDictionaryCommand.class);
         verify(createStudentWithDictionary).execute(captor.capture());
@@ -76,7 +76,7 @@ class LevelCbAwaitingStudentLevelTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.put(PENDING_STUDENT_NAME, "Иван");
 
-        var result = transition.transit(chat, new Action.Callback("level", "B1", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "B1", 42));
 
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_NAME);
@@ -96,7 +96,7 @@ class LevelCbAwaitingStudentLevelTransitionTest {
         chat.updateState(ChatState.AWAITING_STUDENT_LEVEL);
         chat.put(PENDING_STUDENT_NAME, "Иван");
 
-        var result = transition.transit(chat, new Action.Callback("level", "ZZ", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "ZZ", 42));
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_LEVEL);

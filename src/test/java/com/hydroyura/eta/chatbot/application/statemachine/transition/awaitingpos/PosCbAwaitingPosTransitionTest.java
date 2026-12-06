@@ -33,7 +33,7 @@ class PosCbAwaitingPosTransitionTest {
         chat.updateState(ChatState.AWAITING_POS);
         chat.put(WORD_VALUE, "apple");
 
-        var result = transition.transit(chat, new Action.Callback("pos", "noun", 42));
+        var result = transition.transit(chat, Action.callback("pos" + ":" + "noun", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_TRANSLATION_CHOICE);
         assertThat(chat.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.NOUN);
@@ -54,7 +54,7 @@ class PosCbAwaitingPosTransitionTest {
         chat.updateState(ChatState.AWAITING_POS);
         chat.put(WORD_VALUE, "apple");
 
-        var result = transition.transit(chat, new Action.Callback("pos", "verb", 42));
+        var result = transition.transit(chat, Action.callback("pos" + ":" + "verb", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_MANUAL_TRANSLATION);
         assertThat(chat.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.VERB);
@@ -71,7 +71,7 @@ class PosCbAwaitingPosTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.put(WORD_VALUE, "apple");
 
-        transition.transit(chat, new Action.Callback("pos", "adjective", 42));
+        transition.transit(chat, Action.callback("pos" + ":" + "adjective", 42));
 
         var captor = ArgumentCaptor.forClass(WordTranslationCommand.class);
         verify(wordTranslator).translate(captor.capture());

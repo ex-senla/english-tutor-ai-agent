@@ -110,7 +110,7 @@ class AwaitingExerciseThematicTopicTransitionTest {
         var chat = chat(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         chat.put(EXERCISE_THEMATIC_TOPIC, "stale");
 
-        var result = transition.transit(chat, new Action.Callback("topicskip", "", 1));
+        var result = transition.transit(chat, Action.callback("topicskip", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
         assertThat(chat.contextView()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
