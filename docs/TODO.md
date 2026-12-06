@@ -14,7 +14,7 @@
 | 6 | **Добавление слов на уроке** | ✅ done | в `IN_LESSON` просто отправьте слово → POS → AI-переводы/свой перевод | `IN_LESSON` — режим ввода; кнопка «➕ Добавить слово» и `/addword` удалены (#42) |
 | 7 | **Завершение урока** | ✅ done | кнопка `🏁 Завершить урок` | EndLesson, возврат в STUDENT_OPTIONS |
 | 8 | **Генерация упражнений** | ✅ done | кнопка `🎯 Exercise` | Выбор типа → выбор грамматической темы (дерево/поиск/«Своя тема») → выбор слов → генерация + PDF |
-| 9 | **Обработка дубляжа слова** | 🟡 частично | добавление слова, которое уже есть в словаре | Бот ловит `WordAlreadyExistsException` и показывает «Слово уже есть в словаре» + переводы, но НЕ переиспользует/обновляет существующее слово |
+| 9 | **Обработка дубляжа слова** | ✅ done | добавление слова, которое уже есть в словаре | Бот ловит `WordAlreadyExistsException` и показывает «Слово уже есть в словаре» + переводы. Дедупликация (обновить/объединить) — follow-up #105 |
 | 10 | **Админка (#44)** | ✅ done | `/admin` или кнопка `🛡 Админка` (только админам) | Список учителей, ученики выбранного учителя, имперсонация «войти как учитель», выход по `/cancel`/`/start` |
 | 11 | **Обратная связь (#45)** | ✅ done | `/support` или ЛК → Поддержка | Один OPEN-тред на учителя, история TEACHER/ADMIN, ответ админа с push-доставкой в чат учителя |
 | 12 | **Личный кабинет учителя (#48)** | ✅ done | `/account` или кнопка `👤 Личный кабинет` | Профиль (имя + активные ученики), Поддержка, заглушка подписок |
@@ -39,7 +39,7 @@
 | # | Задача | Статус | Заметки |
 |---|--------|--------|---------|
 | I1 | JPA entities + репозитории | ✅ done | Все `InMemory*Repository` заменены JPA-адаптерами (`*Jpa` + `*DataRepository` + `Jpa*Repository`) |
-| I2 | PostgreSQL + Flyway миграции | ✅ done | `V1__init.sql` (12 таблиц), `ddl-auto: validate`, Testcontainers |
+| I2 | PostgreSQL + Flyway миграции | ✅ done | V1–V8 (14 таблиц), `ddl-auto: validate`, Testcontainers |
 | I3 | Spring AI интеграция | ✅ done | Реальные LLM-вызовы: `SpringAiExerciseGenerator` (генерация), `SpringAiTopicValidator` (валидация темы), `SpringAiWordTranslator` (POS+переводы), все с fallback |
 | I4 | `/debug` endpoint | ✅ done | Удалён вместе с `DebugController`/`SnapshotProvider` при переходе на JPA |
 | I5 | E2E UI-тесты бота | ✅ done | #50 часть 1: in-process `BotTester` + 7 JUnit E2E-классов (регистрация, ученики, /start-сброс, урок, генерация упражнения, admin/support, smoke). Часть 2: Cucumber/BDD-слой (`features/*.feature` на русском + step definitions, тот же in-process конвейер, отчёты JSON+HTML в `target/cucumber-reports/`) |

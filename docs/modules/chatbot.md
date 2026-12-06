@@ -43,7 +43,7 @@ inline-клавиатуру при возврате «Назад»); сигна�
 `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`, `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`.
 
 Каждая константа объявляет ровно один `ChatFlow` (см. ниже). Полная карта состояний и
-переходов — `docs/chat-bot-state-machine.MD`.
+переходов — `docs/chat-bot-state-machine.md`.
 
 ### ChatFlow (Enum, `domain/chat`)
 Флоу чата — чистая метаданная состояния: `REGISTRATION`, `MAIN`, `LESSON`, `EXERCISE`.

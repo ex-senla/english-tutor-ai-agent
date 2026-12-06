@@ -48,8 +48,8 @@ installed; use `curl`).
 - OpenHTMLtoPDF (`openhtmltopdf-pdfbox` 1.0.10) + Thymeleaf — renders exercise PDFs
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)
-- Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in a single migration
-  `src/main/resources/db/migration/V1__init.sql`, Hibernate runs in `ddl-auto: validate`.
+- Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in migrations
+  `src/main/resources/db/migration/V1__init.sql` … `V8__*.sql` (14 таблиц), Hibernate runs in `ddl-auto: validate`.
   JPA-entities (`*Jpa`), Spring Data interfaces (`*DataRepository`) and domain↔JPA mappers live
   only in each module's `infrastructure/persistence`; domain stays framework-free.
   Integration/N+1 tests run against real PostgreSQL via Testcontainers (Docker is required).
@@ -147,7 +147,7 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
 
 ### Key domain concepts
 
-- Chatbot (v2 design, see `docs/modules/chatbot.md` and `docs/chat-bot-state-machine.MD`):
+- Chatbot (v2 design, see `docs/modules/chatbot.md` and `docs/chat-bot-state-machine.md`):
   - `Chat` aggregate (`chatbot.domain.chat`): `ChatId`, `ChatState`, key-value `context` for
     multi-step flows with typed `ContextKey` enum keys (`SELECTED_STUDENT_ID`, `WORD_VALUE`,
     `EXERCISE_TYPE`, `EXERCISE_TOPIC`, `EXERCISE_THEMATIC_TOPIC`, ...).
@@ -186,7 +186,7 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
 - `docs/modules/<module>.md` — per-module design docs (Russian; exists for all modules except
   `generator`). Update the module doc when you change that module's design; keep them
   in Russian to match existing style.
-- `docs/roadmap.MD`, `docs/TODO.md`, `docs/chat-bot-state-machine.MD`,
+- `docs/roadmap.md`, `docs/TODO.md`, `docs/chat-bot-state-machine.md`,
   `docs/exercise-generation-flow.md` — planning and flow documentation.
 - `docs/release-policy.md` — release policy: branching, merge, versioning (prod tags / test SHA),
   test→prod criteria, rollback, and the manual setup checklist (branch protection, Environment
