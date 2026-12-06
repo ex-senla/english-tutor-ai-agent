@@ -20,7 +20,6 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_TEACHER_STUD
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_THREADS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_THREAD_VIEW;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_ANSWER;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM;
@@ -48,7 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Полная golden-таблица переходов, снятая с pre-refactor {@code StateMachineConfig}.
  *
  * <p>Каждая пара (состояние, тип триггера, триггер) проверяется через read-only introspection
- * {@link StateMachine}; суммарное число переходов сверяется с эталонным 135, поэтому потеря,
+ * {@link StateMachine}; суммарное число переходов сверяется с эталонным 132, поэтому потеря,
  * перезапись или появление постороннего перехода делают тест красным.</p>
  */
 class StateMachineTransitionSetTest {
@@ -87,12 +86,12 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(135);
+        assertThat(expected).as("golden table self-check").isEqualTo(132);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
     @Test
-    void startShouldBeRegisteredInAllThirtyStates() {
+    void startShouldBeRegisteredInAllStates() {
         for (var state : ChatState.values()) {
             assertThat(stateMachine.hasCommand(state, Commands.START))
                     .as("/start from %s", state)
@@ -102,7 +101,7 @@ class StateMachineTransitionSetTest {
     }
 
     @Test
-    void cancelShouldBeRegisteredInAllThirtyStates() {
+    void cancelShouldBeRegisteredInAllStates() {
         for (var state : ChatState.values()) {
             assertThat(stateMachine.hasCommand(state, Commands.CANCEL))
                     .as("/cancel from %s", state)
@@ -112,7 +111,7 @@ class StateMachineTransitionSetTest {
 
     private List<Pair> commandPairs() {
         var pairs = new ArrayList<Pair>();
-        // флоу-команды, кроме /start (перечислен ниже для всех 30 состояний)
+        // флоу-команды, кроме /start (перечислен ниже для всех 29 состояний)
         pairs.add(new Pair(INITIAL, Commands.REGISTER));
         pairs.add(new Pair(INITIAL, Commands.HELP));
         pairs.add(new Pair(ACTIVE, Commands.NEW));
@@ -127,11 +126,11 @@ class StateMachineTransitionSetTest {
         pairs.add(new Pair(IN_LESSON, Commands.FINISH_LESSON));
         pairs.add(new Pair(IN_LESSON, Commands.HELP));
 
-        // /start для всех 30 состояний (INITIAL — через OnboardingFlowRegistrar, остальные — StartFlowRegistrar)
+        // /start для всех 29 состояний (INITIAL — через OnboardingFlowRegistrar, остальные — StartFlowRegistrar)
         for (var state : ChatState.values()) {
             pairs.add(new Pair(state, Commands.START));
         }
-        // /cancel для всех 30 состояний
+        // /cancel для всех 29 состояний
         for (var state : ChatState.values()) {
             pairs.add(new Pair(state, Commands.CANCEL));
         }
@@ -207,7 +206,6 @@ class StateMachineTransitionSetTest {
                 AWAITING_EXERCISE_TOPIC,
                 AWAITING_CUSTOM_TOPIC,
                 AWAITING_EXERCISE_THEMATIC_TOPIC,
-                AWAITING_EXERCISE_ANSWER,
                 SUPPORT,
                 ADMIN_THREAD_VIEW);
     }

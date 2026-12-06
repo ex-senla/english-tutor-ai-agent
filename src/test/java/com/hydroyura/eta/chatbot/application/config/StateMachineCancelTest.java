@@ -8,7 +8,6 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
@@ -24,7 +23,6 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
@@ -81,7 +79,6 @@ class StateMachineCancelTest {
                 new Case(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_WORD_SELECTION, ChatState.STUDENT_OPTIONS),
-                new Case(ChatState.AWAITING_EXERCISE_ANSWER, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.STUDENT_DICTIONARY, ChatState.STUDENT_DETAILS),
                 new Case(ChatState.ACCOUNT, ChatState.ACTIVE),
                 new Case(ChatState.SUPPORT, ChatState.ACTIVE),
@@ -132,23 +129,6 @@ class StateMachineCancelTest {
         assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
-        assertSharedKeysPreserved(chat);
-        assertThat(textOf(result)).contains(CANCELLED);
-    }
-
-    @Test
-    void cancelFromAnswerShouldClearFlowKeysIncludingThematicTopic() {
-        var chat = chatWithSharedKeys(ChatState.AWAITING_EXERCISE_ANSWER);
-        chat.put(EXERCISE_ID, new ExerciseId(UUID.randomUUID()));
-        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
-        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
-        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
-
-        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_ID.getValue(), EXERCISE_TYPE.getValue(),
-                EXERCISE_TOPIC.getValue(), EXERCISE_THEMATIC_TOPIC.getValue());
         assertSharedKeysPreserved(chat);
         assertThat(textOf(result)).contains(CANCELLED);
     }

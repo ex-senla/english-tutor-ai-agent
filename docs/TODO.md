@@ -24,7 +24,7 @@
 
 | # | Компонент | Статус | Заметки |
 |---|-----------|--------|---------|
-| C1 | State machine: 30 состояний | ✅ done | Enum State, все 30 |
+| C1 | State machine: 29 состояний | ✅ done | Enum State, все 29 + `ChatFlow` (REGISTRATION/MAIN/LESSON/EXERCISE) |
 | C2 | Chat entity + repository | ✅ done | ChatId, ChatState, context (jsonb) — JPA (`ChatJpa`/`JpaChatRepository`) |
 | C3 | `EnglishTutorBot` | ✅ done | Обработка SendMessage / EditMessageText / DeleteMessage / ReplyKeyboardRemove |
 | C4 | `ActionHandler` | ✅ done | Центральный обработчик, switch по состояниям |

@@ -25,7 +25,6 @@
 | `AWAITING_EXERCISE_TOPIC_CONFIRM` | Подтверждение LLM-валидированной «Своей темы» |
 | `AWAITING_EXERCISE_THEMATIC_TOPIC` | Ввод тематической темы (свободный текст / «⏭ Пропустить») |
 | `AWAITING_EXERCISE_WORD_SELECTION` | Шаг выбора слов для упражнения |
-| `AWAITING_EXERCISE_ANSWER` | Ожидание ответа на упражнение (legacy, недостижим) |
 | `STUDENT_DICTIONARY` | Меню «Словарь» ученика |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
 | `SUPPORT` | Режим поддержки: текст уходит в диалог учителя с поддержкой |
@@ -111,7 +110,6 @@ AWAITING_POS
 | `AWAITING_EXERCISE_TOPIC_CONFIRM` | `STUDENT_OPTIONS` | `exerciseType`, `topicCanonicalName`, `topicMatchedSlug` |
 | `AWAITING_EXERCISE_THEMATIC_TOPIC` | `STUDENT_OPTIONS` | `exerciseType`, `exerciseTopic`, `exerciseThematicTopic` |
 | `AWAITING_EXERCISE_WORD_SELECTION` | `STUDENT_OPTIONS` | `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
-| `AWAITING_EXERCISE_ANSWER` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseTopic`, `exerciseType` |
 | `STUDENT_DICTIONARY` | `STUDENT_DETAILS` | `dictionaryPage` |
 | `ACCOUNT` | `ACTIVE` | — |
 | `SUPPORT` | `ACTIVE` | `supportThreadId` |

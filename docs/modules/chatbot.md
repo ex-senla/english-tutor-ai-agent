@@ -31,18 +31,24 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 - `ofDefaults(ChatId)` — фабрика, начальное состояние `INITIAL`
 
 ### ChatState (Enum, `domain/chat`)
-30 состояний: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
+29 состояний: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
 `AWAITING_STUDENT_LEVEL`, `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`,
 `STUDENT_DICTIONARY`, `AWAITING_STUDENT_LEVEL_CHANGE`, `AWAITING_STUDENT_DELETE`, `IN_LESSON`,
 `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`, `AWAITING_MANUAL_TRANSLATION`, `STUDENT_SEARCH`,
 `AWAITING_EXERCISE_TYPE`, `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`,
 `AWAITING_EXERCISE_TOPIC_CONFIRM`, `AWAITING_EXERCISE_THEMATIC_TOPIC`,
-`AWAITING_EXERCISE_WORD_SELECTION`, `AWAITING_EXERCISE_ANSWER`, `ACCOUNT`, `SUPPORT`,
+`AWAITING_EXERCISE_WORD_SELECTION`, `ACCOUNT`, `SUPPORT`,
 `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`, `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`.
 
-`AWAITING_EXERCISE_ANSWER` (интерактивные ответы) в текущем PDF-потоке не достигается —
-ни один переход в него не ведёт; переход и `CheckExercise` сохранены как задел.
-Полная карта состояний и переходов — `docs/chat-bot-state-machine.MD`.
+Каждая константа объявляет ровно один `ChatFlow` (см. ниже). Полная карта состояний и
+переходов — `docs/chat-bot-state-machine.MD`.
+
+### ChatFlow (Enum, `domain/chat`)
+Флоу чата — чистая метаданная состояния: `REGISTRATION`, `MAIN`, `LESSON`, `EXERCISE`.
+Распределение состояний по флоу: `REGISTRATION` — 2, `MAIN` — 17, `LESSON` — 4,
+`EXERCISE` — 6 (итого 29). Флоу не участвует в маршрутизации, рендере, регистрации
+`/start`/`/cancel` и переходах; структурный гард `ChatFlowGuardTest` запрещает его
+использование вне `domain/chat`.
 
 ### StateMachine (Application, `application/statemachine`)
 Чистая маршрутизация без персистенции — `(Chat, Action) → ActionResult`. Четыре таблицы переходов:
@@ -106,7 +112,7 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 Дефолтная реакция состояния на любой нераспознанный триггер («Введите имя ученика»,
 «Используйте кнопки ниже», ...). Задана статической картой `Map<ChatState, ActionResult>
 defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.chatbot.view.DefaultResponsesConfig`):
-`EnumMap` на 30 состояний (по одной записи на значение `ChatState`), обёрнутая в
+`EnumMap` на 29 состояний (по одной записи на значение `ChatState`), обёрнутая в
 `Collections.unmodifiableMap`. Полнота проверяется fail-fast при создании бина
 (`DefaultResponsesConfig.requireComplete` — `IllegalStateException`, если какое-то состояние
 не покрыто). Бин инъектируется в `StateMachine`, поэтому routing-слой (`application`) не
@@ -127,7 +133,7 @@ List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` �
 `OnboardingFlowRegistrar` (INITIAL), `MainMenuFlowRegistrar` (ACTIVE), `StudentsFlowRegistrar`,
 `LessonFlowRegistrar` (IN_LESSON), `WordFlowRegistrar`, `ExerciseFlowRegistrar`,
 `AccountFlowRegistrar`, `SupportFlowRegistrar`, `AdminFlowRegistrar`,
-`CancelFlowRegistrar` (`/cancel` для всех 30 состояний), `StartFlowRegistrar` (`/start` для всех
+`CancelFlowRegistrar` (`/cancel` для всех 29 состояний), `StartFlowRegistrar` (`/start` для всех
 не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
 Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
 
@@ -139,11 +145,11 @@ Spring-бины; регистрируемые под несколькими кл
 а не `new`. Свойства `ChatbotSearchProperties`/`ChatbotPaginationProperties`/
 `ChatbotExerciseGenerationProperties` включаются через `@EnableConfigurationProperties`.
 
-Команда `/cancel` регистрируется для всех 30 состояний через `CancelRule`/`CancelScreenRenderer`
-(24 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
+Команда `/cancel` регистрируется для всех 29 состояний через `CancelRule`/`CancelScreenRenderer`
+(23 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
 для `ACTIVE`); рендер главного меню после отмены — одна реализация `activeMenuSupport::render` для
-целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 30 состояниях: в `INITIAL` —
-онбординг-переход приветствия, в остальных 29 — `StartCmdTransition` сброса в `ACTIVE`.
+целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 29 состояниях: в `INITIAL` —
+онбординг-переход приветствия, в остальных 28 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню с «🔍 Найти ученика»),
@@ -270,7 +276,6 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 - Поиск имени ученика: batch-загрузка активных учеников (`findAllActiveByIds`) + фильтрация в Java
 - Контекст чата остаётся stringly-typed: `Map<String, Object>` + касты, несмотря на `ContextKey`
   (`StudentSupport` использует строку `"selectedStudentId"`)
-- `AWAITING_EXERCISE_ANSWER` недостижим (legacy-ветка интерактивных ответов) — решить судьбу
 - `ChatRepository.findById` — чистый find; создание чата только в `ChatService` (запись — после обработки)
 - FIXME в `ExerciseCbAwaitingExerciseTypeTransition` (NPE-комментарий к lookup payload)
 

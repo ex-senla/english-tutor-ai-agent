@@ -30,7 +30,6 @@ import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
-import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
@@ -91,8 +90,6 @@ public class StateMachineTestHarness {
 
     public final GenerateExercise generateExercise = mock(GenerateExercise.class);
 
-    public final CheckExercise checkExercise = mock(CheckExercise.class);
-
     public final GenerateExercisePdf generateExercisePdf = mock(GenerateExercisePdf.class);
 
     public final CheckWord checkWord = mock(CheckWord.class);
@@ -148,7 +145,7 @@ public class StateMachineTestHarness {
                         findWords),
                 new WordFlowRegistrar(wordTranslator, lessonWordSupport),
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties, checkExercise),
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
