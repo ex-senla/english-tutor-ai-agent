@@ -152,7 +152,9 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
   из `cleanupMessageId` → `SendMessageConverter` → порт `ResponseSender` (send/edit/delete). `SendDocuments` отправляется
   батчем: документы по одному, затем текст с inline-клавиатурой. Удаляет reply-клавиатуру при
   выходе из `ACTIVE`/`IN_LESSON` (`shouldRemoveReplyKeyboard` по смене oldState→newState).
-  Служебные update (`my_chat_member` — кик, смена статуса) пропускаются
+  Служебные update (`my_chat_member` — кик, смена статуса) пропускаются до обёртки конвейера.
+  Исключения конвейера классифицируются `BotErrorMapper` и обрабатываются политикой из
+  `handleError` (см. «Обработка ошибок конвейера»).
 - `BotInitializer`, `SendMessageConverter` (в т.ч. `convertDocument` /
   `convertTextWithInlineKeyboard`; `SendDocuments` конвертером не разбирается — обрабатывается ботом)
 - `BotCommands` — публичные команды Telegram-меню; `BotInitializer` регистрирует их через
@@ -234,9 +236,30 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 - Контекст чата остаётся stringly-typed: `Map<String, Object>` + касты, несмотря на `ContextKey`
   (`StudentSupport` использует строку `"selectedStudentId"`)
 - `AWAITING_EXERCISE_ANSWER` недостижим (legacy-ветка интерактивных ответов) — решить судьбу
-- Ошибки `IllegalStateException` без обработки на уровне бота
 - `ChatRepository.findById` — чистый find; создание чата только в `ChatService` (запись — после обработки)
 - FIXME в `ExerciseCbAwaitingExerciseTypeTransition` (NPE-комментарий к lookup payload)
+
+## Обработка ошибок конвейера (issue #70)
+
+- Тело `EnglishTutorBot.onUpdateReceived` после раннего выхода для `my_chat_member` обёрнуто
+  в `try/catch (Exception)`; ни одно исключение конвейера не покидает обработку апдейта.
+- Классификация — `chatbot.infrastructure.bot.BotErrorMapper` (без зависимостей) + enum `BotError`:
+  (a) `DomainException` → `DOMAIN`, (b) `TelegramApiException` → `SEND`, (c) прочее → `UNEXPECTED`.
+  Порядок проверок детерминирован: domain → send → прочее.
+- Реакция — приватный `handleError` в `EnglishTutorBot` (exhaustive-switch по `BotError`):
+  - `DOMAIN` → WARN-лог (`chatId` + сообщение, без stack trace) + одно уведомление
+    `Messages.UNEXPECTED_ERROR`;
+  - `UNEXPECTED` → ERROR-лог (`chatId` + полный stack trace) + то же уведомление
+    `Messages.UNEXPECTED_ERROR`;
+  - `SEND` → WARN-лог + однократный re-render текущего состояния через `StateMachine.render`
+    (default-view без перехода и без мутации чата).
+- `Messages.UNEXPECTED_ERROR` = «⚠️ Произошла ошибка. Попробуйте ещё раз.» — единственный текст
+  уведомления об ошибке конвейера; сырое `getMessage()` пользователю не отправляется.
+- Re-render структурно не циклит: `reRender` не вызывает `handleError`/сам себя, его сбой
+  только логируется; `sendNotice` — one-shot без re-render. Максимум одна повторная доставка
+  на апдейт.
+- Доставка шага 8 выделена в `deliver(ActionResult, Long)` и используется и happy-path-ом, и
+  re-render-ом; `chatService.save` по-прежнему выполняется до доставки ответов.
 
 ## Оптимистическая блокировка чата (issue #71)
 
@@ -244,4 +267,6 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   всплывает как `OptimisticLockingFailureException` в `EnglishTutorBot.onUpdateReceived`.
 - Переход стейт-машины (`applyAction`) выполняется ровно один раз; сайд-эффекты перехода
   уже закоммичены до сохранения chat. Принятая v1-несогласованность: при OLE состояние chat
-  теряется с исключением вместо тихой перезаписи; пользовательская обработка — follow-up R-01.
+  не сохраняется (переход не повторяется).
+- После #70 `OptimisticLockingFailureException` классифицируется как `UNEXPECTED`: ERROR-лог +
+  уведомление пользователя `UNEXPECTED_ERROR`, без повторного перехода (решение Q1=B сохраняется).

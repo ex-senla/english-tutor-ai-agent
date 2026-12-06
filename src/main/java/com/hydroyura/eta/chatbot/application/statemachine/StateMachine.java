@@ -42,6 +42,10 @@ public class StateMachine {
         buttonTransitions.put(new TransitionKey(initialState, command), transition);
     }
 
+    public ActionResult render(Chat chat) {
+        return defaultHandlers.get(chat.getState()).handle(chat);
+    }
+
     public ActionResult applyAction(Chat chat, Action action) {
         return switch (action) {
             case Action.Command command ->

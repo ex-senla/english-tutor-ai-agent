@@ -6,25 +6,30 @@ import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
+import com.hydroyura.eta.chatbot.view.Messages;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Chat OLE прокидывается без повторного выполнения перехода стейт-машины (решение Q1=B).
- * Сайд-эффекты перехода уже закоммичены до сохранения chat — accepted v1-поведение.
+ * Chat OLE больше не всплывает из конвейера: переход стейт-машины выполняется ровно один раз
+ * (решение Q1=B из #71), а пользователь получает уведомление {@code UNEXPECTED_ERROR}.
  */
 class EnglishTutorBotNoRetryOnOleTest {
 
@@ -51,7 +56,7 @@ class EnglishTutorBotNoRetryOnOleTest {
         stateMachine = mock(StateMachine.class);
 
         bot = new EnglishTutorBot("test-token", "test-bot", chatService, updateParser, converter, stateMachine,
-                responseSender);
+                responseSender, new BotErrorMapper());
 
         when(chatService.getOrCreate(anyLong()))
                 .thenReturn(Chat.ofDefaults(new ChatId(CHAT_ID)));
@@ -63,13 +68,18 @@ class EnglishTutorBotNoRetryOnOleTest {
     }
 
     @Test
-    void shouldApplyStateTransitionExactlyOnceWhenChatSaveFailsWithOle() {
+    void shouldApplyStateTransitionExactlyOnceAndNotifyUserWhenChatSaveFailsWithOle() throws Exception {
         doThrow(new OptimisticLockingFailureException("conflict")).when(chatService).save(any());
 
-        assertThatThrownBy(() -> bot.onUpdateReceived(textUpdate()))
-                .isInstanceOf(OptimisticLockingFailureException.class);
+        assertThatCode(() -> bot.onUpdateReceived(textUpdate())).doesNotThrowAnyException();
 
         verify(stateMachine, times(1)).applyAction(any(), any());
+        verify(stateMachine, never()).render(any());
+
+        var captor = ArgumentCaptor.forClass(SendMessage.class);
+        verify(responseSender, times(1)).send(captor.capture());
+        assertThat(captor.getValue().getText()).isEqualTo(Messages.UNEXPECTED_ERROR);
+        assertThat(captor.getValue().getChatId()).isEqualTo(CHAT_ID.toString());
     }
 
     private static Update textUpdate() {

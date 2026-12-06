@@ -142,6 +142,8 @@ public final class Messages {
 
     public static final String PLEASE_SEND_TEXT = "Пожалуйста, отправьте текст";
 
+    public static final String UNEXPECTED_ERROR = "⚠️ Произошла ошибка. Попробуйте ещё раз.";
+
     public static final String WELCOME = "Добро пожаловать! Для начала зарегистрируйтесь: /register";
 
     public static final String WORD_ALREADY_EXISTS = """
