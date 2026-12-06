@@ -8,6 +8,11 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.admin.AdminView;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_ACCESS_DENIED;
@@ -26,16 +31,21 @@ public class ThreadsCbAdminTransition implements Transition<Action.Callback> {
         if (!adminGuard.isAdmin(chat)) {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
-        var rows = findSupportThreads.findAll().stream()
-                .map(thread -> new AdminView.ThreadRow(thread, teacherName(thread.teacherId())))
+        var threads = findSupportThreads.findAll();
+        var teacherIds = threads.stream()
+                .map(thread -> thread.teacherId())
+                .collect(Collectors.toSet());
+        var teacherNames = teacherDirectory.findByIds(teacherIds);
+        var rows = threads.stream()
+                .map(thread -> new AdminView.ThreadRow(thread, teacherName(thread.teacherId(), teacherNames)))
                 .toList();
         chat.updateState(ChatState.ADMIN_THREADS);
         return AdminView.threads(rows);
     }
 
-    private String teacherName(com.hydroyura.eta.teacher.api.teacher.TeacherId teacherId) {
-        return teacherDirectory.findById(teacherId)
-                .map(info -> info.name())
+    private String teacherName(TeacherId teacherId, Map<TeacherId, TeacherInfo> teacherNames) {
+        return Optional.ofNullable(teacherNames.get(teacherId))
+                .map(TeacherInfo::name)
                 .orElse("?");
     }
 }

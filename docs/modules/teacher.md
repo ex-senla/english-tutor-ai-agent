@@ -30,7 +30,11 @@
 | `CompleteOnboarding` | `void execute(TeacherId)` |
 | `CreateStudentWithDictionary` | `StudentId execute(CreateStudentWithDictionaryCommand)` |
 | `FindTeacher` | `findByTelegramChatId(Long) → Optional<TeacherId>`<br>`getStudentIds(Long chatId) → Set<StudentId>` |
-| `TeacherDirectory` | `findById(TeacherId)`, `findAll()`, `findTelegramChatId(TeacherId)`, `getStudentIds(TeacherId)` — лёгкие read-проекции без загрузки коллекций (без N+1) |
+| `TeacherDirectory` | `findById(TeacherId)`, `findAll()`, `findByIds(Set<TeacherId>)`, `findTelegramChatId(TeacherId)`, `getStudentIds(TeacherId)` — лёгкие read-проекции без загрузки коллекций (без N+1) |
+
+`FindTeacher.getStudentIds(chatId)` и `findByTelegramChatId(chatId)` разрешают `TeacherId` скалярным
+запросом по `teacher_identifier` (без загрузки агрегата `Teacher` с коллекциями); `getStudentIds` затем
+читает ID учеников нативным скаляром по `teacher_student`.
 
 ### RegisterTeacher
 - Перед созданием преподавателя выполняет пред-чек `TeacherRepository.findByIdentifier(TELEGRAM, chatId)`;
@@ -98,6 +102,10 @@
   по `IdentifierType.getValueClass()`), `studentIds` — `@ElementCollection` → `teacher_student`;
   `TeacherDataRepository` (`findWithChildren`/`findByIdentifier` — `LEFT JOIN FETCH` коллекций),
   `TeacherJpaMapper` (diff-sync идентификаторов) и `JpaTeacherRepository`.
+- Read-проекции: `findInfoById` (точечная конструкторная проекция `TeacherRow` по PK),
+  `findInfosByIds` (один `IN`-запрос по набору `TeacherId`) и `findIdByIdentifier` (скалярный
+  `teacher_identifier.teacher_id`). `TeacherDirectory.findById` использует точечную проекцию,
+  `TeacherDirectory.findByIds` возвращает `Map<TeacherId, TeacherInfo>` одним `IN`-запросом.
 
 ## Оптимистическая блокировка и диффинг (issue #71)
 

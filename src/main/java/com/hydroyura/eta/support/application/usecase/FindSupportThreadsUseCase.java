@@ -17,14 +17,11 @@ public class FindSupportThreadsUseCase implements FindSupportThreads {
 
     @Override
     public List<SupportThreadInfo> findAll() {
-        return supportThreadRepository.findAll().stream()
-                .map(OpenSupportThreadUseCase::toInfo)
-                .toList();
+        return supportThreadRepository.findAllSummaries();
     }
 
     @Override
     public Optional<SupportThreadInfo> findById(SupportThreadId threadId) {
-        return supportThreadRepository.findById(threadId)
-                .map(OpenSupportThreadUseCase::toInfo);
+        return supportThreadRepository.findSummaryById(threadId);
     }
 }

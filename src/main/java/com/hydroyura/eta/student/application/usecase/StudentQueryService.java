@@ -22,6 +22,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -65,10 +67,10 @@ public class StudentQueryService implements StudentQuery {
 
     @Override
     public List<StudentInfo> searchByNameFragment(SearchStudentsQuery query) {
-        var fragment = query.fragment().toLowerCase();
-        return studentRepository.findAllActiveByIds(query.studentIds()).stream()
-                .filter(s -> s.getName().toLowerCase().contains(fragment))
-                .map(s -> new StudentInfo(s.getId(), s.getName()))
+        if (!StringUtils.hasText(query.fragment()) || CollectionUtils.isEmpty(query.studentIds())) {
+            return List.of();
+        }
+        return studentRepository.searchActiveByNameFragment(query.studentIds(), query.fragment()).stream()
                 .sorted(Comparator.comparing(StudentInfo::name, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
@@ -78,7 +80,7 @@ public class StudentQueryService implements StudentQuery {
         return studentRepository.findById(studentId)
                 .map(student -> {
                     var stats = findWords.getStats(student.getDictionaryId());
-                    var hasActiveLesson = findActiveLesson.findByStudentId(studentId).isPresent();
+                    var hasActiveLesson = findActiveLesson.existsByStudentId(studentId);
                     return new StudentDetails(student.getName(), stats, hasActiveLesson, student.getLevel());
                 });
     }

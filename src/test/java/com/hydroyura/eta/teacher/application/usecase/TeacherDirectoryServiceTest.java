@@ -5,13 +5,16 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TeacherDirectoryServiceTest {
@@ -31,10 +34,27 @@ class TeacherDirectoryServiceTest {
     @Test
     void shouldFindById() {
         var id = TeacherId.generate();
-        when(repository.findAllInfos()).thenReturn(List.of(new TeacherInfo(id, "John", true)));
+        when(repository.findInfoById(id)).thenReturn(Optional.of(new TeacherInfo(id, "John", true)));
 
         assertThat(service.findById(id)).contains(new TeacherInfo(id, "John", true));
         assertThat(service.findById(TeacherId.generate())).isEmpty();
+        verify(repository).findInfoById(id);
+        verify(repository, never()).findAllInfos();
+    }
+
+    @Test
+    void shouldFindByIds() {
+        var id = TeacherId.generate();
+        when(repository.findInfosByIds(Set.of(id)))
+                .thenReturn(Map.of(id, new TeacherInfo(id, "John", true)));
+
+        assertThat(service.findByIds(Set.of(id))).containsEntry(id, new TeacherInfo(id, "John", true));
+    }
+
+    @Test
+    void shouldReturnEmptyMapForEmptyIdsWithoutRepositoryAccess() {
+        assertThat(service.findByIds(Set.of())).isEmpty();
+        verifyNoInteractions(repository);
     }
 
     @Test

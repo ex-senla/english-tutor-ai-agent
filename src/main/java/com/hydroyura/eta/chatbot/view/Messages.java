@@ -202,6 +202,11 @@ public final class Messages {
 
     public static final String SUPPORT_SENT = "✅ Сообщение отправлено в поддержку";
 
+    public static final String SUPPORT_HISTORY_TRUNCATED = "⚠️ Показаны последние %d сообщений.";
+
+    public static final String SUPPORT_MESSAGE_VALIDATION_FAILED =
+            "Сообщение пустое или длиннее 4096 символов. Попробуйте ещё раз.";
+
     // --- админка ---
     public static final String ADMIN_MENU = "🛡 Админ-панель";
 

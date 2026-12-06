@@ -2,6 +2,7 @@ package com.hydroyura.eta.teacher.api.teacher;
 
 import com.hydroyura.eta.student.api.student.StudentId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -16,6 +17,8 @@ public interface TeacherDirectory {
     Optional<TeacherInfo> findById(TeacherId id);
 
     List<TeacherInfo> findAll();
+
+    Map<TeacherId, TeacherInfo> findByIds(Set<TeacherId> ids);
 
     Optional<Long> findTelegramChatId(TeacherId id);
 

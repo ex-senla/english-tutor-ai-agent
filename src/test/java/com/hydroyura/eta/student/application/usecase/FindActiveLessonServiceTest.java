@@ -59,6 +59,20 @@ class FindActiveLessonServiceTest {
         assertThat(result).isEmpty();
     }
 
+    @Test
+    void shouldReturnTrueWhenActiveLessonExists() {
+        var studentId = StudentId.generate();
+        var lesson = Lesson.start(LessonId.generate(), studentId, "Test Lesson");
+        repository.save(lesson);
+
+        assertThat(findActiveLesson.existsByStudentId(studentId)).isTrue();
+    }
+
+    @Test
+    void shouldReturnFalseWhenNoActiveLessonExists() {
+        assertThat(findActiveLesson.existsByStudentId(StudentId.generate())).isFalse();
+    }
+
     // --- stub ---
 
     static class StubLessonRepository implements LessonRepository {
@@ -82,6 +96,11 @@ class FindActiveLessonServiceTest {
                     .filter(l -> l.getStudentId().equals(sid)
                             && l.getStatus() == com.hydroyura.eta.student.domain.student.LessonStatus.ACTIVE)
                     .findFirst();
+        }
+
+        @Override
+        public boolean existsActiveByStudentId(StudentId studentId) {
+            return findActiveByStudentId(studentId).isPresent();
         }
     }
 }

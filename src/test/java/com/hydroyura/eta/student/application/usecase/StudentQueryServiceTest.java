@@ -21,6 +21,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class StudentQueryServiceTest {
@@ -35,7 +36,7 @@ class StudentQueryServiceTest {
         var findWords = mock(FindWords.class);
         var findActiveLesson = mock(FindActiveLesson.class);
         when(findWords.getStats(any())).thenReturn(new DictionaryStats(3, 1, 1, 1));
-        when(findActiveLesson.findByStudentId(any())).thenReturn(Optional.empty());
+        when(findActiveLesson.existsByStudentId(any())).thenReturn(false);
         service = new StudentQueryService(repository, findWords, findActiveLesson);
     }
 
@@ -100,6 +101,21 @@ class StudentQueryServiceTest {
                 .containsExactly("Aaron", "alice", "ANNA");
     }
 
+    @Test
+    void shouldReturnEmptyWithoutRepositoryAccessForBlankOrEmptySearch() {
+        var repository = mock(StudentRepository.class);
+        var service = new StudentQueryService(repository, mock(FindWords.class), mock(FindActiveLesson.class));
+
+        assertThat(service.searchByNameFragment(
+                new SearchStudentsQuery(Set.of(StudentId.generate()), null))).isEmpty();
+        assertThat(service.searchByNameFragment(
+                new SearchStudentsQuery(Set.of(StudentId.generate()), "   "))).isEmpty();
+        assertThat(service.searchByNameFragment(
+                new SearchStudentsQuery(Set.of(), "an"))).isEmpty();
+
+        verifyNoInteractions(repository);
+    }
+
     private StudentId saveStudent(String name) {
         var student = Student.create(StudentId.generate(), DictionaryId.generate(), name, CefrLevel.B1);
         repository.save(student);
@@ -136,6 +152,17 @@ class StudentQueryServiceTest {
             return ids.stream().map(store::get)
                     .filter(java.util.Objects::nonNull)
                     .filter(s -> !s.isDeleted())
+                    .toList();
+        }
+
+        @Override
+        public java.util.List<StudentInfo> searchActiveByNameFragment(Set<StudentId> ids, String fragment) {
+            var lower = fragment == null ? "" : fragment.toLowerCase();
+            return ids.stream().map(store::get)
+                    .filter(java.util.Objects::nonNull)
+                    .filter(s -> !s.isDeleted())
+                    .filter(s -> s.getName().toLowerCase().contains(lower))
+                    .map(s -> new StudentInfo(s.getId(), s.getName()))
                     .toList();
         }
     }

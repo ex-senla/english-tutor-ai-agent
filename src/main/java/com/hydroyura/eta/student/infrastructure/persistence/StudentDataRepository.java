@@ -12,5 +12,7 @@ interface StudentDataRepository extends JpaRepository<StudentJpa, UUID> {
 
     List<StudentJpa> findByIdInAndDeletedFalse(Collection<UUID> ids);
 
+    List<StudentJpa> findByIdInAndDeletedFalseAndNameContainingIgnoreCase(Collection<UUID> ids, String fragment);
+
     boolean existsByIdInAndDeletedFalseAndNameIgnoreCase(Collection<UUID> ids, String name);
 }

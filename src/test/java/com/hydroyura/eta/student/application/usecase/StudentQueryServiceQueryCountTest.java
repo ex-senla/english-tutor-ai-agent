@@ -8,12 +8,16 @@ import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.FindStudentByNameQuery;
 import com.hydroyura.eta.student.api.student.SearchStudentsQuery;
 import com.hydroyura.eta.student.api.student.StudentExistsByNameQuery;
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
+import com.hydroyura.eta.student.domain.student.Lesson;
+import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import java.util.HashSet;
@@ -34,6 +38,9 @@ class StudentQueryServiceQueryCountTest extends PostgresIntegrationTestBase {
 
     @Autowired
     private StudentQuery studentQuery;
+
+    @Autowired
+    private LessonRepository lessonRepository;
 
     @Test
     void shouldUseConstantQueriesForFindStudentsByIds() {
@@ -98,6 +105,45 @@ class StudentQueryServiceQueryCountTest extends PostgresIntegrationTestBase {
         assertThat(window.lazyFetches()).isZero();
     }
 
+    @Test
+    void shouldUseSingleQueryForSearchByNameFragment() {
+        var ids = new LinkedHashSet<StudentId>();
+        for (int i = 0; i < 12; i++) {
+            ids.add(saveStudent("Student" + i));
+        }
+        ids.add(saveStudent("Anna"));
+        ids.add(saveStudent("Joan"));
+        ids.add(saveDeletedStudent("Dana"));
+
+        clearSession();
+        var window = measureWindow(() -> studentQuery.searchByNameFragment(new SearchStudentsQuery(ids, "an")));
+
+        assertThat(window.prepare()).isEqualTo(1);
+        assertThat(window.lazyFetches()).isZero();
+
+        var result = studentQuery.searchByNameFragment(new SearchStudentsQuery(ids, "an"));
+        assertThat(result).extracting(StudentInfo::name).containsExactly("Anna", "Joan");
+    }
+
+    @Test
+    void shouldUseSingleExistsQueryForActiveLessonInStudentDetails() {
+        var studentId = seedStudentWithDictionary(10);
+        var lesson = Lesson.start(LessonId.generate(), studentId, "Lesson");
+        for (int i = 0; i < 20; i++) {
+            lesson.addWord(WordInfoId.generate());
+        }
+        lessonRepository.save(lesson);
+
+        clearSession();
+        var window = measureWindow(() -> studentQuery.findStudentDetails(studentId));
+
+        assertThat(window.prepare()).isLessThanOrEqualTo(3);
+        assertThat(window.lazyFetches()).isZero();
+
+        var details = studentQuery.findStudentDetails(studentId).orElseThrow();
+        assertThat(details.hasActiveLesson()).isTrue();
+    }
+
     private void assertSameQueryCount(QueryWindow small, QueryWindow large, long ceiling) {
         assertThat(large.prepare()).isEqualTo(small.prepare());
         assertThat(large.queryExecution()).isEqualTo(small.queryExecution());
@@ -114,6 +160,19 @@ class StudentQueryServiceQueryCountTest extends PostgresIntegrationTestBase {
             ids.add(student.getId());
         }
         return ids;
+    }
+
+    private StudentId saveStudent(String name) {
+        var student = Student.create(StudentId.generate(), DictionaryId.generate(), name, CefrLevel.A2);
+        studentRepository.save(student);
+        return student.getId();
+    }
+
+    private StudentId saveDeletedStudent(String name) {
+        var student = Student.create(StudentId.generate(), DictionaryId.generate(), name, CefrLevel.A2);
+        student.markDeleted();
+        studentRepository.save(student);
+        return student.getId();
     }
 
     private StudentId seedStudentWithDictionary(int wordCount) {

@@ -5,6 +5,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -17,6 +18,12 @@ public interface TeacherRepository {
     Optional<Teacher> findByIdentifier(IdentifierType type, Object value);
 
     List<TeacherInfo> findAllInfos();
+
+    Optional<TeacherInfo> findInfoById(TeacherId id);
+
+    Map<TeacherId, TeacherInfo> findInfosByIds(Set<TeacherId> ids);
+
+    Optional<TeacherId> findIdByIdentifier(IdentifierType type, Object value);
 
     Optional<Long> findTelegramChatId(TeacherId id);
 

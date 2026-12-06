@@ -106,6 +106,11 @@ class LessonUseCasesTest {
         public Optional<Lesson> findActiveByStudentId(StudentId sid) {
             return Optional.empty();
         }
+
+        @Override
+        public boolean existsActiveByStudentId(StudentId studentId) {
+            return findActiveByStudentId(studentId).isPresent();
+        }
     }
 
     static class StubStudentRepository implements StudentRepository {
@@ -139,6 +144,18 @@ class LessonUseCasesTest {
             return ids.stream().map(store::get)
                     .filter(java.util.Objects::nonNull)
                     .filter(s -> !s.isDeleted())
+                    .toList();
+        }
+
+        @Override
+        public java.util.List<com.hydroyura.eta.student.api.student.StudentInfo> searchActiveByNameFragment(
+                Set<StudentId> ids, String fragment) {
+            var lower = fragment == null ? "" : fragment.toLowerCase();
+            return ids.stream().map(store::get)
+                    .filter(java.util.Objects::nonNull)
+                    .filter(s -> !s.isDeleted())
+                    .filter(s -> s.getName().toLowerCase().contains(lower))
+                    .map(s -> new com.hydroyura.eta.student.api.student.StudentInfo(s.getId(), s.getName()))
                     .toList();
         }
     }

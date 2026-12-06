@@ -4,7 +4,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
-import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 
 import java.util.List;
 
@@ -15,18 +15,22 @@ public final class SupportView {
     private SupportView() {
     }
 
-    public static ActionResult thread(List<SupportMessageInfo> messages) {
-        return new ActionResult.TextWithInlineKeyboard(history(messages, Messages.SUPPORT_ENTER),
+    public static ActionResult thread(SupportThreadHistory history) {
+        return new ActionResult.TextWithInlineKeyboard(history(history, Messages.SUPPORT_ENTER),
                 backKeyboard());
     }
 
-    public static ActionResult sent(List<SupportMessageInfo> messages) {
-        return new ActionResult.TextWithInlineKeyboard(history(messages, Messages.SUPPORT_SENT),
+    public static ActionResult sent(SupportThreadHistory history) {
+        return new ActionResult.TextWithInlineKeyboard(history(history, Messages.SUPPORT_SENT),
                 backKeyboard());
     }
 
-    private static String history(List<SupportMessageInfo> messages, String header) {
+    private static String history(SupportThreadHistory history, String header) {
         var builder = new StringBuilder(header);
+        if (history.truncated()) {
+            builder.append("\n\n").append(Messages.SUPPORT_HISTORY_TRUNCATED.formatted(history.messages().size()));
+        }
+        var messages = history.messages();
         if (messages.isEmpty()) {
             builder.append("\n\nИстория пуста.");
         } else {

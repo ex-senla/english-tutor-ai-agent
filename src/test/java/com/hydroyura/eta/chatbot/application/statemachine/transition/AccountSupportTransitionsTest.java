@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -15,6 +16,8 @@ import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.AppendSupportMessageCommand;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.support.api.support.SupportMessageValidationException;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
@@ -29,7 +32,10 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SUPPORT_THREAD_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -64,7 +70,8 @@ class AccountSupportTransitionsTest {
         var append = mock(AppendSupportMessage.class);
         var findMessages = mock(FindSupportMessages.class);
         var threadId = SupportThreadId.generate();
-        when(findMessages.findByThreadId(threadId)).thenReturn(List.of());
+        when(findMessages.findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE))
+                .thenReturn(new SupportThreadHistory(List.of(), false));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.SUPPORT);
@@ -79,6 +86,27 @@ class AccountSupportTransitionsTest {
         assertThat(captor.getValue().text()).isEqualTo("Не работает генерация");
         assertThat(chat.getState()).isEqualTo(ChatState.SUPPORT);
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+    }
+
+    @Test
+    void inputSupportShouldReplyFriendlyOnValidationFailure() {
+        var append = mock(AppendSupportMessage.class);
+        var findMessages = mock(FindSupportMessages.class);
+        var threadId = SupportThreadId.generate();
+        doThrow(new SupportMessageValidationException("blank")).when(append).append(any());
+
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.SUPPORT);
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
+
+        var result = new InputSupportTransition(append, findMessages)
+                .transit(chat, new Action.Input("   "));
+
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
+        assertThat(((ActionResult.TextResponse) result).text())
+                .isEqualTo(Messages.SUPPORT_MESSAGE_VALIDATION_FAILED);
+        assertThat(chat.getState()).isEqualTo(ChatState.SUPPORT);
+        verify(findMessages, never()).findByThreadId(any(), anyInt());
     }
 
     @Test

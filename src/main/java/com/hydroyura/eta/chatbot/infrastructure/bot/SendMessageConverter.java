@@ -19,6 +19,8 @@ import java.util.List;
 @Component
 public final class SendMessageConverter {
 
+    private static final int TELEGRAM_MESSAGE_TEXT_LIMIT = 4096;
+
     public Object convert(ActionResult result, Long chatId) {
         return switch (result) {
             case ActionResult.TextResponse(var text) -> buildText(chatId, text);
@@ -49,7 +51,7 @@ public final class SendMessageConverter {
     private SendMessage buildText(Long chatId, String text) {
         return SendMessage.builder()
                 .chatId(chatId.toString())
-                .text(text)
+                .text(truncateText(text))
                 .build();
     }
 
@@ -66,7 +68,7 @@ public final class SendMessageConverter {
 
         return SendMessage.builder()
                 .chatId(chatId.toString())
-                .text(text)
+                .text(truncateText(text))
                 .replyMarkup(new InlineKeyboardMarkup(telegramKeyboard))
                 .build();
     }
@@ -82,7 +84,7 @@ public final class SendMessageConverter {
 
         return SendMessage.builder()
                 .chatId(chatId.toString())
-                .text(text)
+                .text(truncateText(text))
                 .replyMarkup(ReplyKeyboardMarkup.builder()
                         .keyboard(telegramKeyboard)
                         .resizeKeyboard(true)
@@ -104,7 +106,7 @@ public final class SendMessageConverter {
         return EditMessageText.builder()
                 .chatId(chatId.toString())
                 .messageId(messageId)
-                .text(text)
+                .text(truncateText(text))
                 .replyMarkup(new InlineKeyboardMarkup(telegramKeyboard))
                 .build();
     }
@@ -114,5 +116,16 @@ public final class SendMessageConverter {
                 .chatId(chatId.toString())
                 .messageId(messageId)
                 .build();
+    }
+
+    private String truncateText(String text) {
+        if (text == null || text.length() <= TELEGRAM_MESSAGE_TEXT_LIMIT) {
+            return text;
+        }
+        var truncated = text.substring(0, TELEGRAM_MESSAGE_TEXT_LIMIT);
+        if (Character.isHighSurrogate(truncated.charAt(truncated.length() - 1))) {
+            truncated = truncated.substring(0, truncated.length() - 1);
+        }
+        return truncated;
     }
 }

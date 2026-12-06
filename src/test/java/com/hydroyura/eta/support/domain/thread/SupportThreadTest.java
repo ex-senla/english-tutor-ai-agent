@@ -1,6 +1,9 @@
 package com.hydroyura.eta.support.domain.thread;
 
+import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.support.api.support.SupportMessageValidationException;
+import com.hydroyura.eta.support.api.support.SupportThreadClosedException;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
@@ -63,16 +66,79 @@ class SupportThreadTest {
     }
 
     @Test
-    void supportMessageShouldRejectNullComponents() {
-        var id = SupportMessageId.generate();
+    void appendMessageShouldRejectBlankTextAndKeepLastMessageAt() {
+        var thread = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), NOW);
 
-        assertThatThrownBy(() -> new SupportMessage(null, SupportAuthor.TEACHER, "text", NOW))
+        assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, "", NOW))
+                .isInstanceOf(SupportMessageValidationException.class);
+
+        assertThat(thread.getMessages()).isEmpty();
+        assertThat(thread.getLastMessageAt()).isNull();
+    }
+
+    @Test
+    void appendMessageShouldRejectWhitespaceOnlyText() {
+        var thread = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), NOW);
+
+        assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, "   ", NOW))
+                .isInstanceOf(SupportMessageValidationException.class);
+
+        assertThat(thread.getMessages()).isEmpty();
+    }
+
+    @Test
+    void appendMessageShouldRejectNullTextWithNpe() {
+        var thread = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), NOW);
+
+        assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, null, NOW))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new SupportMessage(id, null, "text", NOW))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new SupportMessage(id, SupportAuthor.TEACHER, null, NOW))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new SupportMessage(id, SupportAuthor.TEACHER, "text", null))
-                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void appendMessageShouldAcceptExactlyMaxLength() {
+        var thread = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), NOW);
+        var text = "a".repeat(AppendSupportMessage.MAX_MESSAGE_TEXT_LENGTH);
+
+        thread.appendMessage(SupportAuthor.TEACHER, text, NOW);
+
+        assertThat(thread.getMessages()).hasSize(1);
+        assertThat(thread.getMessages().get(0).author()).isEqualTo(SupportAuthor.TEACHER);
+        assertThat(thread.getMessages().get(0).createdAt()).isEqualTo(NOW);
+        assertThat(thread.getLastMessageAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void appendMessageShouldRejectTooLongTextWithoutLeakingIt() {
+        var thread = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), NOW);
+        var text = "a".repeat(AppendSupportMessage.MAX_MESSAGE_TEXT_LENGTH + 1);
+
+        assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, text, NOW))
+                .isInstanceOf(SupportMessageValidationException.class)
+                .hasMessageNotContaining(text);
+
+        assertThat(thread.getMessages()).isEmpty();
+        assertThat(thread.getLastMessageAt()).isNull();
+    }
+
+    @Test
+    void appendMessageShouldRejectClosedThread() {
+        var thread = SupportThread.reconstitute(
+                SupportThreadId.generate(), TeacherId.generate(), SupportThreadStatus.CLOSED,
+                NOW, NOW, List.of());
+
+        assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, "hello", NOW))
+                .isInstanceOf(SupportThreadClosedException.class);
+
+        assertThat(thread.getMessages()).isEmpty();
+    }
+
+    @Test
+    void appendMessageShouldValidateTextBeforeStatus() {
+        var thread = SupportThread.reconstitute(
+                SupportThreadId.generate(), TeacherId.generate(), SupportThreadStatus.CLOSED,
+                NOW, NOW, List.of());
+
+        assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, "   ", NOW))
+                .isInstanceOf(SupportMessageValidationException.class);
     }
 }

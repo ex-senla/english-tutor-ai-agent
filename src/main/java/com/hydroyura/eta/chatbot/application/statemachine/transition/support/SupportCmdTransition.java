@@ -27,6 +27,7 @@ public class SupportCmdTransition implements Transition<Action.Command> {
         var thread = openSupportThread.open(resolver.actingTeacherId(chat, chat.getId().chatId()));
         chat.put(SUPPORT_THREAD_ID, thread.id().value().toString());
         chat.updateState(ChatState.SUPPORT);
-        return SupportView.thread(findSupportMessages.findByThreadId(thread.id()));
+        return SupportView.thread(findSupportMessages.findByThreadId(thread.id(),
+                FindSupportMessages.MAX_HISTORY_SIZE));
     }
 }

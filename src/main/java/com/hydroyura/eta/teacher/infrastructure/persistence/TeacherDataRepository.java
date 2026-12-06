@@ -1,6 +1,7 @@
 package com.hydroyura.eta.teacher.infrastructure.persistence;
 
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -36,6 +37,30 @@ interface TeacherDataRepository extends JpaRepository<TeacherJpa, UUID> {
             ORDER BY t.name
             """)
     List<TeacherRow> findAllInfos();
+
+    @Query("""
+            SELECT new com.hydroyura.eta.teacher.infrastructure.persistence.TeacherRow(
+                t.id, t.name, t.admin)
+            FROM TeacherJpa t
+            WHERE t.id = :id
+            """)
+    Optional<TeacherRow> findInfoById(@Param("id") UUID id);
+
+    @Query("""
+            SELECT new com.hydroyura.eta.teacher.infrastructure.persistence.TeacherRow(
+                t.id, t.name, t.admin)
+            FROM TeacherJpa t
+            WHERE t.id IN :ids
+            """)
+    List<TeacherRow> findInfosByIds(@Param("ids") Collection<UUID> ids);
+
+    @Query("""
+            SELECT i.id.teacherId FROM TeacherIdentifierJpa i
+            WHERE i.id.identifierType = :type AND i.identifierValue = :value
+            """)
+    Optional<UUID> findIdByIdentifier(
+            @Param("type") IdentifierType type,
+            @Param("value") String value);
 
     @Query("""
             SELECT i.identifierValue FROM TeacherIdentifierJpa i

@@ -4,7 +4,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
-import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,14 +19,13 @@ public class FindTeacherService implements FindTeacher {
 
     @Override
     public Optional<TeacherId> findByTelegramChatId(Long chatId) {
-        return teacherRepository.findByIdentifier(IdentifierType.TELEGRAM, chatId)
-                .map(Teacher::getId);
+        return teacherRepository.findIdByIdentifier(IdentifierType.TELEGRAM, chatId);
     }
 
     @Override
     public Set<StudentId> getStudentIds(Long chatId) {
-        return teacherRepository.findByIdentifier(IdentifierType.TELEGRAM, chatId)
-                .map(Teacher::getStudentIds)
+        return teacherRepository.findIdByIdentifier(IdentifierType.TELEGRAM, chatId)
+                .map(teacherRepository::findStudentIds)
                 .orElse(Set.of());
     }
 }

@@ -49,4 +49,10 @@ public class JpaLessonRepository implements LessonRepository {
         return dataRepository.findByStudentIdAndStatusWithWordInfoIds(studentId.value(), LessonStatus.ACTIVE)
                 .map(mapper::toDomain);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsActiveByStudentId(StudentId studentId) {
+        return dataRepository.existsByStudentIdAndStatus(studentId.value(), LessonStatus.ACTIVE);
+    }
 }

@@ -1,12 +1,17 @@
 package com.hydroyura.eta.support.infrastructure.persistence;
 
+import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import jakarta.persistence.EntityManager;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,5 +62,48 @@ public class JpaSupportThreadRepository implements SupportThreadRepository {
         return dataRepository.findAllWithMessages().stream()
                 .map(mapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SupportThreadInfo> findAllSummaries() {
+        return dataRepository.findAllSummaries().stream()
+                .map(this::toInfo)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SupportThreadInfo> findSummaryById(SupportThreadId id) {
+        return dataRepository.findSummaryById(id.value()).map(this::toInfo);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsById(SupportThreadId id) {
+        return dataRepository.existsById(id.value());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SupportThreadHistory findMessagesByThreadId(SupportThreadId id, int limit) {
+        var rows = dataRepository.findMessagesByThreadId(id.value(), Limit.of(limit + 1));
+        var truncated = rows.size() > limit;
+        var newest = truncated ? rows.subList(0, limit) : rows;
+
+        var messages = new ArrayList<SupportMessageInfo>(newest.size());
+        for (int i = newest.size() - 1; i >= 0; i--) {
+            var row = newest.get(i);
+            messages.add(new SupportMessageInfo(row.author(), row.text(), row.createdAt()));
+        }
+        return new SupportThreadHistory(messages, truncated);
+    }
+
+    private SupportThreadInfo toInfo(SupportThreadRow row) {
+        return new SupportThreadInfo(
+                new SupportThreadId(row.id()),
+                new TeacherId(row.teacherId()),
+                row.createdAt(),
+                row.lastMessageAt());
     }
 }
