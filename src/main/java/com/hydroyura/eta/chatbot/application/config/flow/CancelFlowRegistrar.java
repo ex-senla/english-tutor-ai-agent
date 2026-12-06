@@ -88,6 +88,12 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
         cancelRules.put(ChatState.AWAITING_EXERCISE_WORD_SELECTION,
                 new CancelRule(ChatState.STUDENT_OPTIONS,
                         union(ContextKey.EXERCISE_SETUP_KEYS, ContextKey.WORD_SELECTION_KEYS)));
+        cancelRules.put(ChatState.EXERCISE_REVIEW,
+                new CancelRule(ChatState.STUDENT_OPTIONS,
+                        union(ContextKey.EXERCISE_FLOW_KEYS, ContextKey.WORD_SELECTION_KEYS)));
+        cancelRules.put(ChatState.AWAITING_EXERCISE_REMARK,
+                new CancelRule(ChatState.STUDENT_OPTIONS,
+                        union(ContextKey.EXERCISE_FLOW_KEYS, ContextKey.WORD_SELECTION_KEYS)));
         cancelRules.put(ChatState.STUDENT_DICTIONARY,
                 new CancelRule(ChatState.STUDENT_DETAILS, EnumSet.of(ContextKey.DICTIONARY_PAGE)));
 

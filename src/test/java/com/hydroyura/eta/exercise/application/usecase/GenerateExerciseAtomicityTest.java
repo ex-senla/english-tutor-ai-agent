@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
@@ -24,17 +24,17 @@ class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
     private GenerateExercise generateExercise;
 
     @Test
-    void shouldNotPersistExerciseWhenIncrementFails() {
+    void shouldPersistExerciseWithoutIncrementingWords() {
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
         when(exerciseGenerator.generate(any(), any(), any())).thenReturn(new ExerciseDraft(
                 "content", List.of("answer"), List.of()));
-        doThrow(new RuntimeException("boom")).when(incrementWordRepetitions).execute(any(), any());
 
         var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, DictionaryId.generate(), "A2", Set.of());
 
-        assertThatThrownBy(() -> generateExercise.execute(command)).isInstanceOf(RuntimeException.class);
+        generateExercise.execute(command);
 
-        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM exercise", Integer.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM exercise", Integer.class)).isEqualTo(1);
+        verify(incrementWordRepetitions, never()).execute(any(), any());
     }
 }

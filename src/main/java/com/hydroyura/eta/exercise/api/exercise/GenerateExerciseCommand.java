@@ -14,6 +14,8 @@ import java.util.Set;
  * @param cefrLevel     код уровня CEFR (A1–C2); валидность значения гарантируется источником
  *                      (enum {@code CefrLevel} ученика в модуле student), поэтому здесь проверяется только непустота.
  * @param wordIds       идентификаторы слов словаря, выбранных для упражнения; может быть пустым.
+ * @param remark        опциональное замечание учителя для регенерации; {@code null}/blank —
+ *                      замечание отсутствует.
  */
 public record GenerateExerciseCommand(
         ExerciseType type,
@@ -21,7 +23,8 @@ public record GenerateExerciseCommand(
         String thematicTopic,
         DictionaryId dictionaryId,
         String cefrLevel,
-        Set<WordInfoId> wordIds
+        Set<WordInfoId> wordIds,
+        String remark
 ) {
 
     public GenerateExerciseCommand {
@@ -34,5 +37,10 @@ public record GenerateExerciseCommand(
         }
         Objects.requireNonNull(wordIds, "wordIds must not be null");
         wordIds = Set.copyOf(wordIds);
+    }
+
+    public GenerateExerciseCommand(ExerciseType type, ExerciseTopic topic, String thematicTopic,
+            DictionaryId dictionaryId, String cefrLevel, Set<WordInfoId> wordIds) {
+        this(type, topic, thematicTopic, dictionaryId, cefrLevel, wordIds, null);
     }
 }

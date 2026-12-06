@@ -1,23 +1,17 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.word.WordInfoId;
-import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
-import java.util.List;
 import java.util.Objects;
-import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -35,14 +29,14 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
     private final GrammarTopicCatalog topicCatalog;
 
-    private final PersistGeneratedExerciseAttempt persistAttempt;
+    private final PersistGeneratedExercise persist;
 
     public GenerateExerciseUseCase(ExerciseGenerator generator, FindWords findWords,
-            GrammarTopicCatalog topicCatalog, PersistGeneratedExerciseAttempt persistAttempt) {
+            GrammarTopicCatalog topicCatalog, PersistGeneratedExercise persist) {
         this.generator = Objects.requireNonNull(generator, "generator must not be null");
         this.findWords = Objects.requireNonNull(findWords, "findWords must not be null");
         this.topicCatalog = Objects.requireNonNull(topicCatalog, "topicCatalog must not be null");
-        this.persistAttempt = Objects.requireNonNull(persistAttempt, "persistAttempt must not be null");
+        this.persist = Objects.requireNonNull(persist, "persist must not be null");
     }
 
     @Override
@@ -69,14 +63,12 @@ public class GenerateExerciseUseCase implements GenerateExercise {
         exercise.setExpectedAnswers(draft.expectedAnswers());
         exercise.setItems(draft.items());
 
-        var usedIds = determineUsedWordIds(words, draft.items());
-
-        // write-единица (save + инкременты) повторяется целиком при конфликте словаря; на повторе
-        // INSERT упражнения предыдущей попытки откачен вместе с транзакцией (D7).
+        // write-единица (save) повторяется целиком при конфликте по Exercise; на повторе INSERT
+        // упражнения предыдущей попытки откачен вместе с транзакцией.
         OptimisticLockingFailureException failure = null;
         for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
             try {
-                persistAttempt.execute(exercise, command.dictionaryId(), usedIds);
+                persist.execute(exercise);
                 failure = null;
                 break;
             } catch (OptimisticLockingFailureException e) {
@@ -91,32 +83,10 @@ public class GenerateExerciseUseCase implements GenerateExercise {
         if (failure != null) {
             throw failure;
         }
-        log.info("Incremented repetitions for used words {}", usedIds);
 
         return new ExerciseDto(exercise.getId(), exercise.getType(), exercise.getTopic(),
                 exercise.getThematicTopic(), exercise.getContent(), exercise.getExpectedAnswers(),
                 exercise.getItems(), exercise.getStatus());
-    }
-
-    private static Set<WordInfoId> determineUsedWordIds(Set<WordProjection> words, List<ExerciseItem> items) {
-        var combined = new StringBuilder();
-        for (var item : items) {
-            combined.append(item.sentence()).append(' ');
-            item.options().forEach(option -> combined.append(option).append(' '));
-        }
-
-        return words.stream()
-                .filter(word -> containsWord(combined.toString(), word.value()))
-                .map(WordProjection::id)
-                .collect(Collectors.toSet());
-    }
-
-    private static boolean containsWord(String text, String word) {
-        if (word == null || word.isBlank()) {
-            return false;
-        }
-        var pattern = Pattern.compile("(?i)\\b" + Pattern.quote(word) + "\\b");
-        return pattern.matcher(text).find();
     }
 
     private void sleepBeforeRetry() {

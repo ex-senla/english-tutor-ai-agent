@@ -31,6 +31,14 @@ eta:
   exercise:
     generation:
       sentence-count: 5
+    interactive:
+      attempts: 2
+      pass-threshold-percent: 60
+      time-limit: PT30M
+      ttl: P7D
+      # Публичный базовый URL сервиса для формирования ссылки. На стенде задаётся env
+      # ETA_EXERCISE_INTERACTIVE_BASE_URL; локальный дефолт — http://localhost:8080.
+      base-url: http://localhost:8080
   dictionary:
     translation:
       variant-count: 3

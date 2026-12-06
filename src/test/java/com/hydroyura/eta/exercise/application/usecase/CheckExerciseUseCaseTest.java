@@ -9,14 +9,13 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,10 +37,11 @@ class CheckExerciseUseCaseTest {
         var exercise = createExercise(List.of("travelled", "went"));
         repository.save(exercise);
 
-        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "travelled, went"));
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled", "went")));
 
         assertThat(result.correct()).isTrue();
         assertThat(result.feedback()).contains("1) ✅").contains("2) ✅");
+        assertThat(result.itemResults()).containsExactly(true, true);
         assertThat(repository.findById(exercise.getId()).orElseThrow().getStatus())
                 .isEqualTo(ExerciseStatus.CHECKED);
     }
@@ -50,7 +50,7 @@ class CheckExerciseUseCaseTest {
     void shouldThrowWhenExerciseNotFound() {
         var exerciseId = ExerciseId.generate();
 
-        assertThatThrownBy(() -> useCase.execute(new CheckExerciseCommand(exerciseId, "answer")))
+        assertThatThrownBy(() -> useCase.execute(new CheckExerciseCommand(exerciseId, List.of("answer"))))
                 .isInstanceOf(ExerciseNotFoundException.class)
                 .hasMessageContaining("Exercise not found");
     }
@@ -60,10 +60,11 @@ class CheckExerciseUseCaseTest {
         var exercise = createExercise(List.of("travelled", "went"));
         repository.save(exercise);
 
-        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "travelled, gone"));
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled", "gone")));
 
         assertThat(result.correct()).isFalse();
         assertThat(result.feedback()).contains("2) ❌").contains("went");
+        assertThat(result.itemResults()).containsExactly(true, false);
         assertThat(repository.findById(exercise.getId()).orElseThrow().getStatus())
                 .isEqualTo(ExerciseStatus.ANSWERED);
     }
@@ -73,9 +74,10 @@ class CheckExerciseUseCaseTest {
         var exercise = createExercise(List.of("travelled", "went"));
         repository.save(exercise);
 
-        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "travelled"));
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled")));
 
         assertThat(result.correct()).isFalse();
+        assertThat(result.itemResults()).containsExactly(true, false);
     }
 
     @Test
@@ -83,10 +85,11 @@ class CheckExerciseUseCaseTest {
         var exercise = createExercise(List.of("travelled", "went"));
         repository.save(exercise);
 
-        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "travelled,"));
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled", "")));
 
         assertThat(result.correct()).isFalse();
         assertThat(result.feedback()).contains("1) ✅").contains("2) ❌");
+        assertThat(result.itemResults()).containsExactly(true, false);
     }
 
     @Test
@@ -94,9 +97,20 @@ class CheckExerciseUseCaseTest {
         var exercise = createExercise(List.of("travelled", "went"));
         repository.save(exercise);
 
-        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "TRAVELLED,  WENT "));
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("TRAVELLED", "  WENT ")));
 
         assertThat(result.correct()).isTrue();
+    }
+
+    @Test
+    void shouldNotSplitAnswerContainingComma() {
+        var exercise = createExercise(List.of("yes, please"));
+        repository.save(exercise);
+
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("yes, please")));
+
+        assertThat(result.correct()).isTrue();
+        assertThat(result.itemResults()).containsExactly(true);
     }
 
     @Test
@@ -107,7 +121,7 @@ class CheckExerciseUseCaseTest {
         exercise.setExpectedAnswers(List.of("travelled"));
         repository.save(exercise);
 
-        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "travelled"));
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled")));
 
         assertThat(result.exercise().topic()).isEqualTo(new CatalogTopic("animals"));
         assertThat(result.exercise().thematicTopic()).isEqualTo("Travel");

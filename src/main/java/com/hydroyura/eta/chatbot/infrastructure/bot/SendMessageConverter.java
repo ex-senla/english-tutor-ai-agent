@@ -33,6 +33,8 @@ public final class SendMessageConverter {
             case ActionResult.SendDocument doc -> convertDocument(doc, chatId);
             case ActionResult.SendDocuments ignored -> throw new IllegalArgumentException(
                     "SendDocuments must be handled separately");
+            case ActionResult.TextMessages ignored -> throw new IllegalArgumentException(
+                    "TextMessages must be handled separately");
         };
     }
 
@@ -46,6 +48,10 @@ public final class SendMessageConverter {
 
     public SendMessage convertTextWithInlineKeyboard(String text, List<List<InlineButton>> keyboard, Long chatId) {
         return buildInline(chatId, text, keyboard);
+    }
+
+    public SendMessage convertTextMessage(String text, List<List<InlineButton>> keyboard, Long chatId) {
+        return keyboard.isEmpty() ? buildText(chatId, text) : buildInline(chatId, text, keyboard);
     }
 
     private SendMessage buildText(Long chatId, String text) {

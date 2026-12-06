@@ -68,6 +68,8 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
 
         var userMessage = "Grammar topic: " + displayTopic + "\n"
                 + (hasThematicTopic(command) ? "\nGeneral topic: " + command.thematicTopic() + "\n" : "")
+                + (hasRemark(command) ? "\nTeacher revision feedback (apply to the new version): "
+                        + command.remark().strip() + "\n" : "")
                 + "\n" + vocabularyBlock;
 
         var count = properties.getSentenceCount();
@@ -131,6 +133,10 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
 
     private static boolean hasThematicTopic(GenerateExerciseCommand command) {
         return command.thematicTopic() != null && !command.thematicTopic().isBlank();
+    }
+
+    private static boolean hasRemark(GenerateExerciseCommand command) {
+        return command.remark() != null && !command.remark().isBlank();
     }
 
     private String selectSystemPrompt(ExerciseType type) {

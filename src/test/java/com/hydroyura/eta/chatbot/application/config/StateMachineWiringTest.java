@@ -14,8 +14,6 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
-import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
-import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
 import java.util.List;
@@ -57,9 +55,6 @@ class StateMachineWiringTest {
         when(harness.generateExercise.execute(any())).thenReturn(new ExerciseDto(ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Animals"), null, "content", List.of("answer"),
                 List.of(), ExerciseStatus.GENERATED));
-        when(harness.generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
-                new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
-                new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
 
         var defaultResponses = Map.<ChatState, ActionResult>of(
                 ChatState.STUDENT_DICTIONARY, sentinel(),

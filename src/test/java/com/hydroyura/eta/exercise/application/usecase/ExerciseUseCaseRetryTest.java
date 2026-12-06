@@ -35,8 +35,8 @@ class ExerciseUseCaseRetryTest {
     @Test
     void checkShouldRecoverAfterOptimisticLockConflict() {
         var attempt = mock(CheckExerciseAttempt.class);
-        var cmd = new CheckExerciseCommand(ExerciseId.generate(), "answer");
-        var result = new CheckExerciseResult(true, "1) ✅", exerciseDto());
+        var cmd = new CheckExerciseCommand(ExerciseId.generate(), List.of("answer"));
+        var result = new CheckExerciseResult(true, "1) ✅", exerciseDto(), List.of(true));
         when(attempt.execute(cmd))
                 .thenThrow(new OptimisticLockingFailureException("conflict"))
                 .thenReturn(result);
@@ -48,7 +48,7 @@ class ExerciseUseCaseRetryTest {
     @Test
     void checkShouldRethrowWhenAttemptsExhausted() {
         var attempt = mock(CheckExerciseAttempt.class);
-        var cmd = new CheckExerciseCommand(ExerciseId.generate(), "answer");
+        var cmd = new CheckExerciseCommand(ExerciseId.generate(), List.of("answer"));
         var failure = new OptimisticLockingFailureException("conflict");
         when(attempt.execute(cmd)).thenThrow(failure);
 
@@ -60,7 +60,7 @@ class ExerciseUseCaseRetryTest {
     @Test
     void checkShouldNotRetryNonOptimisticFailure() {
         var attempt = mock(CheckExerciseAttempt.class);
-        var cmd = new CheckExerciseCommand(ExerciseId.generate(), "answer");
+        var cmd = new CheckExerciseCommand(ExerciseId.generate(), List.of("answer"));
         when(attempt.execute(cmd)).thenThrow(new IllegalArgumentException("bad"));
 
         assertThatThrownBy(() -> new CheckExerciseUseCase(attempt).execute(cmd))
@@ -72,9 +72,9 @@ class ExerciseUseCaseRetryTest {
     void generateShouldRethrowWhenPersistAttemptsExhausted() {
         var generator = mock(ExerciseGenerator.class);
         when(generator.generate(any(), any(), any())).thenReturn(exerciseDraft());
-        var persistAttempt = mock(PersistGeneratedExerciseAttempt.class);
+        var persistAttempt = mock(PersistGeneratedExercise.class);
         var failure = new OptimisticLockingFailureException("conflict");
-        doThrow(failure).when(persistAttempt).execute(any(), any(), any());
+        doThrow(failure).when(persistAttempt).execute(any());
 
         var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(), CATALOG, persistAttempt);
 
@@ -82,15 +82,15 @@ class ExerciseUseCaseRetryTest {
                 .isSameAs(failure);
 
         verify(generator, times(1)).generate(any(), any(), any());
-        verify(persistAttempt, times(3)).execute(any(), any(), any());
+        verify(persistAttempt, times(3)).execute(any());
     }
 
     @Test
     void generateShouldNotRetryNonOptimisticPersistFailure() {
         var generator = mock(ExerciseGenerator.class);
         when(generator.generate(any(), any(), any())).thenReturn(exerciseDraft());
-        var persistAttempt = mock(PersistGeneratedExerciseAttempt.class);
-        doThrow(new RuntimeException("boom")).when(persistAttempt).execute(any(), any(), any());
+        var persistAttempt = mock(PersistGeneratedExercise.class);
+        doThrow(new RuntimeException("boom")).when(persistAttempt).execute(any());
 
         var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(), CATALOG, persistAttempt);
 
@@ -98,7 +98,7 @@ class ExerciseUseCaseRetryTest {
                 .isInstanceOf(RuntimeException.class);
 
         verify(generator, times(1)).generate(any(), any(), any());
-        verify(persistAttempt, times(1)).execute(any(), any(), any());
+        verify(persistAttempt, times(1)).execute(any());
     }
 
     private static GenerateExerciseCommand command() {

@@ -3,21 +3,39 @@ package com.hydroyura.eta.exercise.application.config;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
+import com.hydroyura.eta.exercise.api.interactive.InteractiveExerciseNotifier;
+import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseTopicsProperties;
+import com.hydroyura.eta.exercise.application.config.properties.InteractiveExerciseProperties;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.FindExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.GenerateExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.MetricsAwareGenerateExercise;
-import com.hydroyura.eta.exercise.application.usecase.PersistGeneratedExerciseAttempt;
+import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExercise;
+import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExerciseAttempt;
+import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.PersistGeneratedExercise;
+import com.hydroyura.eta.exercise.application.usecase.PublishInteractiveExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExercise;
+import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExerciseAttempt;
+import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.ValidateCustomTopicUseCase;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
+import com.hydroyura.eta.exercise.domain.interactive.InteractiveExerciseRepository;
+import com.hydroyura.eta.exercise.domain.interactive.TokenGenerator;
+import com.hydroyura.eta.exercise.domain.interactive.TokenHasher;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.security.SecureRandom;
+import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,7 +43,8 @@ import org.springframework.context.annotation.Primary;
 
 @Configuration
 @EnableConfigurationProperties({ExerciseGenerationProperties.class,
-        ExerciseTopicsProperties.class})
+        ExerciseTopicsProperties.class,
+        InteractiveExerciseProperties.class})
 public class ExerciseModuleConfig {
 
     @Bean
@@ -34,17 +53,16 @@ public class ExerciseModuleConfig {
     }
 
     @Bean
-    PersistGeneratedExerciseAttempt persistGeneratedExerciseAttempt(ExerciseRepository repository,
-            IncrementWordRepetitions incrementWordRepetitions) {
-        return new PersistGeneratedExerciseAttempt(repository, incrementWordRepetitions);
+    PersistGeneratedExercise persistGeneratedExercise(ExerciseRepository repository) {
+        return new PersistGeneratedExercise(repository);
     }
 
     @Bean
     GenerateExerciseUseCase generateExerciseUseCase(ExerciseGenerator generator,
             FindWords findWords,
             GrammarTopicCatalog topicCatalog,
-            PersistGeneratedExerciseAttempt persistAttempt) {
-        return new GenerateExerciseUseCase(generator, findWords, topicCatalog, persistAttempt);
+            PersistGeneratedExercise persist) {
+        return new GenerateExerciseUseCase(generator, findWords, topicCatalog, persist);
     }
 
     @Bean
@@ -66,5 +84,82 @@ public class ExerciseModuleConfig {
     @Bean
     CheckExercise checkExerciseUseCase(CheckExerciseAttempt attempt) {
         return new CheckExerciseUseCase(attempt);
+    }
+
+    @Bean
+    FindExercise findExercise(ExerciseRepository repository) {
+        return new FindExerciseUseCase(repository);
+    }
+
+    @Bean
+    TokenGenerator interactiveTokenGenerator() {
+        return new TokenGenerator(new SecureRandom());
+    }
+
+    @Bean
+    TokenHasher interactiveTokenHasher() {
+        return new TokenHasher();
+    }
+
+    @Bean
+    @Primary
+    Clock interactiveExerciseClock() {
+        return Clock.systemUTC();
+    }
+
+    /**
+     * Безусловный no-op-портал уведомлений: любой контекст (включая
+     * {@code telegram.bot.enabled=false}) стартует с работающим портом; Telegram-адаптер
+     * переопределяет его через {@code @Primary} в модуле chatbot (паттерн {@code BotNotifier}).
+     */
+    @Bean
+    InteractiveExerciseNotifier interactiveExerciseNotifier() {
+        return new InteractiveExerciseNotifier() {
+
+            @Override
+            public void notifyStarted(Long teacherChatId, String studentName) {
+                // no-op
+            }
+
+            @Override
+            public void notifyCompleted(Long teacherChatId, String studentName, int scorePercent, boolean passed) {
+                // no-op
+            }
+        };
+    }
+
+    @Bean
+    PublishInteractiveExercise publishInteractiveExercise(InteractiveExerciseRepository repository,
+            TokenGenerator tokenGenerator, TokenHasher tokenHasher,
+            InteractiveExerciseProperties properties, Clock clock) {
+        return new PublishInteractiveExerciseUseCase(repository, tokenGenerator, tokenHasher, properties, clock);
+    }
+
+    @Bean
+    OpenInteractiveExerciseAttempt openInteractiveExerciseAttempt(InteractiveExerciseRepository repository,
+            ExerciseRepository exerciseRepository, ExerciseTopics exerciseTopics,
+            InteractiveExerciseNotifier notifier, InteractiveExerciseProperties properties, Clock clock) {
+        return new OpenInteractiveExerciseAttempt(repository, exerciseRepository, exerciseTopics, notifier,
+                properties, clock);
+    }
+
+    @Bean
+    OpenInteractiveExercise openInteractiveExercise(OpenInteractiveExerciseAttempt attempt, TokenHasher tokenHasher) {
+        return new OpenInteractiveExerciseUseCase(attempt, tokenHasher);
+    }
+
+    @Bean
+    SubmitInteractiveExerciseAttempt submitInteractiveExerciseAttempt(InteractiveExerciseRepository repository,
+            ExerciseRepository exerciseRepository, CheckExercise checkExercise, FindWords findWords,
+            IncrementWordRepetitions incrementWordRepetitions, InteractiveExerciseNotifier notifier,
+            InteractiveExerciseProperties properties, Clock clock) {
+        return new SubmitInteractiveExerciseAttempt(repository, exerciseRepository, checkExercise, findWords,
+                incrementWordRepetitions, notifier, properties, clock);
+    }
+
+    @Bean
+    SubmitInteractiveExercise submitInteractiveExercise(SubmitInteractiveExerciseAttempt attempt,
+            TokenHasher tokenHasher) {
+        return new SubmitInteractiveExerciseUseCase(attempt, tokenHasher);
     }
 }

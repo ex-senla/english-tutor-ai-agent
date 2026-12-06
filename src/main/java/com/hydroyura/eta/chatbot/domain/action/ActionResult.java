@@ -9,7 +9,8 @@ public sealed interface ActionResult
         ActionResult.EditMessageText,
         ActionResult.DeleteMessage,
         ActionResult.SendDocument,
-        ActionResult.SendDocuments {
+        ActionResult.SendDocuments,
+        ActionResult.TextMessages {
 
     /**
      * Сигнал очистки устаревшего сообщения (например, inline-клавиатуры), не привязанный к типу
@@ -49,5 +50,11 @@ public sealed interface ActionResult
 
     record SendDocuments(List<SendDocument> documents, String text, List<List<InlineButton>> keyboard) implements
             ActionResult {
+    }
+
+    record TextMessage(String text, List<List<InlineButton>> keyboard) {
+    }
+
+    record TextMessages(List<TextMessage> messages) implements ActionResult {
     }
 }

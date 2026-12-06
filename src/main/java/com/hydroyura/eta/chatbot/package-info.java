@@ -10,7 +10,7 @@
                 "dictionary :: word",
                 "shared :: shared",
                 "exercise :: exercise",
-                "generator :: document",
+                "exercise :: interactive",
                 "support :: support"}
 )
 package com.hydroyura.eta.chatbot;

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>English practice</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #243449;
+            margin: 0;
+            background: #f4f7fb;
+        }
+        .wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+        .header {
+            background: #2459a6;
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 20px 22px 22px;
+        }
+        .eyebrow { font-size: 11px; letter-spacing: 2px; color: #dbeafe; margin-bottom: 9px; }
+        h1 { font-size: 26px; line-height: 1.2; font-weight: normal; margin: 0 0 8px; }
+        .subtitle { font-size: 14px; color: #dbeafe; margin: 0; }
+        .meta { margin: 16px 0 18px; }
+        .badge {
+            display: inline-block;
+            background: #edf4fd;
+            border: 1px solid #cbdcf3;
+            color: #2459a6;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 13px;
+            margin: 0 6px 6px 0;
+        }
+        .directions {
+            border-left: 3px solid #2459a6;
+            padding: 2px 0 2px 12px;
+            margin: 0 0 20px;
+            font-size: 14px;
+            color: #45566f;
+        }
+        ol.items { list-style: none; padding: 0; margin: 0; }
+        ol.items > li {
+            border: 1px solid #d6e1ef;
+            border-radius: 10px;
+            background: #ffffff;
+            padding: 15px 17px;
+            margin: 0 0 12px;
+        }
+        .number {
+            display: inline-block;
+            min-width: 28px;
+            padding: 2px 3px;
+            text-align: center;
+            background: #2459a6;
+            color: #ffffff;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .sentence { font-size: 17px; line-height: 1.75; margin-top: 8px; }
+        input[type="text"] {
+            font-size: 16px;
+            border: none;
+            border-bottom: 2px solid #2459a6;
+            padding: 4px 6px;
+            background: #edf4fd;
+            border-radius: 3px;
+            width: 160px;
+        }
+        .options { margin-top: 10px; }
+        .options label {
+            display: block;
+            background: #f8fafd;
+            border: 1px solid #d6e1ef;
+            border-radius: 6px;
+            padding: 7px 11px;
+            margin: 0 0 6px;
+            cursor: pointer;
+        }
+        button.submit {
+            background: #2459a6;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .closing { margin-top: 20px; font-size: 13px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="header">
+            <div class="eyebrow">ENGLISH / PRACTICE</div>
+            <h1>Words in practice</h1>
+            <p class="subtitle">Read carefully. Use the context. Make your choice.</p>
+        </div>
+        <div class="meta">
+            <span class="badge" th:text="${type == 'FILL_IN_THE_BLANK' ? 'Fill in the blank' : 'Multiple choice'}">Fill in the blank</span>
+            <span class="badge" th:text="|Topic: ${topic}|">Topic</span>
+            <span class="badge" th:if="${thematicTopic != null and !thematicTopic.isEmpty()}" th:text="|Context: ${thematicTopic}|">Context</span>
+        </div>
+        <p class="directions" th:text="${type == 'FILL_IN_THE_BLANK' ? 'Complete each sentence with the missing word or phrase.' : 'Read each sentence and select the correct option.'}">Complete each sentence with the missing word or phrase.</p>
+
+        <form th:action="${'/exercises/' + token + '/submit'}" method="post">
+            <ol class="items">
+                <li th:each="item : ${items}">
+                    <span class="number" th:text="${item.index + 1}">1</span>
+                    <!--/* Предложение экранировано в адаптере (escapeHtml → замена ___ на поле ввода);
+                         th:utext допустим, потому что значение уже безопасно экранировано. */-->
+                    <div class="sentence" th:utext="${item.sentenceHtml}"></div>
+                    <div class="options" th:if="${item.multipleChoice}">
+                        <label th:each="opt : ${item.options}">
+                            <input type="radio" th:name="'answer' + ${item.index}" th:value="${opt}"/>
+                            <span th:text="${opt}"></span>
+                        </label>
+                    </div>
+                </li>
+            </ol>
+            <button class="submit" type="submit">Отправить</button>
+        </form>
+
+        <p class="closing">
+            Осталось попыток: <span th:text="${attemptsRemaining}">2</span> ·
+            Лимит времени: <span th:text="${timeLimitMinutes}">30</span> мин
+        </p>
+    </div>
+</body>
+</html>

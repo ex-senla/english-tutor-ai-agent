@@ -174,6 +174,12 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
                     chatId));
             return;
         }
+        if (result instanceof ActionResult.TextMessages textMessages) {
+            for (var message : textMessages.messages()) {
+                responseSender.send(converter.convertTextMessage(message.text(), message.keyboard(), chatId));
+            }
+            return;
+        }
         var response = converter.convert(result, chatId);
         switch (response) {
             case SendMessage msg -> responseSender.send(msg);

@@ -336,6 +336,31 @@ class SpringAiExerciseGeneratorTest {
     }
 
     @Test
+    void shouldIncludeRemarkInUserMessage() {
+        stubResponse(new AiExerciseResponse(List.of(
+                new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
+
+        generator.generate(commandWithRemark(), DISPLAY_TOPIC, words());
+
+        var captor = ArgumentCaptor.forClass(String.class);
+        verify(requestSpec).user(captor.capture());
+        assertThat(captor.getValue()).contains("Teacher revision feedback");
+        assertThat(captor.getValue()).contains("сделай предложения про путешествия");
+    }
+
+    @Test
+    void shouldNotIncludeRemarkWhenAbsent() {
+        stubResponse(new AiExerciseResponse(List.of(
+                new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
+
+        generator.generate(command(), DISPLAY_TOPIC, words());
+
+        var captor = ArgumentCaptor.forClass(String.class);
+        verify(requestSpec).user(captor.capture());
+        assertThat(captor.getValue()).doesNotContain("Teacher revision feedback");
+    }
+
+    @Test
     void shouldRecordUsageForSuccessfulGeneration() {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
@@ -375,6 +400,11 @@ class SpringAiExerciseGeneratorTest {
         var captor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).system(captor.capture());
         assertThat(captor.getValue()).contains("level B1");
+    }
+
+    private GenerateExerciseCommand commandWithRemark() {
+        return new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
+                null, DictionaryId.generate(), "B1", Set.of(), "сделай предложения про путешествия");
     }
 
     private GenerateExerciseCommand command() {

@@ -41,6 +41,12 @@ public final class Callbacks {
 
     public static final String EXERCISE_WORD_SELECTION_BACK = "exselback";
 
+    public static final String EXERCISE_REVIEW = "exreview";
+
+    public static final String EXERCISE_REVIEW_APPROVE = "approve";
+
+    public static final String EXERCISE_REVIEW_REMARK = "remark";
+
     public static final String TOPIC_NAV = "topicnav";
 
     public static final String TOPIC = "topic";

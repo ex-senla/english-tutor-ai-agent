@@ -82,7 +82,7 @@ class ExerciseOptimisticLockingIntegrationTest extends PostgresIntegrationTestBa
             var start = new CountDownLatch(1);
             Callable<Void> check = () -> {
                 start.await();
-                checkExercise.execute(new CheckExerciseCommand(exercise.getId(), "travelled"));
+                checkExercise.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled")));
                 return null;
             };
 

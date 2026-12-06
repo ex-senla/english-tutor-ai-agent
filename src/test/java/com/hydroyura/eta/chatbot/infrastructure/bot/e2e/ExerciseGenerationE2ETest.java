@@ -66,7 +66,7 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
     }
 
     @Test
-    void shouldGenerateExerciseWithPdfs() {
+    void shouldGenerateExerciseAndEnterReview() {
         when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
                 .thenReturn(exerciseDraft());
 
@@ -92,16 +92,14 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         botTester.callback("exword:" + wordInfoId);
         botTester.callback("exdone");
 
-        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
-        assertThat(botTester.documents()).hasSize(2);
-        for (var document : botTester.documents()) {
-            assertThat(document.fileName()).isNotBlank();
-            assertThat(startsWithPdf(document.content())).isTrue();
-        }
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        assertThat(botTester.documents()).isEmpty();
 
-        var options = botTester.lastMessage();
-        assertThat(options.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(options.text()).contains("Иван");
+        var review = botTester.lastMessage();
+        assertThat(review.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(review.text()).contains("✅ Ответ: eat");
+        assertThat(review.inlineButtons().stream().flatMap(List::stream).map(BotButton::label).toList())
+                .contains("✅ Одобрить", "📝 Замечание");
 
         assertThat(botTester.messages()).anyMatch(message -> message.text() != null
                 && message.text().contains("Генерирую"));
@@ -127,13 +125,5 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
                 List.of("eat"),
                 List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat"))
         );
-    }
-
-    private static boolean startsWithPdf(byte[] content) {
-        return content.length >= 4
-                && content[0] == '%'
-                && content[1] == 'P'
-                && content[2] == 'D'
-                && content[3] == 'F';
     }
 }
