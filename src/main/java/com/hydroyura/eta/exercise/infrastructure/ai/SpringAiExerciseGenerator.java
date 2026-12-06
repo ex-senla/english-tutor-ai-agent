@@ -10,6 +10,11 @@ import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerati
 import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
+import com.hydroyura.eta.shared.api.LlmMetrics;
+import com.hydroyura.eta.shared.api.LlmOperation;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +35,8 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
     private final ChatClient chatClient;
 
     private final ExerciseGenerationProperties properties;
+
+    private final MeterRegistry meterRegistry;
 
     private static final String PROMPTS_PATH = "/exercise/prompts/";
 
@@ -67,6 +74,7 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
         log.info("Generating {} exercise on topic '{}' with {} words",
                 command.type(), displayTopic, words.size());
 
+        var sample = Timer.start(meterRegistry);
         AiExerciseResponse response;
         try {
             response = chatClient.prompt()
@@ -75,12 +83,16 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
                     .call()
                     .entity(AiExerciseResponse.class);
         } catch (Exception e) {
+            recordLlmError(LlmOperation.GENERATE_EXERCISE, LlmMetrics.REASON_TRANSPORT);
             log.error("AI exercise generation failed for type={}, topic={}", command.type(), displayTopic, e);
             throw new ExerciseGenerationException(
                     "AI exercise generation failed for type=" + command.type() + ", topic=" + displayTopic, e);
+        } finally {
+            sample.stop(llmTimer(LlmOperation.GENERATE_EXERCISE));
         }
 
         if (!isValid(response, command.type())) {
+            recordLlmError(LlmOperation.GENERATE_EXERCISE, LlmMetrics.REASON_INVALID_RESPONSE);
             log.warn("AI returned null/invalid response for type={}, topic={}", command.type(), displayTopic);
             throw new ExerciseGenerationException(
                     "AI returned null/invalid response for type=" + command.type() + ", topic=" + displayTopic);
@@ -168,6 +180,21 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
                 && item.options().size() == 4
                 && item.options().stream().allMatch(o -> o != null && !o.isBlank())
                 && item.options().contains(item.correctAnswer());
+    }
+
+    private Timer llmTimer(LlmOperation operation) {
+        return Timer.builder(LlmMetrics.CALL_TIMER)
+                .tag(LlmMetrics.OPERATION_TAG, operation.tagValue())
+                .publishPercentileHistogram()
+                .register(meterRegistry);
+    }
+
+    private void recordLlmError(LlmOperation operation, String reason) {
+        Counter.builder(LlmMetrics.CALL_ERRORS)
+                .tag(LlmMetrics.OPERATION_TAG, operation.tagValue())
+                .tag(LlmMetrics.REASON_TAG, reason)
+                .register(meterRegistry)
+                .increment();
     }
 
     private String buildContent(List<AiExerciseItem> items) {

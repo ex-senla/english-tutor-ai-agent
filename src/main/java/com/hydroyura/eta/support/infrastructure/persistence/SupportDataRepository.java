@@ -55,4 +55,16 @@ interface SupportDataRepository extends JpaRepository<SupportThreadJpa, UUID> {
             ORDER BY m.createdAt DESC, m.id DESC
             """)
     List<SupportMessageRow> findMessagesByThreadId(@Param("threadId") UUID threadId, Limit limit);
+
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM (
+                SELECT DISTINCT ON (thread_id) thread_id, author
+                FROM support_message
+                ORDER BY thread_id, created_at DESC, id DESC
+            ) last_message
+            JOIN support_thread t ON t.id = last_message.thread_id
+            WHERE t.status = 'OPEN' AND last_message.author = 'TEACHER'
+            """, nativeQuery = true)
+    long countOpenAwaitingAdmin();
 }

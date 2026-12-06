@@ -1,0 +1,61 @@
+package com.hydroyura.eta.exercise.application.usecase;
+
+import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * Декоратор порта {@link GenerateExercise}, экспортирующий бизнес-счётчик
+ * {@code eta.exercise.generation} (теги {@code type} и {@code outcome}).
+ *
+ * <p>Оборачивает use case, поэтому одна попытка генерации (включая внутренние retry
+ * персистенции) инкрементирует счётчик ровно один раз; исход {@code error} покрывает и
+ * LLM-сбои, и сбои персистенции. Исключение пробрасывается без изменения контракта.</p>
+ */
+public class MetricsAwareGenerateExercise implements GenerateExercise {
+
+    private static final String METRIC_NAME = "eta.exercise.generation";
+
+    private static final String TYPE_TAG = "type";
+
+    private static final String OUTCOME_TAG = "outcome";
+
+    private static final String OUTCOME_SUCCESS = "success";
+
+    private static final String OUTCOME_ERROR = "error";
+
+    private final GenerateExercise delegate;
+
+    private final MeterRegistry meterRegistry;
+
+    public MetricsAwareGenerateExercise(GenerateExercise delegate, MeterRegistry meterRegistry) {
+        this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
+        this.meterRegistry = Objects.requireNonNull(meterRegistry, "meterRegistry must not be null");
+    }
+
+    @Override
+    public ExerciseDto execute(GenerateExerciseCommand command) {
+        Objects.requireNonNull(command, "command must not be null");
+
+        var type = command.type().name().toLowerCase(Locale.ROOT);
+        try {
+            var result = delegate.execute(command);
+            counter(type, OUTCOME_SUCCESS).increment();
+            return result;
+        } catch (RuntimeException e) {
+            counter(type, OUTCOME_ERROR).increment();
+            throw e;
+        }
+    }
+
+    private Counter counter(String type, String outcome) {
+        return Counter.builder(METRIC_NAME)
+                .tag(TYPE_TAG, type)
+                .tag(OUTCOME_TAG, outcome)
+                .register(meterRegistry);
+    }
+}

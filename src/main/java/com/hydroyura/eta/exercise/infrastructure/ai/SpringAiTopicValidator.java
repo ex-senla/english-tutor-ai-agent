@@ -3,6 +3,11 @@ package com.hydroyura.eta.exercise.infrastructure.ai;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
 import com.hydroyura.eta.exercise.application.port.TopicValidationVerdict;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
+import com.hydroyura.eta.shared.api.LlmMetrics;
+import com.hydroyura.eta.shared.api.LlmOperation;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -26,11 +31,14 @@ public class SpringAiTopicValidator implements CustomTopicValidator {
 
     private final GrammarTopicCatalog catalog;
 
+    private final MeterRegistry meterRegistry;
+
     @Override
     public Optional<TopicValidationVerdict> validate(String rawTopic) {
         var systemPrompt = loadPrompt();
         var userMessage = buildUserMessage(rawTopic);
 
+        var sample = Timer.start(meterRegistry);
         AiTopicValidationResponse response;
         try {
             response = chatClient.prompt()
@@ -39,11 +47,15 @@ public class SpringAiTopicValidator implements CustomTopicValidator {
                     .call()
                     .entity(AiTopicValidationResponse.class);
         } catch (Exception e) {
+            recordLlmError(LlmOperation.VALIDATE_TOPIC, LlmMetrics.REASON_TRANSPORT);
             log.error("AI topic validation failed for '{}'", rawTopic, e);
             return Optional.empty();
+        } finally {
+            sample.stop(llmTimer(LlmOperation.VALIDATE_TOPIC));
         }
 
         if (response == null) {
+            recordLlmError(LlmOperation.VALIDATE_TOPIC, LlmMetrics.REASON_INVALID_RESPONSE);
             log.warn("AI topic validation returned null for '{}'", rawTopic);
             return Optional.empty();
         }
@@ -67,6 +79,21 @@ public class SpringAiTopicValidator implements CustomTopicValidator {
                 .collect(Collectors.joining("\n"));
         return "Raw topic: " + rawTopic
                 + "\n\nAvailable ACTIVE catalog topics (slug — name):\n" + active;
+    }
+
+    private Timer llmTimer(LlmOperation operation) {
+        return Timer.builder(LlmMetrics.CALL_TIMER)
+                .tag(LlmMetrics.OPERATION_TAG, operation.tagValue())
+                .publishPercentileHistogram()
+                .register(meterRegistry);
+    }
+
+    private void recordLlmError(LlmOperation operation, String reason) {
+        Counter.builder(LlmMetrics.CALL_ERRORS)
+                .tag(LlmMetrics.OPERATION_TAG, operation.tagValue())
+                .tag(LlmMetrics.REASON_TAG, reason)
+                .register(meterRegistry)
+                .increment();
     }
 
     private static String loadPrompt() {

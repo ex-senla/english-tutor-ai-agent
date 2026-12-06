@@ -4,6 +4,8 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordTranslationCommand;
 import com.hydroyura.eta.dictionary.application.config.properties.WordInfoSpecificationProperties;
 import com.hydroyura.eta.dictionary.application.config.properties.WordTranslationProperties;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,13 +28,17 @@ class SpringAiWordTranslatorTest {
 
     private SpringAiWordTranslator translator;
 
+    private MeterRegistry meterRegistry;
+
     @BeforeEach
     void setUp() {
         chatClient = mock(ChatClient.class);
         requestSpec = mock(ChatClient.ChatClientRequestSpec.class);
         callResponseSpec = mock(ChatClient.CallResponseSpec.class);
         properties = new WordTranslationProperties();
-        translator = new SpringAiWordTranslator(chatClient, properties, new WordInfoSpecificationProperties());
+        meterRegistry = new SimpleMeterRegistry();
+        translator = new SpringAiWordTranslator(chatClient, properties, new WordInfoSpecificationProperties(),
+                meterRegistry);
     }
 
     @Test
@@ -144,6 +150,54 @@ class SpringAiWordTranslatorTest {
         var result = translator.suggestPosAndTranslations("apple");
 
         assertThat(result.partOfSpeech()).isNull();
+    }
+
+    @Test
+    void shouldRecordTransportErrorForTranslate() {
+        when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
+
+        translator.translate(new WordTranslationCommand("apple", PartOfSpeech.NOUN));
+
+        var counter = meterRegistry.find("eta.llm.call.errors")
+                .tag("operation", "translate_word").tag("reason", "transport").counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRecordInvalidResponseForTranslate() {
+        stubResponse(new AiTranslationsResponse(List.of()));
+
+        translator.translate(new WordTranslationCommand("apple", PartOfSpeech.NOUN));
+
+        var counter = meterRegistry.find("eta.llm.call.errors")
+                .tag("operation", "translate_word").tag("reason", "invalid_response").counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRecordTransportErrorForOneShot() {
+        when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
+
+        translator.suggestPosAndTranslations("apple");
+
+        var counter = meterRegistry.find("eta.llm.call.errors")
+                .tag("operation", "suggest_pos_translations").tag("reason", "transport").counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRecordInvalidResponseForUnknownOneShotPos() {
+        stubPosResponse(new AiPosTranslationsResponse("adverb", List.of("перевод")));
+
+        translator.suggestPosAndTranslations("quickly");
+
+        var counter = meterRegistry.find("eta.llm.call.errors")
+                .tag("operation", "suggest_pos_translations").tag("reason", "invalid_response").counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
     }
 
     private void stubPosResponse(AiPosTranslationsResponse response) {

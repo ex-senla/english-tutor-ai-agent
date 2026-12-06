@@ -46,11 +46,14 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
     private final BotErrorMapper botErrorMapper;
 
+    private final BotHealthMetrics botHealthMetrics;
+
     public EnglishTutorBot(@Value("${telegram.bot.token}") String botToken,
             @Value("${telegram.bot.username}") String botUsername,
             ChatService chatService, UpdateParser updateParser,
             SendMessageConverter converter, StateMachine stateMachine,
-            ResponseSender responseSender, BotErrorMapper botErrorMapper) {
+            ResponseSender responseSender, BotErrorMapper botErrorMapper,
+            BotHealthMetrics botHealthMetrics) {
         super(botToken);
         this.botUsername = botUsername;
         this.chatService = chatService;
@@ -59,6 +62,7 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
         this.stateMachine = stateMachine;
         this.responseSender = responseSender;
         this.botErrorMapper = botErrorMapper;
+        this.botHealthMetrics = botHealthMetrics;
     }
 
     @Override
@@ -68,6 +72,8 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
     @Override
     public void onUpdateReceived(Update update) {
+        botHealthMetrics.updateReceived();
+
         // skip non-actionable updates (bot kicked, chat member changes, etc.)
         if (update.hasMyChatMember()) {
             var status = update.getMyChatMember().getNewChatMember().getStatus();

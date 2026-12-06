@@ -24,4 +24,9 @@ public interface SupportThreadRepository {
     boolean existsById(SupportThreadId id);
 
     SupportThreadHistory findMessagesByThreadId(SupportThreadId id, int limit);
+
+    /**
+     * @return число OPEN-тредов, у которых последнее сообщение написано TEACHER (ждут админа).
+     */
+    long countOpenAwaitingAdmin();
 }

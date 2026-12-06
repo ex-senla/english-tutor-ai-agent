@@ -6,6 +6,11 @@ import com.hydroyura.eta.dictionary.api.word.WordTranslationCommand;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.dictionary.application.config.properties.WordInfoSpecificationProperties;
 import com.hydroyura.eta.dictionary.application.config.properties.WordTranslationProperties;
+import com.hydroyura.eta.shared.api.LlmMetrics;
+import com.hydroyura.eta.shared.api.LlmOperation;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
@@ -33,6 +38,8 @@ public class SpringAiWordTranslator implements WordTranslator {
 
     private final WordInfoSpecificationProperties specificationProperties;
 
+    private final MeterRegistry meterRegistry;
+
     @Override
     public List<String> translate(WordTranslationCommand command) {
         Objects.requireNonNull(command, "command must not be null");
@@ -43,6 +50,7 @@ public class SpringAiWordTranslator implements WordTranslator {
         var systemPrompt = loadPrompt(PROMPT_PATH).replace("{count}", String.valueOf(count));
         var userMessage = "Word: " + command.word() + "\nPart of speech: " + posLabel(command.partOfSpeech());
 
+        var sample = Timer.start(meterRegistry);
         AiTranslationsResponse response;
         try {
             response = chatClient.prompt()
@@ -51,11 +59,15 @@ public class SpringAiWordTranslator implements WordTranslator {
                     .call()
                     .entity(AiTranslationsResponse.class);
         } catch (Exception e) {
+            recordLlmError(LlmOperation.TRANSLATE_WORD, LlmMetrics.REASON_TRANSPORT);
             log.error("AI word translation failed for word '{}'", command.word(), e);
             return List.of();
+        } finally {
+            sample.stop(llmTimer(LlmOperation.TRANSLATE_WORD));
         }
 
         if (response == null || response.translations() == null || response.translations().isEmpty()) {
+            recordLlmError(LlmOperation.TRANSLATE_WORD, LlmMetrics.REASON_INVALID_RESPONSE);
             log.warn("AI returned empty translations for word '{}'", command.word());
             return List.of();
         }
@@ -71,6 +83,7 @@ public class SpringAiWordTranslator implements WordTranslator {
         var systemPrompt = loadPrompt(ONE_SHOT_PROMPT_PATH).replace("{count}", String.valueOf(count));
         var userMessage = "Word: " + word;
 
+        var sample = Timer.start(meterRegistry);
         AiPosTranslationsResponse response;
         try {
             response = chatClient.prompt()
@@ -79,23 +92,29 @@ public class SpringAiWordTranslator implements WordTranslator {
                     .call()
                     .entity(AiPosTranslationsResponse.class);
         } catch (Exception e) {
+            recordLlmError(LlmOperation.SUGGEST_POS_TRANSLATIONS, LlmMetrics.REASON_TRANSPORT);
             log.error("AI one-shot POS/translations failed for word '{}'", word, e);
             return failure();
+        } finally {
+            sample.stop(llmTimer(LlmOperation.SUGGEST_POS_TRANSLATIONS));
         }
 
         if (response == null || response.partOfSpeech() == null) {
+            recordLlmError(LlmOperation.SUGGEST_POS_TRANSLATIONS, LlmMetrics.REASON_INVALID_RESPONSE);
             log.warn("AI returned empty one-shot response for word '{}'", word);
             return failure();
         }
 
         var pos = mapPartOfSpeech(response.partOfSpeech());
         if (pos == null) {
+            recordLlmError(LlmOperation.SUGGEST_POS_TRANSLATIONS, LlmMetrics.REASON_INVALID_RESPONSE);
             log.warn("AI returned unknown part of speech '{}' for word '{}'", response.partOfSpeech(), word);
             return failure();
         }
 
         var translations = response.translations() == null ? List.<String>of() : validate(response.translations());
         if (translations.isEmpty()) {
+            recordLlmError(LlmOperation.SUGGEST_POS_TRANSLATIONS, LlmMetrics.REASON_INVALID_RESPONSE);
             log.warn("AI returned no valid translations for word '{}'", word);
             return failure();
         }
@@ -104,6 +123,21 @@ public class SpringAiWordTranslator implements WordTranslator {
 
     private WordPosTranslations failure() {
         return new WordPosTranslations(null, List.of());
+    }
+
+    private Timer llmTimer(LlmOperation operation) {
+        return Timer.builder(LlmMetrics.CALL_TIMER)
+                .tag(LlmMetrics.OPERATION_TAG, operation.tagValue())
+                .publishPercentileHistogram()
+                .register(meterRegistry);
+    }
+
+    private void recordLlmError(LlmOperation operation, String reason) {
+        Counter.builder(LlmMetrics.CALL_ERRORS)
+                .tag(LlmMetrics.OPERATION_TAG, operation.tagValue())
+                .tag(LlmMetrics.REASON_TAG, reason)
+                .register(meterRegistry)
+                .increment();
     }
 
     private PartOfSpeech mapPartOfSpeech(String raw) {

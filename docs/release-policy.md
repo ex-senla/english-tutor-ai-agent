@@ -57,7 +57,7 @@
 | Место | Что хранит | Кто использует |
 |---|---|---|
 | GitHub Secrets (Environment `test`) | `TEST_HOST`, `TEST_USER`, `TEST_SSH_KEY`; GHCR-login — встроенный `GITHUB_TOKEN` | только CI: login в GHCR и SSH-деплой |
-| `/opt/eta-test/.env` на VPS (вне git, права 600) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | compose передаёт их в контейнеры при старте |
+| `/opt/eta-test/.env` на VPS (вне git, права 600) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`, `ALERTING_BOT_TOKEN`, `ALERTING_CHAT_ID` | compose передаёт их в контейнеры при старте |
 
 - Секреты приложения workflow **не читает и не синхронизирует**: деплой-агент по SSH
   синхронизирует только `docker-compose.test.yml` и каталог `observability/`, затем выполняет
@@ -89,7 +89,8 @@
       синхронизируются деплой-агентом (scp + rsync) при каждом деплое — вручную обновлять
       compose-файл/конфиги мониторинга не нужно.
 - [ ] Создать `/opt/eta-test/.env` (права 600, вне git) с app-секретами по шаблону
-      `.env.test.example`, включая `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD`.
+      `.env.test.example`, включая `GRAFANA_ADMIN_USER`/`GRAFANA_ADMIN_PASSWORD` и
+      `ALERTING_BOT_TOKEN`/`ALERTING_CHAT_ID`.
 - [ ] Настроить `docker login ghcr.io` на VPS с PAT `read:packages` (если GHCR-пакет
       приватный) — выполняется от имени `TEST_USER` (того же пользователя, под которым
       SSH-деплой делает `docker compose pull`).
@@ -109,13 +110,22 @@
       записать в `.env` на VPS (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`).
 - [ ] Подготовить отдельный тестовый AI-ключ (`AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL`).
 
+### Алертинг в Telegram (Alertmanager -> alertmanager-bot)
+
+- [ ] Через @BotFather создать отдельного alerting-бота; токен записать в
+      `ALERTING_BOT_TOKEN`.
+- [ ] Узнать числовой Telegram user id оператора (например, через @userinfobot) и записать
+      его в `ALERTING_CHAT_ID` (передаётся в `TELEGRAM_ADMIN` у `alertmanager-bot`).
+- [ ] Написать alerting-боту `/start` в личном чате, чтобы он подписался на доставку
+      алертов (подписка хранится в volume `eta-test-alertmanager-bot`).
+
 ## 8. Как это работает
 
 - `pull_request` → `build` (`./mvnw -B verify`), `deploy` пропущен.
 - `push` в `master` → `build` → `deploy`: образ `ghcr.io/ex-senla/english-tutor-ai-agent:<sha>`
   → push в GHCR → SSH на VPS → синхронизация `docker-compose.test.yml` + `observability/`
-  (scp/rsync) → `docker compose pull && up -d` (все четыре сервиса: `postgres`, `app`,
-  `prometheus`, `grafana`).
+  (scp/rsync) → `docker compose pull && up -d` (все шесть сервисов: `postgres`, `app`,
+  `prometheus`, `grafana`, `alertmanager`, `alertmanager-bot`).
 - `workflow_dispatch` → то же, что push (ручной повторный деплой, идемпотентен).
 
 Деплой выполняется как stop старого контейнера → start нового (long-polling допускает

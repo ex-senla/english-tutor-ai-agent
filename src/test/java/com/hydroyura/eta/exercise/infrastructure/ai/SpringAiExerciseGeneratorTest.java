@@ -9,6 +9,8 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.port.WordData;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +36,8 @@ class SpringAiExerciseGeneratorTest {
 
     private SpringAiExerciseGenerator generator;
 
+    private MeterRegistry meterRegistry;
+
     private static final String DISPLAY_TOPIC = "Tenses and Aspects › Present › Present Simple";
 
     @BeforeEach
@@ -41,7 +45,8 @@ class SpringAiExerciseGeneratorTest {
         chatClient = mock(ChatClient.class);
         requestSpec = mock(ChatClient.ChatClientRequestSpec.class);
         callResponseSpec = mock(ChatClient.CallResponseSpec.class);
-        generator = new SpringAiExerciseGenerator(chatClient, new ExerciseGenerationProperties());
+        meterRegistry = new SimpleMeterRegistry();
+        generator = new SpringAiExerciseGenerator(chatClient, new ExerciseGenerationProperties(), meterRegistry);
     }
 
     @Test
@@ -253,6 +258,48 @@ class SpringAiExerciseGeneratorTest {
         assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasCauseInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void shouldRecordTimerForSuccessfulGeneration() {
+        stubResponse(new AiExerciseResponse(List.of(
+                new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
+
+        generator.generate(command(), DISPLAY_TOPIC, words());
+
+        var timer = meterRegistry.find("eta.llm.call").tag("operation", "generate_exercise").timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRecordTransportErrorAndTimerForFailedCall() {
+        when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
+
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
+                .isInstanceOf(ExerciseGenerationException.class);
+
+        var counter = meterRegistry.find("eta.llm.call.errors")
+                .tag("operation", "generate_exercise").tag("reason", "transport").counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
+
+        var timer = meterRegistry.find("eta.llm.call").tag("operation", "generate_exercise").timer();
+        assertThat(timer).isNotNull();
+        assertThat(timer.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRecordInvalidResponseError() {
+        stubResponse(new AiExerciseResponse(List.of()));
+
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
+                .isInstanceOf(ExerciseGenerationException.class);
+
+        var counter = meterRegistry.find("eta.llm.call.errors")
+                .tag("operation", "generate_exercise").tag("reason", "invalid_response").counter();
+        assertThat(counter).isNotNull();
+        assertThat(counter.count()).isEqualTo(1);
     }
 
     private void stubResponse(AiExerciseResponse response) {

@@ -42,11 +42,41 @@ services:
     restart: unless-stopped
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/alerts:/etc/prometheus/alerts:ro
       - eta-test-prometheus:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -T 5 --spider http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - eta-test-alertmanager:/alertmanager
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 --spider http://localhost:9093/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  alertmanager-bot:
+    image: metalmatze/alertmanager-bot:0.4.3
+    restart: unless-stopped
+    environment:
+      ALERTMANAGER_URL: http://alertmanager:9093
+      STORE: bolt
+      BOLT_PATH: /data/bot.db
+      TELEGRAM_TOKEN: ${ALERTING_BOT_TOKEN:?ALERTING_BOT_TOKEN must be set in /opt/eta-test/.env}
+      TELEGRAM_ADMIN: ${ALERTING_CHAT_ID:?ALERTING_CHAT_ID must be set in /opt/eta-test/.env}
+    volumes:
+      - eta-test-alertmanager-bot:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 -O /dev/null http://localhost:8080/healthz"]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -73,3 +103,5 @@ volumes:
   eta-test-postgres:
   eta-test-prometheus:
   eta-test-grafana:
+  eta-test-alertmanager:
+  eta-test-alertmanager-bot:
