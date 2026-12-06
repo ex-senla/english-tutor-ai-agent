@@ -1,16 +1,28 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
 import com.hydroyura.eta.student.api.student.CefrLevel;
+import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
+import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
+import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.dictionary.api.word.WordPosTranslations;
+import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import io.cucumber.java.ru.Дано;
 import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
 import io.cucumber.java.ru.Тогда;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 /**
  * Общие шаги Cucumber-сценариев: предусловия (регистрация учителя, сидинг ученика со словарём
@@ -26,6 +38,15 @@ public class CommonSteps {
 
     @Autowired
     private CreateStudentWithDictionary createStudentWithDictionary;
+
+    @Autowired
+    private AddWordToDictionary addWordToDictionary;
+
+    @Autowired
+    private StudentQuery studentQuery;
+
+    @Autowired
+    private WordTranslator wordTranslator;
 
     @Дано("зарегистрированный учитель")
     public void зарегистрированныйУчитель() {
@@ -122,5 +143,41 @@ public class CommonSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.count(table)).isEqualTo(1);
         assertThat(botTester.rows(table).get(0).get("translation")).isEqualTo(translation);
+    }
+
+    @И("в словаре ученика слова {string}")
+    public void вСловареУченикаСлова(String words) {
+        var dictionaryId = studentQuery.getDictionaryId(new StudentId(UUID.fromString(state.getStudentId())))
+                .orElseThrow();
+        Arrays.stream(words.split(",\\s*"))
+                .map(String::trim)
+                .filter(word -> !word.isBlank())
+                .forEach(word -> addWordToDictionary.execute(
+                        new AddWordCommand(dictionaryId, word, Set.of("перевод"), PartOfSpeech.NOUN)));
+    }
+
+    @И("переводчик не смог подсказать переводы для слова {string}")
+    public void переводчикНеСмогПодсказать(String word) {
+        when(wordTranslator.suggestPosAndTranslations(word))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+    }
+
+    @И("в базе ровно одна строка {string} с признаком deleted = {string}")
+    public void вБазеСтрокаСПризнакомDeleted(String table, String deleted) {
+        var botTester = state.getBotTester();
+        assertThat(botTester.count(table)).isEqualTo(1);
+        assertThat(String.valueOf(botTester.rows(table).get(0).get("deleted"))).isEqualTo(deleted);
+    }
+
+    @И("в базе ровно {int} строк в таблице {string}")
+    public void вБазеРовноNСтрок(int count, String table) {
+        assertThat(state.getBotTester().count(table)).isEqualTo(count);
+    }
+
+    @И("в базе у строки {string} поле {string} = {string}")
+    public void вБазеУСтрокиПоле(String table, String field, String value) {
+        var rows = state.getBotTester().rows(table);
+        assertThat(rows).hasSize(1);
+        assertThat(String.valueOf(rows.get(0).get(field))).isEqualTo(value);
     }
 }

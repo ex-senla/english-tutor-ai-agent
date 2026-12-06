@@ -96,6 +96,10 @@ public final class BotTester {
         return db.chatContext(chatId);
     }
 
+    public Map<String, Object> chatContextDecoded() {
+        return db.chatContextDecoded(chatId);
+    }
+
     public List<Map<String, Object>> rows(String table) {
         return db.rows(table);
     }

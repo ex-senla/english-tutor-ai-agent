@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hydroyura.eta.chatbot.infrastructure.persistence.ChatContextJson;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,14 +26,27 @@ public final class BotDbInspector {
     }
 
     public Map<String, Object> chatContext(Long chatId) {
-        var json = jdbcTemplate.queryForObject("SELECT context::text FROM chat WHERE chat_id = ?", String.class,
-                chatId);
+        var json = contextJson(chatId);
         try {
             return objectMapper.readValue(json, new TypeReference<>() {
             });
         } catch (Exception e) {
             throw new IllegalStateException("Failed to parse chat context JSON", e);
         }
+    }
+
+    /**
+     * Возвращает {@code chat.context} в типизированном (декодированном) виде через
+     * {@link ChatContextJson}: целые числа — как {@code Integer}, списки — как {@code List}
+     * и т.д. В отличие от {@link #chatContext(Long)}, не возвращает сырую обёртку
+     * {@code {"t": "int", "v": 1}}.
+     */
+    public Map<String, Object> chatContextDecoded(Long chatId) {
+        return new ChatContextJson().read(contextJson(chatId));
+    }
+
+    private String contextJson(Long chatId) {
+        return jdbcTemplate.queryForObject("SELECT context::text FROM chat WHERE chat_id = ?", String.class, chatId);
     }
 
     public List<Map<String, Object>> rows(String table) {
