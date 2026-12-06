@@ -13,14 +13,21 @@
 ### Word (@Entity)
 - Слово с множеством переводов, частью речи и прогрессом изучения.
 - Immutable поля: `id` (@Identity), `value`, `translations` (Set<String>).
+  `translations` — немодифицируемое множество: конструктор выполняет защитную копию `Set.copyOf(...)`,
+  а `getTranslations()` возвращает её напрямую (попытка `add`/`remove`/`clear` —
+  `UnsupportedOperationException`); внешняя mutable-коллекция не хранится.
 - Mutable поля: `partOfSpeech` (PartOfSpeech), `targetRepetitions`, `currentRepetitions`,
   `resetCount` (счётчик сбросов обучения, 0 при создании).
 - Статус вычисляется: NEW / IN_PROGRESS / LEARNED.
-- Методы: `addTranslation()`, `removeTranslation()`, `setPartOfSpeech()`,
+- Методы: `setPartOfSpeech()`,
   `incrementRepetition()` (currentRepetitions +1, без верхней границы),
   `resetLearning()` (только LEARNED: currentRepetitions = 0, resetCount +1; для NEW/IN_PROGRESS —
   `WordResetNotAllowedException`).
-- Нельзя удалить последний перевод (LastTranslationException).
+- Инвариант non-null переводов структурный: конструктор отвергает `null`-набор переводов
+  (`NullPointerException` из `Set.copyOf`); предикат `translationsNotNull()` удалён из
+  `validForCreation()`.
+- Мутаторов переводов нет: изменение переводов существующего слова возможно только пересозданием
+  экземпляра через `WordInfoFactory.create(...)` с валидацией спецификациями.
 
 ### WordFactory
 - Фабрика для создания Word с валидацией через `WordInfoSpecifications`.
@@ -38,7 +45,6 @@ NEW, IN_PROGRESS, LEARNED
 - `WordAlreadyExistsException`
 - `WordDomainException` (базовый)
 - `WordValidationException`
-- `LastTranslationException`
 - `WordResetNotAllowedException`
 - `WordNotFoundException`
 

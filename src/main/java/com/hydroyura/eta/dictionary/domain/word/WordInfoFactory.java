@@ -30,7 +30,7 @@ public final class WordInfoFactory {
         var wordInfo = new WordInfo(
                 WordInfoId.generate(),
                 word,
-                Set.copyOf(translations),
+                translations,
                 partOfSpeech,
                 targetRepetitions,
                 0,

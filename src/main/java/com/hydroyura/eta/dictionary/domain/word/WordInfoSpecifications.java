@@ -29,11 +29,6 @@ public final class WordInfoSpecifications {
         };
     }
 
-    public Specification<WordInfo> translationsNotNull() {
-        return warnFalse("translationsNotNull",
-                word -> word.getTranslations() != null);
-    }
-
     public Specification<WordInfo> translationsNotEmpty() {
         return warnFalse("translationsNotEmpty",
                 word -> !word.getTranslations().isEmpty());
@@ -98,8 +93,7 @@ public final class WordInfoSpecifications {
     }
 
     public Specification<WordInfo> validForCreation() {
-        return translationsNotNull()
-                .and(translationsNotEmpty())
+        return translationsNotEmpty()
                 .and(hasMinTranslations())
                 .and(eachTranslationNotBlank())
                 .and(translationsMatchPattern())
