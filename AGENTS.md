@@ -123,7 +123,7 @@ Modules talk to each other only through `api` packages, which expose
 |---|---|---|
 | `shared` | — | Cross-module contracts in `shared.api`: `Specification<T>`, `DomainException` |
 | `dictionary` | `shared` | Student dictionary, `WordInfo` aggregate (word + translations + POS + status), validation (`WordSpecifications`) |
-| `student` | `dictionary` (`dictionary`, `word`), `shared` | Student aggregate (incl. CEFR level); `Lesson` is part of it |
+| `student` | `dictionary` (`dictionary`, `word`), `shared` | Student aggregate (incl. CEFR level) and separate `Lesson` aggregate linked by `studentId` |
 | `teacher` | `dictionary` (`dictionary`, `word`), `student` (`student`, `lesson`), `shared` | Teacher, orchestrates Student+Dictionary creation, demo data seeder |
 | `exercise` | `dictionary` (`dictionary`, `word`), `shared` | AI exercise generation and checking (Spring AI) |
 | `generator` | `exercise` (`exercise`), `dictionary` (`word`), `shared` | Renders exercises into PDF documents (student sheet + teacher answers) |

@@ -49,7 +49,6 @@ public class StudentQueryService implements StudentQuery {
     @Override
     public Optional<DictionaryId> getDictionaryId(StudentId studentId) {
         return studentRepository.findById(studentId)
-                .filter(s -> !s.isDeleted())
                 .map(s -> s.getDictionaryId());
     }
 
@@ -77,7 +76,6 @@ public class StudentQueryService implements StudentQuery {
     @Override
     public Optional<StudentDetails> findStudentDetails(StudentId studentId) {
         return studentRepository.findById(studentId)
-                .filter(s -> !s.isDeleted())
                 .map(student -> {
                     var stats = findWords.getStats(student.getDictionaryId());
                     var hasActiveLesson = findActiveLesson.findByStudentId(studentId).isPresent();
@@ -88,7 +86,6 @@ public class StudentQueryService implements StudentQuery {
     @Override
     public Optional<CefrLevel> getCefrLevel(StudentId studentId) {
         return studentRepository.findById(studentId)
-                .filter(s -> !s.isDeleted())
                 .map(Student::getLevel);
     }
 }

@@ -72,6 +72,11 @@ class CreateStudentUseCaseTest {
 
         @Override
         public Optional<Student> findById(StudentId id) {
+            return Optional.ofNullable(store.get(id)).filter(s -> !s.isDeleted());
+        }
+
+        @Override
+        public Optional<Student> findByIdIncludingDeleted(StudentId id) {
             return Optional.ofNullable(store.get(id));
         }
 

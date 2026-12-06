@@ -38,7 +38,9 @@ class StudentLessonPersistenceRoundTripTest extends PostgresIntegrationTestBase 
         loaded.markDeleted();
         studentRepository.save(loaded);
 
-        var deleted = studentRepository.findById(student.getId()).orElseThrow();
+        assertThat(studentRepository.findById(student.getId())).isEmpty();
+
+        var deleted = studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow();
         assertThat(deleted.isDeleted()).isTrue();
     }
 

@@ -20,7 +20,7 @@ public class DeleteStudentAttempt {
     private final LessonRepository lessonRepository;
 
     public void execute(DeleteStudentCommand command) {
-        var student = studentRepository.findById(command.studentId())
+        var student = studentRepository.findByIdIncludingDeleted(command.studentId())
                 .orElseThrow(() -> new IllegalArgumentException("Student not found: " + command.studentId()));
 
         if (student.isDeleted()) {

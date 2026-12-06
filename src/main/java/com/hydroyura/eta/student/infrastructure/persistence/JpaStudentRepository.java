@@ -40,6 +40,12 @@ public class JpaStudentRepository implements StudentRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Student> findById(StudentId id) {
+        return dataRepository.findByIdAndDeletedFalse(id.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Student> findByIdIncludingDeleted(StudentId id) {
         return dataRepository.findById(id.value()).map(mapper::toDomain);
     }
 

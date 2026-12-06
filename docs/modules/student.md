@@ -1,6 +1,6 @@
 # Student
 
-Агрегат: Student + уроки (Lesson).
+Два отдельных агрегата: Student и Lesson, связанные по `studentId`.
 
 ## Составляющие
 
@@ -10,13 +10,16 @@
 - Статическая фабрика: `Student.create(id, dictionaryId, name)` (создаёт живого ученика, флаг `deleted` — `false`).
 - Доменные операции: `changeLevel(...)`, `markDeleted()` (идемпотентная установка `deleted = true`).
 
-### Lesson (@Entity, внутри агрегата Student)
+### Lesson (@Entity, отдельный агрегат)
 - `id` (@Identity), `studentId` (@Association), `name`, `wordInfoIds` (@Association Set<WordId>).
 - `status`: ACTIVE / ENDED.
 - `startedAt`, `endedAt` (Instant).
 - Статическая фабрика: `Lesson.start(id, studentId, name)`.
 - Методы: `addWord(WordId)`, `end()`.
 - Инварианты: нельзя добавить слово в ENDED, нельзя закончить ENDED.
+- Связан со Student по `studentId` (не хранит ссылку на агрегат Student); управляется
+  независимо через собственный `LessonRepository` и отдельные use cases. `@Entity`/`@Version`
+  в `LessonJpa` — деталь персистентности, а не признак принадлежности агрегату Student.
 
 ### LessonStatus (Enum)
 ACTIVE, ENDED
@@ -38,6 +41,10 @@ ACTIVE, ENDED
 | `EndLesson` | `void execute(EndLessonCommand)` |
 | `FindActiveLesson` | `Optional<LessonId> findByStudentId(StudentId)` |
 
+Исключение `ActiveLessonAlreadyExistsException` (наследник `DomainException`) публикуется в
+`student.api.lesson`, чтобы chatbot мог отличить нарушение инварианта «один ACTIVE-урок» от
+программной ошибки.
+
 ## Use Cases (Application)
 
 | Use Case | Статус |
@@ -53,11 +60,25 @@ ACTIVE, ENDED
 
 ### StudentQueryService
 - `searchByNameFragment(SearchStudentsQuery)` — ищет учеников по подстроке имени без учёта регистра среди заданного множества `studentIds`, возвращает `List<StudentInfo>` в стабильном порядке (по имени). Лимит подсказок не входит в query — это UI-параметр чат-бота.
-- Все read-методы (`findStudentsByIds`, `searchByNameFragment`, `findByNameIn`, `findStudentDetails`, `getCefrLevel`, `getDictionaryId`) исключают удалённых учеников. `findStudentsByIds`/`searchByNameFragment`/`findByNameIn` используют batch-метод порта `StudentRepository.findAllActiveByIds` (один SELECT `id IN (...) AND deleted = false`), фильтрация/сортировка имён остаются в сервисе; `existsByName` исключает удалённых на уровне `JpaStudentRepository.existsByNameInIds`.
+- Все read-методы (`findStudentsByIds`, `searchByNameFragment`, `findByNameIn`, `findStudentDetails`, `getCefrLevel`, `getDictionaryId`) исключают удалённых учеников за счёт контрактов репозитория (`findById` возвращает только неудалённых; `findAllActiveByIds` — один SELECT `id IN (...) AND deleted = false`). `existsByName` исключает удалённых на уровне `JpaStudentRepository.existsByNameInIds`.
+
+### StartLesson
+- `StartLessonUseCase` (одна `@Transactional`-транзакция): `studentRepository.findById` → «Student not found»
+  (`IllegalArgumentException`) для несуществующего или удалённого ученика → проверка отсутствия
+  ACTIVE-урока через `lessonRepository.findActiveByStudentId` (присутствует →
+  `ActiveLessonAlreadyExistsException`) → `Lesson.start` + `save`.
+- Вторая линия защиты инварианта «один ACTIVE-урок» — partial unique index V6:
+  `CREATE UNIQUE INDEX uq_lesson_student_active ON lesson (student_id) WHERE status = 'ACTIVE'`;
+  конкурентные вставки отклоняются на уровне СУБД.
 
 ### DeleteStudent
-- `DeleteStudentUseCase`: `findById` → «Student not found» (`IllegalArgumentException`) → идемпотентный short-circuit `if (isDeleted) return` → проверка активного урока через `LessonRepository.findActiveByStudentId` (присутствует → `StudentDeletionNotAllowedException`) → `markDeleted()` → `save`.
+- `DeleteStudentUseCase`: `findByIdIncludingDeleted` → «Student not found» (`IllegalArgumentException`) → идемпотентный short-circuit `if (isDeleted) return` → проверка активного урока через `LessonRepository.findActiveByStudentId` (присутствует → `StudentDeletionNotAllowedException`) → `markDeleted()` → `save`.
 - Повторное удаление — no-op; активный урок для уже удалённого ученика исключение не бросает.
+
+### ChangeStudentLevel
+- `ChangeStudentLevelAttempt`: `studentRepository.findById` (только неудалённые) → «Student not found»
+  для несуществующего или удалённого ученика → `changeLevel` → `save`. Дублирующей проверки
+  `isDeleted` в use case нет — фильтрацию выполняет контракт репозитория.
 
 ## Зависимости
 ```java
@@ -69,9 +90,13 @@ ACTIVE, ENDED
 ## Инфраструктура
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `StudentJpa` + `LessonJpa`
   (`wordInfoIds` — `@ElementCollection` → `lesson_word_info`), `StudentDataRepository` (Spring Data:
-  `findByIdInAndDeletedFalse`, `existsByIdInAndDeletedFalseAndNameIgnoreCase`), `LessonDataRepository`
-  (`JOIN FETCH wordInfoIds`), мапперы `StudentJpaMapper`/`LessonJpaMapper` и адаптеры
+  `findByIdAndDeletedFalse`, `findByIdInAndDeletedFalse`, `existsByIdInAndDeletedFalseAndNameIgnoreCase`),
+  `LessonDataRepository` (`JOIN FETCH wordInfoIds`), мапперы `StudentJpaMapper`/`LessonJpaMapper` и адаптеры
   `JpaStudentRepository`/`JpaLessonRepository`.
+- `StudentRepository.findById` возвращает только неудалённых (`findByIdAndDeletedFalse`);
+  `findByIdIncludingDeleted` — осознанный доступ к удалённому агрегату (идемпотентное удаление,
+  round-trip персистентности).
+- Миграция V6: partial unique index `uq_lesson_student_active` на `lesson(student_id) WHERE status='ACTIVE'`.
 
 ## Оптимистическая блокировка и диффинг (issue #71)
 

@@ -113,6 +113,8 @@ public final class Messages {
 
             """ + LESSON_INSTRUCTION;
 
+    public static final String LESSON_ALREADY_ACTIVE = "⚠️ Урок уже идёт";
+
     public static final String STUDENT_ADDED = "✅ Ученик '%s' добавлен!";
 
     public static final String STUDENT_DELETE_CONFIRM = "Удалить ученика \"%s\"? Подтвердите удаление";

@@ -11,6 +11,8 @@ public interface StudentRepository {
 
     Optional<Student> findById(StudentId id);
 
+    Optional<Student> findByIdIncludingDeleted(StudentId id);
+
     boolean existsByNameInIds(Set<StudentId> ids, String name);
 
     List<Student> findAllActiveByIds(Set<StudentId> ids);

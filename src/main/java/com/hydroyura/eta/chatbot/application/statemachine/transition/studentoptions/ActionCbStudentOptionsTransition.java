@@ -14,6 +14,7 @@ import com.hydroyura.eta.chatbot.view.exercise.ExerciseView;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.student.api.lesson.ActiveLessonAlreadyExistsException;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -28,6 +29,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON;
+import static com.hydroyura.eta.chatbot.view.Messages.LESSON_ALREADY_ACTIVE;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON_STARTED;
 import static com.hydroyura.eta.chatbot.view.Messages.NO_STUDENTS;
 import static com.hydroyura.eta.chatbot.view.Messages.USE_BUTTONS_BELOW;
@@ -89,12 +91,18 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
         var studentId = StudentSupport.selectedStudentId(chat);
         var name = (String) chat.getContext().getOrDefault(SELECTED_STUDENT_NAME.getValue(), "?");
 
-        var lessonId = startLesson.execute(new StartLessonCommand(studentId, LESSON.formatted(name)));
-        chat.getContext().put(ACTIVE_LESSON_ID.getValue(), lessonId.value().toString());
-        chat.updateState(ChatState.IN_LESSON);
-        log.info("Lesson {} started for student {}", lessonId, studentId);
+        try {
+            var lessonId = startLesson.execute(new StartLessonCommand(studentId, LESSON.formatted(name)));
+            chat.getContext().put(ACTIVE_LESSON_ID.getValue(), lessonId.value().toString());
+            chat.updateState(ChatState.IN_LESSON);
+            log.info("Lesson {} started for student {}", lessonId, studentId);
 
-        return LessonView.lessonKeyboard(LESSON_STARTED.formatted(name), messageId);
+            return LessonView.lessonKeyboard(LESSON_STARTED.formatted(name), messageId);
+        } catch (ActiveLessonAlreadyExistsException e) {
+            log.warn("Lesson start rejected, active lesson already exists for student {}: {}", studentId,
+                    e.getMessage());
+            return new ActionResult.TextResponse(LESSON_ALREADY_ACTIVE);
+        }
     }
 
     private ActionResult studentsListEdit(Chat chat, int messageId) {

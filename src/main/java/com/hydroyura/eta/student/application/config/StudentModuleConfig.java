@@ -55,8 +55,8 @@ public class StudentModuleConfig {
     }
 
     @Bean
-    StartLesson startLesson(LessonRepository repository) {
-        return new StartLessonUseCase(repository);
+    StartLesson startLesson(LessonRepository lessonRepository, StudentRepository studentRepository) {
+        return new StartLessonUseCase(studentRepository, lessonRepository);
     }
 
     @Bean
