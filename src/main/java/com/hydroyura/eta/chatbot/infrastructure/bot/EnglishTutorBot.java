@@ -7,7 +7,6 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.view.Callbacks;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,12 +18,14 @@ import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.view.Messages.CHECKING_TOPIC;
 import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_EXERCISE;
 import static com.hydroyura.eta.chatbot.view.Messages.PLEASE_SEND_TEXT;
+import static com.hydroyura.eta.chatbot.view.Messages.UNEXPECTED_ERROR;
 
 @Slf4j
 @Component
@@ -43,11 +44,13 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
     private final ResponseSender responseSender;
 
+    private final BotErrorMapper botErrorMapper;
+
     public EnglishTutorBot(@Value("${telegram.bot.token}") String botToken,
             @Value("${telegram.bot.username}") String botUsername,
             ChatService chatService, UpdateParser updateParser,
             SendMessageConverter converter, StateMachine stateMachine,
-            ResponseSender responseSender) {
+            ResponseSender responseSender, BotErrorMapper botErrorMapper) {
         super(botToken);
         this.botUsername = botUsername;
         this.chatService = chatService;
@@ -55,6 +58,7 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
         this.converter = converter;
         this.stateMachine = stateMachine;
         this.responseSender = responseSender;
+        this.botErrorMapper = botErrorMapper;
     }
 
     @Override
@@ -63,7 +67,6 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
     }
 
     @Override
-    @SneakyThrows // TODO: create exception handler
     public void onUpdateReceived(Update update) {
         // skip non-actionable updates (bot kicked, chat member changes, etc.)
         if (update.hasMyChatMember()) {
@@ -73,79 +76,93 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             return;
         }
 
-        // 0. acknowledge callback query to dismiss the button loading state (issue #41)
-        if (update.hasCallbackQuery()) {
-            answerCallbackQuery(update.getCallbackQuery());
-        }
-
-        // 0.1 guard: callback query without message has no chatId in payload; nothing to answer
-        if (update.hasCallbackQuery() && update.getCallbackQuery().getMessage() == null) {
-            log.warn("Callback query has no message, chatId unavailable; skipping update");
-            return;
-        }
-
-        // 0.2 parse update to select action (before chat lookup: parser needs no chat)
-        var action = updateParser.parseUpdate(update);
-
-        // 0.3 non-text updates (sticker/voice/photo/caption-only): one hint, no state machine / chat mutation
-        if (action.isEmpty()) {
-            if (update.hasMessage()) {
-                var chatId = extractChatId(update);
-                responseSender.send(SendMessage.builder()
-                        .chatId(chatId.toString())
-                        .text(PLEASE_SEND_TEXT)
-                        .build());
-            } else {
-                log.warn("Non-actionable update without message; skipping");
+        Chat chat = null;
+        Long chatId = null;
+        try {
+            // 0. acknowledge callback query to dismiss the button loading state (issue #41)
+            if (update.hasCallbackQuery()) {
+                answerCallbackQuery(update.getCallbackQuery());
             }
-            return;
+
+            // 0.1 guard: callback query without message has no chatId in payload; nothing to answer
+            if (update.hasCallbackQuery() && update.getCallbackQuery().getMessage() == null) {
+                log.warn("Callback query has no message, chatId unavailable; skipping update");
+                return;
+            }
+
+            // 0.2 parse update to select action (before chat lookup: parser needs no chat)
+            var action = updateParser.parseUpdate(update);
+
+            // 0.3 non-text updates (sticker/voice/photo/caption-only): one hint, no state machine / chat mutation
+            if (action.isEmpty()) {
+                if (update.hasMessage()) {
+                    var localChatId = extractChatId(update);
+                    responseSender.send(SendMessage.builder()
+                            .chatId(localChatId.toString())
+                            .text(PLEASE_SEND_TEXT)
+                            .build());
+                } else {
+                    log.warn("Non-actionable update without message; skipping");
+                }
+                return;
+            }
+
+            // 0.4 get chatId
+            chatId = extractChatId(update);
+            // 1. get chat
+            chat = chatService.getOrCreate(chatId);
+
+            var parsedAction = action.get();
+
+            // 2.1 показать индикатор длительной обработки (если предстоит долгая операция)
+            var progressMessageId = showProcessingIndicator(chat, parsedAction, chatId);
+
+            // 3. perform action in chat
+            var oldState = chat.getState();
+            var result = stateMachine.applyAction(chat, parsedAction);
+            var newState = chat.getState();
+
+            // 3.1 удалить сообщение-индикатор после завершения обработки
+            deleteProcessingIndicator(chatId, progressMessageId);
+
+            // 4. save chat
+            chatService.save(chat);
+
+            // 5. prepare response
+            // (вычисляется ниже, после обработки батч-отправки документов)
+
+            // 6. delete old inline-keyboard message if requested
+            if (result instanceof ActionResult.TextWithReplyKeyboard twk && twk.cleanupMessageId() != null) {
+                var delete = DeleteMessage.builder()
+                        .chatId(chatId.toString())
+                        .messageId(twk.cleanupMessageId())
+                        .build();
+                responseSender.delete(delete);
+            }
+
+            // 7. remove reply keyboard when leaving ACTIVE or IN_LESSON state
+            if (isFromStateWithReplyKeyboard(oldState, newState)) {
+                var remove = SendMessage.builder()
+                        .chatId(chatId.toString())
+                        .text("...")
+                        .replyMarkup(ReplyKeyboardRemove.builder().removeKeyboard(true).build())
+                        .build();
+                var removed = responseSender.send(remove);
+                responseSender.delete(converter.buildDelete(chatId, removed.getMessageId()));
+            }
+
+            // 8. send documents / send/edit/delete message
+            deliver(result, chatId);
+        } catch (Exception e) {
+            handleError(e, chat, chatId);
         }
+    }
 
-        // 0.4 get chatId
-        var chatId = extractChatId(update);
-        // 1. get chat
-        var chat = chatService.getOrCreate(chatId);
-
-        var parsedAction = action.get();
-
-        // 2.1 показать индикатор длительной обработки (если предстоит долгая операция)
-        var progressMessageId = showProcessingIndicator(chat, parsedAction, chatId);
-
-        // 3. perform action in chat
-        var oldState = chat.getState();
-        var result = stateMachine.applyAction(chat, parsedAction);
-        var newState = chat.getState();
-
-        // 3.1 удалить сообщение-индикатор после завершения обработки
-        deleteProcessingIndicator(chatId, progressMessageId);
-
-        // 4. save chat
-        chatService.save(chat);
-
-        // 5. prepare response
-        // (вычисляется ниже, после обработки батч-отправки документов)
-
-        // 6. delete old inline-keyboard message if requested
-        if (result instanceof ActionResult.TextWithReplyKeyboard twk && twk.cleanupMessageId() != null) {
-            var delete = DeleteMessage.builder()
-                    .chatId(chatId.toString())
-                    .messageId(twk.cleanupMessageId())
-                    .build();
-            responseSender.delete(delete);
-        }
-
-        // 7. remove reply keyboard when leaving ACTIVE or IN_LESSON state
-        if (isFromStateWithReplyKeyboard(oldState, newState)) {
-            var remove = SendMessage.builder()
-                    .chatId(chatId.toString())
-                    .text("...")
-                    .replyMarkup(ReplyKeyboardRemove.builder().removeKeyboard(true).build())
-                    .build();
-            var removed = responseSender.send(remove);
-            responseSender.delete(converter.buildDelete(chatId, removed.getMessageId()));
-        }
-
-        // 8. send documents / send/edit/delete message
+    /**
+     * Доставляет результат стейт-машины пользователю. Единственная точка доставки основного
+     * ответа — вызывается и happy-path конвейером, и повторной отрисовкой состояния.
+     */
+    private void deliver(ActionResult result, Long chatId) throws TelegramApiException {
         if (result instanceof ActionResult.SendDocuments sendDocuments) {
             for (var doc : sendDocuments.documents()) {
                 responseSender.send(converter.convertDocument(doc, chatId));
@@ -161,6 +178,50 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             case DeleteMessage delete -> responseSender.delete(delete);
             case SendDocument doc -> responseSender.send(doc);
             default -> throw new IllegalStateException("Unexpected response type: " + response.getClass());
+        }
+    }
+
+    private void handleError(Throwable e, Chat chat, Long chatId) {
+        switch (botErrorMapper.map(e)) {
+            case DOMAIN -> {
+                log.warn("chatId={}: domain error: {}", chatId, e.getMessage());
+                sendNotice(chatId);
+            }
+            case SEND -> {
+                log.warn("chatId={}: Telegram send failure: {}", chatId, e.getMessage());
+                reRender(chat, chatId);
+            }
+            case UNEXPECTED -> {
+                log.error("chatId={}", chatId, e);
+                sendNotice(chatId);
+            }
+        }
+    }
+
+    private void sendNotice(Long chatId) {
+        if (chatId == null) {
+            log.warn("Cannot send error notice: chatId unavailable");
+            return;
+        }
+        try {
+            responseSender.send(SendMessage.builder()
+                    .chatId(chatId.toString())
+                    .text(UNEXPECTED_ERROR)
+                    .build());
+        } catch (Exception e) {
+            log.error("chatId={}: failed to send error notice", chatId, e);
+        }
+    }
+
+    private void reRender(Chat chat, Long chatId) {
+        if (chat == null || chatId == null) {
+            log.warn("Cannot re-render: chat/chatId unavailable (chat={}, chatId={})", chat, chatId);
+            return;
+        }
+        try {
+            deliver(stateMachine.render(chat), chatId);
+        } catch (Exception e) {
+            log.error("chatId={}", chatId, e);
         }
     }
 

@@ -52,7 +52,7 @@ class EnglishTutorBotNonTextUpdateTest {
         stateMachine = mock(StateMachine.class);
 
         bot = new EnglishTutorBot("test-token", "test-bot", chatService, updateParser, converter, stateMachine,
-                responseSender);
+                responseSender, new BotErrorMapper());
     }
 
     @Test
