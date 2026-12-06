@@ -6,6 +6,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -19,14 +20,20 @@ public class TeacherDirectoryService implements TeacherDirectory {
 
     @Override
     public Optional<TeacherInfo> findById(TeacherId id) {
-        return teacherRepository.findAllInfos().stream()
-                .filter(info -> info.id().equals(id))
-                .findFirst();
+        return teacherRepository.findInfoById(id);
     }
 
     @Override
     public List<TeacherInfo> findAll() {
         return teacherRepository.findAllInfos();
+    }
+
+    @Override
+    public Map<TeacherId, TeacherInfo> findByIds(Set<TeacherId> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return teacherRepository.findInfosByIds(ids);
     }
 
     @Override

@@ -39,7 +39,7 @@ ACTIVE, ENDED
 | `StartLesson` | `LessonId execute(StartLessonCommand)` |
 | `AddWordToLesson` | `void execute(AddWordToLessonCommand)` |
 | `EndLesson` | `void execute(EndLessonCommand)` |
-| `FindActiveLesson` | `Optional<LessonId> findByStudentId(StudentId)` |
+| `FindActiveLesson` | `Optional<LessonId> findByStudentId(StudentId)`<br>`boolean existsByStudentId(StudentId)` |
 
 Контрактные исключения (наследники `DomainException`) публикуются в api-пакетах:
 `ActiveLessonAlreadyExistsException` (в `student.api.lesson`), `StudentNotFoundException`
@@ -60,7 +60,8 @@ ACTIVE, ENDED
 | `ChangeStudentLevel` | ✅ |
 
 ### StudentQueryService
-- `searchByNameFragment(SearchStudentsQuery)` — ищет учеников по подстроке имени без учёта регистра среди заданного множества `studentIds`, возвращает `List<StudentInfo>` в стабильном порядке (по имени). Лимит подсказок не входит в query — это UI-параметр чат-бота.
+- `searchByNameFragment(SearchStudentsQuery)` — ищет учеников по подстроке имени без учёта регистра среди заданного множества `studentIds` серверным derived-запросом `findByIdInAndDeletedFalseAndNameContainingIgnoreCase` (LIKE на стороне SQL), возвращает `List<StudentInfo>` в стабильном порядке (по имени, case-insensitive-сортировка в сервисе). Null/blank-фрагмент и пустой набор ID возвращают пустой список без SQL-запроса.
+- `findStudentDetails` для признака активного урока использует exists-проверку `FindActiveLesson.existsByStudentId` (один `EXISTS` по `lesson`, без загрузки `Lesson` и `lesson_word_info`).
 - Все read-методы (`findStudentsByIds`, `searchByNameFragment`, `findByNameIn`, `findStudentDetails`, `getCefrLevel`, `getDictionaryId`) исключают удалённых учеников за счёт контрактов репозитория (`findById` возвращает только неудалённых; `findAllActiveByIds` — один SELECT `id IN (...) AND deleted = false`). `existsByName` исключает удалённых на уровне `JpaStudentRepository.existsByNameInIds`.
 
 ### StartLesson
@@ -91,9 +92,10 @@ ACTIVE, ENDED
 ## Инфраструктура
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `StudentJpa` + `LessonJpa`
   (`wordInfoIds` — `@ElementCollection` → `lesson_word_info`), `StudentDataRepository` (Spring Data:
-  `findByIdAndDeletedFalse`, `findByIdInAndDeletedFalse`, `existsByIdInAndDeletedFalseAndNameIgnoreCase`),
-  `LessonDataRepository` (`JOIN FETCH wordInfoIds`), мапперы `StudentJpaMapper`/`LessonJpaMapper` и адаптеры
-  `JpaStudentRepository`/`JpaLessonRepository`.
+  `findByIdAndDeletedFalse`, `findByIdInAndDeletedFalse`, `findByIdInAndDeletedFalseAndNameContainingIgnoreCase`,
+  `existsByIdInAndDeletedFalseAndNameIgnoreCase`),
+  `LessonDataRepository` (`JOIN FETCH wordInfoIds`, derived `existsByStudentIdAndStatus`), мапперы
+  `StudentJpaMapper`/`LessonJpaMapper` и адаптеры `JpaStudentRepository`/`JpaLessonRepository`.
 - `StudentRepository.findById` возвращает только неудалённых (`findByIdAndDeletedFalse`);
   `findByIdIncludingDeleted` — осознанный доступ к удалённому агрегату (идемпотентное удаление,
   round-trip персистентности).

@@ -24,4 +24,6 @@ interface LessonDataRepository extends JpaRepository<LessonJpa, UUID> {
     Optional<LessonJpa> findByStudentIdAndStatusWithWordInfoIds(
             @Param("studentId") UUID studentId,
             @Param("status") LessonStatus status);
+
+    boolean existsByStudentIdAndStatus(UUID studentId, LessonStatus status);
 }

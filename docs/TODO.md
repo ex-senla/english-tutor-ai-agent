@@ -90,3 +90,4 @@
 - [x] #39 LLM-валидация «Своей темы»: `ValidateCustomTopicUseCase`, анти-галлюцинации по активному каталогу, экран подтверждения, fail-open
 - [x] #40 One-shot POS+переводы: `PartOfSpeech.EXPRESSION`, `WordTranslator.suggestPosAndTranslations`, экран подтверждения, fallback на ручное меню из 4 кнопок
 - [x] #54 Ошибка генерации: fallback-упражнение удалено — при сбое/невалидном ответе AI генератор бросает `ExerciseGenerationException`, ничего не сохраняет в БД, бот сбрасывает чат к опциям ученика и показывает конфигурируемое сообщение
+- [x] #82 N+1 / полные сканы в read-путях: точечная/batch-проекция `TeacherDirectory.findById(s)` и скалярное разрешение `TeacherId`/`studentIds`; серверный LIKE-поиск учеников и exists-проверка активного урока; summary-проекции тредов поддержки без сообщений и проекция сообщений (`existsById` + `findMessagesByThreadId`); батч имён учителей в списке тредов

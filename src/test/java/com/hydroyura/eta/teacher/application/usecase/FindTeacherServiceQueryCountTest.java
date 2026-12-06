@@ -37,6 +37,27 @@ class FindTeacherServiceQueryCountTest extends PostgresIntegrationTestBase {
         assertThat(largeWindow.lazyFetches()).isZero();
     }
 
+    @Test
+    void shouldUseScalarQueryForFindByTelegramChatId() {
+        seedTeacher(300L, 3);
+
+        clearSession();
+        var window = measureWindow(() -> findTeacher.findByTelegramChatId(300L));
+
+        assertThat(window.prepare()).isEqualTo(1);
+        assertThat(window.lazyFetches()).isZero();
+    }
+
+    @Test
+    void shouldReturnEmptyForUnknownChatIdWithoutAggregateLoad() {
+        clearSession();
+        var window = measureWindow(() -> findTeacher.getStudentIds(999L));
+
+        assertThat(window.prepare()).isEqualTo(1);
+        assertThat(window.lazyFetches()).isZero();
+        assertThat(findTeacher.getStudentIds(999L)).isEmpty();
+    }
+
     private void seedTeacher(Long chatId, int studentCount) {
         var teacher = Teacher.create(TeacherId.generate(), "Teacher" + chatId);
         teacher.getIdentifiers().put(IdentifierType.TELEGRAM, chatId);

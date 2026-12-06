@@ -1,6 +1,8 @@
 package com.hydroyura.eta.support.infrastructure.persistence;
 
+import com.hydroyura.eta.support.api.support.SupportMessageInfo;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
@@ -57,5 +59,41 @@ public class JpaSupportThreadRepository implements SupportThreadRepository {
         return dataRepository.findAllWithMessages().stream()
                 .map(mapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SupportThreadInfo> findAllSummaries() {
+        return dataRepository.findAllSummaries().stream()
+                .map(this::toInfo)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SupportThreadInfo> findSummaryById(SupportThreadId id) {
+        return dataRepository.findSummaryById(id.value()).map(this::toInfo);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsById(SupportThreadId id) {
+        return dataRepository.existsById(id.value());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SupportMessageInfo> findMessagesByThreadId(SupportThreadId id) {
+        return dataRepository.findMessagesByThreadId(id.value()).stream()
+                .map(row -> new SupportMessageInfo(row.author(), row.text(), row.createdAt()))
+                .toList();
+    }
+
+    private SupportThreadInfo toInfo(SupportThreadRow row) {
+        return new SupportThreadInfo(
+                new SupportThreadId(row.id()),
+                new TeacherId(row.teacherId()),
+                row.createdAt(),
+                row.lastMessageAt());
     }
 }

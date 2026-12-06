@@ -29,4 +29,29 @@ interface SupportDataRepository extends JpaRepository<SupportThreadJpa, UUID> {
             ORDER BY COALESCE(t.lastMessageAt, t.createdAt) DESC
             """)
     List<SupportThreadJpa> findAllWithMessages();
+
+    @Query("""
+            SELECT new com.hydroyura.eta.support.infrastructure.persistence.SupportThreadRow(
+                t.id, t.teacherId, t.createdAt, t.lastMessageAt)
+            FROM SupportThreadJpa t
+            ORDER BY COALESCE(t.lastMessageAt, t.createdAt) DESC
+            """)
+    List<SupportThreadRow> findAllSummaries();
+
+    @Query("""
+            SELECT new com.hydroyura.eta.support.infrastructure.persistence.SupportThreadRow(
+                t.id, t.teacherId, t.createdAt, t.lastMessageAt)
+            FROM SupportThreadJpa t
+            WHERE t.id = :id
+            """)
+    Optional<SupportThreadRow> findSummaryById(@Param("id") UUID id);
+
+    @Query("""
+            SELECT new com.hydroyura.eta.support.infrastructure.persistence.SupportMessageRow(
+                m.author, m.text, m.createdAt)
+            FROM SupportMessageJpa m
+            WHERE m.thread.id = :threadId
+            ORDER BY m.createdAt
+            """)
+    List<SupportMessageRow> findMessagesByThreadId(@Param("threadId") UUID threadId);
 }

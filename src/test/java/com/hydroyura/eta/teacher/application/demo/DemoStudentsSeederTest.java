@@ -84,6 +84,21 @@ class DemoStudentsSeederTest {
             }
 
             @Override
+            public Optional<TeacherInfo> findInfoById(TeacherId id) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Map<TeacherId, TeacherInfo> findInfosByIds(Set<TeacherId> ids) {
+                return Map.of();
+            }
+
+            @Override
+            public Optional<TeacherId> findIdByIdentifier(IdentifierType type, Object value) {
+                return Optional.empty();
+            }
+
+            @Override
             public Optional<Long> findTelegramChatId(TeacherId id) {
                 return Optional.empty();
             }

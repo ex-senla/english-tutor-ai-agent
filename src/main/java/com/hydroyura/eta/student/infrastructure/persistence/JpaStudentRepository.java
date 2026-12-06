@@ -1,6 +1,7 @@
 package com.hydroyura.eta.student.infrastructure.persistence;
 
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import jakarta.persistence.EntityManager;
@@ -68,6 +69,18 @@ public class JpaStudentRepository implements StudentRepository {
         }
         return dataRepository.findByIdInAndDeletedFalse(rawIds).stream()
                 .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<StudentInfo> searchActiveByNameFragment(Set<StudentId> ids, String fragment) {
+        var rawIds = ids.stream().map(StudentId::value).toList();
+        if (rawIds.isEmpty()) {
+            return List.of();
+        }
+        return dataRepository.findByIdInAndDeletedFalseAndNameContainingIgnoreCase(rawIds, fragment).stream()
+                .map(jpa -> new StudentInfo(new StudentId(jpa.getId()), jpa.getName()))
                 .toList();
     }
 }

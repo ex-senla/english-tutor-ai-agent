@@ -136,6 +136,28 @@ class RegisterTeacherUseCaseTest {
         }
 
         @Override
+        public Optional<TeacherInfo> findInfoById(TeacherId id) {
+            return Optional.ofNullable(store.get(id))
+                    .map(t -> new TeacherInfo(t.getId(), t.getName(), t.isAdmin()));
+        }
+
+        @Override
+        public Map<TeacherId, TeacherInfo> findInfosByIds(Set<TeacherId> ids) {
+            return store.values().stream()
+                    .filter(t -> ids.contains(t.getId()))
+                    .collect(java.util.stream.Collectors.toMap(Teacher::getId,
+                            t -> new TeacherInfo(t.getId(), t.getName(), t.isAdmin())));
+        }
+
+        @Override
+        public Optional<TeacherId> findIdByIdentifier(IdentifierType type, Object value) {
+            return store.values().stream()
+                    .filter(t -> java.util.Objects.equals(value, t.getIdentifiers().get(type)))
+                    .map(Teacher::getId)
+                    .findFirst();
+        }
+
+        @Override
         public Optional<Long> findTelegramChatId(TeacherId id) {
             return Optional.ofNullable(store.get(id))
                     .map(t -> (Long) t.getIdentifiers().get(IdentifierType.TELEGRAM));

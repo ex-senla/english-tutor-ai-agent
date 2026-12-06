@@ -14,9 +14,9 @@
 - `AppendSupportMessage.append(AppendSupportMessageCommand)` — добавляет сообщение и обновляет `lastMessageAt`.
   При отсутствии треда бросает `SupportThreadNotFoundException`; при статусе `!= OPEN` —
   `SupportThreadClosedException` (оба — наследники `DomainException`, пакет `support.api.support`).
-- `FindSupportThreads.findAll()` / `findById(SupportThreadId)` — `findById` — источник `teacherId` для push-доставки ответа админа.
-- `FindSupportMessages.findByThreadId(SupportThreadId)` — хронологическая история; при отсутствии
-  треда бросает `SupportThreadNotFoundException` (чтение истории закрытого треда разрешено).
+- `FindSupportThreads.findAll()` / `findById(SupportThreadId)` — summary-проекции треда (id, teacherId, createdAt, lastMessageAt) без чтения `support_message`; `findById` — источник `teacherId` для push-доставки ответа админа.
+- `FindSupportMessages.findByThreadId(SupportThreadId)` — хронологическая история сообщений отдельной проекцией (`SupportMessageRow`), без загрузки агрегата; при отсутствии
+  треда бросает `SupportThreadNotFoundException` (существование проверяется exists-запросом; чтение истории закрытого треда разрешено).
 
 ## Схема
 
@@ -29,6 +29,7 @@
 
 ## Persistence
 
+- Read-проекции: `SupportDataRepository.findAllSummaries()`/`findSummaryById(...)` — конструкторные проекции `SupportThreadRow` (без `JOIN FETCH messages`), `findMessagesByThreadId(...)` — проекция `SupportMessageRow`. Доменный `SupportThreadRepository` предоставляет `findAllSummaries`/`findSummaryById`/`existsById`/`findMessagesByThreadId`; `FindSupportMessagesUseCase` использует `existsById` + `findMessagesByThreadId`, а не агрегатный `findById`.
 - `SupportThreadJpaMapper.sync` синхронизирует существующий `SupportThreadJpa` с доменом по identity сообщений (diff), а не очищает и пересоздаёт коллекцию: для каждого сообщения домена с уже известным `id` JPA-строка остаётся без изменений, новое сообщение добавляется с `jpa.id = message.id().value()`. `toEntity` переносит доменные id «как есть» — `UUID.randomUUID()` в маппере отсутствует.
 - Агрегат append-only: `sync` намеренно НЕ удаляет JPA-строки, чьи id отсутствуют в домене. `orphanRemoval = true` остаётся безвредным (после diff строки не выпадают из коллекции).
 - `SupportThreadJpa` помечен `@Version` (колонка `version`): конкурентная модификация строки `support_thread` завершается `OptimisticLockingFailureException`, а не молчаливой потерей обновления заголовка треда.

@@ -11,4 +11,6 @@ public interface LessonRepository {
     Optional<Lesson> findById(LessonId id);
 
     Optional<Lesson> findActiveByStudentId(StudentId studentId);
+
+    boolean existsActiveByStudentId(StudentId studentId);
 }

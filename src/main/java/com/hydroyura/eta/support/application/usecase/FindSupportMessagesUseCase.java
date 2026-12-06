@@ -19,10 +19,9 @@ public class FindSupportMessagesUseCase implements FindSupportMessages {
     @Override
     public List<SupportMessageInfo> findByThreadId(SupportThreadId threadId) {
         Objects.requireNonNull(threadId, "threadId must not be null");
-        return supportThreadRepository.findById(threadId)
-                .orElseThrow(() -> new SupportThreadNotFoundException(threadId))
-                .getMessages().stream()
-                .map(m -> new SupportMessageInfo(m.author(), m.text(), m.createdAt()))
-                .toList();
+        if (!supportThreadRepository.existsById(threadId)) {
+            throw new SupportThreadNotFoundException(threadId);
+        }
+        return supportThreadRepository.findMessagesByThreadId(threadId);
     }
 }

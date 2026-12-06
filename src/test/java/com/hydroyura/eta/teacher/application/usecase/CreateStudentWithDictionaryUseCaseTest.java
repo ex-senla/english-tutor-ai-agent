@@ -202,6 +202,28 @@ class CreateStudentWithDictionaryUseCaseTest {
         }
 
         @Override
+        public Optional<TeacherInfo> findInfoById(TeacherId id) {
+            return Optional.ofNullable(store.get(id))
+                    .map(t -> new TeacherInfo(t.getId(), t.getName(), t.isAdmin()));
+        }
+
+        @Override
+        public Map<TeacherId, TeacherInfo> findInfosByIds(Set<TeacherId> ids) {
+            return store.values().stream()
+                    .filter(t -> ids.contains(t.getId()))
+                    .collect(java.util.stream.Collectors.toMap(Teacher::getId,
+                            t -> new TeacherInfo(t.getId(), t.getName(), t.isAdmin())));
+        }
+
+        @Override
+        public Optional<TeacherId> findIdByIdentifier(IdentifierType type, Object value) {
+            return store.values().stream()
+                    .filter(t -> java.util.Objects.equals(value, t.getIdentifiers().get(type)))
+                    .map(Teacher::getId)
+                    .findFirst();
+        }
+
+        @Override
         public Optional<Long> findTelegramChatId(TeacherId id) {
             return Optional.ofNullable(store.get(id))
                     .map(t -> (Long) t.getIdentifiers().get(IdentifierType.TELEGRAM));
@@ -244,6 +266,17 @@ class CreateStudentWithDictionaryUseCaseTest {
             return ids.stream().map(store::get)
                     .filter(java.util.Objects::nonNull)
                     .filter(s -> !s.isDeleted())
+                    .toList();
+        }
+
+        @Override
+        public java.util.List<StudentInfo> searchActiveByNameFragment(Set<StudentId> ids, String fragment) {
+            var lower = fragment == null ? "" : fragment.toLowerCase();
+            return ids.stream().map(store::get)
+                    .filter(java.util.Objects::nonNull)
+                    .filter(s -> !s.isDeleted())
+                    .filter(s -> s.getName().toLowerCase().contains(lower))
+                    .map(s -> new StudentInfo(s.getId(), s.getName()))
                     .toList();
         }
     }

@@ -8,8 +8,10 @@ import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,6 +61,33 @@ public class JpaTeacherRepository implements TeacherRepository {
         return dataRepository.findAllInfos().stream()
                 .map(row -> new TeacherInfo(new TeacherId(row.id()), row.name(), row.admin()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<TeacherInfo> findInfoById(TeacherId id) {
+        return dataRepository.findInfoById(id.value())
+                .map(row -> new TeacherInfo(new TeacherId(row.id()), row.name(), row.admin()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<TeacherId, TeacherInfo> findInfosByIds(Set<TeacherId> ids) {
+        var rawIds = ids.stream().map(TeacherId::value).toList();
+        if (rawIds.isEmpty()) {
+            return Map.of();
+        }
+        return dataRepository.findInfosByIds(rawIds).stream()
+                .collect(Collectors.toMap(
+                        row -> new TeacherId(row.id()),
+                        row -> new TeacherInfo(new TeacherId(row.id()), row.name(), row.admin())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<TeacherId> findIdByIdentifier(IdentifierType type, Object value) {
+        var raw = TeacherJpaMapper.valueToString(type, value);
+        return dataRepository.findIdByIdentifier(type, raw).map(TeacherId::new);
     }
 
     @Override

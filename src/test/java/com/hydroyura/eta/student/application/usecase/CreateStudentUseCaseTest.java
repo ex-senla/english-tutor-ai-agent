@@ -92,5 +92,17 @@ class CreateStudentUseCaseTest {
                     .filter(s -> !s.isDeleted())
                     .toList();
         }
+
+        @Override
+        public java.util.List<com.hydroyura.eta.student.api.student.StudentInfo> searchActiveByNameFragment(
+                Set<StudentId> ids, String fragment) {
+            var lower = fragment == null ? "" : fragment.toLowerCase();
+            return ids.stream().map(store::get)
+                    .filter(java.util.Objects::nonNull)
+                    .filter(s -> !s.isDeleted())
+                    .filter(s -> s.getName().toLowerCase().contains(lower))
+                    .map(s -> new com.hydroyura.eta.student.api.student.StudentInfo(s.getId(), s.getName()))
+                    .toList();
+        }
     }
 }

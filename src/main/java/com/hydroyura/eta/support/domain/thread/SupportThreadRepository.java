@@ -1,6 +1,8 @@
 package com.hydroyura.eta.support.domain.thread;
 
+import com.hydroyura.eta.support.api.support.SupportMessageInfo;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.util.List;
 import java.util.Optional;
@@ -14,4 +16,12 @@ public interface SupportThreadRepository {
     Optional<SupportThread> findByTeacherId(TeacherId teacherId);
 
     List<SupportThread> findAll();
+
+    List<SupportThreadInfo> findAllSummaries();
+
+    Optional<SupportThreadInfo> findSummaryById(SupportThreadId id);
+
+    boolean existsById(SupportThreadId id);
+
+    List<SupportMessageInfo> findMessagesByThreadId(SupportThreadId id);
 }

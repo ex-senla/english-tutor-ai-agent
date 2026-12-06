@@ -6,4 +6,6 @@ import java.util.Optional;
 public interface FindActiveLesson {
 
     Optional<LessonId> findByStudentId(StudentId studentId);
+
+    boolean existsByStudentId(StudentId studentId);
 }

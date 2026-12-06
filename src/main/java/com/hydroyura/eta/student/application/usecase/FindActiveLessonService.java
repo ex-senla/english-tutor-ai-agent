@@ -20,4 +20,9 @@ public class FindActiveLessonService implements FindActiveLesson {
         return lessonRepository.findActiveByStudentId(studentId)
                 .map(l -> l.getId());
     }
+
+    @Override
+    public boolean existsByStudentId(StudentId studentId) {
+        return lessonRepository.existsActiveByStudentId(studentId);
+    }
 }
