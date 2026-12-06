@@ -40,8 +40,11 @@ public class CloseCbAdminThreadViewTransition implements Transition<Action.Callb
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
         var threadId = new SupportThreadId(UUID.fromString(callback.data().arg(1)));
+        var actor = adminGuard.actorTeacherId(chat)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Admin teacher not found for chat " + chat.getId().chatId()));
         try {
-            closeSupportThread.close(threadId);
+            closeSupportThread.close(threadId, actor);
         } catch (SupportThreadNotFoundException e) {
             return new ActionResult.TextResponse(ADMIN_THREAD_NOT_FOUND);
         }

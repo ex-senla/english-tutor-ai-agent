@@ -9,8 +9,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Единый канонический helper очистки доменных таблиц PostgreSQL между тестами.
  *
- * <p>Перечень таблиц — единственный источник правды (14 доменных таблиц в FK-безопасном
- * порядке, без {@code flyway_schema_history}). Очистка выполняется внутри
+ * <p>Перечень таблиц — единственный источник правды (15 доменных таблиц в FK-безопасном
+ * порядке плюс {@code chat}, без {@code flyway_schema_history}). Очистка выполняется внутри
  * {@code TransactionTemplate} со строгой пропагацией {@code PROPAGATION_REQUIRES_NEW}:
  * {@code @BeforeEach} {@code @Transactional}-теста идёт внутри тестовой транзакции, поэтому
  * {@code REQUIRED} откатил бы очистку вместе с тестом.</p>
@@ -32,6 +32,7 @@ public final class TestDatabaseCleaner {
             "exercise",
             "support_message",
             "support_thread",
+            "audit_log",
             "chat");
 
     private final TransactionTemplate transactionTemplate;

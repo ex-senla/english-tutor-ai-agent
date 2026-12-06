@@ -29,7 +29,8 @@ public class InputSupportTransition implements Transition<Action.Input> {
     public ActionResult transit(Chat chat, Action.Input input) {
         var threadId = threadId(chat);
         try {
-            appendSupportMessage.append(new AppendSupportMessageCommand(threadId, SupportAuthor.TEACHER, input.text()));
+            appendSupportMessage.append(new AppendSupportMessageCommand(threadId, SupportAuthor.TEACHER, input.text(),
+                    null));
         } catch (SupportMessageValidationException e) {
             return new ActionResult.TextResponse(Messages.SUPPORT_MESSAGE_VALIDATION_FAILED);
         }

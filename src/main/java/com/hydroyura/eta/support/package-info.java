@@ -5,6 +5,7 @@
  */
 @org.springframework.modulith.ApplicationModule(
         allowedDependencies = {"shared :: shared",
-                "teacher :: teacher"}
+                "teacher :: teacher",
+                "audit :: audit"}
 )
 package com.hydroyura.eta.support;

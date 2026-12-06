@@ -12,6 +12,7 @@
                 "exercise :: exercise",
                 "exercise :: interactive",
                 "generator :: document",
-                "support :: support"}
+                "support :: support",
+                "audit :: audit"}
 )
 package com.hydroyura.eta.chatbot;

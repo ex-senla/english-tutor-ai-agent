@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.config.flow.AccountFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.AdminFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.CancelFlowRegistrar;
@@ -129,6 +130,8 @@ public class StateMachineTestHarness {
 
     public final BotNotifier botNotifier = mock(BotNotifier.class);
 
+    public final RecordAdminAudit recordAdminAudit = mock(RecordAdminAudit.class);
+
     public final ChatbotSearchProperties chatbotSearchProperties = new ChatbotSearchProperties();
 
     public final ChatbotPaginationProperties chatbotPaginationProperties = new ChatbotPaginationProperties();
@@ -170,8 +173,9 @@ public class StateMachineTestHarness {
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
-                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier),
-                new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver),
+                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier,
+                        recordAdminAudit),
+                new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver, adminGuard, recordAdminAudit),
                 new StartFlowRegistrar(activeMenuSupport));
 
         return new StateMachineConfig().stateMachine(defaultResponses, registrars);

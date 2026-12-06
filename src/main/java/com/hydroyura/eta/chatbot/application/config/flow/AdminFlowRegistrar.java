@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
@@ -56,12 +57,14 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
 
     private final BotNotifier botNotifier;
 
+    private final RecordAdminAudit recordAdminAudit;
+
     @Override
     public void register(StateMachine stateMachine) {
         var teachersCbAdmin = new TeachersCbAdminTransition(teacherDirectory, adminGuard);
         var threadsCbAdmin = new ThreadsCbAdminTransition(findSupportThreads, teacherDirectory, adminGuard);
         var teacherCbAdminTeachers = new TeacherCbAdminTeachersTransition(teacherDirectory, studentQuery, adminGuard);
-        var impersonateCbAdmin = new ImpersonateCbAdminTransition(adminGuard, activeMenuSupport);
+        var impersonateCbAdmin = new ImpersonateCbAdminTransition(adminGuard, activeMenuSupport, recordAdminAudit);
         var threadCbAdminThreads = new ThreadCbAdminThreadsTransition(findSupportThreads, findSupportMessages,
                 teacherDirectory, adminGuard);
         var inputAdminThreadView = new InputAdminThreadViewTransition(appendSupportMessage, findSupportThreads,

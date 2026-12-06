@@ -198,13 +198,14 @@ class SupportPersistenceIntegrationTest extends PostgresIntegrationTestBase {
             Callable<Void> teacherAppend = () -> {
                 start.await();
                 appendSupportMessage.append(
-                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.TEACHER, "teacher-msg"));
+                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.TEACHER, "teacher-msg", null));
                 return null;
             };
             Callable<Void> adminAppend = () -> {
                 start.await();
                 appendSupportMessage.append(
-                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.ADMIN, "admin-msg"));
+                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.ADMIN, "admin-msg",
+                                TeacherId.generate()));
                 return null;
             };
 

@@ -1,5 +1,6 @@
 package com.hydroyura.eta.support.application.config;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.CloseSupportThread;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
@@ -25,8 +26,9 @@ public class SupportConfig {
     }
 
     @Bean
-    AppendSupportMessageAttempt appendSupportMessageAttempt(SupportThreadRepository repository) {
-        return new AppendSupportMessageAttempt(repository);
+    AppendSupportMessageAttempt appendSupportMessageAttempt(SupportThreadRepository repository,
+            RecordAdminAudit recordAdminAudit) {
+        return new AppendSupportMessageAttempt(repository, recordAdminAudit);
     }
 
     @Bean
@@ -35,8 +37,8 @@ public class SupportConfig {
     }
 
     @Bean
-    CloseSupportThread closeSupportThread(SupportThreadRepository repository) {
-        return new CloseSupportThreadUseCase(repository);
+    CloseSupportThread closeSupportThread(SupportThreadRepository repository, RecordAdminAudit recordAdminAudit) {
+        return new CloseSupportThreadUseCase(repository, recordAdminAudit);
     }
 
     @Bean

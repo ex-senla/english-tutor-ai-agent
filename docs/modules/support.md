@@ -13,11 +13,14 @@
 ## Публичные порты (`api/support`)
 
 - `OpenSupportThread.open(TeacherId)` — get-or-create открытого треда: переиспользует только `OPEN`; при отсутствии `OPEN` создаёт новый (закрытый тред не переиспользуется).
-- `CloseSupportThread.close(SupportThreadId)` — закрывает тред (`OPEN → CLOSED`) и сохраняет; при отсутствии треда бросает `SupportThreadNotFoundException`; повторное закрытие уже закрытого — успех без изменений.
+- `CloseSupportThread.close(SupportThreadId, TeacherId)` — закрывает тред (`OPEN → CLOSED`) и сохраняет; при отсутствии треда бросает `SupportThreadNotFoundException`; повторное закрытие уже закрытого — успех без изменений. `TeacherId` — реальный админ текущего чата; закрытие пишет аудит-запись `SUPPORT_THREAD_CLOSE` в той же транзакции.
 - `AppendSupportMessage.append(AppendSupportMessageCommand)` — добавляет сообщение и обновляет `lastMessageAt`.
   При отсутствии треда бросает `SupportThreadNotFoundException`; при статусе `!= OPEN` —
   `SupportThreadClosedException`; при blank/длинном тексте — `SupportMessageValidationException`
-  (все — наследники `DomainException`, пакет `support.api.support`).
+  (все — наследники `DomainException`, пакет `support.api.support`). `AppendSupportMessageCommand`
+  содержит nullable `actorTeacherId`: для `SupportAuthor.ADMIN` обязателен (при `null` — fail-loud
+  `NullPointerException`, действие не сохраняется) и в той же транзакции пишется аудит-запись
+  `SUPPORT_THREAD_REPLY`; для учительского пути (`TEACHER`) актор всегда `null` и аудит не пишется.
 - `FindSupportThreads.findAll()` / `findAllOpen()` / `findById(SupportThreadId)` — summary-проекции треда (id, teacherId, createdAt, lastMessageAt) без чтения `support_message`; `findAllOpen` возвращает только `OPEN`-треды (админ-список обращений); `findById` — источник `teacherId` для push-доставки ответа админа.
 - `FindSupportMessages.findByThreadId(SupportThreadId, int limit)` — до `MAX_HISTORY_SIZE` (20) самых свежих сообщений в хронологическом порядке, возвращаемых как `SupportThreadHistory(messages, truncated)`; use case клампит `limit` в `1..20`, репозиторий читает `limit + 1` строк (`ORDER BY createdAt DESC, id DESC`) и вычисляет `truncated` без `COUNT`. При отсутствии треда бросает `SupportThreadNotFoundException` (существование проверяется exists-запросом; чтение истории закрытого треда разрешено).
 
