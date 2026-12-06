@@ -1,5 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic;
 
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_CANONICAL_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_MATCHED_SLUG;
+import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_EMPTY;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_TOO_LONG;
 
@@ -27,6 +30,8 @@ public class InputAwaitingCustomTopicTransition implements Transition<Action.Inp
 
     private final TopicFlowSupport support;
 
+    private final LlmRateLimitSupport rateLimitSupport;
+
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
         var raw = input.text() == null ? "" : input.text();
@@ -37,6 +42,9 @@ public class InputAwaitingCustomTopicTransition implements Transition<Action.Inp
         }
         if (trimmed.length() > TopicFlowSupport.MAX_TOPIC_LENGTH) {
             return TopicSelectionView.customPrompt(TOPIC_TOO_LONG);
+        }
+        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.VALIDATE)) {
+            return TopicSelectionView.customPrompt(LLM_RATE_LIMIT_EXCEEDED);
         }
 
         var result = validateCustomTopic.validate(new ValidateCustomTopicCommand(trimmed));

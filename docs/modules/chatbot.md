@@ -146,6 +146,35 @@ Spring-бины; регистрируемые под несколькими кл
 `TopicFlowSupport` и `ActionCbStudentOptionsTransition` получают вложенных помощников инъекцией,
 а не `new`. Свойства `ChatbotSearchProperties`/`ChatbotPaginationProperties`/
 `ChatbotExerciseGenerationProperties` включаются через `@EnableConfigurationProperties`.
+Свойства `LlmRateLimitProperties` (`eta.llm.rate-limit`) включаются там же; бин `LlmRateLimiter`
+собирается в `StateMachineConfig` с инъекцией `Clock`.
+
+### Rate limiting LLM-вызовов (issue #96)
+
+- `application.ratelimit.LlmRateGroup` — группы GENERATE/TRANSLATE/VALIDATE; соответствие
+  операций `GENERATE_EXERCISE→GENERATE`, `TRANSLATE_WORD`+
+  `SUGGEST_POS_TRANSLATIONS→TRANSLATE`, `VALIDATE_TOPIC→VALIDATE`.
+- `application.ratelimit.LlmRateLimiter` — in-memory скользящее окно (24 ч) по числу вызовов
+  на учителя: `ConcurrentHashMap<TeacherId, TeacherBuckets>` (3 группы + глобальная deque),
+  per-teacher lock, check-and-consume (отказ ничего не потребляет), инъекция `Clock`;
+  после рестарта расход сбрасывается. При отказе пишется счётчик
+  `eta.llm.rate_limit.rejected` (тег `group`).
+- `application.statemachine.transition.LlmRateLimitSupport.allowed(chat, chatId, group)` —
+  резолвит действующего учителя (`ActingTeacherResolver`) и вызывает `LlmRateLimiter.tryAcquire`;
+  имперсонация расходует bucket действующего учителя.
+- Проверка выполняется до вызова LLM-портов в четырёх переходах:
+  - `InputInLessonTransition` (IN_LESSON, TRANSLATE): отказ → сообщение + клавиатура урока,
+    состояние IN_LESSON, слово не потребляется;
+  - `PosCbAwaitingPosTransition` (AWAITING_POS, TRANSLATE): отказ → сообщение с клавиатурой
+    выбора POS, состояние AWAITING_POS, слово/POS сохранены;
+  - `InputAwaitingCustomTopicTransition` (AWAITING_CUSTOM_TOPIC, VALIDATE): отказ →
+    текст-приглашение, состояние AWAITING_CUSTOM_TOPIC (детерминированные пре-проверки
+    выполняются до лимита);
+  - `GenerateCbAwaitingExerciseWordSelectionTransition` (AWAITING_EXERCISE_WORD_SELECTION,
+    GENERATE): отказ → `reset(chat)` + клавиатура опций ученика, состояние `STUDENT_OPTIONS`
+    (зеркально error-пути генерации).
+- Текст — `Messages.LLM_RATE_LIMIT_EXCEEDED`; view-хелперы `LessonView.rateLimitExceeded()` и
+  `WordView.rateLimitExceededPos(messageId)`.
 
 Команда `/cancel` регистрируется для всех 29 состояний через `CancelRule`/`CancelScreenRenderer`
 (23 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`

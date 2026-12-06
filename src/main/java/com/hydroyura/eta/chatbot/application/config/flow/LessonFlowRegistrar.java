@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.config.flow;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.inlesson.FinishLessonInLessonTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.inlesson.HelpCmdInLessonTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.inlesson.InputInLessonTransition;
@@ -34,12 +35,14 @@ public class LessonFlowRegistrar implements TransitionRegistrar {
 
     private final FindWords findWords;
 
+    private final LlmRateLimitSupport rateLimitSupport;
+
     @Override
     public void register(StateMachine stateMachine) {
         var finishLessonInLessonTransition = new FinishLessonInLessonTransition(findActiveLesson, endLesson,
                 studentQuery, findWords);
 
-        stateMachine.onInput(IN_LESSON, new InputInLessonTransition(checkWord, wordTranslator));
+        stateMachine.onInput(IN_LESSON, new InputInLessonTransition(checkWord, wordTranslator, rateLimitSupport));
         stateMachine.onButton(IN_LESSON, Buttons.FINISH_LESSON, finishLessonInLessonTransition);
         stateMachine.onCommand(IN_LESSON, Commands.FINISH_LESSON, finishLessonInLessonTransition);
         stateMachine.onCommand(IN_LESSON, Commands.HELP, new HelpCmdInLessonTransition());

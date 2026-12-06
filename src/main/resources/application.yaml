@@ -43,6 +43,25 @@ eta:
       page-size: 8
     exercise-generation:
       error-message: "⚠️ Не удалось сгенерировать упражнение. Попробуйте, пожалуйста, ещё раз немного позже."
+  llm:
+    cost:
+      # Цены в рублях за 1M токенов (input/output). Безопасный дефолт — 0: стоимость не
+      # считается, пока эксплуатация не задаст цены (env/yaml-переопределение на стенде).
+      default:
+        input: 0
+        output: 0
+      # Пример per-model цены (расскомментировать и задать реальные значения на стенде):
+      # models:
+      #   deepseek-chat:
+      #     input: 10
+      #     output: 40
+    rate-limit:
+      # Лимиты LLM-вызовов на учителя за скользящее окно (по числу вызовов).
+      generate: 50
+      translate: 300
+      validate: 30
+      global: 5000
+      window: PT24H
   demo-students:
     enabled: false
     student-count: 3

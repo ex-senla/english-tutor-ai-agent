@@ -15,13 +15,17 @@ public class BotInitializer {
 
     private final EnglishTutorBot bot;
 
-    public BotInitializer(EnglishTutorBot bot) {
+    private final BotHealthMetrics botHealthMetrics;
+
+    public BotInitializer(EnglishTutorBot bot, BotHealthMetrics botHealthMetrics) {
         this.bot = bot;
+        this.botHealthMetrics = botHealthMetrics;
     }
 
     @PostConstruct
     public void init() throws Exception {
-        new TelegramBotsApi(DefaultBotSession.class).registerBot(bot);
+        var session = new TelegramBotsApi(DefaultBotSession.class).registerBot(bot);
+        botHealthMetrics.sessionStarted(session);
         registerCommandMenu();
     }
 

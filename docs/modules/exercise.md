@@ -103,7 +103,7 @@
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {"dictionary :: dictionary",
-        "dictionary :: word", "shared :: shared"})
+        "dictionary :: word", "shared :: shared", "shared :: llm"})
 ```
 
 ## Инфраструктура
@@ -120,6 +120,11 @@
   `CustomTopicValidator`; промпт `exercise/prompts/topic-validation-system.txt`,
   user-сообщение со списком активных тем каталога (slug + name), структурированный вердикт
   `AiTopicValidationResponse{valid, canonicalName, matchedCatalogTopic, reason}`.
+- Учёт токенов/стоимости (#96): оба адаптера (`SpringAiExerciseGenerator`,
+  `SpringAiTopicValidator`) используют `.call().responseEntity(...)` вместо `.entity(...)`
+  (один вызов LLM, та же подготовка промпта), извлекают usage/model из
+  `ChatResponseMetadata` и пишут их через `shared :: llm` (`LlmUsageRecorder`); метрики
+  `eta.llm.call`/`eta.llm.call.errors` (#95) не трогаются.
 - Ресурсы: `exercise/topics/grammar-topics.json` (каталог), `exercise/topics/prompts/<slug>.txt`
   (фрагменты промптов), `exercise/prompts/*-system.txt` (базовые промпты типов упражнения).
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `ExerciseJpa` (`expectedAnswers`/`items` —

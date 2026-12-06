@@ -121,11 +121,11 @@ Modules talk to each other only through `api` packages, which expose
 
 | Module | May depend on (named interfaces) | Purpose |
 |---|---|---|
-| `shared` | — | Cross-module contracts in `shared.api`: `Specification<T>`, `DomainException` |
-| `dictionary` | `shared` | Student dictionary, `WordInfo` aggregate (word + translations + POS + status), validation (`WordSpecifications`) |
+| `shared` | — | Cross-module contracts in `shared.api`: `Specification<T>`, `DomainException`; LLM usage/cost recorder in `shared.infrastructure.metrics` (`shared :: llm`) |
+| `dictionary` | `shared` (`shared`, `llm`) | Student dictionary, `WordInfo` aggregate (word + translations + POS + status), validation (`WordSpecifications`) |
 | `student` | `dictionary` (`dictionary`, `word`), `shared` | Student aggregate (incl. CEFR level) and separate `Lesson` aggregate linked by `studentId` |
 | `teacher` | `dictionary` (`dictionary`, `word`), `student` (`student`, `lesson`), `shared` | Teacher, orchestrates Student+Dictionary creation, demo data seeder |
-| `exercise` | `dictionary` (`dictionary`, `word`), `shared` | AI exercise generation and checking (Spring AI) |
+| `exercise` | `dictionary` (`dictionary`, `word`), `shared` (`shared`, `llm`) | AI exercise generation and checking (Spring AI) |
 | `generator` | `exercise` (`exercise`), `dictionary` (`word`), `shared` | Renders exercises into PDF documents (student sheet + teacher answers) |
 | `support` | `teacher` (`teacher`), `shared` | Support threads and messages (teacher support channel) |
 | `chatbot` | `teacher`, `student`, `dictionary`, `exercise`, `generator` (`document`), `support`, `shared` | State machine, bot commands |

@@ -1,6 +1,8 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic;
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopicconfirm.TopicCatalogCbAwaitingExerciseTopicConfirmTransition;
@@ -32,6 +34,8 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_MATCHED_SLU
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class CustomTopicFlowTest {
@@ -61,7 +65,7 @@ class CustomTopicFlowTest {
 
     @Test
     void shouldRejectEmptyInput() {
-        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support);
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
         var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
 
         var result = transition.transit(chat, new Action.Input("   "));
@@ -72,7 +76,7 @@ class CustomTopicFlowTest {
 
     @Test
     void shouldRejectTooLongInput() {
-        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support);
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
         var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
 
         var result = transition.transit(chat, new Action.Input("a".repeat(101)));
@@ -85,7 +89,7 @@ class CustomTopicFlowTest {
     void shouldShowConfirmForValidInput() {
         when(validateCustomTopic.validate(any())).thenReturn(
                 new TopicValidationResult(true, true, "Past Simple", "past-simple", null));
-        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support);
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
         var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
 
         var result = transition.transit(chat, new Action.Input("past simple"));
@@ -100,7 +104,7 @@ class CustomTopicFlowTest {
     void shouldStayOnInvalidInput() {
         when(validateCustomTopic.validate(any())).thenReturn(
                 new TopicValidationResult(true, false, "asdfgh", null, "Не тема"));
-        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support);
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
         var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
 
         var result = transition.transit(chat, new Action.Input("asdfgh"));
@@ -113,7 +117,7 @@ class CustomTopicFlowTest {
     void shouldFailOpenToThematicTopic() {
         when(validateCustomTopic.validate(any())).thenReturn(
                 new TopicValidationResult(false, true, "Past Simple", null, null));
-        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support);
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
         var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
 
         var result = transition.transit(chat, new Action.Input("Past Simple"));
@@ -183,6 +187,44 @@ class CustomTopicFlowTest {
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("past-simple"));
+    }
+
+    @Test
+    void shouldStayInCustomTopicAndSkipLlmWhenRateLimitExceeded() {
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, rejectingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        var result = transition.transit(chat, new Action.Input("past simple"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        verify(validateCustomTopic, never()).validate(any());
+    }
+
+    @Test
+    void shouldRejectEmptyInputBeforeRateLimit() {
+        var rateLimitSupport = rejectingSupport();
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, rateLimitSupport);
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        var result = transition.transit(chat, new Action.Input("   "));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        verify(rateLimitSupport, never()).allowed(any(), any(), any(LlmRateGroup.class));
+        verify(validateCustomTopic, never()).validate(any());
+    }
+
+    private static LlmRateLimitSupport allowingSupport() {
+        var support = mock(LlmRateLimitSupport.class);
+        when(support.allowed(any(), any(), any())).thenReturn(true);
+        return support;
+    }
+
+    private static LlmRateLimitSupport rejectingSupport() {
+        var support = mock(LlmRateLimitSupport.class);
+        when(support.allowed(any(), any(), any(LlmRateGroup.class))).thenReturn(false);
+        return support;
     }
 
     private Chat chat(ChatState state) {

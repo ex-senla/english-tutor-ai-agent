@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.config.flow;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingmanualtranslation.InputAwaitingManualTranslationTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingpos.PosCbAwaitingPosTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingtranslationchoice.PosChangeCbAwaitingTranslationChoiceTransition;
@@ -24,9 +25,12 @@ public class WordFlowRegistrar implements TransitionRegistrar {
 
     private final LessonWordSupport lessonWordSupport;
 
+    private final LlmRateLimitSupport rateLimitSupport;
+
     @Override
     public void register(StateMachine stateMachine) {
-        stateMachine.onCallback(AWAITING_POS, Callbacks.POS, new PosCbAwaitingPosTransition(wordTranslator));
+        stateMachine.onCallback(AWAITING_POS, Callbacks.POS,
+                new PosCbAwaitingPosTransition(wordTranslator, rateLimitSupport));
         stateMachine.onCallback(AWAITING_TRANSLATION_CHOICE, Callbacks.TRANSLATION,
                 new TranslationCbAwaitingTranslationChoiceTransition(lessonWordSupport));
         stateMachine.onCallback(AWAITING_TRANSLATION_CHOICE, Callbacks.POS_CHANGE,

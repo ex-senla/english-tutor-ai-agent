@@ -5,6 +5,7 @@
  * Supports word lookups, categorization, and dictionary export.
  */
 @org.springframework.modulith.ApplicationModule(
-        allowedDependencies = "shared :: shared"
+        allowedDependencies = {"shared :: shared",
+                "shared :: llm"}
 )
 package com.hydroyura.eta.dictionary;

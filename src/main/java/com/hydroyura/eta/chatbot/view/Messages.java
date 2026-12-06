@@ -76,6 +76,9 @@ public final class Messages {
 
     public static final String EXERCISE_PDF_ERROR = "⚠️ Не удалось сформировать PDF упражнения. Попробуйте ещё раз.";
 
+    public static final String LLM_RATE_LIMIT_EXCEEDED =
+            "⚠️ Лимит AI-запросов на сегодня исчерпан. Попробуйте, пожалуйста, завтра.";
+
     public static final String FILL_IN_THE_BLANK = "✏️ Fill in the blank";
 
     public static final String CHOOSE_LEVEL = "Выберите уровень ученика (CEFR):";

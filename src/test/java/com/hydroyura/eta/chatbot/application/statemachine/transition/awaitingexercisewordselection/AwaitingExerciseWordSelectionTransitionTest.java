@@ -2,6 +2,8 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -136,7 +138,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var generateExercisePdf = mock(GenerateExercisePdf.class);
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties());
+                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of());
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
@@ -161,7 +163,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties());
+                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -193,7 +195,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties());
+                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -238,7 +240,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercisePdf.execute(any())).thenThrow(new PdfRenderException("boom"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties());
+                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -266,7 +268,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, properties);
+                generateExercisePdf, properties, allowingSupport());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -296,7 +298,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                generateExercisePdf, properties);
+                generateExercisePdf, properties, allowingSupport());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -324,7 +326,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                generateExercisePdf, properties);
+                generateExercisePdf, properties, allowingSupport());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -334,6 +336,39 @@ class AwaitingExerciseWordSelectionTransitionTest {
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text())
                 .isEqualTo("⚠️ Не удалось сгенерировать упражнение. Попробуйте, пожалуйста, ещё раз немного позже.");
+    }
+
+    @Test
+    void shouldResetFlowAndSkipLlmWhenRateLimitExceeded() {
+        var generateExercise = mock(GenerateExercise.class);
+        var generateExercisePdf = mock(GenerateExercisePdf.class);
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                generateExercisePdf, new ChatbotExerciseGenerationProperties(), rejectingSupport());
+        var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+                EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
+                SELECTION_PAGE.getValue());
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        verifyNoInteractions(generateExercise, generateExercisePdf);
+    }
+
+    private static LlmRateLimitSupport allowingSupport() {
+        var support = mock(LlmRateLimitSupport.class);
+        when(support.allowed(any(), any(), any())).thenReturn(true);
+        return support;
+    }
+
+    private static LlmRateLimitSupport rejectingSupport() {
+        var support = mock(LlmRateLimitSupport.class);
+        when(support.allowed(any(), any(), any(LlmRateGroup.class))).thenReturn(false);
+        return support;
     }
 
     private Chat chatWithSelection(Set<String> selection) {

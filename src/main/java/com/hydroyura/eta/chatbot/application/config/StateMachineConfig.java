@@ -4,21 +4,25 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimitProperties;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
-import java.util.Map;
-
 @Configuration
 @EnableConfigurationProperties({ChatbotSearchProperties.class,
         ChatbotPaginationProperties.class,
-        ChatbotExerciseGenerationProperties.class})
+        ChatbotExerciseGenerationProperties.class,
+        LlmRateLimitProperties.class})
 public class StateMachineConfig {
 
     @Bean
@@ -26,6 +30,16 @@ public class StateMachineConfig {
         return (chatId, text) -> {
             // no-op для контекстов без Telegram
         };
+    }
+
+    @Bean
+    public Clock llmRateLimitClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    public LlmRateLimiter llmRateLimiter(LlmRateLimitProperties properties, Clock clock, MeterRegistry meterRegistry) {
+        return new LlmRateLimiter(properties, clock, meterRegistry);
     }
 
     @Bean

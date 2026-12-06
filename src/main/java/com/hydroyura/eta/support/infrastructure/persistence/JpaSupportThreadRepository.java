@@ -99,6 +99,12 @@ public class JpaSupportThreadRepository implements SupportThreadRepository {
         return new SupportThreadHistory(messages, truncated);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public long countOpenAwaitingAdmin() {
+        return dataRepository.countOpenAwaitingAdmin();
+    }
+
     private SupportThreadInfo toInfo(SupportThreadRow row) {
         return new SupportThreadInfo(
                 new SupportThreadId(row.id()),

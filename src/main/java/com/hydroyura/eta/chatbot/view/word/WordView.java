@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.hydroyura.eta.chatbot.view.Messages.INVALID_INPUT;
+import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATION_PROMPT;
 import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATION_SUGGESTIONS_FAILED;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
@@ -112,6 +113,10 @@ public class WordView {
                         %s
                         %s""".formatted(word, posLabel(pos), TRANSLATION_SUGGESTIONS_FAILED, TRANSLATION_PROMPT),
                 List.of());
+    }
+
+    public static ActionResult rateLimitExceededPos(int messageId) {
+        return new ActionResult.EditMessageText(messageId, LLM_RATE_LIMIT_EXCEEDED, posMenuKeyboard());
     }
 
     public static ActionResult notValidWord() {

@@ -10,6 +10,7 @@ import com.hydroyura.eta.support.application.usecase.FindSupportMessagesUseCase;
 import com.hydroyura.eta.support.application.usecase.FindSupportThreadsUseCase;
 import com.hydroyura.eta.support.application.usecase.OpenSupportThreadUseCase;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
+import com.hydroyura.eta.support.infrastructure.metrics.SupportQueueMetrics;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -39,5 +40,10 @@ public class SupportConfig {
     @Bean
     FindSupportMessages findSupportMessages(SupportThreadRepository repository) {
         return new FindSupportMessagesUseCase(repository);
+    }
+
+    @Bean
+    SupportQueueMetrics supportQueueMetrics(SupportThreadRepository repository) {
+        return new SupportQueueMetrics(repository);
     }
 }

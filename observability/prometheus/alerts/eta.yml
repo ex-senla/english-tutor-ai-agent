@@ -1,0 +1,53 @@
+groups:
+  - name: eta-alerts
+    rules:
+      - alert: EtaLlmErrorRateHigh
+        expr: >-
+          sum(rate(eta_llm_call_errors_total[5m]))
+          /
+          clamp_min(sum(rate(eta_llm_call_seconds_count[5m])), 1e-9)
+          > 0.25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High LLM error rate"
+          description: "LLM error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+      - alert: EtaLlmLatencyHigh
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(eta_llm_call_seconds_bucket[5m])))
+          > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High LLM p95 latency"
+          description: "p95 LLM call latency is {{ $value }}s over the last 5 minutes."
+
+      - alert: EtaSupportQueueBacklog
+        expr: eta_support_queue_awaiting_admin > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Support queue backlog"
+          description: "{{ $value }} support threads are awaiting an admin response."
+
+      - alert: EtaBotPollingDown
+        expr: eta_bot_polling_heartbeat == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Telegram long-polling is down"
+          description: "The Telegram long-polling heartbeat has been 0 for more than 5 minutes."
+
+      - alert: EtaAppDown
+        expr: up{job="eta-app"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application is down"
+          description: "The eta-app scrape target has been down for more than 5 minutes."
