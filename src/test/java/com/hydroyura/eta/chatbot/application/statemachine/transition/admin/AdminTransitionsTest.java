@@ -11,12 +11,14 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
+import com.hydroyura.eta.support.api.support.CloseSupportThread;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.support.api.support.SupportMessageValidationException;
 import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.support.api.support.SupportThreadInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadNotFoundException;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
@@ -225,6 +227,73 @@ class AdminTransitionsTest {
         assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREAD_VIEW);
         verify(notifier, never()).notify(any(), any());
         verify(findMessages, never()).findByThreadId(any(), anyInt());
+    }
+
+    @Test
+    void closeThreadViewShouldCloseAndRenderListWithoutPush() {
+        var close = mock(CloseSupportThread.class);
+        var findThreads = mock(FindSupportThreads.class);
+        var teacherDirectory = mock(TeacherDirectory.class);
+        var guard = mock(AdminGuard.class);
+        when(guard.isAdmin(any())).thenReturn(true);
+        when(findThreads.findAllOpen()).thenReturn(List.of());
+
+        var threadId = SupportThreadId.generate();
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.ADMIN_THREAD_VIEW);
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
+
+        var transition = new CloseCbAdminThreadViewTransition(close, findThreads, teacherDirectory, guard);
+        var result = transition.transit(chat, Action.callback("adm:closethread:" + threadId.value(), 1));
+
+        verify(close).close(threadId);
+        assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREADS);
+        assertThat(chat.contextView()).doesNotContainKey(SUPPORT_THREAD_ID.getValue());
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+    }
+
+    @Test
+    void closeThreadViewShouldReturnNotFoundWithoutStateChange() {
+        var close = mock(CloseSupportThread.class);
+        var findThreads = mock(FindSupportThreads.class);
+        var teacherDirectory = mock(TeacherDirectory.class);
+        var guard = mock(AdminGuard.class);
+        when(guard.isAdmin(any())).thenReturn(true);
+        doThrow(new SupportThreadNotFoundException(SupportThreadId.generate()))
+                .when(close).close(any());
+
+        var threadId = SupportThreadId.generate();
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.ADMIN_THREAD_VIEW);
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
+
+        var transition = new CloseCbAdminThreadViewTransition(close, findThreads, teacherDirectory, guard);
+        var result = transition.transit(chat, Action.callback("adm:closethread:" + threadId.value(), 1));
+
+        assertThat(((ActionResult.TextResponse) result).text()).isEqualTo(ADMIN_THREAD_NOT_FOUND);
+        assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREAD_VIEW);
+        assertThat(chat.contextView()).containsKey(SUPPORT_THREAD_ID.getValue());
+        verify(findThreads, never()).findAllOpen();
+    }
+
+    @Test
+    void closeThreadViewShouldDenyNonAdminWithoutClosing() {
+        var close = mock(CloseSupportThread.class);
+        var findThreads = mock(FindSupportThreads.class);
+        var teacherDirectory = mock(TeacherDirectory.class);
+        var guard = mock(AdminGuard.class);
+        when(guard.isAdmin(any())).thenReturn(false);
+
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.ADMIN_THREAD_VIEW);
+
+        var transition = new CloseCbAdminThreadViewTransition(close, findThreads, teacherDirectory, guard);
+        var result = transition.transit(chat, Action.callback("adm:closethread:" + SupportThreadId.generate().value(),
+                1));
+
+        assertThat(((ActionResult.TextResponse) result).text()).isEqualTo(ADMIN_ACCESS_DENIED);
+        assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREAD_VIEW);
+        verify(close, never()).close(any());
     }
 
     @Test

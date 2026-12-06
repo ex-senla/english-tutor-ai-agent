@@ -89,6 +89,14 @@ inline-клавиатуру при возврате «Назад»); сигна�
 (по умолчанию `USE_BUTTONS_BELOW`). Первичный диспатч по префиксу остаётся в `StateMachine`
 (`TransitionKey(state, prefix)`), под-действия читаются из `CallbackData` без строковой хирургии.
 
+Закрытие обращения поддержки админом (#99): состояние `ADMIN_THREAD_VIEW` обрабатывает
+`AdminThreadViewCbTransition` (диспатч `adm:closethread:<id>` → `CloseCbAdminThreadViewTransition`,
+`adm:back:threads` → `BackCbAdminTransition`). Успешное закрытие удаляет `SUPPORT_THREAD_ID`,
+переводит чат в `ADMIN_THREADS` и рендерит обновлённый список только `OPEN`-обращений
+(`FindSupportThreads.findAllOpen()`); закрытие не шлёт push учителю. Список обращений
+(`ThreadsCbAdminTransition` и `BackCbAdminTransition.toThreads`) также использует `findAllOpen()`.
+Кнопка «🔒 Закрыть обращение» рендерится `AdminView.threadView(threadId, teacherName, history)`.
+
 Завершение регистрации (`InputAwaitingRegistrationNameTransition`) вызывает `RegisterTeacher`,
 переводит чат в `ACTIVE`, вызывает порт `CompleteOnboarding` модуля teacher и возвращает одно
 сообщение — онбординг-обзор (`Messages.ONBOARDING_REVIEW`) + главное меню без reply-клавиатуры

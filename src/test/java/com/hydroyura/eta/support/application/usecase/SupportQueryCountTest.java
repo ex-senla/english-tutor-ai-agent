@@ -97,7 +97,7 @@ class SupportQueryCountTest extends PostgresIntegrationTestBase {
     }
 
     private Map<TeacherId, TeacherInfo> resolveTeacherNames() {
-        var threads = findSupportThreads.findAll();
+        var threads = findSupportThreads.findAllOpen();
         var teacherIds = threads.stream()
                 .map(SupportThreadInfo::teacherId)
                 .collect(Collectors.toSet());

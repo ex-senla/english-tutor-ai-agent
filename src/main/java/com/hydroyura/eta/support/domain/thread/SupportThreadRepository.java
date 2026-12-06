@@ -13,11 +13,13 @@ public interface SupportThreadRepository {
 
     Optional<SupportThread> findById(SupportThreadId id);
 
-    Optional<SupportThread> findByTeacherId(TeacherId teacherId);
+    Optional<SupportThread> findOpenByTeacherId(TeacherId teacherId);
 
     List<SupportThread> findAll();
 
     List<SupportThreadInfo> findAllSummaries();
+
+    List<SupportThreadInfo> findAllOpenSummaries();
 
     Optional<SupportThreadInfo> findSummaryById(SupportThreadId id);
 

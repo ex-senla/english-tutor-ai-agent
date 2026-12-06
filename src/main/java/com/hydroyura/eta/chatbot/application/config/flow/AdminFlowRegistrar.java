@@ -8,8 +8,10 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.Admin
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminMenuCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminTeacherStudentsCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminTeachersCbTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminThreadViewCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminThreadsCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.BackCbAdminTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.CloseCbAdminThreadViewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.ImpersonateCbAdminTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.InputAdminThreadViewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.TeacherCbAdminTeachersTransition;
@@ -19,6 +21,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.Threa
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
+import com.hydroyura.eta.support.api.support.CloseSupportThread;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
@@ -49,6 +52,8 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
 
     private final AppendSupportMessage appendSupportMessage;
 
+    private final CloseSupportThread closeSupportThread;
+
     private final BotNotifier botNotifier;
 
     @Override
@@ -63,6 +68,9 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
                 findSupportMessages, teacherDirectory, botNotifier, adminGuard);
         var backCbAdmin = new BackCbAdminTransition(activeMenuSupport, teacherDirectory, findSupportThreads,
                 adminGuard);
+        var closeCbAdminThreadView = new CloseCbAdminThreadViewTransition(closeSupportThread, findSupportThreads,
+                teacherDirectory, adminGuard);
+        var adminThreadViewCb = new AdminThreadViewCbTransition(closeCbAdminThreadView, backCbAdmin);
 
         stateMachine.onCallback(ADMIN_MENU, Callbacks.ADMIN,
                 new AdminMenuCbTransition(teachersCbAdmin, threadsCbAdmin, backCbAdmin));
@@ -72,7 +80,7 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
                 new AdminTeacherStudentsCbTransition(impersonateCbAdmin, backCbAdmin));
         stateMachine.onCallback(ADMIN_THREADS, Callbacks.ADMIN,
                 new AdminThreadsCbTransition(threadCbAdminThreads, backCbAdmin));
-        stateMachine.onCallback(ADMIN_THREAD_VIEW, Callbacks.ADMIN, backCbAdmin);
+        stateMachine.onCallback(ADMIN_THREAD_VIEW, Callbacks.ADMIN, adminThreadViewCb);
         stateMachine.onInput(ADMIN_THREAD_VIEW, inputAdminThreadView);
     }
 }

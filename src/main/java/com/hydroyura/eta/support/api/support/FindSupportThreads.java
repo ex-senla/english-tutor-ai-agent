@@ -7,5 +7,7 @@ public interface FindSupportThreads {
 
     List<SupportThreadInfo> findAll();
 
+    List<SupportThreadInfo> findAllOpen();
+
     Optional<SupportThreadInfo> findById(SupportThreadId threadId);
 }

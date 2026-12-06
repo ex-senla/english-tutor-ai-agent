@@ -141,4 +141,33 @@ class SupportThreadTest {
         assertThatThrownBy(() -> thread.appendMessage(SupportAuthor.TEACHER, "   ", NOW))
                 .isInstanceOf(SupportMessageValidationException.class);
     }
+
+    @Test
+    void closeShouldTransitionOpenToClosed() {
+        var thread = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), NOW);
+        thread.appendMessage(SupportAuthor.TEACHER, "hello", NOW.plusSeconds(1));
+
+        thread.close();
+
+        assertThat(thread.getStatus()).isEqualTo(SupportThreadStatus.CLOSED);
+        assertThat(thread.getCreatedAt()).isEqualTo(NOW);
+        assertThat(thread.getLastMessageAt()).isEqualTo(NOW.plusSeconds(1));
+        assertThat(thread.getMessages()).hasSize(1);
+    }
+
+    @Test
+    void closeShouldBeNoOpOnClosedThread() {
+        var message = new SupportMessage(new SupportMessageId(UUID.randomUUID()), SupportAuthor.TEACHER, "hello",
+                NOW);
+        var thread = SupportThread.reconstitute(
+                SupportThreadId.generate(), TeacherId.generate(), SupportThreadStatus.CLOSED,
+                NOW, NOW, List.of(message));
+
+        thread.close();
+
+        assertThat(thread.getStatus()).isEqualTo(SupportThreadStatus.CLOSED);
+        assertThat(thread.getCreatedAt()).isEqualTo(NOW);
+        assertThat(thread.getLastMessageAt()).isEqualTo(NOW);
+        assertThat(thread.getMessages()).containsExactly(message);
+    }
 }

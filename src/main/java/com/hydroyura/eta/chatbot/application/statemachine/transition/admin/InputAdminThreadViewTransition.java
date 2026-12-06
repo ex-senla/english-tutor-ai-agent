@@ -62,7 +62,7 @@ public class InputAdminThreadViewTransition implements Transition<Action.Input> 
         var teacherName = teacherDirectory.findById(thread.teacherId())
                 .map(info -> info.name())
                 .orElse("?");
-        return AdminView.threadView(teacherName,
+        return AdminView.threadView(threadId, teacherName,
                 findSupportMessages.findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE));
     }
 

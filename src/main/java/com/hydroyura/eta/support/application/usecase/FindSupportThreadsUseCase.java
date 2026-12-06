@@ -21,6 +21,11 @@ public class FindSupportThreadsUseCase implements FindSupportThreads {
     }
 
     @Override
+    public List<SupportThreadInfo> findAllOpen() {
+        return supportThreadRepository.findAllOpenSummaries();
+    }
+
+    @Override
     public Optional<SupportThreadInfo> findById(SupportThreadId threadId) {
         return supportThreadRepository.findSummaryById(threadId);
     }

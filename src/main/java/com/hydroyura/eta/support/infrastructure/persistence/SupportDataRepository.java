@@ -21,8 +21,9 @@ interface SupportDataRepository extends JpaRepository<SupportThreadJpa, UUID> {
             SELECT DISTINCT t FROM SupportThreadJpa t
             LEFT JOIN FETCH t.messages
             WHERE t.teacherId = :teacherId
+              AND t.status = com.hydroyura.eta.support.domain.thread.SupportThreadStatus.OPEN
             """)
-    List<SupportThreadJpa> findByTeacherIdWithMessages(@Param("teacherId") UUID teacherId);
+    List<SupportThreadJpa> findOpenByTeacherIdWithMessages(@Param("teacherId") UUID teacherId);
 
     @Query("""
             SELECT t FROM SupportThreadJpa t
@@ -38,6 +39,15 @@ interface SupportDataRepository extends JpaRepository<SupportThreadJpa, UUID> {
             ORDER BY COALESCE(t.lastMessageAt, t.createdAt) DESC
             """)
     List<SupportThreadRow> findAllSummaries();
+
+    @Query("""
+            SELECT new com.hydroyura.eta.support.infrastructure.persistence.SupportThreadRow(
+                t.id, t.teacherId, t.createdAt, t.lastMessageAt)
+            FROM SupportThreadJpa t
+            WHERE t.status = com.hydroyura.eta.support.domain.thread.SupportThreadStatus.OPEN
+            ORDER BY COALESCE(t.lastMessageAt, t.createdAt) DESC
+            """)
+    List<SupportThreadRow> findAllOpenSummaries();
 
     @Query("""
             SELECT new com.hydroyura.eta.support.infrastructure.persistence.SupportThreadRow(

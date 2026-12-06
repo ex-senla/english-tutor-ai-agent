@@ -50,8 +50,8 @@ public class JpaSupportThreadRepository implements SupportThreadRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<SupportThread> findByTeacherId(TeacherId teacherId) {
-        return dataRepository.findByTeacherIdWithMessages(teacherId.value()).stream()
+    public Optional<SupportThread> findOpenByTeacherId(TeacherId teacherId) {
+        return dataRepository.findOpenByTeacherIdWithMessages(teacherId.value()).stream()
                 .findFirst()
                 .map(mapper::toDomain);
     }
@@ -68,6 +68,14 @@ public class JpaSupportThreadRepository implements SupportThreadRepository {
     @Transactional(readOnly = true)
     public List<SupportThreadInfo> findAllSummaries() {
         return dataRepository.findAllSummaries().stream()
+                .map(this::toInfo)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SupportThreadInfo> findAllOpenSummaries() {
+        return dataRepository.findAllOpenSummaries().stream()
                 .map(this::toInfo)
                 .toList();
     }
