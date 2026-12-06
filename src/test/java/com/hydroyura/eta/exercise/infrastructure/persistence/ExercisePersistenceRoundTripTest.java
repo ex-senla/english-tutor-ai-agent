@@ -2,6 +2,8 @@ package com.hydroyura.eta.exercise.infrastructure.persistence;
 
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
@@ -10,6 +12,7 @@ import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -25,8 +28,8 @@ class ExercisePersistenceRoundTripTest extends PostgresIntegrationTestBase {
         var wordA = WordInfoId.generate();
         var wordB = WordInfoId.generate();
 
-        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MULTIPLE_CHOICE, "Topic", "Travel",
-                Set.of(wordA, wordB));
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MULTIPLE_CHOICE,
+                new CustomTopic("Topic"), "Travel", Set.of(wordA, wordB));
         exercise.setContent("content");
         exercise.setExpectedAnswers(List.of("run", "travel"));
         exercise.setItems(List.of(
@@ -37,7 +40,7 @@ class ExercisePersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
         var loaded = repository.findById(exercise.getId()).orElseThrow();
         assertThat(loaded.getType()).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
-        assertThat(loaded.getTopic()).isEqualTo("Topic");
+        assertThat(loaded.getTopic()).isEqualTo(new CustomTopic("Topic"));
         assertThat(loaded.getThematicTopic()).isEqualTo("Travel");
         assertThat(loaded.getContent()).isEqualTo("content");
         assertThat(loaded.getStatus()).isEqualTo(ExerciseStatus.ANSWERED);
@@ -50,8 +53,8 @@ class ExercisePersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
     @Test
     void shouldRoundTripNullableThematicTopic() {
-        var withoutThematic = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Topic", null,
-                Set.of());
+        var withoutThematic = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CustomTopic("Topic"), null, Set.of());
         withoutThematic.setContent("content");
         withoutThematic.setExpectedAnswers(List.of("answer"));
         withoutThematic.setItems(List.of());
@@ -61,6 +64,48 @@ class ExercisePersistenceRoundTripTest extends PostgresIntegrationTestBase {
         var loaded = repository.findById(withoutThematic.getId()).orElseThrow();
         assertThat(loaded.getThematicTopic()).isNull();
         assertThat(loaded.getStatus()).isEqualTo(ExerciseStatus.CHECKED);
+        assertThat(loaded.getExpectedAnswers()).containsExactly("answer");
+    }
+
+    @Test
+    void shouldRoundTripCatalogTopic() {
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"), null, Set.of());
+        exercise.setContent("content");
+        exercise.setExpectedAnswers(List.of("answer"));
+        exercise.setItems(List.of());
+        repository.save(exercise);
+
+        var loaded = repository.findById(exercise.getId()).orElseThrow();
+        assertThat(loaded.getTopic()).isEqualTo(new CatalogTopic("present-simple"));
+    }
+
+    @Test
+    void shouldRoundTripCustomTopic() {
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CustomTopic("Past Simple"), null, Set.of());
+        exercise.setContent("content");
+        exercise.setExpectedAnswers(List.of("answer"));
+        exercise.setItems(List.of());
+        repository.save(exercise);
+
+        var loaded = repository.findById(exercise.getId()).orElseThrow();
+        assertThat(loaded.getTopic()).isEqualTo(new CustomTopic("Past Simple"));
+    }
+
+    @Test
+    void shouldLoadLegacyTopicStringAsCustomTopic() {
+        var id = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO exercise (id, exercise_type, topic, topic_kind, status, content,
+                        expected_answers, items, version)
+                VALUES (?, 'FILL_IN_THE_BLANK', ?, 'custom', 'GENERATED', 'content',
+                        '["answer"]'::jsonb, '[]'::jsonb, 0)
+                """, id, "Tenses and Aspects › Present › Present Simple");
+
+        var loaded = repository.findById(new ExerciseId(id)).orElseThrow();
+        assertThat(loaded.getTopic()).isEqualTo(new CustomTopic("Tenses and Aspects › Present › Present Simple"));
+        assertThat(loaded.getContent()).isEqualTo("content");
         assertThat(loaded.getExpectedAnswers()).containsExactly("answer");
     }
 }

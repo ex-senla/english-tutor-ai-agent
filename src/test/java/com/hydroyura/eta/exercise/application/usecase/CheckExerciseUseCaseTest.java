@@ -1,8 +1,10 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseNotFoundException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
@@ -17,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CheckExerciseUseCaseTest {
 
@@ -41,6 +44,15 @@ class CheckExerciseUseCaseTest {
         assertThat(result.feedback()).contains("1) ✅").contains("2) ✅");
         assertThat(repository.findById(exercise.getId()).orElseThrow().getStatus())
                 .isEqualTo(ExerciseStatus.CHECKED);
+    }
+
+    @Test
+    void shouldThrowWhenExerciseNotFound() {
+        var exerciseId = ExerciseId.generate();
+
+        assertThatThrownBy(() -> useCase.execute(new CheckExerciseCommand(exerciseId, "answer")))
+                .isInstanceOf(ExerciseNotFoundException.class)
+                .hasMessageContaining("Exercise not found");
     }
 
     @Test
@@ -89,21 +101,21 @@ class CheckExerciseUseCaseTest {
 
     @Test
     void shouldPreserveThematicTopicInResult() {
-        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Animals", "Travel",
-                Set.of(WordInfoId.generate()));
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("animals"), "Travel", Set.of(WordInfoId.generate()));
         exercise.setContent("1. Last summer, I ___ to the mountains.");
         exercise.setExpectedAnswers(List.of("travelled"));
         repository.save(exercise);
 
         var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), "travelled"));
 
-        assertThat(result.exercise().topic()).isEqualTo("Animals");
+        assertThat(result.exercise().topic()).isEqualTo(new CatalogTopic("animals"));
         assertThat(result.exercise().thematicTopic()).isEqualTo("Travel");
     }
 
     private Exercise createExercise(List<String> expectedAnswers) {
-        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Animals", null,
-                Set.of(WordInfoId.generate()));
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("animals"), null, Set.of(WordInfoId.generate()));
         exercise.setContent("1. Last summer, I ___ to the mountains.\n2. We ___ home late.");
         exercise.setExpectedAnswers(expectedAnswers);
         return exercise;

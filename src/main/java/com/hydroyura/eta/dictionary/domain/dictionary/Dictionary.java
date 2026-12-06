@@ -2,7 +2,7 @@ package com.hydroyura.eta.dictionary.domain.dictionary;
 
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import java.util.Objects;
-import com.hydroyura.eta.dictionary.domain.dictionary.exception.WordAlreadyExistsException;
+import com.hydroyura.eta.dictionary.api.dictionary.WordAlreadyExistsException;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

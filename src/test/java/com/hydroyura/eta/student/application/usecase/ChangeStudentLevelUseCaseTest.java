@@ -4,6 +4,7 @@ import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.ChangeStudentLevelCommand;
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentNotFoundException;
 import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class ChangeStudentLevelUseCaseTest {
     @Test
     void shouldThrowWhenStudentNotFound() {
         assertThatThrownBy(() -> useCase.execute(new ChangeStudentLevelCommand(StudentId.generate(), CefrLevel.A2)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(StudentNotFoundException.class)
                 .hasMessageContaining("Student not found");
     }
 
@@ -53,7 +54,7 @@ class ChangeStudentLevelUseCaseTest {
         repository.save(student);
 
         assertThatThrownBy(() -> useCase.execute(new ChangeStudentLevelCommand(student.getId(), CefrLevel.B2)))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(StudentNotFoundException.class)
                 .hasMessageContaining("Student not found");
         assertThat(repository.findByIdIncludingDeleted(student.getId()).orElseThrow().getLevel()).isEqualTo(
                 CefrLevel.A2);

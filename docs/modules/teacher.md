@@ -50,6 +50,12 @@
   1. `CreateDictionary` → DictionaryId
   2. `CreateStudent` с этим DictionaryId
   3. `Teacher.addStudent(StudentId)`
+- При отсутствии преподавателя по `teacherId` бросает `TeacherNotFoundException`
+  (наследник `DomainException`, пакет `teacher.api.teacher`).
+
+### CompleteOnboarding
+- `CompleteOnboardingUseCase`: `findById` → «Teacher not found» (`TeacherNotFoundException`) →
+  `completeOnboarding` → `save`.
 
 ## Use Cases (Application)
 

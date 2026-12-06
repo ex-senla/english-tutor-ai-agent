@@ -3,6 +3,7 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseResult;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseNotFoundException;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,7 +24,7 @@ public class CheckExerciseAttempt {
         Objects.requireNonNull(command, "command must not be null");
 
         var exercise = repository.findById(command.exerciseId())
-                .orElseThrow(() -> new IllegalArgumentException("Exercise not found: " + command.exerciseId()));
+                .orElseThrow(() -> new ExerciseNotFoundException(command.exerciseId()));
 
         exercise.markAnswered();
 

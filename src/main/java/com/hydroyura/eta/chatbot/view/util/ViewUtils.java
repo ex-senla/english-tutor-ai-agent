@@ -6,16 +6,29 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ViewUtils {
 
     private static final int TELEGRAM_BUTTON_LABEL_MAX_BYTES = 64;
 
+    private static final int TELEGRAM_CALLBACK_DATA_MAX_BYTES = 64;
+
     private static final String ELLIPSIS = "…";
 
+    /**
+     * Собирает callback data из токенов и при превышении лимита Telegram (64 байта UTF-8)
+     * логирует предупреждение. Проверка fail-soft: payload не усекается, исключение не бросается.
+     */
     public static String createCallbackData(String... data) {
-        return CallbackData.of(data).raw();
+        var payload = CallbackData.of(data).raw();
+        var length = payload.getBytes(StandardCharsets.UTF_8).length;
+        if (length > TELEGRAM_CALLBACK_DATA_MAX_BYTES) {
+            log.warn("Callback payload too long ({} bytes): {}", length, payload);
+        }
+        return payload;
     }
 
     /**

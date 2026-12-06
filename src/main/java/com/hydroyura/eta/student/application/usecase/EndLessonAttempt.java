@@ -2,6 +2,7 @@ package com.hydroyura.eta.student.application.usecase;
 
 import com.hydroyura.eta.student.api.lesson.EndLessonCommand;
 import com.hydroyura.eta.student.api.lesson.EndLessonResult;
+import com.hydroyura.eta.student.api.lesson.LessonNotFoundException;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +18,7 @@ public class EndLessonAttempt {
 
     public EndLessonResult execute(EndLessonCommand cmd) {
         var lesson = lessonRepository.findById(cmd.lessonId())
-                .orElseThrow(() -> new IllegalArgumentException("Lesson not found: " + cmd.lessonId()));
+                .orElseThrow(() -> new LessonNotFoundException(cmd.lessonId()));
 
         var startedAt = lesson.getStartedAt();
         var wordIds = lesson.getWordInfoIds();

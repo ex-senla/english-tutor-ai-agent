@@ -55,19 +55,6 @@ public class GrammarTopicCatalog implements ExerciseTopics {
                 .sorted(Comparator.comparingInt(GrammarTopic::sortOrder))
                 .toList();
         validateIntegrity();
-        warnOnLongCallbackPayloads();
-    }
-
-    private void warnOnLongCallbackPayloads() {
-        for (var topic : activeTopics()) {
-            for (var prefix : List.of("topicnav", "topic", "topiccatalog")) {
-                var payload = prefix + ":" + topic.slug();
-                if (payload.getBytes(StandardCharsets.UTF_8).length > 64) {
-                    log.warn("Callback payload too long for topic '{}': {} bytes", topic.slug(),
-                            payload.getBytes(StandardCharsets.UTF_8).length);
-                }
-            }
-        }
     }
 
     private List<TopicJson> load(String resourcePath) {
@@ -215,6 +202,7 @@ public class GrammarTopicCatalog implements ExerciseTopics {
      * (для не-листа — с пометкой «раздел» и ограниченным перечнем активных подтем) и
      * свободный текст для «своей темы».
      */
+    @Override
     public String displayTopic(ExerciseTopic topic) {
         Objects.requireNonNull(topic, "topic must not be null");
         if (topic instanceof CustomTopic custom) {

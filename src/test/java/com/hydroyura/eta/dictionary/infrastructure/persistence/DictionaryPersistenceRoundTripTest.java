@@ -6,7 +6,7 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
-import com.hydroyura.eta.dictionary.domain.dictionary.exception.WordAlreadyExistsException;
+import com.hydroyura.eta.dictionary.api.dictionary.WordAlreadyExistsException;
 import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import java.util.HashSet;

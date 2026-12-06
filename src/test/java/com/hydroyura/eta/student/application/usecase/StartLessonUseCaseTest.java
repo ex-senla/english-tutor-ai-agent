@@ -6,6 +6,7 @@ import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentNotFoundException;
 import com.hydroyura.eta.student.domain.student.Lesson;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.Student;
@@ -59,7 +60,7 @@ class StartLessonUseCaseTest {
         when(studentRepository.findById(studentId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new StartLessonCommand(studentId, "Lesson 1")))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(StudentNotFoundException.class)
                 .hasMessageContaining("Student not found");
 
         verify(lessonRepository, never()).findActiveByStudentId(any());
@@ -72,7 +73,7 @@ class StartLessonUseCaseTest {
         when(studentRepository.findById(studentId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(new StartLessonCommand(studentId, "Lesson 1")))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(StudentNotFoundException.class)
                 .hasMessageContaining("Student not found");
 
         verify(lessonRepository, never()).save(any());
@@ -102,7 +103,7 @@ class StartLessonUseCaseTest {
     @Test
     void shouldRejectNullStudentId() {
         assertThatThrownBy(() -> useCase.execute(new StartLessonCommand(null, "Lesson 1")))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(StudentNotFoundException.class)
                 .hasMessageContaining("Student not found");
         verify(lessonRepository, never()).save(any());
     }

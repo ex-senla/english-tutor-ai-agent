@@ -9,8 +9,6 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.port.WordData;
-import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,15 +34,14 @@ class SpringAiExerciseGeneratorTest {
 
     private SpringAiExerciseGenerator generator;
 
-    private static final GrammarTopicCatalog CATALOG = new GrammarTopicCatalog(
-            "/exercise/topics/test-grammar-topics.json");
+    private static final String DISPLAY_TOPIC = "Tenses and Aspects › Present › Present Simple";
 
     @BeforeEach
     void setUp() {
         chatClient = mock(ChatClient.class);
         requestSpec = mock(ChatClient.ChatClientRequestSpec.class);
         callResponseSpec = mock(ChatClient.CallResponseSpec.class);
-        generator = new SpringAiExerciseGenerator(chatClient, new ExerciseGenerationProperties(), CATALOG);
+        generator = new SpringAiExerciseGenerator(chatClient, new ExerciseGenerationProperties());
     }
 
     @Test
@@ -52,15 +49,12 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        var dto = generator.generate(command(), words());
+        var draft = generator.generate(command(), DISPLAY_TOPIC, words());
 
-        assertThat(dto.type()).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
-        assertThat(dto.content()).contains("1. Last summer, I ___ to the mountains.");
-        assertThat(dto.expectedAnswers()).containsExactly("travelled");
-        assertThat(dto.items()).containsExactly(
+        assertThat(draft.content()).contains("1. Last summer, I ___ to the mountains.");
+        assertThat(draft.expectedAnswers()).containsExactly("travelled");
+        assertThat(draft.items()).containsExactly(
                 new ExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"));
-        assertThat(dto.status()).isEqualTo(ExerciseStatus.GENERATED);
-        assertThat(dto.topic()).isEqualTo("Tenses and Aspects › Present › Present Simple");
     }
 
     @Test
@@ -68,10 +62,10 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("I ___ home yesterday.", List.of("go", "went", "gone", "going"), "went"))));
 
-        var dto = generator.generate(multipleChoiceCommand(), words());
+        var draft = generator.generate(multipleChoiceCommand(), DISPLAY_TOPIC, words());
 
-        assertThat(dto.items()).hasSize(1);
-        var item = dto.items().get(0);
+        assertThat(draft.items()).hasSize(1);
+        var item = draft.items().get(0);
         assertThat(item.sentence()).contains("___");
         assertThat(item.options()).containsExactly("go", "went", "gone", "going");
         assertThat(item.correctAnswer()).isEqualTo("went");
@@ -82,7 +76,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        generator.generate(command(), words());
+        generator.generate(command(), DISPLAY_TOPIC, words());
 
         var captor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).system(captor.capture());
@@ -96,7 +90,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        generator.generate(customTopicCommand(), words());
+        generator.generate(customTopicCommand(), "Past Simple", words());
 
         var systemCaptor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).system(systemCaptor.capture());
@@ -113,7 +107,7 @@ class SpringAiExerciseGeneratorTest {
         var cause = new RuntimeException("AI down");
         when(chatClient.prompt()).thenThrow(cause);
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasCause(cause)
                 .hasMessageContaining("FILL_IN_THE_BLANK")
@@ -124,7 +118,7 @@ class SpringAiExerciseGeneratorTest {
     void shouldThrowWhenResponseInvalid() {
         stubResponse(new AiExerciseResponse(List.of(new AiExerciseItem("   ", List.of(), ""))));
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("FILL_IN_THE_BLANK")
                 .hasMessageContaining("Present Simple");
@@ -134,7 +128,7 @@ class SpringAiExerciseGeneratorTest {
     void shouldThrowWhenResponseIsNull() {
         stubResponse(null);
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("FILL_IN_THE_BLANK");
     }
@@ -143,7 +137,7 @@ class SpringAiExerciseGeneratorTest {
     void shouldThrowWhenResponseItemsEmpty() {
         stubResponse(new AiExerciseResponse(List.of()));
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("FILL_IN_THE_BLANK");
     }
@@ -153,7 +147,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("I ___ home yesterday.", List.of(), "   "))));
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("FILL_IN_THE_BLANK")
                 .hasMessageContaining("Present Simple");
@@ -164,7 +158,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("I ___ home yesterday.", List.of("went"), "went"))));
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("FILL_IN_THE_BLANK")
                 .hasMessageContaining("Present Simple");
@@ -175,7 +169,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("I ___ home yesterday.", List.of("go", "went", "gone"), "went"))));
 
-        assertThatThrownBy(() -> generator.generate(multipleChoiceCommand(), words()))
+        assertThatThrownBy(() -> generator.generate(multipleChoiceCommand(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("MULTIPLE_CHOICE")
                 .hasMessageContaining("Present Simple");
@@ -186,7 +180,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("I ___ home yesterday.", List.of("go", "went", "gone", "going"), "came"))));
 
-        assertThatThrownBy(() -> generator.generate(multipleChoiceCommand(), words()))
+        assertThatThrownBy(() -> generator.generate(multipleChoiceCommand(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("MULTIPLE_CHOICE")
                 .hasMessageContaining("Present Simple");
@@ -197,7 +191,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        generator.generate(command(), Set.of());
+        generator.generate(command(), DISPLAY_TOPIC, Set.of());
 
         var captor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).user(captor.capture());
@@ -209,7 +203,7 @@ class SpringAiExerciseGeneratorTest {
     void shouldThrowWhenWordsEmptyAndChatClientThrows() {
         when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
 
-        assertThatThrownBy(() -> generator.generate(command(), Set.of()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, Set.of()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasCauseInstanceOf(RuntimeException.class)
                 .hasMessageContaining("FILL_IN_THE_BLANK");
@@ -220,7 +214,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        var dto = generator.generate(thematicCommand(), words());
+        generator.generate(thematicCommand(), DISPLAY_TOPIC, words());
 
         var captor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).user(captor.capture());
@@ -229,7 +223,6 @@ class SpringAiExerciseGeneratorTest {
         assertThat(userMessage).contains("General topic: Travel");
         assertThat(userMessage.indexOf("General topic:")).isGreaterThan(userMessage.indexOf("Grammar topic:"));
         assertThat(userMessage.indexOf("General topic:")).isLessThan(userMessage.indexOf("Target vocabulary"));
-        assertThat(dto.thematicTopic()).isEqualTo("Travel");
     }
 
     @Test
@@ -237,7 +230,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        generator.generate(command(), words());
+        generator.generate(command(), DISPLAY_TOPIC, words());
 
         var captor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).user(captor.capture());
@@ -248,7 +241,7 @@ class SpringAiExerciseGeneratorTest {
     void shouldThrowWithGeneralTopicWhenThematicTopicPresent() {
         when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
 
-        assertThatThrownBy(() -> generator.generate(thematicCommand(), words()))
+        assertThatThrownBy(() -> generator.generate(thematicCommand(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasCauseInstanceOf(RuntimeException.class);
     }
@@ -257,7 +250,7 @@ class SpringAiExerciseGeneratorTest {
     void shouldThrowWithoutGeneralTopicWhenThematicTopicAbsent() {
         when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
 
-        assertThatThrownBy(() -> generator.generate(command(), words()))
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasCauseInstanceOf(RuntimeException.class);
     }
@@ -275,7 +268,7 @@ class SpringAiExerciseGeneratorTest {
         stubResponse(new AiExerciseResponse(List.of(
                 new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
 
-        generator.generate(command(), words());
+        generator.generate(command(), DISPLAY_TOPIC, words());
 
         var captor = ArgumentCaptor.forClass(String.class);
         verify(requestSpec).system(captor.capture());

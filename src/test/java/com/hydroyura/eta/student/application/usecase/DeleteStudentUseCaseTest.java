@@ -5,6 +5,7 @@ import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.DeleteStudentCommand;
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentNotFoundException;
 import com.hydroyura.eta.student.domain.student.Lesson;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.Student;
@@ -73,7 +74,7 @@ class DeleteStudentUseCaseTest {
     @Test
     void shouldThrowWhenStudentNotFound() {
         assertThatThrownBy(() -> useCase.execute(new DeleteStudentCommand(StudentId.generate())))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(StudentNotFoundException.class)
                 .hasMessageContaining("Student not found");
     }
 

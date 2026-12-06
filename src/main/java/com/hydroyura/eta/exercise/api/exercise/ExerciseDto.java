@@ -6,7 +6,7 @@ import java.util.List;
 public record ExerciseDto(
         ExerciseId id,
         ExerciseType type,
-        String topic,
+        ExerciseTopic topic,
         String thematicTopic,
         String content,
         List<String> expectedAnswers,

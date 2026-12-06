@@ -1,12 +1,38 @@
 package com.hydroyura.eta.chatbot.view.util;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class ViewUtilsTest {
+
+    private ListAppender<ILoggingEvent> appender;
+
+    @BeforeEach
+    void attachAppender() {
+        appender = new ListAppender<>();
+        appender.start();
+        viewUtilsLogger().addAppender(appender);
+    }
+
+    @AfterEach
+    void detachAppender() {
+        viewUtilsLogger().detachAppender(appender);
+    }
+
+    private static Logger viewUtilsLogger() {
+        return (Logger) LoggerFactory.getLogger(ViewUtils.class);
+    }
 
     @Test
     void shouldReturnEmptyForNullLabel() {
@@ -78,5 +104,35 @@ class ViewUtilsTest {
         assertThat(ViewUtils.pageSlice(items, 1, 8)).containsExactly(9, 10);
         assertThat(ViewUtils.pageSlice(items, 2, 8)).isEmpty();
         assertThat(ViewUtils.pageSlice(items, -1, 8)).containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+    }
+
+    @Test
+    void shouldWarnWhenCallbackDataExceeds64Bytes() {
+        var payload = "a".repeat(70);
+
+        var result = ViewUtils.createCallbackData("topic", payload);
+
+        assertThat(result).isEqualTo("topic:" + payload);
+        assertThat(appender.list).anyMatch(event -> event.getLevel() == Level.WARN
+                && event.getFormattedMessage().contains("Callback payload too long"));
+    }
+
+    @Test
+    void shouldNotWarnWhenCallbackDataWithinLimit() {
+        assertThatCode(() -> ViewUtils.createCallbackData("a".repeat(64))).doesNotThrowAnyException();
+        assertThatCode(() -> ViewUtils.createCallbackData("a".repeat(63))).doesNotThrowAnyException();
+
+        assertThat(appender.list).noneMatch(event -> event.getLevel() == Level.WARN);
+    }
+
+    @Test
+    void shouldMeasureCallbackDataLengthInUtf8Bytes() {
+        var underLimit = ViewUtils.createCallbackData("э".repeat(32));
+        var overLimit = ViewUtils.createCallbackData("э".repeat(33));
+
+        assertThat(underLimit.getBytes(StandardCharsets.UTF_8).length).isEqualTo(64);
+        assertThat(overLimit.getBytes(StandardCharsets.UTF_8).length).isEqualTo(66);
+        assertThat(appender.list).anyMatch(event -> event.getLevel() == Level.WARN
+                && event.getFormattedMessage().contains("Callback payload too long"));
     }
 }

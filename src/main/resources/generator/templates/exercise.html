@@ -141,9 +141,12 @@
                 <tbody><tr>
                     <td class="number-cell"><span class="number" th:text="${iter.count}">1</span></td>
                     <td>
+                        <!--/* Исключение из конвенции: значение предложения уже экранировано в use case
+                             (escapeHtml → bold) и содержит разметку <b>; менять на th:text нельзя —
+                             это сломает жирное выделение слов словаря. */-->
                         <div class="sentence" th:utext="${item.sentence}"></div>
                         <ul class="options" th:if="${!item.options.isEmpty()}">
-                            <li th:each="opt : ${item.options}" th:utext="${opt}"></li>
+                            <li th:each="opt : ${item.options}" th:text="${opt}"></li>
                         </ul>
                         <div class="writing-line" th:if="${type == 'FILL_IN_THE_BLANK'}"></div>
                     </td>

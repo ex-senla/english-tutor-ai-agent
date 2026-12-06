@@ -2,7 +2,7 @@ package com.hydroyura.eta.dictionary.domain.dictionary;
 
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
-import com.hydroyura.eta.dictionary.domain.dictionary.exception.WordAlreadyExistsException;
+import com.hydroyura.eta.dictionary.api.dictionary.WordAlreadyExistsException;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;

@@ -9,6 +9,7 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
@@ -54,8 +55,8 @@ class StateMachineWiringTest {
         when(harness.findWords.findByDictionaryId(any())).thenReturn(java.util.Set.of());
         when(harness.findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(java.util.Set.of());
         when(harness.generateExercise.execute(any())).thenReturn(new ExerciseDto(ExerciseId.generate(),
-                ExerciseType.FILL_IN_THE_BLANK, "Animals", null, "content", List.of("answer"), List.of(),
-                ExerciseStatus.GENERATED));
+                ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Animals"), null, "content", List.of("answer"),
+                List.of(), ExerciseStatus.GENERATED));
         when(harness.generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
                 new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
                 new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));

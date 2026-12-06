@@ -2,6 +2,7 @@ package com.hydroyura.eta.generator.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
 import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
@@ -26,10 +27,13 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
     private final ExercisePdfRenderer renderer;
 
+    private final ExerciseTopics exerciseTopics;
+
     private final Clock clock;
 
-    public GenerateExercisePdfUseCase(ExercisePdfRenderer renderer, Clock clock) {
+    public GenerateExercisePdfUseCase(ExercisePdfRenderer renderer, ExerciseTopics exerciseTopics, Clock clock) {
         this.renderer = Objects.requireNonNull(renderer, "renderer must not be null");
+        this.exerciseTopics = Objects.requireNonNull(exerciseTopics, "exerciseTopics must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
@@ -65,12 +69,16 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
         var items = new ArrayList<ExerciseItemView>();
         for (var item : exercise.items()) {
+            // Исключение из конвенции «сырые данные в модель + th:text»: предложение выводится
+            // шаблоном через th:utext, потому что bold() добавляет HTML-разметку <b> вокруг слов
+            // словаря. Порядок обязателен: сначала экранируем спецсимволы (& < >), затем оборачиваем
+            // найденные слова в <b> — иначе сущности или разметка будут повреждены.
             var sentence = bold(escapeHtml(item.sentence()), values);
 
             var options = new ArrayList<String>();
             for (var j = 0; j < item.options().size(); j++) {
                 var letter = (char) ('A' + j);
-                options.add(letter + ") " + escapeHtml(item.options().get(j)));
+                options.add(letter + ") " + item.options().get(j));
             }
 
             items.add(new ExerciseItemView(sentence, options));
@@ -78,7 +86,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
         Map<String, Object> model = new HashMap<>();
         model.put("type", exercise.type().name());
-        model.put("topic", exercise.topic());
+        model.put("topic", exerciseTopics.displayTopic(exercise.topic()));
         model.put("items", items);
         putThematicTopic(model, exercise);
 
@@ -91,17 +99,17 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
         var answers = new ArrayList<AnswerItemView>();
         for (var i = 0; i < exercise.items().size(); i++) {
             var item = exercise.items().get(i);
-            answers.add(new AnswerItemView(i + 1, escapeHtml(item.correctAnswer())));
+            answers.add(new AnswerItemView(i + 1, item.correctAnswer()));
         }
 
         var used = usedWords.stream()
-                .map(word -> new UsedWordView(escapeHtml(word.value()),
-                        escapeHtml(String.join(", ", word.translations()))))
+                .map(word -> new UsedWordView(word.value(),
+                        String.join(", ", word.translations())))
                 .toList();
 
         Map<String, Object> model = new HashMap<>();
         model.put("type", exercise.type().name());
-        model.put("topic", exercise.topic());
+        model.put("topic", exerciseTopics.displayTopic(exercise.topic()));
         model.put("answers", answers);
         model.put("usedWords", used);
         putThematicTopic(model, exercise);
@@ -118,7 +126,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
     }
 
     private String fileName(String kind, GenerateExercisePdfCommand command) {
-        var topic = truncateTopicPart(sanitize(command.exercise().topic()));
+        var topic = truncateTopicPart(sanitize(exerciseTopics.displayTopic(command.exercise().topic())));
         var level = sanitize(command.cefrLevel());
         var student = sanitize(command.studentName());
 

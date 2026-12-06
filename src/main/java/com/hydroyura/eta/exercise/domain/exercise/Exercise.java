@@ -3,6 +3,7 @@ package com.hydroyura.eta.exercise.domain.exercise;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,7 +25,7 @@ public class Exercise {
 
     private ExerciseType type;
 
-    private String topic;
+    private ExerciseTopic topic;
 
     private String thematicTopic;
 
@@ -42,7 +43,7 @@ public class Exercise {
     private Exercise() {
     }
 
-    public static Exercise create(ExerciseId id, ExerciseType type, String topic, String thematicTopic,
+    public static Exercise create(ExerciseId id, ExerciseType type, ExerciseTopic topic, String thematicTopic,
             Set<WordInfoId> wordInfoIds) {
         Objects.requireNonNull(id, "id must not be null");
         Objects.requireNonNull(type, "type must not be null");

@@ -1,6 +1,7 @@
 package com.hydroyura.eta.teacher.application.usecase;
 
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherNotFoundException;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +17,7 @@ public class CompleteOnboardingAttempt {
 
     public void execute(TeacherId teacherId) {
         var teacher = teacherRepository.findById(teacherId)
-                .orElseThrow(() -> new IllegalStateException("Teacher not found: " + teacherId));
+                .orElseThrow(() -> new TeacherNotFoundException(teacherId));
         teacher.completeOnboarding();
         teacherRepository.save(teacher);
     }

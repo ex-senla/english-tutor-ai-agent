@@ -14,7 +14,7 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
-import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
+import com.hydroyura.eta.shared.api.DomainException;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
 import com.hydroyura.eta.student.api.student.StudentId;
@@ -103,7 +103,8 @@ class StudentDictionaryTransitionTest {
         var wordId = WordInfoId.generate();
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
                 new WordProjection(wordId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
-        doThrow(new WordResetNotAllowedException(WordStatus.NEW))
+        doThrow(new DomainException("reset rejected") {
+        })
                 .when(resetWordLearning).execute(dictionaryId, wordId);
 
         var transition = new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, support);

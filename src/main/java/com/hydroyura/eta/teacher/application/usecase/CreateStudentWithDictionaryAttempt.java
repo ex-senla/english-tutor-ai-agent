@@ -9,6 +9,7 @@ import com.hydroyura.eta.student.api.student.StudentExistsByNameQuery;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
+import com.hydroyura.eta.teacher.api.teacher.TeacherNotFoundException;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,7 @@ public class CreateStudentWithDictionaryAttempt {
 
     public StudentId execute(CreateStudentWithDictionaryCommand cmd) {
         var teacher = teacherRepository.findById(cmd.teacherId())
-                .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + cmd.teacherId()));
+                .orElseThrow(() -> new TeacherNotFoundException(cmd.teacherId()));
 
         if (studentQuery.existsByName(new StudentExistsByNameQuery(teacher.getStudentIds(), cmd.studentName()))) {
             throw new StudentAlreadyExistsException(cmd.studentName());

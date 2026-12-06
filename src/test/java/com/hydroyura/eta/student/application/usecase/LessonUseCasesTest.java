@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LessonUseCasesTest {
 
@@ -63,6 +64,25 @@ class LessonUseCasesTest {
         lesson = repository.findById(lessonId).orElseThrow();
         assertThat(lesson.getStatus()).isEqualTo(
                 com.hydroyura.eta.student.domain.student.LessonStatus.ENDED);
+    }
+
+    @Test
+    void shouldThrowWhenAddingWordToMissingLesson() {
+        var lessonId = LessonId.generate();
+
+        assertThatThrownBy(() -> addWordToLesson.execute(
+                new AddWordToLessonCommand(lessonId, WordInfoId.generate())))
+                .isInstanceOf(LessonNotFoundException.class)
+                .hasMessageContaining("Lesson not found");
+    }
+
+    @Test
+    void shouldThrowWhenEndingMissingLesson() {
+        var lessonId = LessonId.generate();
+
+        assertThatThrownBy(() -> endLesson.execute(new EndLessonCommand(lessonId)))
+                .isInstanceOf(LessonNotFoundException.class)
+                .hasMessageContaining("Lesson not found");
     }
 
     // --- stubs ---

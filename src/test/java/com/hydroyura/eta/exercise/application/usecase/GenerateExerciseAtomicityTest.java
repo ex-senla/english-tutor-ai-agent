@@ -3,12 +3,10 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.SeededMocksIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -28,9 +26,8 @@ class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
     @Test
     void shouldNotPersistExerciseWhenIncrementFails() {
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
-        when(exerciseGenerator.generate(any(), any())).thenReturn(new ExerciseDto(
-                ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Topic", null, "content",
-                List.of("answer"), List.of(), ExerciseStatus.GENERATED));
+        when(exerciseGenerator.generate(any(), any(), any())).thenReturn(new ExerciseDraft(
+                "content", List.of("answer"), List.of()));
         doThrow(new RuntimeException("boom")).when(incrementWordRepetitions).execute(any(), any());
 
         var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,

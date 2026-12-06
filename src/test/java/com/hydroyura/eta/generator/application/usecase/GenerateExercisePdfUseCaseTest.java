@@ -4,12 +4,17 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdfCommand;
+import com.hydroyura.eta.generator.application.view.AnswerItemView;
 import com.hydroyura.eta.generator.application.view.ExerciseItemView;
 import com.hydroyura.eta.generator.application.view.UsedWordView;
 import com.hydroyura.eta.generator.domain.document.ExercisePdfRenderer;
@@ -25,6 +30,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GenerateExercisePdfUseCaseTest {
 
@@ -32,12 +40,22 @@ class GenerateExercisePdfUseCaseTest {
 
     private RecordingRenderer renderer;
 
+    private ExerciseTopics exerciseTopics;
+
     private GenerateExercisePdfUseCase useCase;
 
     @BeforeEach
     void setUp() {
         renderer = new RecordingRenderer();
-        useCase = new GenerateExercisePdfUseCase(renderer, FIXED_CLOCK);
+        exerciseTopics = mock(ExerciseTopics.class);
+        when(exerciseTopics.displayTopic(any())).thenAnswer(invocation -> {
+            var topic = invocation.getArgument(0, ExerciseTopic.class);
+            return switch (topic) {
+                case CatalogTopic catalog -> catalog.slug();
+                case CustomTopic custom -> custom.name();
+            };
+        });
+        useCase = new GenerateExercisePdfUseCase(renderer, exerciseTopics, FIXED_CLOCK);
     }
 
     @Test
@@ -68,7 +86,7 @@ class GenerateExercisePdfUseCaseTest {
     @Test
     void shouldProduceUniqueFileNamesAcrossGenerations() {
         var clock = new MutableClock(Instant.parse("2026-10-21T20:30:00.123Z"));
-        var localUseCase = new GenerateExercisePdfUseCase(renderer, clock);
+        var localUseCase = new GenerateExercisePdfUseCase(renderer, exerciseTopics, clock);
         var cmd = command(exercise("I travel to the mountains ___"),
                 List.of(word("travel", "путешествовать")));
 
@@ -167,6 +185,66 @@ class GenerateExercisePdfUseCaseTest {
     }
 
     @Test
+    void shouldPutRawAnswersInTeacherModel() {
+        useCase.execute(command(
+                exerciseWithItems(List.of(
+                        new ExerciseItem("First ___", List.of(), "Tom & Jerry"),
+                        new ExerciseItem("Second ___", List.of(), "<tag>"))),
+                List.of()));
+
+        var model = renderer.modelFor("answers");
+        var answers = (List<AnswerItemView>) model.get("answers");
+
+        // Thymeleaf (th:text) is responsible for escaping; the use case must not pre-escape.
+        assertThat(answers).extracting(AnswerItemView::getAnswer)
+                .containsExactly("Tom & Jerry", "<tag>");
+    }
+
+    @Test
+    void shouldPutRawUsedWordValueAndTranslationsInTeacherModel() {
+        useCase.execute(command(
+                exerciseWithItems(List.of(new ExerciseItem("We watch Tom & Jerry ___", List.of(), "watched"))),
+                List.of(word("Tom & Jerry", "перевод & <тест>"))));
+
+        var model = renderer.modelFor("answers");
+        var usedWords = (List<UsedWordView>) model.get("usedWords");
+
+        assertThat(usedWords).hasSize(1);
+        assertThat(usedWords.get(0).getValue()).isEqualTo("Tom & Jerry");
+        assertThat(usedWords.get(0).getTranslations()).isEqualTo("перевод & <тест>");
+    }
+
+    @Test
+    void shouldPutRawOptionsWithLetterPrefixInStudentModel() {
+        useCase.execute(command(
+                exerciseWithOptions("We watch ___ home.", List.of("Tom & Jerry", "<tag>")),
+                List.of()));
+
+        var model = renderer.modelFor("exercise");
+        var items = (List<ExerciseItemView>) model.get("items");
+
+        // The letter prefix is added here; the option text stays raw for th:text to escape once.
+        assertThat(items.get(0).getOptions())
+                .containsExactly("A) Tom & Jerry", "B) <tag>");
+    }
+
+    @Test
+    void shouldKeepSentenceEscapedAndBoldedInStudentModel() {
+        useCase.execute(command(
+                exerciseWithOptions("Tom & <Jerry> ___", List.of("Tom & Jerry")),
+                List.of(word("Jerry", "Джерри"))));
+
+        var model = renderer.modelFor("exercise");
+        var items = (List<ExerciseItemView>) model.get("items");
+
+        // Documented exception: the sentence is pre-escaped and bolded in the use case,
+        // then rendered verbatim via th:utext.
+        assertThat(items.get(0).getSentence())
+                .contains("Tom &amp; &lt;<b>Jerry</b>&gt; ___")
+                .doesNotContain("<Jerry>");
+    }
+
+    @Test
     void shouldNotIncludeThematicTopicInFileName() {
         var bundle = useCase.execute(command(exerciseWithThematicTopic("I travel ___ daily.", "Travel"),
                 List.of(word("travel", "путешествовать"))));
@@ -180,7 +258,7 @@ class GenerateExercisePdfUseCaseTest {
         return new ExerciseDto(
                 ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK,
-                "Animals",
+                new CatalogTopic("animals"),
                 null,
                 "1. " + sentence,
                 List.of("travelled"),
@@ -193,7 +271,7 @@ class GenerateExercisePdfUseCaseTest {
         return new ExerciseDto(
                 ExerciseId.generate(),
                 ExerciseType.MULTIPLE_CHOICE,
-                "Travel",
+                new CustomTopic("Travel"),
                 null,
                 "1. " + sentence,
                 List.of("travelled"),
@@ -206,11 +284,24 @@ class GenerateExercisePdfUseCaseTest {
         return new ExerciseDto(
                 ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK,
-                "Animals",
+                new CatalogTopic("animals"),
                 thematicTopic,
                 "1. " + sentence,
                 List.of("travelled"),
                 List.of(new ExerciseItem(sentence, List.of(), "travelled")),
+                ExerciseStatus.GENERATED
+        );
+    }
+
+    private ExerciseDto exerciseWithItems(List<ExerciseItem> items) {
+        return new ExerciseDto(
+                ExerciseId.generate(),
+                ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("animals"),
+                null,
+                String.join(" ", items.stream().map(ExerciseItem::sentence).toList()),
+                items.stream().map(ExerciseItem::correctAnswer).toList(),
+                items,
                 ExerciseStatus.GENERATED
         );
     }

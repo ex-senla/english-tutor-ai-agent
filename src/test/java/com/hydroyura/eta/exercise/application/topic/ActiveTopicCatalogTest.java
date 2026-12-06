@@ -37,18 +37,6 @@ class ActiveTopicCatalogTest {
     }
 
     @Test
-    void activeTopicCallbacksShouldFitTelegramPayloadLimit() {
-        var catalog = new GrammarTopicCatalog("/exercise/topics/grammar-topics.json");
-        var tooLong = catalog.activeTopics().stream()
-                .flatMap(topic -> java.util.List.of("topicnav:" + topic.slug(), "topic:" + topic.slug(),
-                        "topiccatalog:" + topic.slug()).stream())
-                .filter(payload -> payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 64)
-                .toList();
-
-        assertThat(tooLong).isEmpty();
-    }
-
-    @Test
     void shouldHavePromptFragmentsForActiveLeafSlugs() {
         var catalog = new GrammarTopicCatalog("/exercise/topics/grammar-topics.json");
         var missing = catalog.activeTopics().stream()

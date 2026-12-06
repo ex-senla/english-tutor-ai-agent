@@ -14,6 +14,7 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
@@ -347,8 +348,8 @@ class AwaitingExerciseWordSelectionTransitionTest {
     }
 
     private ExerciseDto exercise() {
-        return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Animals", null, "content",
-                List.of("answer"), List.of(new ExerciseItem("I travel ___", List.of(), "travelled")),
+        return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Animals"), null,
+                "content", List.of("answer"), List.of(new ExerciseItem("I travel ___", List.of(), "travelled")),
                 ExerciseStatus.GENERATED);
     }
 }

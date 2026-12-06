@@ -1,18 +1,15 @@
 package com.hydroyura.eta.exercise.infrastructure.ai;
 
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
+import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
-import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -34,8 +31,6 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
 
     private final ExerciseGenerationProperties properties;
 
-    private final GrammarTopicCatalog catalog;
-
     private static final String PROMPTS_PATH = "/exercise/prompts/";
 
     private static final String TOPIC_FRAGMENTS_PATH = "/exercise/topics/prompts/";
@@ -45,12 +40,12 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
     private static final String MULTIPLE_CHOICE_PROMPT = "multiple-choice-system.txt";
 
     @Override
-    public ExerciseDto generate(GenerateExerciseCommand command, Set<WordData> words) {
+    public ExerciseDraft generate(GenerateExerciseCommand command, String displayTopic, Set<WordData> words) {
         Objects.requireNonNull(command, "command must not be null");
+        Objects.requireNonNull(displayTopic, "displayTopic must not be null");
         Objects.requireNonNull(words, "words must not be null");
 
         var topic = command.topic();
-        var displayTopic = catalog.displayTopic(topic);
 
         var vocabularyBlock = words.isEmpty()
                 ? "Target vocabulary: none (build sentences using only the grammar topic)"
@@ -100,16 +95,7 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
                 .toList();
 
         log.info("Generated exercise: type={}, items={}", command.type(), response.items().size());
-        return new ExerciseDto(
-                ExerciseId.generate(),
-                command.type(),
-                displayTopic,
-                command.thematicTopic(),
-                content,
-                expectedAnswers,
-                items,
-                ExerciseStatus.GENERATED
-        );
+        return new ExerciseDraft(content, expectedAnswers, items);
     }
 
     private String topicGuidance(ExerciseTopic topic) {

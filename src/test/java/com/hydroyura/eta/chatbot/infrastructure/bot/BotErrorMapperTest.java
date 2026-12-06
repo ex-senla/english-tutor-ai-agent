@@ -1,6 +1,5 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot;
 
-import com.hydroyura.eta.dictionary.domain.word.exception.WordDomainException;
 import com.hydroyura.eta.shared.api.DomainException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -14,7 +13,8 @@ class BotErrorMapperTest {
 
     @Test
     void shouldClassifyDomainExceptionAsDomain() {
-        assertThat(mapper.map(new WordDomainException("boom"))).isEqualTo(BotError.DOMAIN);
+        assertThat(mapper.map(new DomainException("boom") {
+        })).isEqualTo(BotError.DOMAIN);
     }
 
     @Test
