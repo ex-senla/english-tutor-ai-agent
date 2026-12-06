@@ -26,7 +26,7 @@ class ChangeStudentLevelUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubStudentRepository();
-        useCase = new ChangeStudentLevelUseCase(repository);
+        useCase = new ChangeStudentLevelUseCase(new ChangeStudentLevelAttempt(repository));
     }
 
     @Test

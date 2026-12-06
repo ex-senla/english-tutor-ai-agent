@@ -29,7 +29,7 @@ class IncrementWordRepetitionsUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubDictionaryRepository();
-        useCase = new IncrementWordRepetitionsUseCase(repository);
+        useCase = new IncrementWordRepetitionsUseCase(new IncrementWordRepetitionsAttempt(repository));
     }
 
     @Test

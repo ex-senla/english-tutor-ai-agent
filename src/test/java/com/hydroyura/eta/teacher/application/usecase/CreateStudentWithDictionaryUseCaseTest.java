@@ -90,8 +90,9 @@ class CreateStudentWithDictionaryUseCaseTest {
             return id;
         };
 
-        useCase = new CreateStudentWithDictionaryUseCase(teacherRepository, studentQuery, createDictionary,
-                createStudent);
+        useCase = new CreateStudentWithDictionaryUseCase(
+                new CreateStudentWithDictionaryAttempt(teacherRepository, studentQuery, createDictionary,
+                        createStudent));
     }
 
     @Test

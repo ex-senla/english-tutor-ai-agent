@@ -4,6 +4,7 @@ import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,13 @@ public class JpaDictionaryRepository implements DictionaryRepository {
             mapper.sync(entity, dictionary);
             entityManager.persist(entity);
         } else {
-            mapper.sync(existing.get(), dictionary);
+            var entity = existing.get();
+            mapper.sync(entity, dictionary);
+            // Корень DictionaryJpa не имеет изменяемых скалярных полей, а wordInfos — inverse
+            // @OneToMany: мутация child (счётчики повторений) не пачкает корень, и @Version корня
+            // не инкрементировался бы. Принудительно инкрементируем версию корня, чтобы retry-оркестратор
+            // ловил OptimisticLockingFailureException и на child-мутациях (D10, issue #71).
+            entityManager.lock(entity, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
         }
         return dictionary;
     }

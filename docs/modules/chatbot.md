@@ -237,3 +237,11 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 - Ошибки `IllegalStateException` без обработки на уровне бота
 - `ChatRepository.findById` — чистый find; создание чата только в `ChatService` (запись — после обработки)
 - FIXME в `ExerciseCbAwaitingExerciseTypeTransition` (NPE-комментарий к lookup payload)
+
+## Оптимистическая блокировка чата (issue #71)
+
+- `ChatJpa` имеет `@Version version` (V5) без retry: конкурирующий `save` той же строки
+  всплывает как `OptimisticLockingFailureException` в `EnglishTutorBot.onUpdateReceived`.
+- Переход стейт-машины (`applyAction`) выполняется ровно один раз; сайд-эффекты перехода
+  уже закоммичены до сохранения chat. Принятая v1-несогласованность: при OLE состояние chat
+  теряется с исключением вместо тихой перезаписи; пользовательская обработка — follow-up R-01.

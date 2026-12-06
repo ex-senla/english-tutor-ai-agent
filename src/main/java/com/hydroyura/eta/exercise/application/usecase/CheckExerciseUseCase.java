@@ -3,69 +3,39 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseResult;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Objects;
-import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.OptimisticLockingFailureException;
 
-@Transactional
+@RequiredArgsConstructor
 public class CheckExerciseUseCase implements CheckExercise {
 
-    private final ExerciseRepository repository;
+    private static final int MAX_ATTEMPTS = 3;
 
-    public CheckExerciseUseCase(ExerciseRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "repository must not be null");
-    }
+    private static final long RETRY_BACKOFF_MILLIS = 50;
+
+    private final CheckExerciseAttempt attempt;
 
     @Override
     public CheckExerciseResult execute(CheckExerciseCommand command) {
-        Objects.requireNonNull(command, "command must not be null");
-
-        var exercise = repository.findById(command.exerciseId())
-                .orElseThrow(() -> new IllegalArgumentException("Exercise not found: " + command.exerciseId()));
-
-        exercise.markAnswered();
-
-        var expectedAnswers = exercise.getExpectedAnswers();
-        var userAnswers = Arrays.stream(command.userAnswer().split(",", -1))
-                .map(String::strip)
-                .toList();
-
-        var feedbackLines = new ArrayList<String>();
-        var correct = userAnswers.size() == expectedAnswers.size();
-        for (var i = 0; i < expectedAnswers.size(); i++) {
-            var hasAnswer = i < userAnswers.size() && !userAnswers.get(i).isEmpty();
-            var itemCorrect = hasAnswer
-                    && normalize(userAnswers.get(i)).equals(normalize(expectedAnswers.get(i)));
-            if (!itemCorrect) {
-                correct = false;
+        OptimisticLockingFailureException failure = null;
+        for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+            try {
+                return attempt.execute(command);
+            } catch (OptimisticLockingFailureException e) {
+                failure = e;
+                if (attemptNumber < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
             }
-            feedbackLines.add((i + 1) + ") " + (itemCorrect ? "✅" : "❌ (ожидалось: " + expectedAnswers.get(i) + ")"));
         }
-
-        if (correct) {
-            exercise.markChecked();
-        }
-
-        repository.save(exercise);
-
-        var dto = new ExerciseDto(
-                exercise.getId(),
-                exercise.getType(),
-                exercise.getTopic(),
-                exercise.getThematicTopic(),
-                exercise.getContent(),
-                exercise.getExpectedAnswers(),
-                exercise.getItems(),
-                exercise.getStatus()
-        );
-
-        return new CheckExerciseResult(correct, String.join("\n", feedbackLines), dto);
+        throw failure;
     }
 
-    private String normalize(String s) {
-        return s.strip().toLowerCase().replaceAll("\\s+", " ");
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

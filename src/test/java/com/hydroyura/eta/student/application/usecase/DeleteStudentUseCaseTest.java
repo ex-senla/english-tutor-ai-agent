@@ -34,7 +34,7 @@ class DeleteStudentUseCaseTest {
     void setUp() {
         studentRepository = new StubStudentRepository();
         lessonRepository = new StubLessonRepository();
-        useCase = new DeleteStudentUseCase(studentRepository, lessonRepository);
+        useCase = new DeleteStudentUseCase(new DeleteStudentAttempt(studentRepository, lessonRepository));
     }
 
     @Test

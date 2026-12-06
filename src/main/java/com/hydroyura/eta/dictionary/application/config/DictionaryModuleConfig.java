@@ -8,11 +8,14 @@ import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.application.config.properties.WordInfoSpecificationProperties;
 import com.hydroyura.eta.dictionary.application.config.properties.WordTranslationProperties;
+import com.hydroyura.eta.dictionary.application.usecase.AddWordToDictionaryAttempt;
 import com.hydroyura.eta.dictionary.application.usecase.AddWordToDictionaryUseCase;
 import com.hydroyura.eta.dictionary.application.usecase.CheckWordUseCase;
 import com.hydroyura.eta.dictionary.application.usecase.CreateDictionaryUseCase;
 import com.hydroyura.eta.dictionary.application.usecase.FindWordsService;
+import com.hydroyura.eta.dictionary.application.usecase.IncrementWordRepetitionsAttempt;
 import com.hydroyura.eta.dictionary.application.usecase.IncrementWordRepetitionsUseCase;
+import com.hydroyura.eta.dictionary.application.usecase.ResetWordLearningAttempt;
 import com.hydroyura.eta.dictionary.application.usecase.ResetWordLearningUseCase;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
@@ -60,9 +63,14 @@ public class DictionaryModuleConfig {
     }
 
     @Bean
-    AddWordToDictionary addWordToDictionary(DictionaryRepository repository, WordInfoFactory wordInfoFactory,
-            WordFactory wordFactory) {
-        return new AddWordToDictionaryUseCase(repository, wordInfoFactory, wordFactory);
+    AddWordToDictionaryAttempt addWordToDictionaryAttempt(DictionaryRepository repository,
+            WordInfoFactory wordInfoFactory, WordFactory wordFactory) {
+        return new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory);
+    }
+
+    @Bean
+    AddWordToDictionary addWordToDictionary(AddWordToDictionaryAttempt attempt) {
+        return new AddWordToDictionaryUseCase(attempt);
     }
 
     @Bean
@@ -81,12 +89,22 @@ public class DictionaryModuleConfig {
     }
 
     @Bean
-    ResetWordLearning resetWordLearning(DictionaryRepository repository) {
-        return new ResetWordLearningUseCase(repository);
+    ResetWordLearningAttempt resetWordLearningAttempt(DictionaryRepository repository) {
+        return new ResetWordLearningAttempt(repository);
     }
 
     @Bean
-    IncrementWordRepetitions incrementWordRepetitions(DictionaryRepository repository) {
-        return new IncrementWordRepetitionsUseCase(repository);
+    ResetWordLearning resetWordLearning(ResetWordLearningAttempt attempt) {
+        return new ResetWordLearningUseCase(attempt);
+    }
+
+    @Bean
+    IncrementWordRepetitionsAttempt incrementWordRepetitionsAttempt(DictionaryRepository repository) {
+        return new IncrementWordRepetitionsAttempt(repository);
+    }
+
+    @Bean
+    IncrementWordRepetitions incrementWordRepetitions(IncrementWordRepetitionsAttempt attempt) {
+        return new IncrementWordRepetitionsUseCase(attempt);
     }
 }

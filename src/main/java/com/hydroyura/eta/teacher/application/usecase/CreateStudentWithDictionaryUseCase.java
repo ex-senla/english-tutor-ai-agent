@@ -1,50 +1,48 @@
 package com.hydroyura.eta.teacher.application.usecase;
 
-import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionary;
-import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionaryCommand;
-import com.hydroyura.eta.student.api.student.CreateStudent;
-import com.hydroyura.eta.student.api.student.CreateStudentCommand;
-import com.hydroyura.eta.student.api.student.StudentAlreadyExistsException;
-import com.hydroyura.eta.student.api.student.StudentExistsByNameQuery;
 import com.hydroyura.eta.student.api.student.StudentId;
-import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
-import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @RequiredArgsConstructor
 @Slf4j
 public class CreateStudentWithDictionaryUseCase implements CreateStudentWithDictionary {
 
-    private final TeacherRepository teacherRepository;
+    private static final int MAX_ATTEMPTS = 3;
 
-    private final StudentQuery studentQuery;
+    private static final long RETRY_BACKOFF_MILLIS = 50;
 
-    private final CreateDictionary createDictionary;
-
-    private final CreateStudent createStudent;
+    private final CreateStudentWithDictionaryAttempt attempt;
 
     @Override
-    @Transactional
     public StudentId execute(CreateStudentWithDictionaryCommand cmd) {
-        var teacher = teacherRepository.findById(cmd.teacherId())
-                .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + cmd.teacherId()));
-
-        if (studentQuery.existsByName(new StudentExistsByNameQuery(teacher.getStudentIds(), cmd.studentName()))) {
-            throw new StudentAlreadyExistsException(cmd.studentName());
+        OptimisticLockingFailureException failure = null;
+        for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+            try {
+                var studentId = attempt.execute(cmd);
+                log.info("Student '{}' created with dictionary '{}' for teacher {}",
+                        cmd.studentName(), cmd.dictionaryName(), cmd.teacherId().value());
+                return studentId;
+            } catch (OptimisticLockingFailureException e) {
+                failure = e;
+                log.warn("Optimistic lock conflict creating student for teacher {}, attempt {}/{}",
+                        cmd.teacherId(), attemptNumber, MAX_ATTEMPTS, e);
+                if (attemptNumber < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
+            }
         }
+        throw failure;
+    }
 
-        var dictId = createDictionary.execute(new CreateDictionaryCommand(cmd.dictionaryName()));
-        var studentId = createStudent.execute(new CreateStudentCommand(cmd.studentName(), dictId, cmd.level()));
-
-        teacher.addStudent(studentId);
-        teacherRepository.save(teacher);
-
-        log.info("Student '{}' created with dictionary '{}' for teacher {}",
-                cmd.studentName(), cmd.dictionaryName(), cmd.teacherId().value());
-        return studentId;
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

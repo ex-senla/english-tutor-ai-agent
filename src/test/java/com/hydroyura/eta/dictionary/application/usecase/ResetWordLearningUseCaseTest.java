@@ -33,7 +33,7 @@ class ResetWordLearningUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubDictionaryRepository();
-        useCase = new ResetWordLearningUseCase(repository);
+        useCase = new ResetWordLearningUseCase(new ResetWordLearningAttempt(repository));
     }
 
     @Test

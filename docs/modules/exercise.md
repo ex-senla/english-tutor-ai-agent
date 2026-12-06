@@ -92,4 +92,12 @@
   jsonb через `@JdbcTypeCode(SqlTypes.JSON)` + Jackson в `ExerciseJpaMapper`, `wordInfoIds` —
   `@ElementCollection` → `exercise_word_info`), `ExerciseDataRepository` (`JOIN FETCH wordInfoIds`) и
   `JpaExerciseRepository`. Запись сгенерированного упражнения + инкременты повторений — атомарно в
-  `TransactionTemplate` (LLM-вызов вне транзакции).
+  retry write-единице `PersistGeneratedExerciseAttempt` (LLM-вызов вне транзакции).
+
+## Оптимистическая блокировка и диффинг (issue #71)
+
+- `ExerciseJpa` имеет `@Version version` (V5).
+- Retry (3 × 50 мс) у `CheckExerciseUseCase` (оркестратор + `CheckExerciseAttempt`) и
+  `GenerateExerciseUseCase` вокруг write-единицы `PersistGeneratedExerciseAttempt`
+  (`save(exercise)` + инкременты; LLM-вызов остаётся вне транзакции и вне retry).
+- `ExerciseJpaMapper.sync` диффит `wordInfoIds` (минимальный diff вместо clear+addAll).

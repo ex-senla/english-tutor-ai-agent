@@ -72,3 +72,10 @@ ACTIVE, ENDED
   `findByIdInAndDeletedFalse`, `existsByIdInAndDeletedFalseAndNameIgnoreCase`), `LessonDataRepository`
   (`JOIN FETCH wordInfoIds`), мапперы `StudentJpaMapper`/`LessonJpaMapper` и адаптеры
   `JpaStudentRepository`/`JpaLessonRepository`.
+
+## Оптимистическая блокировка и диффинг (issue #71)
+
+- `StudentJpa` и `LessonJpa` имеют `@Version version` (V5).
+- Retry (3 × 50 мс) у `ChangeStudentLevelUseCase`, `DeleteStudentUseCase`,
+  `AddWordToLessonUseCase`, `EndLessonUseCase` (оркестратор + `@Transactional`-attempt).
+- `LessonJpaMapper.sync` диффит `wordInfoIds` (минимальный diff вместо clear+addAll).

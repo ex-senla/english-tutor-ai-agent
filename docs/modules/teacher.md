@@ -77,3 +77,11 @@
   по `IdentifierType.getValueClass()`), `studentIds` — `@ElementCollection` → `teacher_student`;
   `TeacherDataRepository` (`findWithChildren`/`findByIdentifier` — `LEFT JOIN FETCH` коллекций),
   `TeacherJpaMapper` (diff-sync идентификаторов) и `JpaTeacherRepository`.
+
+## Оптимистическая блокировка и диффинг (issue #71)
+
+- `TeacherJpa` имеет `@Version version` (V5).
+- Retry (3 × 50 мс) у `CompleteOnboardingUseCase` и `CreateStudentWithDictionaryUseCase`
+  (оркестратор + `@Transactional`-attempt; attempt переносит всё тело, атомарный откат
+  dictionary/student при конфликте teacher).
+- `TeacherJpaMapper.sync` диффит `studentIds` (решение Q2, минимальный diff вместо clear+addAll).

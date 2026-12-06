@@ -21,8 +21,11 @@ final class LessonJpaMapper {
         entity.status = domain.getStatus();
         entity.startedAt = domain.getStartedAt();
         entity.endedAt = domain.getEndedAt();
-        entity.getWordInfoIds().clear();
-        domain.getWordInfoIds().forEach(id -> entity.getWordInfoIds().add(id.value()));
+        var domainIds = domain.getWordInfoIds().stream()
+                .map(WordInfoId::value)
+                .collect(Collectors.toSet());
+        entity.getWordInfoIds().removeIf(id -> !domainIds.contains(id));
+        entity.getWordInfoIds().addAll(domainIds);
     }
 
     Lesson toDomain(LessonJpa entity) {

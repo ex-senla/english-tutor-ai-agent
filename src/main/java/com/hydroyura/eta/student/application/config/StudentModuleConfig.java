@@ -9,10 +9,14 @@ import com.hydroyura.eta.student.api.student.DeleteStudent;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.student.StudentQuery;
+import com.hydroyura.eta.student.application.usecase.AddWordToLessonAttempt;
 import com.hydroyura.eta.student.application.usecase.AddWordToLessonUseCase;
+import com.hydroyura.eta.student.application.usecase.ChangeStudentLevelAttempt;
 import com.hydroyura.eta.student.application.usecase.ChangeStudentLevelUseCase;
 import com.hydroyura.eta.student.application.usecase.CreateStudentUseCase;
+import com.hydroyura.eta.student.application.usecase.DeleteStudentAttempt;
 import com.hydroyura.eta.student.application.usecase.DeleteStudentUseCase;
+import com.hydroyura.eta.student.application.usecase.EndLessonAttempt;
 import com.hydroyura.eta.student.application.usecase.EndLessonUseCase;
 import com.hydroyura.eta.student.application.usecase.FindActiveLessonService;
 import com.hydroyura.eta.student.application.usecase.StartLessonUseCase;
@@ -31,13 +35,23 @@ public class StudentModuleConfig {
     }
 
     @Bean
-    ChangeStudentLevel changeStudentLevel(StudentRepository repository) {
-        return new ChangeStudentLevelUseCase(repository);
+    ChangeStudentLevelAttempt changeStudentLevelAttempt(StudentRepository repository) {
+        return new ChangeStudentLevelAttempt(repository);
     }
 
     @Bean
-    DeleteStudent deleteStudent(StudentRepository repository, LessonRepository lessonRepository) {
-        return new DeleteStudentUseCase(repository, lessonRepository);
+    ChangeStudentLevel changeStudentLevel(ChangeStudentLevelAttempt attempt) {
+        return new ChangeStudentLevelUseCase(attempt);
+    }
+
+    @Bean
+    DeleteStudentAttempt deleteStudentAttempt(StudentRepository repository, LessonRepository lessonRepository) {
+        return new DeleteStudentAttempt(repository, lessonRepository);
+    }
+
+    @Bean
+    DeleteStudent deleteStudent(DeleteStudentAttempt attempt) {
+        return new DeleteStudentUseCase(attempt);
     }
 
     @Bean
@@ -46,13 +60,23 @@ public class StudentModuleConfig {
     }
 
     @Bean
-    AddWordToLesson addWordToLesson(LessonRepository repository) {
-        return new AddWordToLessonUseCase(repository);
+    AddWordToLessonAttempt addWordToLessonAttempt(LessonRepository repository) {
+        return new AddWordToLessonAttempt(repository);
     }
 
     @Bean
-    EndLesson endLesson(LessonRepository repository) {
-        return new EndLessonUseCase(repository);
+    AddWordToLesson addWordToLesson(AddWordToLessonAttempt attempt) {
+        return new AddWordToLessonUseCase(attempt);
+    }
+
+    @Bean
+    EndLessonAttempt endLessonAttempt(LessonRepository repository) {
+        return new EndLessonAttempt(repository);
+    }
+
+    @Bean
+    EndLesson endLesson(EndLessonAttempt attempt) {
+        return new EndLessonUseCase(attempt);
     }
 
     @Bean

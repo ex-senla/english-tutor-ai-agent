@@ -12,7 +12,9 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.application.config.properties.DemoStudentsSpringProperties;
 import com.hydroyura.eta.teacher.application.demo.DemoStudentsConfig;
 import com.hydroyura.eta.teacher.application.demo.DemoStudentsSeeder;
+import com.hydroyura.eta.teacher.application.usecase.CompleteOnboardingAttempt;
 import com.hydroyura.eta.teacher.application.usecase.CompleteOnboardingUseCase;
+import com.hydroyura.eta.teacher.application.usecase.CreateStudentWithDictionaryAttempt;
 import com.hydroyura.eta.teacher.application.usecase.CreateStudentWithDictionaryUseCase;
 import com.hydroyura.eta.teacher.application.usecase.FindTeacherService;
 import com.hydroyura.eta.teacher.application.usecase.RegisterTeacherUseCase;
@@ -38,8 +40,13 @@ public class TeacherModuleConfig {
     }
 
     @Bean
-    CompleteOnboarding completeOnboarding(TeacherRepository repository) {
-        return new CompleteOnboardingUseCase(repository);
+    CompleteOnboardingAttempt completeOnboardingAttempt(TeacherRepository repository) {
+        return new CompleteOnboardingAttempt(repository);
+    }
+
+    @Bean
+    CompleteOnboarding completeOnboarding(CompleteOnboardingAttempt attempt) {
+        return new CompleteOnboardingUseCase(attempt);
     }
 
     @Bean
@@ -59,11 +66,17 @@ public class TeacherModuleConfig {
     }
 
     @Bean
-    CreateStudentWithDictionary createStudentWithDictionary(
+    CreateStudentWithDictionaryAttempt createStudentWithDictionaryAttempt(
             TeacherRepository teacherRepository,
             StudentQuery studentQuery,
             CreateDictionary createDictionary,
             CreateStudent createStudent) {
-        return new CreateStudentWithDictionaryUseCase(teacherRepository, studentQuery, createDictionary, createStudent);
+        return new CreateStudentWithDictionaryAttempt(teacherRepository, studentQuery, createDictionary, createStudent);
+    }
+
+    @Bean
+    CreateStudentWithDictionary createStudentWithDictionary(
+            CreateStudentWithDictionaryAttempt attempt) {
+        return new CreateStudentWithDictionaryUseCase(attempt);
     }
 }

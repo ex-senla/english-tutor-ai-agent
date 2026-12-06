@@ -28,8 +28,8 @@ class LessonUseCasesTest {
     void setUp() {
         repository = new StubLessonRepository();
         startLesson = new StartLessonUseCase(repository);
-        addWordToLesson = new AddWordToLessonUseCase(repository);
-        endLesson = new EndLessonUseCase(repository);
+        addWordToLesson = new AddWordToLessonUseCase(new AddWordToLessonAttempt(repository));
+        endLesson = new EndLessonUseCase(new EndLessonAttempt(repository));
     }
 
     @Test

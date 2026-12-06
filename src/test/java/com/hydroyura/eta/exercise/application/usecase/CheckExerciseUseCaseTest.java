@@ -27,7 +27,7 @@ class CheckExerciseUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubExerciseRepository();
-        useCase = new CheckExerciseUseCase(repository);
+        useCase = new CheckExerciseUseCase(new CheckExerciseAttempt(repository));
     }
 
     @Test

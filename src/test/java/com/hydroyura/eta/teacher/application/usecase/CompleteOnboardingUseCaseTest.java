@@ -16,7 +16,8 @@ class CompleteOnboardingUseCaseTest {
 
     private final TeacherRepository repository = mock(TeacherRepository.class);
 
-    private final CompleteOnboardingUseCase useCase = new CompleteOnboardingUseCase(repository);
+    private final CompleteOnboardingUseCase useCase = new CompleteOnboardingUseCase(
+            new CompleteOnboardingAttempt(repository));
 
     @Test
     void shouldCompleteOnboardingAndSave() {
