@@ -1,8 +1,23 @@
 Grammar focus: Present Continuous.
 
-Guidance for exercise generation:
-- Focus strictly on "Present Continuous" and its typical forms and usage.
-- Keep sentences natural and appropriate for the student's CEFR level.
-- In fill-in-the-blank, the blank must require applying "Present Continuous"; the answer must not be guessable from context alone.
-- In multiple choice, the three distractors must be plausible grammar errors typical for learners of "Present Continuous".
-- If the target vocabulary is provided, use it only as context; the target words are not the answer.
+Typical forms:
+- be + -ing: am / is / are + verb-ing (I am working, She is reading, They are playing).
+- -ing spelling: work -> working, write -> writing (drop final -e), run -> running (double the final consonant).
+- Negatives add not after be (I am not working); questions invert be and the subject (Are you working?).
+
+Usage patterns:
+- Affirmative: subject + am/is/are + verb-ing.
+- Negative: subject + am/is/are + not + verb-ing.
+- Question: am/is/are + subject + verb-ing?
+
+Examples (A1–B1):
+- I am studying English now.
+- She is cooking dinner at the moment.
+- They aren't sleeping; they are watching TV.
+- Are you listening to me?
+- He is running in the park.
+
+Typical learner mistakes:
+- Omitting be: "I working now" should be "I am working now".
+- Using Present Simple for actions happening now: "She reads a book now" should be "She is reading a book now".
+- Forgetting the -ing ending: "He is play football" should be "He is playing football".

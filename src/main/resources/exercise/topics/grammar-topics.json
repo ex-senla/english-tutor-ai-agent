@@ -7,7 +7,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "nouns",
@@ -17,7 +17,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "common-and-proper-nouns",
@@ -37,7 +37,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "singular-plural-nouns",
@@ -47,7 +47,7 @@
     "description": null,
     "sortOrder": 3,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "possessive-nouns",
@@ -287,7 +287,7 @@
     "description": null,
     "sortOrder": 4,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "types-of-adjectives",
@@ -317,7 +317,7 @@
     "description": null,
     "sortOrder": 3,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "superlative-adjectives",
@@ -327,7 +327,7 @@
     "description": null,
     "sortOrder": 4,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "gradable-and-non-gradable-adjectives",
@@ -347,7 +347,7 @@
     "description": null,
     "sortOrder": 5,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "adverbs-of-manner",
@@ -387,7 +387,7 @@
     "description": null,
     "sortOrder": 4,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "adverbs-of-degree",
@@ -427,7 +427,7 @@
     "description": null,
     "sortOrder": 6,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "prepositions-of-time",
@@ -437,7 +437,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "prepositions-of-place",
@@ -587,7 +587,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "present",
@@ -597,7 +597,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "present-simple",
@@ -647,7 +647,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "past-simple",
@@ -697,7 +697,7 @@
     "description": null,
     "sortOrder": 3,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "future-simple",
@@ -777,7 +777,7 @@
     "description": null,
     "sortOrder": 5,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "be-going-to",
@@ -787,7 +787,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "present-continuous-for-future",
@@ -817,7 +817,7 @@
     "description": null,
     "sortOrder": 3,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "basic-verb-forms",
@@ -887,7 +887,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "modal-ability",
@@ -897,7 +897,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "permission",
@@ -937,7 +937,7 @@
     "description": null,
     "sortOrder": 5,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "necessity",
@@ -957,7 +957,7 @@
     "description": null,
     "sortOrder": 7,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "passive-voice",
@@ -1237,7 +1237,7 @@
     "description": null,
     "sortOrder": 4,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "articles",
@@ -1247,7 +1247,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "indefinite-article",
@@ -1257,7 +1257,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "definite-article",
@@ -1267,7 +1267,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "zero-article",
@@ -1297,7 +1297,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "some-any",
@@ -1307,7 +1307,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "much-many",
@@ -1317,7 +1317,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "few-a-few",
@@ -1457,7 +1457,7 @@
     "description": null,
     "sortOrder": 5,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "sentence-elements",
@@ -1687,7 +1687,7 @@
     "description": null,
     "sortOrder": 5,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "yes-no-questions",
@@ -1697,7 +1697,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "wh-questions",
@@ -1707,7 +1707,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "subject-and-object-questions",
@@ -2027,7 +2027,7 @@
     "description": null,
     "sortOrder": 7,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "zero-conditional",
@@ -2037,7 +2037,7 @@
     "description": null,
     "sortOrder": 1,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "first-conditional",
@@ -2047,7 +2047,7 @@
     "description": null,
     "sortOrder": 2,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "second-conditional",
@@ -2057,7 +2057,7 @@
     "description": null,
     "sortOrder": 3,
     "isActive": true,
-    "paid": false
+    "paid": true
   },
   {
     "slug": "third-conditional",

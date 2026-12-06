@@ -105,11 +105,12 @@
 | `CheckExerciseCommand` | Record: `exerciseId`, `userAnswer` |
 | `CheckExerciseResult` | Record: `correct`, `feedback`, `exercise` |
 | `ExerciseDto` | Record: `id`, `type`, `topic`, `content`, `expectedAnswer`, `status` |
-| `ExerciseType` | Enum в `api/exercise/`: `FILL_IN_THE_BLANK`, `MATCHING`, `TRANSLATION`, `MULTIPLE_CHOICE` |
+| `ExerciseType` | Enum в `api/exercise/`: `FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE` |
 | `ExerciseStatus` | Enum: `GENERATED`, `ANSWERED`, `CHECKED` |
 | `GenerateExerciseUseCase` | Получает слова через `FindWords`, создаёт Exercise, вызывает генератор, сохраняет |
 | `CheckExerciseUseCase` | Находит Exercise, проверяет ответ, обновляет статус |
-| `ExerciseGenerator` | Порт: `generate(GenerateExerciseCommand, Set<WordData>) → ExerciseDto` |
+| `ExerciseGenerator` | Порт: `generate(GenerateExerciseCommand, String displayTopic, Set<WordData>) → ExerciseDraft` |
+| `ExerciseDraft` | Record: `content`, `expectedAnswers`, `items` (черновик AI-контента без идентичности/статуса/темы) |
 | `WordData` | Record: `value`, `translations`, `partOfSpeech` (для передачи в AI) |
 | `SpringAiExerciseGenerator` | Реальный Spring AI-адаптер: системный промпт по типу + `{topicGuidance}`-фрагмент темы + словарный блок; при ошибке/невалидном ответе бросает `ExerciseGenerationException` |
 
