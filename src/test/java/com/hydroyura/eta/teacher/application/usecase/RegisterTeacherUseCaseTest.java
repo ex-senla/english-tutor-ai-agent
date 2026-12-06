@@ -1,15 +1,19 @@
 package com.hydroyura.eta.teacher.application.usecase;
 
+import com.hydroyura.eta.shared.api.DomainException;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
+import com.hydroyura.eta.teacher.api.teacher.TeacherAlreadyExistsException;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
-import com.hydroyura.eta.teacher.application.demo.DemoStudentsSeeder;
+import com.hydroyura.eta.teacher.application.event.TeacherRegisteredEvent;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.HashMap;
 import java.util.List;
@@ -18,8 +22,10 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class RegisterTeacherUseCaseTest {
@@ -28,13 +34,13 @@ class RegisterTeacherUseCaseTest {
 
     private StubTeacherRepository repository;
 
-    private DemoStudentsSeeder seeder;
+    private ApplicationEventPublisher eventPublisher;
 
     @BeforeEach
     void setUp() {
         repository = new StubTeacherRepository();
-        seeder = mock(DemoStudentsSeeder.class);
-        useCase = new RegisterTeacherUseCase(repository, seeder);
+        eventPublisher = mock(ApplicationEventPublisher.class);
+        useCase = new RegisterTeacherUseCase(repository, eventPublisher);
     }
 
     @Test
@@ -48,17 +54,52 @@ class RegisterTeacherUseCaseTest {
     }
 
     @Test
-    void shouldSeedDemoStudentsAfterRegistration() {
+    void shouldPublishRegistrationEventWithTeacherId() {
         var id = useCase.execute(new RegisterTeacherCommand(123L, "John"));
 
-        verify(seeder).seed(id);
+        var captor = ArgumentCaptor.forClass(TeacherRegisteredEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        assertThat(captor.getValue().teacherId()).isEqualTo(id);
+    }
+
+    @Test
+    void shouldRejectDuplicateTelegramChatId() {
+        var existing = Teacher.create(TeacherId.generate(), "John");
+        existing.getIdentifiers().put(IdentifierType.TELEGRAM, 123L);
+        repository.save(existing);
+        var savesBefore = repository.saveCalls;
+
+        var thrown = catchThrowable(() -> useCase.execute(new RegisterTeacherCommand(123L, "Jane")));
+
+        assertThat(thrown)
+                .isInstanceOf(TeacherAlreadyExistsException.class)
+                .isInstanceOf(DomainException.class)
+                .hasMessageContaining("123");
+        assertThat(repository.saveCalls).isEqualTo(savesBefore);
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
     void shouldRejectBlankName() {
-        assertThatThrownBy(() -> useCase.execute(new RegisterTeacherCommand(123L, "  ")))
+        var thrown = catchThrowable(() -> useCase.execute(new RegisterTeacherCommand(123L, "  ")));
+
+        assertThat(thrown)
                 .isInstanceOf(IllegalArgumentException.class)
+                .isNotInstanceOf(TeacherAlreadyExistsException.class)
                 .hasMessageContaining("blank");
+        assertThat(repository.saveCalls).isZero();
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void shouldRejectNullName() {
+        var thrown = catchThrowable(() -> useCase.execute(new RegisterTeacherCommand(123L, null)));
+
+        assertThat(thrown)
+                .isInstanceOf(NullPointerException.class)
+                .isNotInstanceOf(TeacherAlreadyExistsException.class);
+        assertThat(repository.saveCalls).isZero();
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     // --- stub ---
@@ -67,8 +108,11 @@ class RegisterTeacherUseCaseTest {
 
         private final Map<TeacherId, Teacher> store = new HashMap<>();
 
+        private int saveCalls;
+
         @Override
         public Teacher save(Teacher t) {
+            saveCalls++;
             store.put(t.getId(), t);
             return t;
         }

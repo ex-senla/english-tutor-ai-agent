@@ -12,6 +12,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.application.config.properties.DemoStudentsSpringProperties;
 import com.hydroyura.eta.teacher.application.demo.DemoStudentsConfig;
 import com.hydroyura.eta.teacher.application.demo.DemoStudentsSeeder;
+import com.hydroyura.eta.teacher.application.event.TeacherRegisteredEventListener;
 import com.hydroyura.eta.teacher.application.usecase.CompleteOnboardingAttempt;
 import com.hydroyura.eta.teacher.application.usecase.CompleteOnboardingUseCase;
 import com.hydroyura.eta.teacher.application.usecase.CreateStudentWithDictionaryAttempt;
@@ -22,6 +23,7 @@ import com.hydroyura.eta.teacher.application.usecase.TeacherDirectoryService;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.Random;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -30,8 +32,13 @@ import org.springframework.context.annotation.Configuration;
 public class TeacherModuleConfig {
 
     @Bean
-    RegisterTeacher registerTeacher(TeacherRepository repository, DemoStudentsSeeder demoStudentsSeeder) {
-        return new RegisterTeacherUseCase(repository, demoStudentsSeeder);
+    RegisterTeacher registerTeacher(TeacherRepository repository, ApplicationEventPublisher eventPublisher) {
+        return new RegisterTeacherUseCase(repository, eventPublisher);
+    }
+
+    @Bean
+    TeacherRegisteredEventListener teacherRegisteredEventListener(DemoStudentsSeeder demoStudentsSeeder) {
+        return new TeacherRegisteredEventListener(demoStudentsSeeder);
     }
 
     @Bean

@@ -53,7 +53,7 @@ class DemoStudentsSeederIdempotencyTest extends PostgresIntegrationTestBase {
     void shouldRegisterAndSeedIdempotently() {
         var chatId = 555L;
 
-        // (a) регистрация через use case: commit без UnexpectedRollbackException
+        // (a) регистрация через use case: demo-сидирование выполняется post-commit (AFTER_COMMIT)
         registerTeacher.execute(new RegisterTeacherCommand(chatId, "John"));
 
         var teacher = teacherRepository.findByIdentifier(IdentifierType.TELEGRAM, chatId).orElseThrow();
@@ -63,7 +63,7 @@ class DemoStudentsSeederIdempotencyTest extends PostgresIntegrationTestBase {
             assertThat(findWords.findByDictionaryId(dictionaryId)).isNotEmpty();
         }
 
-        // (b) повторный запуск сидера в явной транзакции: commit успешен, дублей нет
+        // (b) повторный запуск сидера поверх post-commit шага регистрации: дублей нет
         transactionTemplate.executeWithoutResult(status -> seeder.seed(teacher.getId()));
 
         var after = teacherRepository.findByIdentifier(IdentifierType.TELEGRAM, chatId).orElseThrow();
