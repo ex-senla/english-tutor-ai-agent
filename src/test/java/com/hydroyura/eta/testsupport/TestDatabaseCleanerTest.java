@@ -41,6 +41,7 @@ class TestDatabaseCleanerTest {
                         "exercise",
                         "support_message",
                         "support_thread",
+                        "audit_log",
                         "chat");
     }
 

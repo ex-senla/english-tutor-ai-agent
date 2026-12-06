@@ -71,7 +71,7 @@ public class BackCbAdminTransition implements Transition<Action.Callback> {
 
     private ActionResult toThreads(Chat chat) {
         chat.remove(SUPPORT_THREAD_ID);
-        var rows = findSupportThreads.findAll().stream()
+        var rows = findSupportThreads.findAllOpen().stream()
                 .map(thread -> new AdminView.ThreadRow(thread, teacherDirectory.findById(thread.teacherId())
                         .map(info -> info.name())
                         .orElse("?")))

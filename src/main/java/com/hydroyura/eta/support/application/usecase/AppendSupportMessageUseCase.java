@@ -26,7 +26,7 @@ public class AppendSupportMessageUseCase implements AppendSupportMessage {
         OptimisticLockingFailureException failure = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                appendSupportMessageAttempt.append(threadId, author, text);
+                appendSupportMessageAttempt.append(threadId, author, text, command.actorTeacherId());
                 log.info("Support message appended to thread {} by {}", threadId.value(), author);
                 return;
             } catch (OptimisticLockingFailureException e) {

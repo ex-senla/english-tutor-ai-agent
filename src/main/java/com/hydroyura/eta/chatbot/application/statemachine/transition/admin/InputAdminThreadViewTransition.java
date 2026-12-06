@@ -51,7 +51,11 @@ public class InputAdminThreadViewTransition implements Transition<Action.Input> 
         }
 
         try {
-            appendSupportMessage.append(new AppendSupportMessageCommand(threadId, SupportAuthor.ADMIN, input.text()));
+            var actor = adminGuard.actorTeacherId(chat)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Admin teacher not found for chat " + chat.getId().chatId()));
+            appendSupportMessage.append(new AppendSupportMessageCommand(threadId, SupportAuthor.ADMIN, input.text(),
+                    actor));
         } catch (SupportMessageValidationException e) {
             return new ActionResult.TextResponse(Messages.SUPPORT_MESSAGE_VALIDATION_FAILED);
         }
@@ -62,7 +66,7 @@ public class InputAdminThreadViewTransition implements Transition<Action.Input> 
         var teacherName = teacherDirectory.findById(thread.teacherId())
                 .map(info -> info.name())
                 .orElse("?");
-        return AdminView.threadView(teacherName,
+        return AdminView.threadView(threadId, teacherName,
                 findSupportMessages.findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE));
     }
 

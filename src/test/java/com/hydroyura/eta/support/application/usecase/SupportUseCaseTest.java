@@ -32,18 +32,18 @@ class SupportUseCaseTest {
     void openShouldReuseExistingThread() {
         var teacherId = TeacherId.generate();
         var existing = SupportThread.open(SupportThreadId.generate(), teacherId, Instant.now());
-        when(repository.findByTeacherId(teacherId)).thenReturn(Optional.of(existing));
+        when(repository.findOpenByTeacherId(teacherId)).thenReturn(Optional.of(existing));
 
         var useCase = new OpenSupportThreadUseCase(repository);
 
         assertThat(useCase.open(teacherId).id()).isEqualTo(existing.getId());
-        verify(repository).findByTeacherId(teacherId);
+        verify(repository).findOpenByTeacherId(teacherId);
     }
 
     @Test
     void openShouldCreateWhenAbsent() {
         var teacherId = TeacherId.generate();
-        when(repository.findByTeacherId(teacherId)).thenReturn(Optional.empty());
+        when(repository.findOpenByTeacherId(teacherId)).thenReturn(Optional.empty());
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var useCase = new OpenSupportThreadUseCase(repository);
@@ -128,6 +128,18 @@ class SupportUseCaseTest {
 
         assertThat(result).hasSize(2);
         verify(repository).findAllSummaries();
+        verify(repository, never()).findAll();
+    }
+
+    @Test
+    void findAllOpenShouldMapOpenThreads() {
+        when(repository.findAllOpenSummaries()).thenReturn(List.of(
+                new SupportThreadInfo(SupportThreadId.generate(), TeacherId.generate(), Instant.now(), Instant.now())));
+
+        var result = new FindSupportThreadsUseCase(repository).findAllOpen();
+
+        assertThat(result).hasSize(1);
+        verify(repository).findAllOpenSummaries();
         verify(repository, never()).findAll();
     }
 }

@@ -3,17 +3,26 @@ package com.hydroyura.eta.support.infrastructure.persistence;
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.AppendSupportMessageCommand;
+import com.hydroyura.eta.support.api.support.OpenSupportThread;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
+import com.hydroyura.eta.support.domain.thread.SupportThreadStatus;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -33,6 +42,9 @@ class SupportPersistenceIntegrationTest extends PostgresIntegrationTestBase {
 
     @Autowired
     private AppendSupportMessage appendSupportMessage;
+
+    @Autowired
+    private OpenSupportThread openSupportThread;
 
     @Test
     void shouldRoundTripThreadWithMessages() {
@@ -186,13 +198,14 @@ class SupportPersistenceIntegrationTest extends PostgresIntegrationTestBase {
             Callable<Void> teacherAppend = () -> {
                 start.await();
                 appendSupportMessage.append(
-                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.TEACHER, "teacher-msg"));
+                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.TEACHER, "teacher-msg", null));
                 return null;
             };
             Callable<Void> adminAppend = () -> {
                 start.await();
                 appendSupportMessage.append(
-                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.ADMIN, "admin-msg"));
+                        new AppendSupportMessageCommand(thread.getId(), SupportAuthor.ADMIN, "admin-msg",
+                                TeacherId.generate()));
                 return null;
             };
 
@@ -210,5 +223,102 @@ class SupportPersistenceIntegrationTest extends PostgresIntegrationTestBase {
                 "SELECT text FROM support_message WHERE thread_id = ?", String.class, thread.getId().value());
 
         assertThat(texts).containsExactlyInAnyOrder("existing", "teacher-msg", "admin-msg");
+    }
+
+    @Test
+    void findOpenByTeacherIdShouldReturnOpenAndEmptyAfterClose() {
+        var teacherId = TeacherId.generate();
+        var thread = SupportThread.open(SupportThreadId.generate(), teacherId, BASE);
+        repository.save(thread);
+
+        assertThat(repository.findOpenByTeacherId(teacherId)).isPresent();
+
+        var loaded = repository.findById(thread.getId()).orElseThrow();
+        loaded.close();
+        repository.save(loaded);
+
+        assertThat(repository.findOpenByTeacherId(teacherId)).isEmpty();
+    }
+
+    @Test
+    void findAllOpenSummariesShouldExcludeClosedAndKeepCoalesceSorting() {
+        var withMessage = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), BASE);
+        withMessage.appendMessage(SupportAuthor.TEACHER, "old", BASE.plusSeconds(60));
+        repository.save(withMessage);
+
+        var noMessage = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), BASE.plusSeconds(120));
+        repository.save(noMessage);
+
+        var closed = SupportThread.open(SupportThreadId.generate(), TeacherId.generate(), BASE.plusSeconds(300));
+        closed.appendMessage(SupportAuthor.TEACHER, "closed", BASE.plusSeconds(360));
+        repository.save(closed);
+        var closedLoaded = repository.findById(closed.getId()).orElseThrow();
+        closedLoaded.close();
+        repository.save(closedLoaded);
+
+        var openSummaries = repository.findAllOpenSummaries();
+
+        assertThat(openSummaries).extracting(SupportThreadInfo::id)
+                .containsExactly(noMessage.getId(), withMessage.getId());
+        assertThat(openSummaries).extracting(SupportThreadInfo::id)
+                .doesNotContain(closed.getId());
+    }
+
+    @Test
+    void concurrentOpenAfterCloseShouldKeepAtMostOneOpenThread() throws Exception {
+        var teacherId = TeacherId.generate();
+        var original = SupportThread.open(SupportThreadId.generate(), teacherId, BASE);
+        repository.save(original);
+
+        var loaded = repository.findById(original.getId()).orElseThrow();
+        loaded.close();
+        repository.save(loaded);
+
+        var result = runConcurrent(() -> openSupportThread.open(teacherId));
+
+        var openCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM support_thread WHERE teacher_id = ? AND status = 'OPEN'",
+                Integer.class, teacherId.value());
+        var originalStatus = jdbcTemplate.queryForObject(
+                "SELECT status FROM support_thread WHERE id = ?", String.class, original.getId().value());
+
+        assertThat(openCount).isEqualTo(1);
+        assertThat(originalStatus).isEqualTo(SupportThreadStatus.CLOSED.name());
+        assertThat(result.successes).isNotEmpty();
+        assertThat(result.successes.stream().map(SupportThreadInfo::id).collect(Collectors.toSet())).hasSize(1);
+        result.failures.forEach(failure -> assertThat(failure)
+                .isInstanceOf(DataIntegrityViolationException.class));
+    }
+
+    private ConcurrentResult runConcurrent(Callable<SupportThreadInfo> task) throws InterruptedException,
+            TimeoutException {
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var start = new CountDownLatch(1);
+            List<Future<SupportThreadInfo>> futures = new ArrayList<>();
+            futures.add(executor.submit(task));
+            futures.add(executor.submit(task));
+
+            start.countDown();
+
+            var result = new ConcurrentResult();
+            for (var future : futures) {
+                try {
+                    result.successes.add(future.get(20, TimeUnit.SECONDS));
+                } catch (ExecutionException e) {
+                    result.failures.add(e.getCause());
+                }
+            }
+            return result;
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private static final class ConcurrentResult {
+
+        private final List<SupportThreadInfo> successes = new ArrayList<>();
+
+        private final List<Throwable> failures = new ArrayList<>();
     }
 }

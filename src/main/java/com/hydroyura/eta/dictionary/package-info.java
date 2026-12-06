@@ -6,6 +6,7 @@
  */
 @org.springframework.modulith.ApplicationModule(
         allowedDependencies = {"shared :: shared",
-                "shared :: llm"}
+                "shared :: llm",
+                "shared :: ai"}
 )
 package com.hydroyura.eta.dictionary;

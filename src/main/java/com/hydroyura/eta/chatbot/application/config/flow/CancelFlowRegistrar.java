@@ -1,11 +1,13 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.ImpersonationExitCmdActiveTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelCmdTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelRule;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelScreenRenderer;
@@ -38,6 +40,10 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
     private final ActiveMenuSupport activeMenuSupport;
 
     private final ActingTeacherResolver resolver;
+
+    private final AdminGuard adminGuard;
+
+    private final RecordAdminAudit recordAdminAudit;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -120,7 +126,8 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
             stateMachine.onCommand(state, Commands.CANCEL, noCancel);
         }
         // ACTIVE: имперсонация выходит, иначе no-op
-        stateMachine.onCommand(ChatState.ACTIVE, Commands.CANCEL, new ImpersonationExitCmdActiveTransition(resolver));
+        stateMachine.onCommand(ChatState.ACTIVE, Commands.CANCEL,
+                new ImpersonationExitCmdActiveTransition(resolver, adminGuard, recordAdminAudit));
     }
 
     private static EnumSet<ContextKey> union(EnumSet<ContextKey> first, EnumSet<ContextKey> second) {

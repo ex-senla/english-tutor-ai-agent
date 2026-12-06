@@ -31,7 +31,7 @@ public class ThreadsCbAdminTransition implements Transition<Action.Callback> {
         if (!adminGuard.isAdmin(chat)) {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
-        var threads = findSupportThreads.findAll();
+        var threads = findSupportThreads.findAllOpen();
         var teacherIds = threads.stream()
                 .map(thread -> thread.teacherId())
                 .collect(Collectors.toSet());

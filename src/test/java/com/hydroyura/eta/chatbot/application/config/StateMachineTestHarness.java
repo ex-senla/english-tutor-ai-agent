@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.config.flow.AccountFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.AdminFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.CancelFlowRegistrar;
@@ -46,6 +47,7 @@ import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
 import com.hydroyura.eta.student.api.student.DeleteStudent;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
+import com.hydroyura.eta.support.api.support.CloseSupportThread;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.support.api.support.OpenSupportThread;
@@ -120,11 +122,15 @@ public class StateMachineTestHarness {
 
     public final AppendSupportMessage appendSupportMessage = mock(AppendSupportMessage.class);
 
+    public final CloseSupportThread closeSupportThread = mock(CloseSupportThread.class);
+
     public final FindSupportThreads findSupportThreads = mock(FindSupportThreads.class);
 
     public final FindSupportMessages findSupportMessages = mock(FindSupportMessages.class);
 
     public final BotNotifier botNotifier = mock(BotNotifier.class);
+
+    public final RecordAdminAudit recordAdminAudit = mock(RecordAdminAudit.class);
 
     public final ChatbotSearchProperties chatbotSearchProperties = new ChatbotSearchProperties();
 
@@ -167,8 +173,9 @@ public class StateMachineTestHarness {
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
-                        findSupportMessages, activeMenuSupport, appendSupportMessage, botNotifier),
-                new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver),
+                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier,
+                        recordAdminAudit),
+                new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver, adminGuard, recordAdminAudit),
                 new StartFlowRegistrar(activeMenuSupport));
 
         return new StateMachineConfig().stateMachine(defaultResponses, registrars);

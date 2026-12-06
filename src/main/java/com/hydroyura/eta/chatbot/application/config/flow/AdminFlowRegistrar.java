@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
@@ -8,8 +9,10 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.Admin
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminMenuCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminTeacherStudentsCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminTeachersCbTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminThreadViewCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminThreadsCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.BackCbAdminTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.CloseCbAdminThreadViewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.ImpersonateCbAdminTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.InputAdminThreadViewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.TeacherCbAdminTeachersTransition;
@@ -19,6 +22,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.Threa
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
+import com.hydroyura.eta.support.api.support.CloseSupportThread;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
@@ -49,20 +53,27 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
 
     private final AppendSupportMessage appendSupportMessage;
 
+    private final CloseSupportThread closeSupportThread;
+
     private final BotNotifier botNotifier;
+
+    private final RecordAdminAudit recordAdminAudit;
 
     @Override
     public void register(StateMachine stateMachine) {
         var teachersCbAdmin = new TeachersCbAdminTransition(teacherDirectory, adminGuard);
         var threadsCbAdmin = new ThreadsCbAdminTransition(findSupportThreads, teacherDirectory, adminGuard);
         var teacherCbAdminTeachers = new TeacherCbAdminTeachersTransition(teacherDirectory, studentQuery, adminGuard);
-        var impersonateCbAdmin = new ImpersonateCbAdminTransition(adminGuard, activeMenuSupport);
+        var impersonateCbAdmin = new ImpersonateCbAdminTransition(adminGuard, activeMenuSupport, recordAdminAudit);
         var threadCbAdminThreads = new ThreadCbAdminThreadsTransition(findSupportThreads, findSupportMessages,
                 teacherDirectory, adminGuard);
         var inputAdminThreadView = new InputAdminThreadViewTransition(appendSupportMessage, findSupportThreads,
                 findSupportMessages, teacherDirectory, botNotifier, adminGuard);
         var backCbAdmin = new BackCbAdminTransition(activeMenuSupport, teacherDirectory, findSupportThreads,
                 adminGuard);
+        var closeCbAdminThreadView = new CloseCbAdminThreadViewTransition(closeSupportThread, findSupportThreads,
+                teacherDirectory, adminGuard);
+        var adminThreadViewCb = new AdminThreadViewCbTransition(closeCbAdminThreadView, backCbAdmin);
 
         stateMachine.onCallback(ADMIN_MENU, Callbacks.ADMIN,
                 new AdminMenuCbTransition(teachersCbAdmin, threadsCbAdmin, backCbAdmin));
@@ -72,7 +83,7 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
                 new AdminTeacherStudentsCbTransition(impersonateCbAdmin, backCbAdmin));
         stateMachine.onCallback(ADMIN_THREADS, Callbacks.ADMIN,
                 new AdminThreadsCbTransition(threadCbAdminThreads, backCbAdmin));
-        stateMachine.onCallback(ADMIN_THREAD_VIEW, Callbacks.ADMIN, backCbAdmin);
+        stateMachine.onCallback(ADMIN_THREAD_VIEW, Callbacks.ADMIN, adminThreadViewCb);
         stateMachine.onInput(ADMIN_THREAD_VIEW, inputAdminThreadView);
     }
 }

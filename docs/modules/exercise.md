@@ -103,12 +103,12 @@
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {"dictionary :: dictionary",
-        "dictionary :: word", "shared :: shared", "shared :: llm"})
+        "dictionary :: word", "shared :: shared", "shared :: llm", "shared :: ai"})
 ```
 
 ## Инфраструктура
 - `SpringAiExerciseGenerator` — адаптер порта `ExerciseGenerator` на Spring AI
-  (`ChatClient`), читает `ExerciseGenerationProperties`; **не зависит от каталога тем**:
+  (`ChatClient`, бин поставляется конфигурацией `shared :: ai`), читает `ExerciseGenerationProperties`; **не зависит от каталога тем**:
   отображаемую тему получает параметром `displayTopic`, промпт-фрагмент резолвит по `slug`
   напрямую из ресурсов (плейсхолдер `{topicGuidance}`, отсутствующий/пустой фрагмент → WARN +
   базовый промпт). Возвращает `ExerciseDraft` (без `ExerciseId`/статуса/темы); user-сообщение

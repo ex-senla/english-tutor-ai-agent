@@ -8,6 +8,7 @@
         allowedDependencies = {"dictionary :: dictionary",
                 "dictionary :: word",
                 "shared :: shared",
-                "shared :: llm"}
+                "shared :: llm",
+                "shared :: ai"}
 )
 package com.hydroyura.eta.exercise;

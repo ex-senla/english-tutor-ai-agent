@@ -133,6 +133,8 @@ public final class Callbacks {
 
     public static final String THREAD = "thread";
 
+    public static final String CLOSE_THREAD = "closethread";
+
     public static final String TEACHER = "teacher";
 
     public static final String MENU = "menu";

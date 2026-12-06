@@ -1,5 +1,9 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.admin;
 
+import com.hydroyura.eta.audit.api.audit.AdminAuditAction;
+import com.hydroyura.eta.audit.api.audit.AdminAuditTargetType;
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
+import com.hydroyura.eta.audit.api.audit.RecordAdminAuditCommand;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -20,6 +24,8 @@ public class ImpersonateCbAdminTransition implements Transition<Action.Callback>
 
     private final ActiveMenuSupport activeMenuSupport;
 
+    private final RecordAdminAudit recordAdminAudit;
+
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         if (!adminGuard.isAdmin(chat)) {
@@ -27,6 +33,16 @@ public class ImpersonateCbAdminTransition implements Transition<Action.Callback>
         }
 
         var teacherId = new TeacherId(UUID.fromString(callback.data().arg(1)));
+        var actor = adminGuard.actorTeacherId(chat)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Admin teacher not found for chat " + chat.getId().chatId()));
+        recordAdminAudit.record(new RecordAdminAuditCommand(
+                actor,
+                AdminAuditAction.IMPERSONATION_START,
+                AdminAuditTargetType.TEACHER,
+                teacherId.value(),
+                null));
+
         chat.put(ACTING_TEACHER_ID, teacherId.value().toString());
         chat.removeAll(ContextKey.TEACHER_BOUND_KEYS);
         chat.updateState(ChatState.ACTIVE);

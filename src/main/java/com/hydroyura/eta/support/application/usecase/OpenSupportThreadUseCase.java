@@ -20,7 +20,7 @@ public class OpenSupportThreadUseCase implements OpenSupportThread {
 
     @Override
     public SupportThreadInfo open(TeacherId teacherId) {
-        var thread = supportThreadRepository.findByTeacherId(teacherId)
+        var thread = supportThreadRepository.findOpenByTeacherId(teacherId)
                 .orElseGet(() -> {
                     var created = SupportThread.open(SupportThreadId.generate(), teacherId, Instant.now());
                     log.info("Support thread opened for teacher {}", teacherId.value());

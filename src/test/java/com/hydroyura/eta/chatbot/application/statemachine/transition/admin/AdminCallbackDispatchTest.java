@@ -191,7 +191,7 @@ class AdminCallbackDispatchTest {
     @Test
     void backCbAdminShouldReturnToThreadsOnBackThreads() {
         var findThreads = mock(FindSupportThreads.class);
-        when(findThreads.findAll()).thenReturn(List.of());
+        when(findThreads.findAllOpen()).thenReturn(List.of());
         var transition = new BackCbAdminTransition(mock(ActiveMenuSupport.class), mock(TeacherDirectory.class),
                 findThreads, adminGuard());
 
@@ -237,6 +237,46 @@ class AdminCallbackDispatchTest {
 
         assertThat(result).isEqualTo(new ActionResult.TextResponse(USE_BUTTONS_BELOW));
         assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREAD_VIEW);
+    }
+
+    @Test
+    void adminThreadViewShouldDispatchCloseAndBackThreads() {
+        var close = mock(CloseCbAdminThreadViewTransition.class);
+        var back = mock(BackCbAdminTransition.class);
+        var transition = new AdminThreadViewCbTransition(close, back);
+
+        var closeCallback = Action.callback("adm:closethread:123e4567-e89b-12d3-a456-426614174000", 1);
+        transition.transit(chat, closeCallback);
+        verify(close).transit(chat, closeCallback);
+
+        var backCallback = Action.callback("adm:back:threads", 1);
+        transition.transit(chat, backCallback);
+        verify(back).transit(chat, backCallback);
+    }
+
+    @Test
+    void adminThreadViewShouldFallBackOnUnknown() {
+        var close = mock(CloseCbAdminThreadViewTransition.class);
+        var back = mock(BackCbAdminTransition.class);
+        var transition = new AdminThreadViewCbTransition(close, back);
+
+        var result = transition.transit(chat, Action.callback("adm:unknown", 1));
+
+        assertThat(result).isEqualTo(new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+        verify(close, never()).transit(any(), any());
+        verify(back, never()).transit(any(), any());
+    }
+
+    @Test
+    void adminThreadViewShouldFallBackOnCloseWithoutId() {
+        var close = mock(CloseCbAdminThreadViewTransition.class);
+        var back = mock(BackCbAdminTransition.class);
+        var transition = new AdminThreadViewCbTransition(close, back);
+
+        var result = transition.transit(chat, Action.callback("adm:closethread", 1));
+
+        assertThat(result).isEqualTo(new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+        verify(close, never()).transit(any(), any());
     }
 
     private BackCbAdminTransition backTransition(ActiveMenuSupport activeMenuSupport) {

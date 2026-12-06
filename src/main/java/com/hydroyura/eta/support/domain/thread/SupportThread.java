@@ -60,6 +60,15 @@ public class SupportThread {
         return thread;
     }
 
+    /**
+     * Переводит статус треда в {@link SupportThreadStatus#CLOSED}. Идемпотентная операция:
+     * повторный вызов на уже закрытом треде присваивает то же значение и не меняет
+     * {@code createdAt}, {@code lastMessageAt} и список сообщений.
+     */
+    public void close() {
+        this.status = SupportThreadStatus.CLOSED;
+    }
+
     public void appendMessage(SupportAuthor author, String text, Instant createdAt) {
         Objects.requireNonNull(author, "SupportAuthor must not be null");
         Objects.requireNonNull(text, "Text must not be null");

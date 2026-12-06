@@ -1,11 +1,14 @@
 package com.hydroyura.eta.support.application.config;
 
+import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
+import com.hydroyura.eta.support.api.support.CloseSupportThread;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.support.api.support.OpenSupportThread;
 import com.hydroyura.eta.support.application.usecase.AppendSupportMessageAttempt;
 import com.hydroyura.eta.support.application.usecase.AppendSupportMessageUseCase;
+import com.hydroyura.eta.support.application.usecase.CloseSupportThreadUseCase;
 import com.hydroyura.eta.support.application.usecase.FindSupportMessagesUseCase;
 import com.hydroyura.eta.support.application.usecase.FindSupportThreadsUseCase;
 import com.hydroyura.eta.support.application.usecase.OpenSupportThreadUseCase;
@@ -23,13 +26,19 @@ public class SupportConfig {
     }
 
     @Bean
-    AppendSupportMessageAttempt appendSupportMessageAttempt(SupportThreadRepository repository) {
-        return new AppendSupportMessageAttempt(repository);
+    AppendSupportMessageAttempt appendSupportMessageAttempt(SupportThreadRepository repository,
+            RecordAdminAudit recordAdminAudit) {
+        return new AppendSupportMessageAttempt(repository, recordAdminAudit);
     }
 
     @Bean
     AppendSupportMessage appendSupportMessage(AppendSupportMessageAttempt attempt) {
         return new AppendSupportMessageUseCase(attempt);
+    }
+
+    @Bean
+    CloseSupportThread closeSupportThread(SupportThreadRepository repository, RecordAdminAudit recordAdminAudit) {
+        return new CloseSupportThreadUseCase(repository, recordAdminAudit);
     }
 
     @Bean
