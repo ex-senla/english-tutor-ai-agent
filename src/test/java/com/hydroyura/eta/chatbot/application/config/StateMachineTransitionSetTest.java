@@ -1,7 +1,7 @@
 package com.hydroyura.eta.chatbot.application.config;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
-import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
@@ -57,7 +57,7 @@ class StateMachineTransitionSetTest {
 
     @BeforeEach
     void setUp() {
-        stateMachine = new StateMachineTestHarness().build(Map.<ChatState, Handler>of());
+        stateMachine = new StateMachineTestHarness().build(Map.<ChatState, ActionResult>of());
     }
 
     @Test

@@ -53,7 +53,7 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
   резолвится только состоянием)
 
 `applyAction(Chat, Action)` выбирает таблицу по типу действия. Если переход не найден —
-дефолтный `Handler` состояния. Сохранение чата выполняет вызывающий код (`EnglishTutorBot`
+дефолтный ответ состояния из `defaultResponses`. Сохранение чата выполняет вызывающий код (`EnglishTutorBot`
 после `applyAction`), машина репозиториев не знает.
 
 Регистрация: `onCommand(state, команда, t)` / `onButton(state, кнопка, t)` /
@@ -102,16 +102,24 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 дубликата (`WordAlreadyExistsException`). Перевод предлагает порт `WordTranslator` из
 `dictionary.api.word` (адаптер на Spring AI — `dictionary.infrastructure.ai.SpringAiWordTranslator`).
 
-### Handler (Application, `application/statemachine/handler`)
+### Default-ответы (`view/DefaultResponsesConfig`)
 Дефолтная реакция состояния на любой нераспознанный триггер («Введите имя ученика»,
-«Используйте кнопки ниже», ...). Один `@Component` на состояние (30 штук), собираются в
-`Map<ChatState, Handler>` бином `chatStateHandlerMap` в `StateMachineConfig`.
+«Используйте кнопки ниже», ...). Задана статической картой `Map<ChatState, ActionResult>
+defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.chatbot.view.DefaultResponsesConfig`):
+`EnumMap` на 30 состояний (по одной записи на значение `ChatState`), обёрнутая в
+`Collections.unmodifiableMap`. Полнота проверяется fail-fast при создании бина
+(`DefaultResponsesConfig.requireComplete` — `IllegalStateException`, если какое-то состояние
+не покрыто). Бин инъектируется в `StateMachine`, поэтому routing-слой (`application`) не
+импортирует `chatbot.view` в механизме default-ответов. При добавлении нового значения
+`ChatState` fail-fast и интеграционный тест полноты (`DefaultResponsesCoverageTest`) требуют
+явно добавить запись в карту.
 
 ### StateMachineConfig (`application/config`)
-Тонкая точка сборки: `@Bean stateMachine(Map<ChatState, Handler> chatStateHandlerMap,
-List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` из карты обработчиков,
-вызывает `register(...)` у каждого конфигуратора из списка и после регистрации проверяет
-`isReady()` (при неготовности — `IllegalStateException`). Прямых регистраций `on*` и приватных
+Тонкая точка сборки: `@Bean stateMachine(Map<ChatState, ActionResult> defaultResponses,
+List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` из карты дефолтных
+ответов, вызывает `register(...)` у каждого конфигуратора из списка и после регистрации проверяет
+`isReady()` (при неготовности — `IllegalStateException`). Полноту карты в точке сборки НЕ проверяет
+(она гарантирована при создании бина). Прямых регистраций `on*` и приватных
 масс-методов в точке сборки нет; список конфигураторов Spring собирает автоматически.
 
 Регистрация переходов разнесена по 11 конфигураторам в пакете `application/config/flow`,
@@ -255,10 +263,6 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 `GenerateExercisePdf` — пара PDF: упражнение + ответы).
 
 ## Известные долги
-- `StateMachine.isReady()` не проверяет полноту таблиц (TODO в коде): состояние без `Handler`
-  даст NPE в рантайме
-- Опечатка в именах `AwatingExerciseAnswerHandler` / `AwatingExerciseTopicHandler` /
-  `AwatingExerciseTypeHandler` (→ `Awaiting...`)
 - Поиск имени ученика: batch-загрузка активных учеников (`findAllActiveByIds`) + фильтрация в Java
 - Контекст чата остаётся stringly-typed: `Map<String, Object>` + касты, несмотря на `ContextKey`
   (`StudentSupport` использует строку `"selectedStudentId"`)

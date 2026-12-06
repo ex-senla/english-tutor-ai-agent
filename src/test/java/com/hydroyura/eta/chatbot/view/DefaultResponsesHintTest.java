@@ -1,4 +1,4 @@
-package com.hydroyura.eta.chatbot.application.statemachine.handler;
+package com.hydroyura.eta.chatbot.view;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -6,21 +6,13 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class NewStateHandlerHintTest {
+class DefaultResponsesHintTest {
 
-    private final StateMachine machine = new StateMachine(Map.of(
-            ChatState.ACCOUNT, new AccountHandler(),
-            ChatState.SUPPORT, new SupportHandler(),
-            ChatState.ADMIN_MENU, new AdminMenuHandler(),
-            ChatState.ADMIN_TEACHERS, new AdminTeachersHandler(),
-            ChatState.ADMIN_TEACHER_STUDENTS, new AdminTeacherStudentsHandler(),
-            ChatState.ADMIN_THREADS, new AdminThreadsHandler(),
-            ChatState.ADMIN_THREAD_VIEW, new AdminThreadViewHandler()));
+    private final StateMachine machine = new StateMachine(new DefaultResponsesConfig().defaultResponses());
 
     @Test
     void unexpectedCommandShouldReturnHandlerHintWithoutChangingState() {

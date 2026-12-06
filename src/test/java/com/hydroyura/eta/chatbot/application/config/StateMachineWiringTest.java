@@ -1,7 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
-import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -61,12 +60,12 @@ class StateMachineWiringTest {
                 new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
                 new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
 
-        var handlers = Map.<ChatState, Handler>of(
-                ChatState.STUDENT_DICTIONARY, sentinelHandler(),
-                ChatState.AWAITING_EXERCISE_WORD_SELECTION, sentinelHandler(),
-                ChatState.STUDENT_OPTIONS, sentinelHandler());
+        var defaultResponses = Map.<ChatState, ActionResult>of(
+                ChatState.STUDENT_DICTIONARY, sentinel(),
+                ChatState.AWAITING_EXERCISE_WORD_SELECTION, sentinel(),
+                ChatState.STUDENT_OPTIONS, sentinel());
 
-        stateMachine = harness.build(handlers);
+        stateMachine = harness.build(defaultResponses);
     }
 
     @Test
@@ -152,19 +151,8 @@ class StateMachineWiringTest {
                 .isNotEqualTo(SENTINEL);
     }
 
-    private Handler sentinelHandler() {
-        return new Handler() {
-
-            @Override
-            public ActionResult handle(Chat chat) {
-                return new ActionResult.TextResponse(SENTINEL);
-            }
-
-            @Override
-            public ChatState getChatState() {
-                return ChatState.STUDENT_DICTIONARY;
-            }
-        };
+    private ActionResult sentinel() {
+        return new ActionResult.TextResponse(SENTINEL);
     }
 
     private String textOf(ActionResult result) {

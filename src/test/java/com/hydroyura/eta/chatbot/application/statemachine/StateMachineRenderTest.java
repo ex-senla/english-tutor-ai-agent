@@ -1,6 +1,5 @@
 package com.hydroyura.eta.chatbot.application.statemachine;
 
-import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
@@ -15,7 +14,8 @@ class StateMachineRenderTest {
 
     @Test
     void shouldRenderDefaultViewWithoutMutatingChat() {
-        var stateMachine = new StateMachine(Map.of(ChatState.ACTIVE, handler(ChatState.ACTIVE, "default-view")));
+        var stateMachine = new StateMachine(
+                Map.of(ChatState.ACTIVE, new ActionResult.TextResponse("default-view")));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);
@@ -26,20 +26,5 @@ class StateMachineRenderTest {
         assertThat(result).isEqualTo(new ActionResult.TextResponse("default-view"));
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "v");
-    }
-
-    private Handler handler(ChatState state, String text) {
-        return new Handler() {
-
-            @Override
-            public ActionResult handle(Chat chat) {
-                return new ActionResult.TextResponse(text);
-            }
-
-            @Override
-            public ChatState getChatState() {
-                return state;
-            }
-        };
     }
 }

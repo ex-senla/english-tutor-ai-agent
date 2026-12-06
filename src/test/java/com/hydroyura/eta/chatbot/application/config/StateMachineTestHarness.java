@@ -16,7 +16,6 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPagination
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
-import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
@@ -24,6 +23,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexe
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
@@ -124,7 +124,7 @@ public class StateMachineTestHarness {
     public final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties =
             new ChatbotExerciseGenerationProperties();
 
-    public StateMachine build(Map<ChatState, Handler> handlers) {
+    public StateMachine build(Map<ChatState, ActionResult> defaultResponses) {
         var resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
         var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory);
         var adminGuard = new AdminGuard(findTeacher, teacherDirectory);
@@ -156,6 +156,6 @@ public class StateMachineTestHarness {
                 new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver),
                 new StartFlowRegistrar(activeMenuSupport));
 
-        return new StateMachineConfig().stateMachine(handlers, registrars);
+        return new StateMachineConfig().stateMachine(defaultResponses, registrars);
     }
 }

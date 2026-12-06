@@ -1,6 +1,7 @@
-package com.hydroyura.eta.chatbot.application.statemachine.handler;
+package com.hydroyura.eta.chatbot.view;
 
 import com.hydroyura.eta.PostgresIntegrationTestBase;
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -8,16 +9,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class ChatStateHandlerCoverageTest extends PostgresIntegrationTestBase {
+class DefaultResponsesCoverageTest extends PostgresIntegrationTestBase {
 
     @Autowired
-    private Map<ChatState, Handler> handlers;
+    private Map<ChatState, ActionResult> defaultResponses;
 
     @Test
-    void everyChatStateShouldHaveHandler() {
+    void everyChatStateShouldHaveDefaultResponse() {
         for (var state : ChatState.values()) {
-            assertThat(handlers.get(state))
-                    .as("Handler for state %s", state)
+            assertThat(defaultResponses.get(state))
+                    .as("Default response for state %s", state)
                     .isNotNull();
         }
     }

@@ -4,7 +4,6 @@ import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
-import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.TransitionKey;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +23,7 @@ public class StateMachine {
 
     private final Map<TransitionKey, Transition<? super Action.Button>> buttonTransitions = new HashMap<>();
 
-    private final Map<ChatState, Handler> defaultHandlers;
+    private final Map<ChatState, ActionResult> defaultResponses;
 
     public void onCommand(ChatState initialState, String command, Transition<? super Action.Command> transition) {
         commandTransitions.put(new TransitionKey(initialState, command), transition);
@@ -43,7 +42,7 @@ public class StateMachine {
     }
 
     public ActionResult render(Chat chat) {
-        return defaultHandlers.get(chat.getState()).handle(chat);
+        return defaultResponses.get(chat.getState());
     }
 
     public ActionResult applyAction(Chat chat, Action action) {
@@ -61,7 +60,7 @@ public class StateMachine {
 
     private <T extends Action> ActionResult apply(Chat chat, Transition<? super T> transition, T action) {
         if (transition == null) {
-            return defaultHandlers.get(chat.getState()).handle(chat);
+            return defaultResponses.get(chat.getState());
         }
 
         return transition.transit(chat, action);
