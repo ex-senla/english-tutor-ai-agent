@@ -20,8 +20,11 @@ final class TeacherJpaMapper {
     void sync(TeacherJpa entity, Teacher domain) {
         entity.name = domain.getName();
         entity.onboardingCompleted = domain.isOnboardingCompleted();
-        entity.getStudentIds().clear();
-        domain.getStudentIds().forEach(id -> entity.getStudentIds().add(id.value()));
+        var domainIds = domain.getStudentIds().stream()
+                .map(StudentId::value)
+                .collect(Collectors.toSet());
+        entity.getStudentIds().removeIf(id -> !domainIds.contains(id));
+        entity.getStudentIds().addAll(domainIds);
         syncIdentifiers(entity, domain.getIdentifiers().asMap());
     }
 

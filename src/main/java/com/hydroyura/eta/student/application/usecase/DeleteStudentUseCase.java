@@ -2,44 +2,49 @@ package com.hydroyura.eta.student.application.usecase;
 
 import com.hydroyura.eta.student.api.student.DeleteStudent;
 import com.hydroyura.eta.student.api.student.DeleteStudentCommand;
-import com.hydroyura.eta.student.domain.student.LessonRepository;
-import com.hydroyura.eta.student.domain.student.StudentRepository;
-import com.hydroyura.eta.student.domain.student.exception.StudentDeletionNotAllowedException;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
 public class DeleteStudentUseCase implements DeleteStudent {
 
-    private final StudentRepository studentRepository;
+    private static final int MAX_ATTEMPTS = 3;
 
-    private final LessonRepository lessonRepository;
+    private static final long RETRY_BACKOFF_MILLIS = 50;
+
+    private final DeleteStudentAttempt attempt;
 
     @Override
     public void execute(DeleteStudentCommand command) {
         Objects.requireNonNull(command, "command must not be null");
         Objects.requireNonNull(command.studentId(), "studentId must not be null");
 
-        var student = studentRepository.findById(command.studentId())
-                .orElseThrow(() -> new IllegalArgumentException("Student not found: " + command.studentId()));
-
-        // Идемпотентность: повторное удаление — no-op, активный урок не проверяется.
-        if (student.isDeleted()) {
-            return;
+        OptimisticLockingFailureException failure = null;
+        for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+            try {
+                attempt.execute(command);
+                log.info("Student '{}' marked as deleted", command.studentId());
+                return;
+            } catch (OptimisticLockingFailureException e) {
+                failure = e;
+                log.warn("Optimistic lock conflict deleting student {}, attempt {}/{}",
+                        command.studentId(), attemptNumber, MAX_ATTEMPTS, e);
+                if (attemptNumber < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
+            }
         }
+        throw failure;
+    }
 
-        if (lessonRepository.findActiveByStudentId(command.studentId()).isPresent()) {
-            throw new StudentDeletionNotAllowedException(
-                    "Student has an active lesson: " + command.studentId());
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
-
-        student.markDeleted();
-        studentRepository.save(student);
-
-        log.info("Student '{}' marked as deleted", student.getName());
     }
 }

@@ -57,7 +57,7 @@ final class DictionaryJpaMapper {
         jpa.targetRepetitions = word.getTargetRepetitions();
         jpa.currentRepetitions = word.getCurrentRepetitions();
         jpa.resetCount = word.getResetCount();
-        jpa.getTranslations().clear();
+        jpa.getTranslations().removeIf(translation -> !word.getTranslations().contains(translation));
         jpa.getTranslations().addAll(word.getTranslations());
     }
 

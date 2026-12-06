@@ -3,31 +3,45 @@ package com.hydroyura.eta.student.application.usecase;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.EndLessonCommand;
 import com.hydroyura.eta.student.api.lesson.EndLessonResult;
-import com.hydroyura.eta.student.domain.student.LessonRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
 public class EndLessonUseCase implements EndLesson {
 
-    private final LessonRepository lessonRepository;
+    private static final int MAX_ATTEMPTS = 3;
+
+    private static final long RETRY_BACKOFF_MILLIS = 50;
+
+    private final EndLessonAttempt attempt;
 
     @Override
     public EndLessonResult execute(EndLessonCommand cmd) {
-        var lesson = lessonRepository.findById(cmd.lessonId())
-                .orElseThrow(() -> new IllegalArgumentException("Lesson not found: " + cmd.lessonId()));
+        OptimisticLockingFailureException failure = null;
+        for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+            try {
+                var result = attempt.execute(cmd);
+                log.info("Lesson {} ended", cmd.lessonId().value());
+                return result;
+            } catch (OptimisticLockingFailureException e) {
+                failure = e;
+                log.warn("Optimistic lock conflict ending lesson {}, attempt {}/{}",
+                        cmd.lessonId(), attemptNumber, MAX_ATTEMPTS, e);
+                if (attemptNumber < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
+            }
+        }
+        throw failure;
+    }
 
-        var startedAt = lesson.getStartedAt();
-        var wordIds = lesson.getWordInfoIds();
-
-        lesson.end();
-        lessonRepository.save(lesson);
-
-        log.info("Lesson {} ended", cmd.lessonId().value());
-
-        return new EndLessonResult(startedAt, lesson.getEndedAt(), wordIds);
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

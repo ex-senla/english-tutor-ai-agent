@@ -1,16 +1,21 @@
 package com.hydroyura.eta.student.application.usecase;
 
+import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.student.api.lesson.*;
+import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.domain.student.Lesson;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.domain.student.Student;
+import com.hydroyura.eta.student.domain.student.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,19 +29,25 @@ class LessonUseCasesTest {
 
     private StubLessonRepository repository;
 
+    private StubStudentRepository studentRepository;
+
     @BeforeEach
     void setUp() {
         repository = new StubLessonRepository();
-        startLesson = new StartLessonUseCase(repository);
-        addWordToLesson = new AddWordToLessonUseCase(repository);
-        endLesson = new EndLessonUseCase(repository);
+        studentRepository = new StubStudentRepository();
+        startLesson = new StartLessonUseCase(studentRepository, repository);
+        addWordToLesson = new AddWordToLessonUseCase(new AddWordToLessonAttempt(repository));
+        endLesson = new EndLessonUseCase(new EndLessonAttempt(repository));
     }
 
     @Test
     void shouldFullLessonLifecycle() {
+        var student = Student.create(StudentId.generate(), DictionaryId.generate(), "Иван", CefrLevel.A2);
+        studentRepository.save(student);
+
         // start
         var lessonId = startLesson.execute(
-                new StartLessonCommand(StudentId.generate(), "Lesson 1"));
+                new StartLessonCommand(student.getId(), "Lesson 1"));
 
         assertThat(lessonId).isNotNull();
 
@@ -54,7 +65,7 @@ class LessonUseCasesTest {
                 com.hydroyura.eta.student.domain.student.LessonStatus.ENDED);
     }
 
-    // --- stub ---
+    // --- stubs ---
 
     static class StubLessonRepository implements LessonRepository {
 
@@ -74,6 +85,41 @@ class LessonUseCasesTest {
         @Override
         public Optional<Lesson> findActiveByStudentId(StudentId sid) {
             return Optional.empty();
+        }
+    }
+
+    static class StubStudentRepository implements StudentRepository {
+
+        private final Map<StudentId, Student> store = new HashMap<>();
+
+        @Override
+        public Student save(Student student) {
+            store.put(student.getId(), student);
+            return student;
+        }
+
+        @Override
+        public Optional<Student> findById(StudentId id) {
+            return Optional.ofNullable(store.get(id)).filter(s -> !s.isDeleted());
+        }
+
+        @Override
+        public Optional<Student> findByIdIncludingDeleted(StudentId id) {
+            return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public boolean existsByNameInIds(Set<StudentId> ids, String name) {
+            return ids.stream().map(store::get)
+                    .anyMatch(s -> s != null && !s.isDeleted() && s.getName().equalsIgnoreCase(name));
+        }
+
+        @Override
+        public java.util.List<Student> findAllActiveByIds(Set<StudentId> ids) {
+            return ids.stream().map(store::get)
+                    .filter(java.util.Objects::nonNull)
+                    .filter(s -> !s.isDeleted())
+                    .toList();
         }
     }
 }

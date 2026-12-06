@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -26,6 +27,10 @@ public class DictionaryJpa {
 
     @Column(name = "name", nullable = false)
     String name;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    long version;
 
     @OneToMany(mappedBy = "dictionary", cascade = CascadeType.ALL, orphanRemoval = true)
     Set<WordInfoJpa> wordInfos = new HashSet<>();

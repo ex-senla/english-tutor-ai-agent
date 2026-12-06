@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.hydroyura.eta.dictionary.api.word.WordInfoId.generate;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WordInfoSpecificationsTest {
 
@@ -37,9 +38,10 @@ class WordInfoSpecificationsTest {
     }
 
     @Test
-    void shouldRejectNullTranslations() {
-        var wordInfo = new WordInfo(generate(), new Word("apple"), null, PartOfSpeech.NOUN, 10, 0, 0);
-        assertThat(specs.translationsNotNull().isSatisfiedBy(wordInfo)).isFalse();
+    void shouldRejectNullTranslationsOnConstruction() {
+        assertThatThrownBy(
+                () -> new WordInfo(generate(), new Word("apple"), null, PartOfSpeech.NOUN, 10, 0, 0))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test

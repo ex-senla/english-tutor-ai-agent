@@ -40,7 +40,8 @@ class AddWordInfoToDictionaryUseCaseTest {
                 /* maxTargetRepetitions */ 100), /* defaultTargetRepetitions */ 10);
         repository = new StubDictionaryRepository();
 
-        useCase = new AddWordToDictionaryUseCase(repository, wordInfoFactory, wordFactory);
+        useCase = new AddWordToDictionaryUseCase(
+                new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory));
     }
 
     @Test

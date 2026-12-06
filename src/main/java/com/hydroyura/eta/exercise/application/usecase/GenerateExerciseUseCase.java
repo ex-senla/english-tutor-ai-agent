@@ -1,7 +1,6 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
@@ -13,40 +12,35 @@ import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @Slf4j
 public class GenerateExerciseUseCase implements GenerateExercise {
 
-    private final ExerciseRepository repository;
+    private static final int MAX_ATTEMPTS = 3;
+
+    private static final long RETRY_BACKOFF_MILLIS = 50;
 
     private final ExerciseGenerator generator;
 
     private final FindWords findWords;
 
-    private final IncrementWordRepetitions incrementWordRepetitions;
-
     private final GrammarTopicCatalog topicCatalog;
 
-    private final TransactionTemplate transactionTemplate;
+    private final PersistGeneratedExerciseAttempt persistAttempt;
 
-    public GenerateExerciseUseCase(ExerciseRepository repository, ExerciseGenerator generator, FindWords findWords,
-            IncrementWordRepetitions incrementWordRepetitions, GrammarTopicCatalog topicCatalog,
-            TransactionTemplate transactionTemplate) {
-        this.repository = Objects.requireNonNull(repository, "repository must not be null");
+    public GenerateExerciseUseCase(ExerciseGenerator generator, FindWords findWords,
+            GrammarTopicCatalog topicCatalog, PersistGeneratedExerciseAttempt persistAttempt) {
         this.generator = Objects.requireNonNull(generator, "generator must not be null");
         this.findWords = Objects.requireNonNull(findWords, "findWords must not be null");
-        this.incrementWordRepetitions = Objects.requireNonNull(incrementWordRepetitions,
-                "incrementWordRepetitions must not be null");
         this.topicCatalog = Objects.requireNonNull(topicCatalog, "topicCatalog must not be null");
-        this.transactionTemplate = Objects.requireNonNull(transactionTemplate, "transactionTemplate must not be null");
+        this.persistAttempt = Objects.requireNonNull(persistAttempt, "persistAttempt must not be null");
     }
 
     @Override
@@ -63,6 +57,7 @@ public class GenerateExerciseUseCase implements GenerateExercise {
                 .map(wp -> new WordData(wp.value(), wp.translations(), wp.partOfSpeech().name()))
                 .collect(Collectors.toSet());
 
+        // LLM-вызов выполнен вне транзакции и вне retry.
         var dto = generator.generate(command, wordDataList);
         exercise.setContent(dto.content());
         exercise.setExpectedAnswers(dto.expectedAnswers());
@@ -70,11 +65,26 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
         var usedIds = determineUsedWordIds(words, dto.items());
 
-        // LLM-вызов выполнен вне транзакции; запись упражнения и инкременты — атомарно в короткой транзакции.
-        transactionTemplate.executeWithoutResult(status -> {
-            repository.save(exercise);
-            incrementWordRepetitions.execute(command.dictionaryId(), usedIds);
-        });
+        // write-единица (save + инкременты) повторяется целиком при конфликте словаря; на повторе
+        // INSERT упражнения предыдущей попытки откачен вместе с транзакцией (D7).
+        OptimisticLockingFailureException failure = null;
+        for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+            try {
+                persistAttempt.execute(exercise, command.dictionaryId(), usedIds);
+                failure = null;
+                break;
+            } catch (OptimisticLockingFailureException e) {
+                failure = e;
+                log.warn("Optimistic lock conflict persisting generated exercise, attempt {}/{}",
+                        attemptNumber, MAX_ATTEMPTS, e);
+                if (attemptNumber < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
+            }
+        }
+        if (failure != null) {
+            throw failure;
+        }
         log.info("Incremented repetitions for used words {}", usedIds);
 
         return new ExerciseDto(exercise.getId(), exercise.getType(), exercise.getTopic(),
@@ -101,5 +111,13 @@ public class GenerateExerciseUseCase implements GenerateExercise {
         }
         var pattern = Pattern.compile("(?i)\\b" + Pattern.quote(word) + "\\b");
         return pattern.matcher(text).find();
+    }
+
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

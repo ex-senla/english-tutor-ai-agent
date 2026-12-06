@@ -30,8 +30,11 @@ final class ExerciseJpaMapper {
         entity.content = domain.getContent();
         entity.expectedAnswers = writeJson(domain.getExpectedAnswers());
         entity.items = writeJson(domain.getItems());
-        entity.getWordInfoIds().clear();
-        domain.getWordInfoIds().forEach(id -> entity.getWordInfoIds().add(id.value()));
+        var domainIds = domain.getWordInfoIds().stream()
+                .map(WordInfoId::value)
+                .collect(Collectors.toSet());
+        entity.getWordInfoIds().removeIf(id -> !domainIds.contains(id));
+        entity.getWordInfoIds().addAll(domainIds);
     }
 
     Exercise toDomain(ExerciseJpa entity) {

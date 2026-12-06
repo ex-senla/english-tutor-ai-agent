@@ -32,6 +32,19 @@
 | `FindTeacher` | `findByTelegramChatId(Long) → Optional<TeacherId>`<br>`getStudentIds(Long chatId) → Set<StudentId>` |
 | `TeacherDirectory` | `findById(TeacherId)`, `findAll()`, `findTelegramChatId(TeacherId)`, `getStudentIds(TeacherId)` — лёгкие read-проекции без загрузки коллекций (без N+1) |
 
+### RegisterTeacher
+- Перед созданием преподавателя выполняет пред-чек `TeacherRepository.findByIdentifier(TELEGRAM, chatId)`;
+  при найденном идентификаторе бросает узкое доменное исключение `TeacherAlreadyExistsException`
+  (наследник `shared.DomainException`, пакет `teacher.api.teacher`), новый `Teacher` не сохраняется,
+  demo-сидирование не запускается.
+- Атомарно сохраняет пару `Teacher` + `teacher_identifier` в одной транзакции.
+- Demo-сидирование выполняется после коммита регистрации через событие
+  `TeacherRegisteredEvent` и слушателя `@TransactionalEventListener(AFTER_COMMIT)`; сбой сидирования
+  перехватывается и логируется WARN, `execute` возвращает `TeacherId`.
+- Окно гонки между пред-чеком и вставкой — известное ограничение: физическую уникальность
+  гарантирует только индекс `uq_teacher_identifier_value`, конфликт остаётся сырым
+  `DataIntegrityViolationException` (без перевода в доменное исключение).
+
 ### CreateStudentWithDictionary
 - Оркестрирует создание Student + Dictionary в одной транзакции:
   1. `CreateDictionary` → DictionaryId
@@ -56,8 +69,10 @@
 
 ## Демо-наполнение (тестовое)
 
-`DemoStudentsSeeder` (в `application/demo`) после регистрации преподавателя создаёт демо-учеников
-со словарями. Управляется конфигурацией, по умолчанию выключено.
+`DemoStudentsSeeder` (в `application/demo`) после фиксации регистрации преподавателя создаёт демо-учеников
+со словарями. Вызывается post-commit слушателем `TeacherRegisteredEventListener`
+(`@TransactionalEventListener(AFTER_COMMIT)`), а не внутри транзакции регистрации; сбой сидирования
+перехватывается и логируется WARN, не откатывая регистрацию. Управляется конфигурацией, по умолчанию выключено.
 
 Конфигурация (`eta.demo-students.*` в `application.yaml`):
 - `enabled` (default `false`) — включает/выключает наполнение;
@@ -67,7 +82,7 @@
 Демо-слова берутся из курируемого каталога `DemoWordCatalog`, который проходит валидацию
 `WordInfoSpecifications`. Имена учеников — детерминированное базовое имя + порядковый суффикс.
 Идемпотентность достигается пред-чеком `StudentQuery.existsByName` ДО `CreateStudentWithDictionary`:
-существующее имя → WARN и пропуск ученика (без исключений внутри транзакции регистрации).
+существующее имя → WARN и пропуск ученика (без исключений).
 
 Тип `PartOfSpeech` для наполнения словаря потребовал добавить зависимость `dictionary :: wordInfo`.
 
@@ -77,3 +92,11 @@
   по `IdentifierType.getValueClass()`), `studentIds` — `@ElementCollection` → `teacher_student`;
   `TeacherDataRepository` (`findWithChildren`/`findByIdentifier` — `LEFT JOIN FETCH` коллекций),
   `TeacherJpaMapper` (diff-sync идентификаторов) и `JpaTeacherRepository`.
+
+## Оптимистическая блокировка и диффинг (issue #71)
+
+- `TeacherJpa` имеет `@Version version` (V5).
+- Retry (3 × 50 мс) у `CompleteOnboardingUseCase` и `CreateStudentWithDictionaryUseCase`
+  (оркестратор + `@Transactional`-attempt; attempt переносит всё тело, атомарный откат
+  dictionary/student при конфликте teacher).
+- `TeacherJpaMapper.sync` диффит `studentIds` (решение Q2, минимальный diff вместо clear+addAll).

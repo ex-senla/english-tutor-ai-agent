@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -35,6 +36,10 @@ public class StudentJpa {
 
     @Column(name = "deleted", nullable = false)
     boolean deleted;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    long version;
 
     @Override
     public boolean equals(Object o) {

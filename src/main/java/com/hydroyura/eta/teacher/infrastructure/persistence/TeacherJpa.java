@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -36,6 +37,10 @@ public class TeacherJpa {
 
     @Column(name = "onboarding_completed", nullable = false)
     boolean onboardingCompleted;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    long version;
 
     @OneToMany(mappedBy = "teacher", cascade = CascadeType.ALL, orphanRemoval = true)
     Set<TeacherIdentifierJpa> identifiers = new HashSet<>();

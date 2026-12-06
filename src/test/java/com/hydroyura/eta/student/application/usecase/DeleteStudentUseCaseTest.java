@@ -34,7 +34,7 @@ class DeleteStudentUseCaseTest {
     void setUp() {
         studentRepository = new StubStudentRepository();
         lessonRepository = new StubLessonRepository();
-        useCase = new DeleteStudentUseCase(studentRepository, lessonRepository);
+        useCase = new DeleteStudentUseCase(new DeleteStudentAttempt(studentRepository, lessonRepository));
     }
 
     @Test
@@ -43,7 +43,7 @@ class DeleteStudentUseCaseTest {
 
         useCase.execute(new DeleteStudentCommand(student.getId()));
 
-        assertThat(studentRepository.findById(student.getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow().isDeleted()).isTrue();
     }
 
     @Test
@@ -53,7 +53,7 @@ class DeleteStudentUseCaseTest {
         useCase.execute(new DeleteStudentCommand(student.getId()));
         useCase.execute(new DeleteStudentCommand(student.getId()));
 
-        var saved = studentRepository.findById(student.getId()).orElseThrow();
+        var saved = studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow();
         assertThat(saved.isDeleted()).isTrue();
         assertThat(saved.getName()).isEqualTo("Иван");
         assertThat(saved.getLevel()).isEqualTo(CefrLevel.A2);
@@ -67,7 +67,7 @@ class DeleteStudentUseCaseTest {
         useCase.execute(new DeleteStudentCommand(student.getId()));
         useCase.execute(new DeleteStudentCommand(student.getId()));
 
-        assertThat(studentRepository.findById(student.getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow().isDeleted()).isTrue();
     }
 
     @Test
@@ -84,7 +84,7 @@ class DeleteStudentUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(new DeleteStudentCommand(student.getId())))
                 .isInstanceOf(StudentDeletionNotAllowedException.class);
-        assertThat(studentRepository.findById(student.getId()).orElseThrow().isDeleted()).isFalse();
+        assertThat(studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow().isDeleted()).isFalse();
     }
 
     @Test
@@ -96,7 +96,7 @@ class DeleteStudentUseCaseTest {
 
         useCase.execute(new DeleteStudentCommand(student.getId()));
 
-        assertThat(studentRepository.findById(student.getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow().isDeleted()).isTrue();
     }
 
     @Test
@@ -105,7 +105,7 @@ class DeleteStudentUseCaseTest {
 
         useCase.execute(new DeleteStudentCommand(student.getId()));
 
-        assertThat(studentRepository.findById(student.getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow().isDeleted()).isTrue();
     }
 
     @Test
@@ -117,7 +117,7 @@ class DeleteStudentUseCaseTest {
 
         assertThatCode(() -> useCase.execute(new DeleteStudentCommand(student.getId())))
                 .doesNotThrowAnyException();
-        assertThat(studentRepository.findById(student.getId()).orElseThrow().isDeleted()).isTrue();
+        assertThat(studentRepository.findByIdIncludingDeleted(student.getId()).orElseThrow().isDeleted()).isTrue();
     }
 
     @Test
@@ -150,6 +150,11 @@ class DeleteStudentUseCaseTest {
 
         @Override
         public Optional<Student> findById(StudentId id) {
+            return Optional.ofNullable(store.get(id)).filter(s -> !s.isDeleted());
+        }
+
+        @Override
+        public Optional<Student> findByIdIncludingDeleted(StudentId id) {
             return Optional.ofNullable(store.get(id));
         }
 

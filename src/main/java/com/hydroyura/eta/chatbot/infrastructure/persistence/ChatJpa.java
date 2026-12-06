@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,4 +31,8 @@ public class ChatJpa {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "context", nullable = false)
     String context;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    long version;
 }

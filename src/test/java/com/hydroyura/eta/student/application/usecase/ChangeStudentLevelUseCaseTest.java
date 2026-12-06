@@ -26,7 +26,7 @@ class ChangeStudentLevelUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubStudentRepository();
-        useCase = new ChangeStudentLevelUseCase(repository);
+        useCase = new ChangeStudentLevelUseCase(new ChangeStudentLevelAttempt(repository));
     }
 
     @Test
@@ -55,7 +55,8 @@ class ChangeStudentLevelUseCaseTest {
         assertThatThrownBy(() -> useCase.execute(new ChangeStudentLevelCommand(student.getId(), CefrLevel.B2)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Student not found");
-        assertThat(repository.findById(student.getId()).orElseThrow().getLevel()).isEqualTo(CefrLevel.A2);
+        assertThat(repository.findByIdIncludingDeleted(student.getId()).orElseThrow().getLevel()).isEqualTo(
+                CefrLevel.A2);
     }
 
     static class StubStudentRepository implements StudentRepository {
@@ -70,12 +71,18 @@ class ChangeStudentLevelUseCaseTest {
 
         @Override
         public Optional<Student> findById(StudentId id) {
+            return Optional.ofNullable(store.get(id)).filter(s -> !s.isDeleted());
+        }
+
+        @Override
+        public Optional<Student> findByIdIncludingDeleted(StudentId id) {
             return Optional.ofNullable(store.get(id));
         }
 
         @Override
         public boolean existsByNameInIds(Set<StudentId> ids, String name) {
-            return ids.stream().map(store::get).anyMatch(s -> s != null && s.getName().equalsIgnoreCase(name));
+            return ids.stream().map(store::get)
+                    .anyMatch(s -> s != null && !s.isDeleted() && s.getName().equalsIgnoreCase(name));
         }
 
         @Override

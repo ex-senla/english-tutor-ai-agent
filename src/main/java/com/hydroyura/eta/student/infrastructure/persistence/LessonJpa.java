@@ -11,6 +11,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Objects;
@@ -45,6 +46,10 @@ public class LessonJpa {
 
     @Column(name = "ended_at")
     Instant endedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    long version;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "lesson_word_info", joinColumns = @JoinColumn(name = "lesson_id"))

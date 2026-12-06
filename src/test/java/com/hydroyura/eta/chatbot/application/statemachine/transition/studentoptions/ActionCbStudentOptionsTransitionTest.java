@@ -14,7 +14,9 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.student.api.lesson.ActiveLessonAlreadyExistsException;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
+import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
@@ -26,8 +28,10 @@ import org.junit.jupiter.api.Test;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
+import static com.hydroyura.eta.chatbot.view.Messages.LESSON_ALREADY_ACTIVE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ActionCbStudentOptionsTransitionTest {
@@ -59,6 +63,29 @@ class ActionCbStudentOptionsTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DICTIONARY);
         assertThat(chat.getContext().get(DICTIONARY_PAGE.getValue())).isEqualTo(0);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+    }
+
+    @Test
+    void shouldShowLessonAlreadyActiveAndKeepState() {
+        var startLesson = mock(StartLesson.class);
+        var studentId = StudentId.generate();
+        when(startLesson.execute(new StartLessonCommand(studentId, "Урок Anna")))
+                .thenThrow(new ActiveLessonAlreadyExistsException(studentId.value().toString()));
+
+        var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
+                mock(StudentQuery.class), mock(FindWords.class), new ChatbotPaginationProperties());
+
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.STUDENT_OPTIONS);
+        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
+        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+
+        var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.START_LESSON, 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
+        assertThat(((ActionResult.TextResponse) result).text()).isEqualTo(LESSON_ALREADY_ACTIVE);
+        verify(startLesson).execute(new StartLessonCommand(studentId, "Урок Anna"));
     }
 
     private ActingTeacherResolver resolver(FindTeacher findTeacher) {

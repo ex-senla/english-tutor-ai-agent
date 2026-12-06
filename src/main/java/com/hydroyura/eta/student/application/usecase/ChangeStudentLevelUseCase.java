@@ -2,18 +2,20 @@ package com.hydroyura.eta.student.application.usecase;
 
 import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
 import com.hydroyura.eta.student.api.student.ChangeStudentLevelCommand;
-import com.hydroyura.eta.student.domain.student.StudentRepository;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
 public class ChangeStudentLevelUseCase implements ChangeStudentLevel {
 
-    private final StudentRepository studentRepository;
+    private static final int MAX_ATTEMPTS = 3;
+
+    private static final long RETRY_BACKOFF_MILLIS = 50;
+
+    private final ChangeStudentLevelAttempt attempt;
 
     @Override
     public void execute(ChangeStudentLevelCommand command) {
@@ -21,16 +23,29 @@ public class ChangeStudentLevelUseCase implements ChangeStudentLevel {
         Objects.requireNonNull(command.studentId(), "studentId must not be null");
         Objects.requireNonNull(command.level(), "level must not be null");
 
-        var student = studentRepository.findById(command.studentId())
-                .orElseThrow(() -> new IllegalArgumentException("Student not found: " + command.studentId()));
-
-        if (student.isDeleted()) {
-            throw new IllegalArgumentException("Student not found: " + command.studentId());
+        OptimisticLockingFailureException failure = null;
+        for (int attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+            try {
+                attempt.execute(command);
+                log.info("Student '{}' level changed to {}", command.studentId(), command.level());
+                return;
+            } catch (OptimisticLockingFailureException e) {
+                failure = e;
+                log.warn("Optimistic lock conflict changing level of student {}, attempt {}/{}",
+                        command.studentId(), attemptNumber, MAX_ATTEMPTS, e);
+                if (attemptNumber < MAX_ATTEMPTS) {
+                    sleepBeforeRetry();
+                }
+            }
         }
+        throw failure;
+    }
 
-        student.changeLevel(command.level());
-        studentRepository.save(student);
-
-        log.info("Student '{}' level changed to {}", student.getName(), command.level());
+    private void sleepBeforeRetry() {
+        try {
+            Thread.sleep(RETRY_BACKOFF_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

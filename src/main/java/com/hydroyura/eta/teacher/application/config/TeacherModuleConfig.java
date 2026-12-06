@@ -12,7 +12,10 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.application.config.properties.DemoStudentsSpringProperties;
 import com.hydroyura.eta.teacher.application.demo.DemoStudentsConfig;
 import com.hydroyura.eta.teacher.application.demo.DemoStudentsSeeder;
+import com.hydroyura.eta.teacher.application.event.TeacherRegisteredEventListener;
+import com.hydroyura.eta.teacher.application.usecase.CompleteOnboardingAttempt;
 import com.hydroyura.eta.teacher.application.usecase.CompleteOnboardingUseCase;
+import com.hydroyura.eta.teacher.application.usecase.CreateStudentWithDictionaryAttempt;
 import com.hydroyura.eta.teacher.application.usecase.CreateStudentWithDictionaryUseCase;
 import com.hydroyura.eta.teacher.application.usecase.FindTeacherService;
 import com.hydroyura.eta.teacher.application.usecase.RegisterTeacherUseCase;
@@ -20,6 +23,7 @@ import com.hydroyura.eta.teacher.application.usecase.TeacherDirectoryService;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.Random;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -28,8 +32,13 @@ import org.springframework.context.annotation.Configuration;
 public class TeacherModuleConfig {
 
     @Bean
-    RegisterTeacher registerTeacher(TeacherRepository repository, DemoStudentsSeeder demoStudentsSeeder) {
-        return new RegisterTeacherUseCase(repository, demoStudentsSeeder);
+    RegisterTeacher registerTeacher(TeacherRepository repository, ApplicationEventPublisher eventPublisher) {
+        return new RegisterTeacherUseCase(repository, eventPublisher);
+    }
+
+    @Bean
+    TeacherRegisteredEventListener teacherRegisteredEventListener(DemoStudentsSeeder demoStudentsSeeder) {
+        return new TeacherRegisteredEventListener(demoStudentsSeeder);
     }
 
     @Bean
@@ -38,8 +47,13 @@ public class TeacherModuleConfig {
     }
 
     @Bean
-    CompleteOnboarding completeOnboarding(TeacherRepository repository) {
-        return new CompleteOnboardingUseCase(repository);
+    CompleteOnboardingAttempt completeOnboardingAttempt(TeacherRepository repository) {
+        return new CompleteOnboardingAttempt(repository);
+    }
+
+    @Bean
+    CompleteOnboarding completeOnboarding(CompleteOnboardingAttempt attempt) {
+        return new CompleteOnboardingUseCase(attempt);
     }
 
     @Bean
@@ -59,11 +73,17 @@ public class TeacherModuleConfig {
     }
 
     @Bean
-    CreateStudentWithDictionary createStudentWithDictionary(
+    CreateStudentWithDictionaryAttempt createStudentWithDictionaryAttempt(
             TeacherRepository teacherRepository,
             StudentQuery studentQuery,
             CreateDictionary createDictionary,
             CreateStudent createStudent) {
-        return new CreateStudentWithDictionaryUseCase(teacherRepository, studentQuery, createDictionary, createStudent);
+        return new CreateStudentWithDictionaryAttempt(teacherRepository, studentQuery, createDictionary, createStudent);
+    }
+
+    @Bean
+    CreateStudentWithDictionary createStudentWithDictionary(
+            CreateStudentWithDictionaryAttempt attempt) {
+        return new CreateStudentWithDictionaryUseCase(attempt);
     }
 }

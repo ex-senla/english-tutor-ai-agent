@@ -90,8 +90,9 @@ class CreateStudentWithDictionaryUseCaseTest {
             return id;
         };
 
-        useCase = new CreateStudentWithDictionaryUseCase(teacherRepository, studentQuery, createDictionary,
-                createStudent);
+        useCase = new CreateStudentWithDictionaryUseCase(
+                new CreateStudentWithDictionaryAttempt(teacherRepository, studentQuery, createDictionary,
+                        createStudent));
     }
 
     @Test
@@ -223,6 +224,11 @@ class CreateStudentWithDictionaryUseCaseTest {
 
         @Override
         public Optional<Student> findById(StudentId id) {
+            return Optional.ofNullable(store.get(id)).filter(s -> !s.isDeleted());
+        }
+
+        @Override
+        public Optional<Student> findByIdIncludingDeleted(StudentId id) {
             return Optional.ofNullable(store.get(id));
         }
 
