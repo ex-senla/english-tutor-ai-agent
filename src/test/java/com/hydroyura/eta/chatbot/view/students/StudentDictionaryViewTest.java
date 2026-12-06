@@ -72,6 +72,48 @@ class StudentDictionaryViewTest {
         assertThat(buttonTexts(edit)).containsExactly("🔙 Назад");
     }
 
+    @Test
+    void shouldRenderExportButtonOnEveryPage() {
+        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.Set.of("яблоко"),
+                PartOfSpeech.NOUN, WordStatus.NEW);
+
+        var firstPage = StudentDictionaryView.dictionary(1, List.of(word), 0, 3);
+        var lastPage = StudentDictionaryView.dictionary(1, List.of(word), 2, 3);
+
+        assertThat(exportCallback(firstPage)).isEqualTo(Callbacks.WORD_DICTIONARY_PDF);
+        assertThat(exportCallback(lastPage)).isEqualTo(Callbacks.WORD_DICTIONARY_PDF);
+        assertThat(buttonTexts(firstPage)).contains("📄 Экспорт в PDF");
+        assertThat(buttonTexts(lastPage)).contains("📄 Экспорт в PDF");
+    }
+
+    @Test
+    void shouldNotRenderExportButtonForEmptyDictionary() {
+        var result = StudentDictionaryView.empty(1);
+
+        assertThat(buttonTexts(result)).doesNotContain("📄 Экспорт в PDF");
+    }
+
+    @Test
+    void shouldPlaceExportButtonAboveBackButton() {
+        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.Set.of("яблоко"),
+                PartOfSpeech.NOUN, WordStatus.NEW);
+
+        var result = StudentDictionaryView.dictionary(1, List.of(word), 0, 1);
+        var texts = buttonTexts(result);
+
+        assertThat(texts.indexOf("📄 Экспорт в PDF")).isEqualTo(texts.indexOf("🔙 Назад") - 1);
+    }
+
+    private static String exportCallback(ActionResult result) {
+        var edit = (ActionResult.EditMessageText) result;
+        return edit.keyboard().stream()
+                .flatMap(List::stream)
+                .filter(button -> "📄 Экспорт в PDF".equals(button.text()))
+                .map(ActionResult.InlineButton::callbackData)
+                .findFirst()
+                .orElseThrow();
+    }
+
     private static List<String> buttonTexts(ActionResult result) {
         var edit = (ActionResult.EditMessageText) result;
         return edit.keyboard().stream()

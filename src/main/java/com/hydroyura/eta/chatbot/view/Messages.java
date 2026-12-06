@@ -173,6 +173,11 @@ public final class Messages {
 
     public static final String DICTIONARY_EMPTY = "📚 Словарь пуст.";
 
+    public static final String DICTIONARY_PDF_CAPTION = "Словарь: %s";
+
+    public static final String DICTIONARY_PDF_ERROR =
+            "⚠️ Не удалось сформировать PDF словаря. Попробуйте ещё раз.";
+
     public static final String WORD_SELECTION_PROMPT = "Выберите слова для упражнения:";
 
     public static final String WORD_SELECTION_EMPTY_WARNING =

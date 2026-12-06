@@ -12,7 +12,6 @@ import com.hydroyura.eta.generator.application.view.ExerciseItemView;
 import com.hydroyura.eta.generator.application.view.UsedWordView;
 import com.hydroyura.eta.generator.domain.document.ExercisePdfRenderer;
 import java.time.Clock;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -126,9 +125,9 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
     }
 
     private String fileName(String kind, GenerateExercisePdfCommand command) {
-        var topic = truncateTopicPart(sanitize(exerciseTopics.displayTopic(command.exercise().topic())));
-        var level = sanitize(command.cefrLevel());
-        var student = sanitize(command.studentName());
+        var topic = truncateTopicPart(PdfFileNames.sanitize(exerciseTopics.displayTopic(command.exercise().topic())));
+        var level = PdfFileNames.sanitize(command.cefrLevel());
+        var student = PdfFileNames.sanitize(command.studentName());
 
         var parts = new ArrayList<String>();
         parts.add(kind);
@@ -141,19 +140,9 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
         if (!student.isBlank()) {
             parts.add(student);
         }
-        parts.add(timestamp());
+        parts.add(PdfFileNames.timestamp(clock));
 
         return String.join("_", parts) + ".pdf";
-    }
-
-    private String timestamp() {
-        return DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")
-                .withZone(clock.getZone())
-                .format(clock.instant());
-    }
-
-    private static String sanitize(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "_");
     }
 
     private static String truncateTopicPart(String topic) {

@@ -23,6 +23,8 @@ public final class Callbacks {
 
     public static final String WORD_DICTIONARY_PAGE = "wdpg";
 
+    public static final String WORD_DICTIONARY_PDF = "wdpdf";
+
     public static final String WORD_RESET = "wdreset";
 
     public static final String WORD_DICTIONARY_BACK = "wdback";

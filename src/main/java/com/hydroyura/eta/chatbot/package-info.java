@@ -11,6 +11,7 @@
                 "shared :: shared",
                 "exercise :: exercise",
                 "exercise :: interactive",
+                "generator :: document",
                 "support :: support"}
 )
 package com.hydroyura.eta.chatbot;

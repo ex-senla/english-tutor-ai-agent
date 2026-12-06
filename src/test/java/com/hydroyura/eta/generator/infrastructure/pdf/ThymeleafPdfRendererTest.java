@@ -1,11 +1,17 @@
 package com.hydroyura.eta.generator.infrastructure.pdf;
 
 import com.hydroyura.eta.generator.application.view.AnswerItemView;
+import com.hydroyura.eta.generator.application.view.DictionaryPosGroupView;
+import com.hydroyura.eta.generator.application.view.DictionarySectionView;
+import com.hydroyura.eta.generator.application.view.DictionarySummaryView;
+import com.hydroyura.eta.generator.application.view.DictionaryWordView;
 import com.hydroyura.eta.generator.application.view.ExerciseItemView;
 import com.hydroyura.eta.generator.application.view.UsedWordView;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -163,5 +169,52 @@ class ThymeleafPdfRendererTest {
 
         assertThat(html).contains("A &amp;&amp; B &lt;&lt; C &gt;&gt; D");
         assertThat(html).doesNotContain("&amp;amp;").doesNotContain("&amp;lt;").doesNotContain("&amp;gt;");
+    }
+
+    @Test
+    void shouldRenderDictionaryTemplateWithCyrillicTranslations() {
+        var renderer = new ThymeleafPdfRenderer();
+
+        var model = Map.<String, Object>of(
+                "studentName", "Иван",
+                "cefrLevel", "B1",
+                "summary", new DictionarySummaryView(1, 1, 0, 0),
+                "sections", List.of(new DictionarySectionView("New", 1, List.of(
+                        new DictionaryPosGroupView("Noun", List.of(
+                                new DictionaryWordView("apple", "яблоко")))))));
+
+        var bytes = renderer.render("dictionary", model);
+
+        assertThat(bytes).isNotEmpty();
+        assertThat(new String(bytes, 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
+
+        var text = extractPdfText(bytes);
+        assertThat(text).contains("яблоко").doesNotContain("\uFFFD");
+    }
+
+    @Test
+    void shouldEscapeDictionaryWordValueAndTranslationsExactlyOnce() {
+        var renderer = new ThymeleafPdfRenderer();
+
+        var model = Map.<String, Object>of(
+                "studentName", "A & <B>",
+                "cefrLevel", "B1",
+                "summary", new DictionarySummaryView(1, 1, 0, 0),
+                "sections", List.of(new DictionarySectionView("New", 1, List.of(
+                        new DictionaryPosGroupView("Noun", List.of(
+                                new DictionaryWordView("Tom & <Jerry>", "перевод & <тест>")))))));
+
+        var html = renderer.renderHtml("dictionary", model);
+
+        assertThat(html).contains("Tom &amp; &lt;Jerry&gt; — перевод &amp; &lt;тест&gt;");
+        assertThat(html).doesNotContain("Tom &amp;amp;").doesNotContain("перевод &amp;amp;");
+    }
+
+    private static String extractPdfText(byte[] pdf) {
+        try (var document = PDDocument.load(pdf)) {
+            return new PDFTextStripper().getText(document);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to extract PDF text", e);
+        }
     }
 }

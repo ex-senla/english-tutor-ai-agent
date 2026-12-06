@@ -88,7 +88,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(139);
+        assertThat(expected).as("golden table self-check").isEqualTo(140);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -181,6 +181,7 @@ class StateMachineTransitionSetTest {
                 new Pair(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CATALOG),
                 new Pair(AWAITING_EXERCISE_THEMATIC_TOPIC, Callbacks.TOPIC_SKIP),
                 new Pair(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PAGE),
+                new Pair(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PDF),
                 new Pair(STUDENT_DICTIONARY, Callbacks.WORD_RESET),
                 new Pair(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_BACK),
                 new Pair(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD),
