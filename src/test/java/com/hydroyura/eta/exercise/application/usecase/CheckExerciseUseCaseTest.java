@@ -3,6 +3,7 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseNotFoundException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
@@ -17,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CheckExerciseUseCaseTest {
 
@@ -41,6 +43,15 @@ class CheckExerciseUseCaseTest {
         assertThat(result.feedback()).contains("1) ✅").contains("2) ✅");
         assertThat(repository.findById(exercise.getId()).orElseThrow().getStatus())
                 .isEqualTo(ExerciseStatus.CHECKED);
+    }
+
+    @Test
+    void shouldThrowWhenExerciseNotFound() {
+        var exerciseId = ExerciseId.generate();
+
+        assertThatThrownBy(() -> useCase.execute(new CheckExerciseCommand(exerciseId, "answer")))
+                .isInstanceOf(ExerciseNotFoundException.class)
+                .hasMessageContaining("Exercise not found");
     }
 
     @Test

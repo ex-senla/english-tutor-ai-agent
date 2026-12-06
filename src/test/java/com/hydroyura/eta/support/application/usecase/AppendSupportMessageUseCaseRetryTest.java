@@ -3,6 +3,7 @@ package com.hydroyura.eta.support.application.usecase;
 import com.hydroyura.eta.support.api.support.AppendSupportMessageCommand;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -48,13 +49,13 @@ class AppendSupportMessageUseCaseRetryTest {
 
     @Test
     void shouldNotRetryNonOptimisticLockingFailure() {
-        doThrow(new IllegalArgumentException("Support thread not found: " + threadId))
+        doThrow(new SupportThreadNotFoundException(threadId))
                 .when(attempt).append(threadId, SupportAuthor.TEACHER, "hello");
 
         var useCase = new AppendSupportMessageUseCase(attempt);
 
         assertThatThrownBy(() -> useCase.append(command()))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(SupportThreadNotFoundException.class);
 
         verify(attempt, times(1)).append(threadId, SupportAuthor.TEACHER, "hello");
     }

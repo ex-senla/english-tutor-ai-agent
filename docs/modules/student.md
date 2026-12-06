@@ -41,9 +41,10 @@ ACTIVE, ENDED
 | `EndLesson` | `void execute(EndLessonCommand)` |
 | `FindActiveLesson` | `Optional<LessonId> findByStudentId(StudentId)` |
 
-Исключение `ActiveLessonAlreadyExistsException` (наследник `DomainException`) публикуется в
-`student.api.lesson`, чтобы chatbot мог отличить нарушение инварианта «один ACTIVE-урок» от
-программной ошибки.
+Контрактные исключения (наследники `DomainException`) публикуются в api-пакетах:
+`ActiveLessonAlreadyExistsException` (в `student.api.lesson`), `StudentNotFoundException`
+(в `student.api.student`), `LessonNotFoundException` (в `student.api.lesson`), чтобы chatbot
+мог отличать доменные ошибки от программных.
 
 ## Use Cases (Application)
 
@@ -64,7 +65,7 @@ ACTIVE, ENDED
 
 ### StartLesson
 - `StartLessonUseCase` (одна `@Transactional`-транзакция): `studentRepository.findById` → «Student not found»
-  (`IllegalArgumentException`) для несуществующего или удалённого ученика → проверка отсутствия
+  (`StudentNotFoundException`) для несуществующего или удалённого ученика → проверка отсутствия
   ACTIVE-урока через `lessonRepository.findActiveByStudentId` (присутствует →
   `ActiveLessonAlreadyExistsException`) → `Lesson.start` + `save`.
 - Вторая линия защиты инварианта «один ACTIVE-урок» — partial unique index V6:
@@ -72,12 +73,12 @@ ACTIVE, ENDED
   конкурентные вставки отклоняются на уровне СУБД.
 
 ### DeleteStudent
-- `DeleteStudentUseCase`: `findByIdIncludingDeleted` → «Student not found» (`IllegalArgumentException`) → идемпотентный short-circuit `if (isDeleted) return` → проверка активного урока через `LessonRepository.findActiveByStudentId` (присутствует → `StudentDeletionNotAllowedException`) → `markDeleted()` → `save`.
+- `DeleteStudentUseCase`: `findByIdIncludingDeleted` → «Student not found» (`StudentNotFoundException`) → идемпотентный short-circuit `if (isDeleted) return` → проверка активного урока через `LessonRepository.findActiveByStudentId` (присутствует → `StudentDeletionNotAllowedException`) → `markDeleted()` → `save`.
 - Повторное удаление — no-op; активный урок для уже удалённого ученика исключение не бросает.
 
 ### ChangeStudentLevel
 - `ChangeStudentLevelAttempt`: `studentRepository.findById` (только неудалённые) → «Student not found»
-  для несуществующего или удалённого ученика → `changeLevel` → `save`. Дублирующей проверки
+  (`StudentNotFoundException`) для несуществующего или удалённого ученика → `changeLevel` → `save`. Дублирующей проверки
   `isDeleted` в use case нет — фильтрацию выполняет контракт репозитория.
 
 ## Зависимости

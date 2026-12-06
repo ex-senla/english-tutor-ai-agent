@@ -11,7 +11,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.view.Messages;
-import com.hydroyura.eta.dictionary.domain.word.exception.WordDomainException;
+import com.hydroyura.eta.shared.api.DomainException;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -97,7 +97,8 @@ class EnglishTutorBotErrorHandlingTest {
 
     @Test
     void shouldSendUnexpectedErrorOnDomainException() throws Exception {
-        when(stateMachine.applyAction(any(), any())).thenThrow(new WordDomainException("secret-detail"));
+        when(stateMachine.applyAction(any(), any())).thenThrow(new DomainException("secret-detail") {
+        });
 
         assertThatCode(() -> bot.onUpdateReceived(textUpdate())).doesNotThrowAnyException();
 
@@ -159,7 +160,8 @@ class EnglishTutorBotErrorHandlingTest {
 
     @Test
     void shouldNotLoopWhenErrorNoticeSendFails() throws Exception {
-        when(stateMachine.applyAction(any(), any())).thenThrow(new WordDomainException("boom"));
+        when(stateMachine.applyAction(any(), any())).thenThrow(new DomainException("boom") {
+        });
         when(responseSender.send(any(SendMessage.class))).thenThrow(new TelegramApiException("notice boom"));
 
         assertThatCode(() -> bot.onUpdateReceived(textUpdate())).doesNotThrowAnyException();

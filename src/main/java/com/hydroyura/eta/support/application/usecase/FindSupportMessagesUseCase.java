@@ -3,6 +3,7 @@ package com.hydroyura.eta.support.application.usecase;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.SupportMessageInfo;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadNotFoundException;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
 import java.util.List;
 import java.util.Objects;
@@ -19,7 +20,7 @@ public class FindSupportMessagesUseCase implements FindSupportMessages {
     public List<SupportMessageInfo> findByThreadId(SupportThreadId threadId) {
         Objects.requireNonNull(threadId, "threadId must not be null");
         return supportThreadRepository.findById(threadId)
-                .orElseThrow(() -> new IllegalArgumentException("Support thread not found: " + threadId))
+                .orElseThrow(() -> new SupportThreadNotFoundException(threadId))
                 .getMessages().stream()
                 .map(m -> new SupportMessageInfo(m.author(), m.text(), m.createdAt()))
                 .toList();

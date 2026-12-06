@@ -5,8 +5,9 @@ import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
+import com.hydroyura.eta.dictionary.api.dictionary.WordAlreadyExistsException;
+import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import com.hydroyura.eta.dictionary.domain.dictionary.exception.DictionaryNotFoundException;
-import com.hydroyura.eta.dictionary.domain.dictionary.exception.WordAlreadyExistsException;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
@@ -84,7 +85,7 @@ class AddWordInfoToDictionaryUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(
                 new AddWordCommand(dictId, "привет", Set.of("hello"), PartOfSpeech.NOUN)))
-                .isInstanceOf(com.hydroyura.eta.dictionary.domain.word.exception.WordValidationException.class);
+                .isInstanceOf(WordValidationException.class);
     }
 
     // --- stub ---

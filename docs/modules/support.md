@@ -4,7 +4,7 @@
 
 ## Модель
 
-- `SupportThread` (агрегат): `SupportThreadId`, `TeacherId` (логическая ссылка на `teacher`), `SupportThreadStatus` (v1 — только `OPEN`), `createdAt`, `lastMessageAt`, список `SupportMessage`.
+- `SupportThread` (агрегат): `SupportThreadId`, `TeacherId` (логическая ссылка на `teacher`), `SupportThreadStatus` (`OPEN`/`CLOSED`; `CLOSED` зарезервирован для механизма закрытия тредов — issue #83), `createdAt`, `lastMessageAt`, список `SupportMessage`.
 - `SupportMessage` (сущность агрегата): `SupportMessageId` (стабильная identity, UUID), `SupportAuthor` (`TEACHER`/`ADMIN`), `text`, `createdAt`. Identity присваивается один раз в домене — `SupportThread.appendMessage(...)` вызывает `SupportMessageId.generate()`; при `reconstitute(...)` identity приходит из БД и не перегенерируется.
 - Инвариант «один открытый тред на учителя»: домен делает get-or-create, БД страхует частичным уникальным индексом `uq_support_thread_teacher_open ON (teacher_id) WHERE status='OPEN'`.
 
@@ -12,8 +12,11 @@
 
 - `OpenSupportThread.open(TeacherId)` — get-or-create открытого треда.
 - `AppendSupportMessage.append(AppendSupportMessageCommand)` — добавляет сообщение и обновляет `lastMessageAt`.
+  При отсутствии треда бросает `SupportThreadNotFoundException`; при статусе `!= OPEN` —
+  `SupportThreadClosedException` (оба — наследники `DomainException`, пакет `support.api.support`).
 - `FindSupportThreads.findAll()` / `findById(SupportThreadId)` — `findById` — источник `teacherId` для push-доставки ответа админа.
-- `FindSupportMessages.findByThreadId(SupportThreadId)` — хронологическая история.
+- `FindSupportMessages.findByThreadId(SupportThreadId)` — хронологическая история; при отсутствии
+  треда бросает `SupportThreadNotFoundException` (чтение истории закрытого треда разрешено).
 
 ## Схема
 

@@ -16,6 +16,7 @@ import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherNotFoundException;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
@@ -115,7 +116,7 @@ class CreateStudentWithDictionaryUseCaseTest {
         var cmd = new CreateStudentWithDictionaryCommand(TeacherId.generate(), "Иван", "Словарь", CefrLevel.A2);
 
         assertThatThrownBy(() -> useCase.execute(cmd))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(TeacherNotFoundException.class)
                 .hasMessageContaining("Teacher not found");
     }
 

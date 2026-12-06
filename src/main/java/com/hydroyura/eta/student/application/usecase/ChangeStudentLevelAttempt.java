@@ -1,6 +1,7 @@
 package com.hydroyura.eta.student.application.usecase;
 
 import com.hydroyura.eta.student.api.student.ChangeStudentLevelCommand;
+import com.hydroyura.eta.student.api.student.StudentNotFoundException;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +17,7 @@ public class ChangeStudentLevelAttempt {
 
     public void execute(ChangeStudentLevelCommand command) {
         var student = studentRepository.findById(command.studentId())
-                .orElseThrow(() -> new IllegalArgumentException("Student not found: " + command.studentId()));
+                .orElseThrow(() -> new StudentNotFoundException(command.studentId()));
 
         student.changeLevel(command.level());
         studentRepository.save(student);

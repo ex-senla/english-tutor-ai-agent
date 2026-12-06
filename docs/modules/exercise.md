@@ -59,7 +59,8 @@
   При ошибке генерации (`ExerciseGenerationException`) запись упражнения и инкременты не выполняются.
 
 ### CheckExerciseUseCase
-- Проверка ответа по `CheckExerciseCommand`.
+- Проверка ответа по `CheckExerciseCommand`; при отсутствии упражнения бросает
+  `ExerciseNotFoundException` (наследник `DomainException`, пакет `exercise.api.exercise`).
 
 ### ValidateCustomTopicUseCase
 - Валидация свободного ввода «✍️ Своя тема»: детерминированные пре-проверки (trim, пусто,

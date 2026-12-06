@@ -2,8 +2,12 @@ package com.hydroyura.eta.support.application.usecase;
 
 import com.hydroyura.eta.support.api.support.SupportAuthor;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadNotFoundException;
+import com.hydroyura.eta.support.domain.thread.SupportMessage;
+import com.hydroyura.eta.support.domain.thread.SupportMessageId;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
+import com.hydroyura.eta.support.domain.thread.SupportThreadStatus;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
 import java.util.List;
@@ -11,6 +15,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,6 +60,30 @@ class SupportUseCaseTest {
         var messages = new FindSupportMessagesUseCase(repository).findByThreadId(thread.getId());
 
         assertThat(messages).extracting(m -> m.text()).containsExactly("first", "second");
+    }
+
+    @Test
+    void findMessagesShouldThrowWhenThreadNotFound() {
+        var threadId = SupportThreadId.generate();
+        when(repository.findById(threadId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> new FindSupportMessagesUseCase(repository).findByThreadId(threadId))
+                .isInstanceOf(SupportThreadNotFoundException.class)
+                .hasMessageContaining("Support thread not found");
+    }
+
+    @Test
+    void findMessagesShouldAllowReadingClosedThread() {
+        var thread = SupportThread.reconstitute(
+                SupportThreadId.generate(), TeacherId.generate(), SupportThreadStatus.CLOSED,
+                Instant.now(), Instant.now(),
+                List.of(new SupportMessage(SupportMessageId.generate(), SupportAuthor.TEACHER, "history",
+                        Instant.now())));
+        when(repository.findById(thread.getId())).thenReturn(Optional.of(thread));
+
+        var messages = new FindSupportMessagesUseCase(repository).findByThreadId(thread.getId());
+
+        assertThat(messages).extracting(m -> m.text()).containsExactly("history");
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.hydroyura.eta.dictionary.domain.word;
 
-import com.hydroyura.eta.dictionary.domain.word.exception.WordValidationException;
+import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,7 @@
 package com.hydroyura.eta.student.application.usecase;
 
 import com.hydroyura.eta.student.api.student.DeleteStudentCommand;
+import com.hydroyura.eta.student.api.student.StudentNotFoundException;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import com.hydroyura.eta.student.domain.student.exception.StudentDeletionNotAllowedException;
@@ -21,7 +22,7 @@ public class DeleteStudentAttempt {
 
     public void execute(DeleteStudentCommand command) {
         var student = studentRepository.findByIdIncludingDeleted(command.studentId())
-                .orElseThrow(() -> new IllegalArgumentException("Student not found: " + command.studentId()));
+                .orElseThrow(() -> new StudentNotFoundException(command.studentId()));
 
         if (student.isDeleted()) {
             return;

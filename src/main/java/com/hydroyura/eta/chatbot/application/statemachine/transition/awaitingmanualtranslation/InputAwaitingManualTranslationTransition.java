@@ -7,7 +7,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.view.word.WordView;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
-import com.hydroyura.eta.dictionary.domain.word.exception.WordValidationException;
+import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;

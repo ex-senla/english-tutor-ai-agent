@@ -2,7 +2,7 @@ package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Messages;
-import com.hydroyura.eta.dictionary.domain.word.exception.WordDomainException;
+import com.hydroyura.eta.shared.api.DomainException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,7 +19,8 @@ class BotErrorMappingE2ETest extends BotE2eTestBase {
     void shouldNotifyUnexpectedErrorWhenWordTranslatorThrowsDomainException() {
         reachInLesson();
         when(wordTranslator.suggestPosAndTranslations("apple"))
-                .thenThrow(new WordDomainException("translator unavailable"));
+                .thenThrow(new DomainException("translator unavailable") {
+                });
         botTester.reset();
 
         botTester.text("apple");

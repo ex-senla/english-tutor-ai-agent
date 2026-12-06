@@ -1,16 +1,23 @@
 package com.hydroyura.eta.support.application.usecase;
 
 import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.support.api.support.SupportThreadClosedException;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadNotFoundException;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
+import com.hydroyura.eta.support.domain.thread.SupportThreadStatus;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,5 +37,34 @@ class AppendSupportMessageAttemptTest {
         assertThat(thread.getMessages().get(0).id()).isNotNull();
         assertThat(thread.getLastMessageAt()).isNotNull();
         verify(repository).save(thread);
+    }
+
+    @Test
+    void appendShouldThrowWhenThreadNotFound() {
+        var threadId = SupportThreadId.generate();
+        when(repository.findById(threadId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> new AppendSupportMessageAttempt(repository)
+                .append(threadId, SupportAuthor.TEACHER, "hello"))
+                .isInstanceOf(SupportThreadNotFoundException.class)
+                .hasMessageContaining("Support thread not found");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void appendShouldThrowWhenThreadClosed() {
+        var thread = SupportThread.reconstitute(
+                SupportThreadId.generate(), TeacherId.generate(), SupportThreadStatus.CLOSED,
+                Instant.now(), Instant.now(), List.of());
+        when(repository.findById(thread.getId())).thenReturn(Optional.of(thread));
+
+        assertThatThrownBy(() -> new AppendSupportMessageAttempt(repository)
+                .append(thread.getId(), SupportAuthor.TEACHER, "hello"))
+                .isInstanceOf(SupportThreadClosedException.class)
+                .hasMessageContaining("Support thread is closed");
+
+        assertThat(thread.getMessages()).isEmpty();
+        verify(repository, never()).save(any());
     }
 }

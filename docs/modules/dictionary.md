@@ -40,13 +40,14 @@
 NEW, IN_PROGRESS, LEARNED
 
 ### Исключения
-- `DictionaryDomainException` (базовый)
-- `DictionaryNotFoundException`
-- `WordAlreadyExistsException`
-- `WordDomainException` (базовый)
-- `WordValidationException`
-- `WordResetNotAllowedException`
-- `WordNotFoundException`
+
+Контрактные исключения, доступные другим модулям, лежат в `api` (наследники `shared.api.DomainException`):
+- `dictionary.api.dictionary.WordAlreadyExistsException` — слово уже есть в словаре (по value, case-insensitive);
+- `dictionary.api.word.WordValidationException` — значение слова не прошло валидацию.
+
+Внутримодульные доменные исключения остаются в `domain`:
+- `DictionaryDomainException` (базовый) и `DictionaryNotFoundException`;
+- `WordDomainException` (базовый), `WordResetNotAllowedException`, `WordNotFoundException`.
 
 ## API (публичные интерфейсы)
 

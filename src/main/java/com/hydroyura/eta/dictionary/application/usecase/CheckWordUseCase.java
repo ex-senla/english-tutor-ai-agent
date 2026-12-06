@@ -3,7 +3,7 @@ package com.hydroyura.eta.dictionary.application.usecase;
 import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
 import com.hydroyura.eta.dictionary.api.dictionary.CheckWordCommand;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
-import com.hydroyura.eta.dictionary.domain.word.exception.WordValidationException;
+import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

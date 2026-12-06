@@ -1,6 +1,7 @@
 package com.hydroyura.eta.teacher.application.usecase;
 
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherNotFoundException;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.Optional;
@@ -38,7 +39,7 @@ class CompleteOnboardingUseCaseTest {
         when(repository.findById(teacherId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(teacherId))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(TeacherNotFoundException.class)
                 .hasMessageContaining(teacherId.value().toString());
     }
 }
