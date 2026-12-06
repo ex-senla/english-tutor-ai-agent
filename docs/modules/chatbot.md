@@ -57,7 +57,12 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 после `applyAction`), машина репозиториев не знает.
 
 Регистрация: `onCommand(state, команда, t)` / `onButton(state, кнопка, t)` /
-`onCallback(state, префикс, t)` / `onInput(state, t)`.
+`onCallback(state, префикс, t)` / `onInput(state, t)`. Read-only introspection для теста полноты
+набора переходов: `hasCommand(state, command)`, `hasCallback(state, prefix)`,
+`hasButton(state, button)`, `hasInput(state)` и `transitionCount()` (суммарный размер четырёх таблиц).
+
+Шов `TransitionRegistrar` (`void register(StateMachine)`) — интерфейс регистрации переходов
+одного флоу; реализации-конфигураторы живут в `application/config/flow` (см. ниже).
 
 ### Transition (Application, `application/statemachine/transition`)
 `Transition<T>` — обработчик одного (состояние, триггер): `transit(Chat, T)`.
@@ -96,20 +101,34 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 `Map<ChatState, Handler>` бином `chatStateHandlerMap` в `StateMachineConfig`.
 
 ### StateMachineConfig (`application/config`)
-Собирает машину в одном `@Bean`-методе `stateMachine(...)`:
-- переходы — обычные объекты (`new ...Transition(deps)`), а не Spring-бины; регистрируемые
-  под несколькими ключами — локальные переменные
-- таблица регистрации: `onCommand(state, команда, transition)`, `onButton(state, кнопка, transition)`,
-  `onCallback(state, префикс, transition)`, `onInput(state, transition)`
-- ключи Cmd/Btn — текст (`"/new"`, `Buttons.NEW_STUDENT`), ключ Cb — префикс (`"student"`, `"action"`,
-  `"pos"`, `"level"`, `"levelchange"`, `"studentdel"`, `"studentdelok"`, `"exercise"`, `"details"`,
-  `"back"`, `"translation"`, `"poschange"`, `"wdpg"`, `"wdreset"`, `"wdback"`, `"exword"`, `"exfilter"`, `"expg"`,
-  `"exdone"`, `"excont"`, `"exback"`, `"exselback"`, `"topicnav"`, `"topic"`, `"topicsearch"`, `"topicself"`,
-  `"topicpg"`, `"topicconfirm"`, `"topiccatalog"`, `"topicskip"`);
-  команда `/cancel` регистрируется для всех 30 состояния через `CancelRule`/`CancelScreenRenderer`
-  (правила отмены + `NoCancelCmdTransition` для не-диалоговых состояний); свойства
-  `ChatbotSearchProperties` и `ChatbotPaginationProperties` включаются через
-  `@EnableConfigurationProperties`
+Тонкая точка сборки: `@Bean stateMachine(Map<ChatState, Handler> chatStateHandlerMap,
+List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` из карты обработчиков,
+вызывает `register(...)` у каждого конфигуратора из списка и после регистрации проверяет
+`isReady()` (при неготовности — `IllegalStateException`). Прямых регистраций `on*` и приватных
+масс-методов в точке сборки нет; список конфигураторов Spring собирает автоматически.
+
+Регистрация переходов разнесена по 11 конфигураторам в пакете `application/config/flow`,
+каждый реализует шов `TransitionRegistrar` и регистрирует только свой флоу:
+`OnboardingFlowRegistrar` (INITIAL), `MainMenuFlowRegistrar` (ACTIVE), `StudentsFlowRegistrar`,
+`LessonFlowRegistrar` (IN_LESSON), `WordFlowRegistrar`, `ExerciseFlowRegistrar`,
+`AccountFlowRegistrar`, `SupportFlowRegistrar`, `AdminFlowRegistrar`,
+`CancelFlowRegistrar` (`/cancel` для всех 30 состояний), `StartFlowRegistrar` (`/start` для всех
+не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
+Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
+
+Общие помощники флоу — `@Component` с constructor injection: `ActingTeacherResolver`,
+`ActiveMenuSupport`, `AdminGuard`, `LessonWordSupport`, `TopicFlowSupport`,
+`ExerciseWordSelectionSupport`, `StudentDictionarySupport`; тройка
+`(StudentQuery, FindWords, ChatbotPaginationProperties)` передаётся только на границе DI, а
+`TopicFlowSupport` и `ActionCbStudentOptionsTransition` получают вложенных помощников инъекцией,
+а не `new`. Свойства `ChatbotSearchProperties`/`ChatbotPaginationProperties`/
+`ChatbotExerciseGenerationProperties` включаются через `@EnableConfigurationProperties`.
+
+Команда `/cancel` регистрируется для всех 30 состояний через `CancelRule`/`CancelScreenRenderer`
+(24 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
+для `ACTIVE`); рендер главного меню после отмены — одна реализация `activeMenuSupport::render` для
+целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 30 состояниях: в `INITIAL` —
+онбординг-переход приветствия, в остальных 29 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню с «🔍 Найти ученика»),

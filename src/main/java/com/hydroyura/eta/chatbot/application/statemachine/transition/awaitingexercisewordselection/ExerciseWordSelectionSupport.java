@@ -20,12 +20,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
 
 @RequiredArgsConstructor
+@Component
 public final class ExerciseWordSelectionSupport {
 
     private final StudentQuery studentQuery;

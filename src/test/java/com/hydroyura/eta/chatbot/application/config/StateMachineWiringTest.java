@@ -1,9 +1,5 @@
 package com.hydroyura.eta.chatbot.application.config;
 
-import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
-import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
-import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
-import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -11,42 +7,17 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
-import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
-import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
+import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
-import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
-import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
-import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
-import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
 import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
-import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
-import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
-import com.hydroyura.eta.student.api.lesson.EndLesson;
-import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
-import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.student.CefrLevel;
-import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
-import com.hydroyura.eta.student.api.student.DeleteStudent;
 import com.hydroyura.eta.student.api.student.StudentDetails;
-import com.hydroyura.eta.student.api.student.StudentQuery;
-import com.hydroyura.eta.support.api.support.AppendSupportMessage;
-import com.hydroyura.eta.support.api.support.FindSupportMessages;
-import com.hydroyura.eta.support.api.support.FindSupportThreads;
-import com.hydroyura.eta.support.api.support.OpenSupportThread;
-import com.hydroyura.eta.teacher.api.teacher.CompleteOnboarding;
-import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
-import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,7 +34,6 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class StateMachineWiringTest {
@@ -72,51 +42,22 @@ class StateMachineWiringTest {
 
     private StateMachine stateMachine;
 
-    private StudentQuery studentQuery;
-
-    private FindWords findWords;
+    private StateMachineTestHarness harness;
 
     @BeforeEach
     void setUp() {
-        var findTeacher = mock(FindTeacher.class);
-        studentQuery = mock(StudentQuery.class);
-        var findActiveLesson = mock(FindActiveLesson.class);
-        var endLesson = mock(EndLesson.class);
-        findWords = mock(FindWords.class);
-        var startLesson = mock(StartLesson.class);
-        var createStudentWithDictionary = mock(CreateStudentWithDictionary.class);
-        var registerTeacher = mock(RegisterTeacher.class);
-        var completeOnboarding = mock(CompleteOnboarding.class);
-        var addWordToDictionary = mock(AddWordToDictionary.class);
-        var addWordToLesson = mock(AddWordToLesson.class);
-        var changeStudentLevel = mock(ChangeStudentLevel.class);
-        var deleteStudent = mock(DeleteStudent.class);
-        var generateExercise = mock(GenerateExercise.class);
-        var checkExercise = mock(CheckExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
-        var checkWord = mock(CheckWord.class);
-        var wordTranslator = mock(WordTranslator.class);
-        var resetWordLearning = mock(ResetWordLearning.class);
-        var exerciseTopics = mock(ExerciseTopics.class);
-        var validateCustomTopic = mock(ValidateCustomTopic.class);
-        var teacherDirectory = mock(TeacherDirectory.class);
-        var openSupportThread = mock(OpenSupportThread.class);
-        var appendSupportMessage = mock(AppendSupportMessage.class);
-        var findSupportThreads = mock(FindSupportThreads.class);
-        var findSupportMessages = mock(FindSupportMessages.class);
-        var botNotifier = mock(BotNotifier.class);
+        harness = new StateMachineTestHarness();
 
-        when(studentQuery.getDictionaryId(any())).thenReturn(Optional.of(
-                com.hydroyura.eta.dictionary.api.dictionary.DictionaryId.generate()));
-        when(studentQuery.getCefrLevel(any())).thenReturn(Optional.of(CefrLevel.B1));
-        when(studentQuery.findStudentDetails(any())).thenReturn(Optional.of(
+        when(harness.studentQuery.getDictionaryId(any())).thenReturn(Optional.of(DictionaryId.generate()));
+        when(harness.studentQuery.getCefrLevel(any())).thenReturn(Optional.of(CefrLevel.B1));
+        when(harness.studentQuery.findStudentDetails(any())).thenReturn(Optional.of(
                 new StudentDetails("Anna", new DictionaryStats(0, 0, 0, 0), false, CefrLevel.B1)));
-        when(findWords.findByDictionaryId(any())).thenReturn(java.util.Set.of());
-        when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(java.util.Set.of());
-        when(generateExercise.execute(any())).thenReturn(new ExerciseDto(ExerciseId.generate(),
+        when(harness.findWords.findByDictionaryId(any())).thenReturn(java.util.Set.of());
+        when(harness.findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(java.util.Set.of());
+        when(harness.generateExercise.execute(any())).thenReturn(new ExerciseDto(ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK, "Animals", null, "content", List.of("answer"), List.of(),
                 ExerciseStatus.GENERATED));
-        when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
+        when(harness.generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
                 new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
                 new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
 
@@ -125,14 +66,7 @@ class StateMachineWiringTest {
                 ChatState.AWAITING_EXERCISE_WORD_SELECTION, sentinelHandler(),
                 ChatState.STUDENT_OPTIONS, sentinelHandler());
 
-        stateMachine = new StateMachineConfig().stateMachine(handlers, findTeacher, studentQuery, findActiveLesson,
-                endLesson, findWords, startLesson, createStudentWithDictionary, registerTeacher, completeOnboarding,
-                addWordToDictionary, addWordToLesson, changeStudentLevel, deleteStudent, generateExercise,
-                checkExercise, generateExercisePdf, checkWord, wordTranslator, resetWordLearning, exerciseTopics,
-                validateCustomTopic, new ChatbotSearchProperties(), new ChatbotPaginationProperties(),
-                new ChatbotExerciseGenerationProperties(),
-                teacherDirectory, openSupportThread, appendSupportMessage, findSupportThreads, findSupportMessages,
-                botNotifier);
+        stateMachine = harness.build(handlers);
     }
 
     @Test

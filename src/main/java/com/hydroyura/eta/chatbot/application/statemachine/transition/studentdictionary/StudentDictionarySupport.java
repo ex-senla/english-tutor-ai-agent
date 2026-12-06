@@ -12,10 +12,12 @@ import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.ArrayList;
 import java.util.Comparator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 
 @RequiredArgsConstructor
+@Component
 public final class StudentDictionarySupport {
 
     private final StudentQuery studentQuery;

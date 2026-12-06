@@ -72,4 +72,27 @@ public class StateMachine {
         return !inputTransitions.containsValue(null);
     }
 
+    public boolean hasCommand(ChatState state, String command) {
+        return commandTransitions.containsKey(new TransitionKey(state, command));
+    }
+
+    public boolean hasCallback(ChatState state, String callback) {
+        return callbackTransitions.containsKey(new TransitionKey(state, callback));
+    }
+
+    public boolean hasButton(ChatState state, String button) {
+        return buttonTransitions.containsKey(new TransitionKey(state, button));
+    }
+
+    public boolean hasInput(ChatState state) {
+        return inputTransitions.containsKey(state);
+    }
+
+    public int transitionCount() {
+        return commandTransitions.size()
+                + inputTransitions.size()
+                + callbackTransitions.size()
+                + buttonTransitions.size();
+    }
+
 }

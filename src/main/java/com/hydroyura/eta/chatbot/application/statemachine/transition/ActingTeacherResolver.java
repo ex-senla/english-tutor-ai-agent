@@ -6,6 +6,7 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import org.springframework.stereotype.Component;
 
 import java.util.Set;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID
  * <p>Если в контексте чата активна имперсонация ({@code ACTING_TEACHER_ID}), все чтения и
  * записи флоу идут от имени выбранного учителя; иначе — от учителя текущего Telegram-чата.</p>
  */
+@Component
 public final class ActingTeacherResolver {
 
     private final FindTeacher findTeacher;

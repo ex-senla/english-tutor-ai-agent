@@ -4,7 +4,6 @@ import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
-import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
@@ -13,7 +12,6 @@ import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseView;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
-import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonAlreadyExistsException;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
@@ -47,9 +45,7 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
 
     private final StudentQuery studentQuery;
 
-    private final FindWords findWords;
-
-    private final ChatbotPaginationProperties paginationProperties;
+    private final StudentDictionarySupport studentDictionarySupport;
 
     private final Map<String, BiFunction<Chat, Integer, ActionResult>> methodStrategy = Map.of(
             Callbacks.START_LESSON, this::startLesson,
@@ -83,8 +79,7 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
     private ActionResult openDictionary(Chat chat, int messageId) {
         chat.updateState(ChatState.STUDENT_DICTIONARY);
         chat.put(DICTIONARY_PAGE, 0);
-        return new StudentDictionarySupport(studentQuery, findWords, paginationProperties)
-                .render(chat, messageId);
+        return studentDictionarySupport.render(chat, messageId);
     }
 
     private ActionResult startLesson(Chat chat, int messageId) {

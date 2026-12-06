@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic;
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -44,7 +45,8 @@ class InputAwaitingExerciseTopicTransitionTest {
         var studentQuery = mock(StudentQuery.class);
         var findWords = mock(FindWords.class);
         var exerciseTopics = new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json");
-        return new TopicFlowSupport(studentQuery, findWords, exerciseTopics, new ChatbotPaginationProperties());
+        return new TopicFlowSupport(studentQuery, findWords, exerciseTopics, new ChatbotPaginationProperties(),
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
     }
 
     private Chat chat() {

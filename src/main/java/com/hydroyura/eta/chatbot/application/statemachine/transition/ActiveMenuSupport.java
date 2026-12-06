@@ -8,12 +8,14 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.util.UUID;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 
 /**
  * Единый шов рендера главного меню: свежая роль из БД + индикатор имперсонации.
  */
+@Component
 public final class ActiveMenuSupport {
 
     private final FindTeacher findTeacher;

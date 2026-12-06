@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.studentopt
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -50,8 +51,10 @@ class ActionCbStudentOptionsTransitionTest {
                 new WordProjection(WordInfoId.generate(), "apple", Set.of("яблоко"), PartOfSpeech.NOUN,
                         WordStatus.NEW)));
 
+        var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,
+                new ChatbotPaginationProperties());
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(findTeacher), studentQuery,
-                findWords, new ChatbotPaginationProperties());
+                studentDictionarySupport);
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);
@@ -73,7 +76,7 @@ class ActionCbStudentOptionsTransitionTest {
                 .thenThrow(new ActiveLessonAlreadyExistsException(studentId.value().toString()));
 
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
-                mock(StudentQuery.class), mock(FindWords.class), new ChatbotPaginationProperties());
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);

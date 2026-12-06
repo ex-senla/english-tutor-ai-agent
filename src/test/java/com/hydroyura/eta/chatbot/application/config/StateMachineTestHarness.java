@@ -1,0 +1,161 @@
+package com.hydroyura.eta.chatbot.application.config;
+
+import com.hydroyura.eta.chatbot.application.config.flow.AccountFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.AdminFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.CancelFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.ExerciseFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.LessonFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.MainMenuFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.OnboardingFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.StartFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.StudentsFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.SupportFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.WordFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
+import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
+import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
+import com.hydroyura.eta.chatbot.application.statemachine.handler.Handler;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
+import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
+import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
+import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
+import com.hydroyura.eta.dictionary.api.word.WordTranslator;
+import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
+import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
+import com.hydroyura.eta.student.api.lesson.EndLesson;
+import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
+import com.hydroyura.eta.student.api.lesson.StartLesson;
+import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
+import com.hydroyura.eta.student.api.student.DeleteStudent;
+import com.hydroyura.eta.student.api.student.StudentQuery;
+import com.hydroyura.eta.support.api.support.AppendSupportMessage;
+import com.hydroyura.eta.support.api.support.FindSupportMessages;
+import com.hydroyura.eta.support.api.support.FindSupportThreads;
+import com.hydroyura.eta.support.api.support.OpenSupportThread;
+import com.hydroyura.eta.teacher.api.teacher.CompleteOnboarding;
+import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
+import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
+import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
+import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
+import java.util.List;
+import java.util.Map;
+
+import static org.mockito.Mockito.mock;
+
+/**
+ * Собирает стейт-машину вручную (без Spring-контекста) точно так же, как production-wiring:
+ * моки всех портов + те же support-бины и 11 конфигураторов, регистрируемые через тонкую
+ * точку сборки {@link StateMachineConfig#stateMachine}.
+ */
+public class StateMachineTestHarness {
+
+    public final FindTeacher findTeacher = mock(FindTeacher.class);
+
+    public final StudentQuery studentQuery = mock(StudentQuery.class);
+
+    public final FindActiveLesson findActiveLesson = mock(FindActiveLesson.class);
+
+    public final EndLesson endLesson = mock(EndLesson.class);
+
+    public final FindWords findWords = mock(FindWords.class);
+
+    public final StartLesson startLesson = mock(StartLesson.class);
+
+    public final CreateStudentWithDictionary createStudentWithDictionary = mock(CreateStudentWithDictionary.class);
+
+    public final RegisterTeacher registerTeacher = mock(RegisterTeacher.class);
+
+    public final CompleteOnboarding completeOnboarding = mock(CompleteOnboarding.class);
+
+    public final AddWordToDictionary addWordToDictionary = mock(AddWordToDictionary.class);
+
+    public final AddWordToLesson addWordToLesson = mock(AddWordToLesson.class);
+
+    public final ChangeStudentLevel changeStudentLevel = mock(ChangeStudentLevel.class);
+
+    public final DeleteStudent deleteStudent = mock(DeleteStudent.class);
+
+    public final GenerateExercise generateExercise = mock(GenerateExercise.class);
+
+    public final CheckExercise checkExercise = mock(CheckExercise.class);
+
+    public final GenerateExercisePdf generateExercisePdf = mock(GenerateExercisePdf.class);
+
+    public final CheckWord checkWord = mock(CheckWord.class);
+
+    public final WordTranslator wordTranslator = mock(WordTranslator.class);
+
+    public final ResetWordLearning resetWordLearning = mock(ResetWordLearning.class);
+
+    public final ExerciseTopics exerciseTopics = mock(ExerciseTopics.class);
+
+    public final ValidateCustomTopic validateCustomTopic = mock(ValidateCustomTopic.class);
+
+    public final TeacherDirectory teacherDirectory = mock(TeacherDirectory.class);
+
+    public final OpenSupportThread openSupportThread = mock(OpenSupportThread.class);
+
+    public final AppendSupportMessage appendSupportMessage = mock(AppendSupportMessage.class);
+
+    public final FindSupportThreads findSupportThreads = mock(FindSupportThreads.class);
+
+    public final FindSupportMessages findSupportMessages = mock(FindSupportMessages.class);
+
+    public final BotNotifier botNotifier = mock(BotNotifier.class);
+
+    public final ChatbotSearchProperties chatbotSearchProperties = new ChatbotSearchProperties();
+
+    public final ChatbotPaginationProperties chatbotPaginationProperties = new ChatbotPaginationProperties();
+
+    public final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties =
+            new ChatbotExerciseGenerationProperties();
+
+    public StateMachine build(Map<ChatState, Handler> handlers) {
+        var resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
+        var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory);
+        var adminGuard = new AdminGuard(findTeacher, teacherDirectory);
+        var lessonWordSupport = new LessonWordSupport(studentQuery, addWordToDictionary, findActiveLesson,
+                addWordToLesson);
+        var exerciseWordSelectionSupport = new ExerciseWordSelectionSupport(studentQuery, findWords,
+                chatbotPaginationProperties);
+        var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,
+                chatbotPaginationProperties);
+        var topicFlowSupport = new TopicFlowSupport(studentQuery, findWords, exerciseTopics,
+                chatbotPaginationProperties, exerciseWordSelectionSupport);
+
+        var registrars = List.of(
+                new OnboardingFlowRegistrar(registerTeacher, completeOnboarding, activeMenuSupport),
+                new MainMenuFlowRegistrar(resolver, studentQuery, activeMenuSupport, openSupportThread,
+                        findSupportMessages, adminGuard, teacherDirectory),
+                new StudentsFlowRegistrar(resolver, studentQuery, createStudentWithDictionary, activeMenuSupport,
+                        startLesson, studentDictionarySupport, findActiveLesson, deleteStudent, changeStudentLevel,
+                        chatbotSearchProperties, resetWordLearning),
+                new LessonFlowRegistrar(checkWord, wordTranslator, findActiveLesson, endLesson, studentQuery,
+                        findWords),
+                new WordFlowRegistrar(wordTranslator, lessonWordSupport),
+                new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties, checkExercise),
+                new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
+                new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
+                new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
+                        findSupportMessages, activeMenuSupport, appendSupportMessage, botNotifier),
+                new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver),
+                new StartFlowRegistrar(activeMenuSupport));
+
+        return new StateMachineConfig().stateMachine(handlers, registrars);
+    }
+}

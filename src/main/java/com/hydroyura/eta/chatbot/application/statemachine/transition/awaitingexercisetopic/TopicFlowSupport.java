@@ -18,6 +18,7 @@ import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
@@ -33,6 +34,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_SELECTION;
  * Общая логика флоу выбора грамматической темы: дерево/поиск/своя тема и вход в выбор слов.
  */
 @RequiredArgsConstructor
+@Component
 public final class TopicFlowSupport {
 
     public static final int MAX_TOPIC_LENGTH = 100;
@@ -44,6 +46,8 @@ public final class TopicFlowSupport {
     private final ExerciseTopics exerciseTopics;
 
     private final ChatbotPaginationProperties paginationProperties;
+
+    private final ExerciseWordSelectionSupport exerciseWordSelectionSupport;
 
     public ActionResult enterTopicSelection(Chat chat, int messageId) {
         clearTopicNavigation(chat);
@@ -145,8 +149,7 @@ public final class TopicFlowSupport {
 
         chat.updateState(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
 
-        var support = new ExerciseWordSelectionSupport(studentQuery, findWords, paginationProperties);
-        return support.renderFresh(chat);
+        return exerciseWordSelectionSupport.renderFresh(chat);
     }
 
     private ActionResult renderSearch(Chat chat, int messageId, String query, boolean fresh) {
