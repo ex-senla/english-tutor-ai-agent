@@ -4,9 +4,13 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdfCommand;
@@ -25,6 +29,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GenerateExercisePdfUseCaseTest {
 
@@ -32,12 +39,22 @@ class GenerateExercisePdfUseCaseTest {
 
     private RecordingRenderer renderer;
 
+    private ExerciseTopics exerciseTopics;
+
     private GenerateExercisePdfUseCase useCase;
 
     @BeforeEach
     void setUp() {
         renderer = new RecordingRenderer();
-        useCase = new GenerateExercisePdfUseCase(renderer, FIXED_CLOCK);
+        exerciseTopics = mock(ExerciseTopics.class);
+        when(exerciseTopics.displayTopic(any())).thenAnswer(invocation -> {
+            var topic = invocation.getArgument(0, ExerciseTopic.class);
+            return switch (topic) {
+                case CatalogTopic catalog -> catalog.slug();
+                case CustomTopic custom -> custom.name();
+            };
+        });
+        useCase = new GenerateExercisePdfUseCase(renderer, exerciseTopics, FIXED_CLOCK);
     }
 
     @Test
@@ -68,7 +85,7 @@ class GenerateExercisePdfUseCaseTest {
     @Test
     void shouldProduceUniqueFileNamesAcrossGenerations() {
         var clock = new MutableClock(Instant.parse("2026-10-21T20:30:00.123Z"));
-        var localUseCase = new GenerateExercisePdfUseCase(renderer, clock);
+        var localUseCase = new GenerateExercisePdfUseCase(renderer, exerciseTopics, clock);
         var cmd = command(exercise("I travel to the mountains ___"),
                 List.of(word("travel", "путешествовать")));
 
@@ -180,7 +197,7 @@ class GenerateExercisePdfUseCaseTest {
         return new ExerciseDto(
                 ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK,
-                "Animals",
+                new CatalogTopic("animals"),
                 null,
                 "1. " + sentence,
                 List.of("travelled"),
@@ -193,7 +210,7 @@ class GenerateExercisePdfUseCaseTest {
         return new ExerciseDto(
                 ExerciseId.generate(),
                 ExerciseType.MULTIPLE_CHOICE,
-                "Travel",
+                new CustomTopic("Travel"),
                 null,
                 "1. " + sentence,
                 List.of("travelled"),
@@ -206,7 +223,7 @@ class GenerateExercisePdfUseCaseTest {
         return new ExerciseDto(
                 ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK,
-                "Animals",
+                new CatalogTopic("animals"),
                 thematicTopic,
                 "1. " + sentence,
                 List.of("travelled"),

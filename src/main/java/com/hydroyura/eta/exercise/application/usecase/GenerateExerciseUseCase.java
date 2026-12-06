@@ -3,7 +3,9 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
@@ -47,23 +49,27 @@ public class GenerateExerciseUseCase implements GenerateExercise {
     public ExerciseDto execute(GenerateExerciseCommand command) {
         Objects.requireNonNull(command, "command must not be null");
 
+        if (command.topic() instanceof CatalogTopic catalog && !topicCatalog.exists(catalog.slug())) {
+            throw new ExerciseGenerationException("Unknown catalog topic: " + catalog.slug());
+        }
+
         var words = findWords.findByDictionaryIdAndWordIds(command.dictionaryId(), command.wordIds());
 
         var displayTopic = topicCatalog.displayTopic(command.topic());
-        var exercise = Exercise.create(ExerciseId.generate(), command.type(), displayTopic, command.thematicTopic(),
-                command.wordIds());
+        var exercise = Exercise.create(ExerciseId.generate(), command.type(), command.topic(),
+                command.thematicTopic(), command.wordIds());
 
         var wordDataList = words.stream()
                 .map(wp -> new WordData(wp.value(), wp.translations(), wp.partOfSpeech().name()))
                 .collect(Collectors.toSet());
 
         // LLM-вызов выполнен вне транзакции и вне retry.
-        var dto = generator.generate(command, wordDataList);
-        exercise.setContent(dto.content());
-        exercise.setExpectedAnswers(dto.expectedAnswers());
-        exercise.setItems(dto.items());
+        var draft = generator.generate(command, displayTopic, wordDataList);
+        exercise.setContent(draft.content());
+        exercise.setExpectedAnswers(draft.expectedAnswers());
+        exercise.setItems(draft.items());
 
-        var usedIds = determineUsedWordIds(words, dto.items());
+        var usedIds = determineUsedWordIds(words, draft.items());
 
         // write-единица (save + инкременты) повторяется целиком при конфликте словаря; на повторе
         // INSERT упражнения предыдущей попытки откачен вместе с транзакцией (D7).

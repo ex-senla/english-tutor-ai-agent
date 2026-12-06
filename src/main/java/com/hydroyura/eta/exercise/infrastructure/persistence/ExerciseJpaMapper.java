@@ -4,8 +4,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.util.List;
@@ -24,7 +27,7 @@ final class ExerciseJpaMapper {
 
     void sync(ExerciseJpa entity, Exercise domain) {
         entity.exerciseType = domain.getType();
-        entity.topic = domain.getTopic();
+        writeTopic(entity, domain.getTopic());
         entity.thematicTopic = domain.getThematicTopic();
         entity.status = domain.getStatus();
         entity.content = domain.getContent();
@@ -41,7 +44,7 @@ final class ExerciseJpaMapper {
         var exercise = Exercise.create(
                 new ExerciseId(entity.getId()),
                 entity.getExerciseType(),
-                entity.getTopic(),
+                readTopic(entity),
                 entity.getThematicTopic(),
                 entity.getWordInfoIds().stream().map(WordInfoId::new).collect(Collectors.toSet()));
 
@@ -57,6 +60,27 @@ final class ExerciseJpaMapper {
             exercise.markChecked();
         }
         return exercise;
+    }
+
+    private static void writeTopic(ExerciseJpa entity, ExerciseTopic topic) {
+        switch (topic) {
+            case CatalogTopic catalog -> {
+                entity.topic = catalog.slug();
+                entity.topicKind = TopicKind.CATALOG;
+            }
+            case CustomTopic custom -> {
+                entity.topic = custom.name();
+                entity.topicKind = TopicKind.CUSTOM;
+            }
+        }
+    }
+
+    private static ExerciseTopic readTopic(ExerciseJpa entity) {
+        var kind = entity.getTopicKind() == null ? TopicKind.CUSTOM : entity.getTopicKind();
+        return switch (kind) {
+            case CATALOG -> new CatalogTopic(entity.getTopic());
+            case CUSTOM -> new CustomTopic(entity.getTopic());
+        };
     }
 
     private String writeJson(Object value) {

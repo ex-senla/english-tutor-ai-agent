@@ -6,13 +6,11 @@ import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import io.cucumber.java.ru.И;
@@ -62,8 +60,8 @@ public class ExerciseSteps {
 
     @И("мок генератора возвращает сгенерированное упражнение")
     public void мокГенератораВозвращаетУпражнение() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any()))
-                .thenReturn(exerciseDto());
+        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
+                .thenReturn(exerciseDraft());
     }
 
     @Когда("учитель выбирает слово {string}")
@@ -101,7 +99,7 @@ public class ExerciseSteps {
     @И("мок генератора вызван с типом {string}, темой {string} и выбранным словом")
     public void мокГенератораВызван(String type, String topic) {
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
-        verify(exerciseGenerator).generate(captor.capture(), any());
+        verify(exerciseGenerator).generate(captor.capture(), any(), any());
         var command = captor.getValue();
         assertThat(command.type()).isEqualTo(ExerciseType.valueOf(type));
         assertThat(command.topic()).isEqualTo(new CatalogTopic(topic));
@@ -110,16 +108,11 @@ public class ExerciseSteps {
         assertThat(command.wordIds()).containsExactly(new WordInfoId(UUID.fromString(state.getWordInfoId())));
     }
 
-    private ExerciseDto exerciseDto() {
-        return new ExerciseDto(
-                ExerciseId.generate(),
-                ExerciseType.FILL_IN_THE_BLANK,
-                "Present Simple",
-                null,
+    private ExerciseDraft exerciseDraft() {
+        return new ExerciseDraft(
                 "1. I ___ an apple.",
                 List.of("eat"),
-                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")),
-                ExerciseStatus.GENERATED);
+                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")));
     }
 
     private static boolean startsWithPdf(byte[] content) {

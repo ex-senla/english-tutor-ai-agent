@@ -2,6 +2,7 @@ package com.hydroyura.eta.exercise.infrastructure.persistence;
 
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
@@ -167,8 +168,8 @@ class ExerciseOptimisticLockingIntegrationTest extends PostgresIntegrationTestBa
     }
 
     private Exercise exerciseWithWords(WordInfoId... words) {
-        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Topic", null,
-                Set.of(words));
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("topic"), null, Set.of(words));
         exercise.setContent("content");
         exercise.setExpectedAnswers(List.of("answer"));
         exercise.setItems(List.of());

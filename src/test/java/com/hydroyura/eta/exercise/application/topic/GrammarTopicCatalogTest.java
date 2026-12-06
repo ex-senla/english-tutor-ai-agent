@@ -2,6 +2,7 @@ package com.hydroyura.eta.exercise.application.topic;
 
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,6 +69,15 @@ class GrammarTopicCatalogTest {
         var catalog = new GrammarTopicCatalog(VALID);
 
         assertThat(catalog.displayTopic(new CustomTopic("Past Simple"))).isEqualTo("Past Simple");
+    }
+
+    @Test
+    void shouldExposeDisplayTopicThroughApiPort() {
+        ExerciseTopics topics = new GrammarTopicCatalog(VALID);
+
+        assertThat(topics.displayTopic(new CatalogTopic("present-simple")))
+                .isEqualTo("Tenses and Aspects › Present › Present Simple");
+        assertThat(topics.displayTopic(new CustomTopic("Past Simple"))).isEqualTo("Past Simple");
     }
 
     @Test

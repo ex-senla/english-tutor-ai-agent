@@ -167,7 +167,8 @@ Spring-бины; регистрируемые под несколькими кл
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/cancel"`, ...)
 - `Messages` — тексты сообщений
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
-  `CallbackData.of(...).raw()` (симметрично разбору)
+  `CallbackData.of(...).raw()` (симметрично разбору); при превышении лимита Telegram
+  callback data (64 байта UTF-8) логирует WARN (fail-soft, payload не усекается)
 - `util/ViewUtils.truncateButtonLabel(...)` — транкирование подписи inline-кнопки до 64 байт
   UTF-8 с «…»; `pageCount/hasPrev/hasNext/pageSlice` — хелперы пагинации
 

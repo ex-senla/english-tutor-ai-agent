@@ -6,12 +6,10 @@ import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -69,8 +67,8 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
 
     @Test
     void shouldGenerateExerciseWithPdfs() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any()))
-                .thenReturn(exerciseDto());
+        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
+                .thenReturn(exerciseDraft());
 
         botTester.command("/list");
         botTester.callback("student:" + studentId);
@@ -114,7 +112,7 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(botTester.count("exercise_word_info")).isEqualTo(1);
 
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
-        verify(exerciseGenerator).generate(captor.capture(), any());
+        verify(exerciseGenerator).generate(captor.capture(), any(), any());
         var command = captor.getValue();
         assertThat(command.type()).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
         assertThat(command.topic()).isEqualTo(new CatalogTopic("present-simple"));
@@ -123,16 +121,11 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(command.wordIds()).containsExactly(new WordInfoId(UUID.fromString(wordInfoId)));
     }
 
-    private ExerciseDto exerciseDto() {
-        return new ExerciseDto(
-                ExerciseId.generate(),
-                ExerciseType.FILL_IN_THE_BLANK,
-                "Present Simple",
-                null,
+    private ExerciseDraft exerciseDraft() {
+        return new ExerciseDraft(
                 "1. I ___ an apple.",
                 List.of("eat"),
-                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")),
-                ExerciseStatus.GENERATED
+                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat"))
         );
     }
 

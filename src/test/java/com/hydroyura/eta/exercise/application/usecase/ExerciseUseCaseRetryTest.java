@@ -4,10 +4,12 @@ import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseResult;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
@@ -69,7 +71,7 @@ class ExerciseUseCaseRetryTest {
     @Test
     void generateShouldRethrowWhenPersistAttemptsExhausted() {
         var generator = mock(ExerciseGenerator.class);
-        when(generator.generate(any(), any())).thenReturn(exerciseDto());
+        when(generator.generate(any(), any(), any())).thenReturn(exerciseDraft());
         var persistAttempt = mock(PersistGeneratedExerciseAttempt.class);
         var failure = new OptimisticLockingFailureException("conflict");
         doThrow(failure).when(persistAttempt).execute(any(), any(), any());
@@ -79,14 +81,14 @@ class ExerciseUseCaseRetryTest {
         assertThatThrownBy(() -> useCase.execute(command()))
                 .isSameAs(failure);
 
-        verify(generator, times(1)).generate(any(), any());
+        verify(generator, times(1)).generate(any(), any(), any());
         verify(persistAttempt, times(3)).execute(any(), any(), any());
     }
 
     @Test
     void generateShouldNotRetryNonOptimisticPersistFailure() {
         var generator = mock(ExerciseGenerator.class);
-        when(generator.generate(any(), any())).thenReturn(exerciseDto());
+        when(generator.generate(any(), any(), any())).thenReturn(exerciseDraft());
         var persistAttempt = mock(PersistGeneratedExerciseAttempt.class);
         doThrow(new RuntimeException("boom")).when(persistAttempt).execute(any(), any(), any());
 
@@ -95,7 +97,7 @@ class ExerciseUseCaseRetryTest {
         assertThatThrownBy(() -> useCase.execute(command()))
                 .isInstanceOf(RuntimeException.class);
 
-        verify(generator, times(1)).generate(any(), any());
+        verify(generator, times(1)).generate(any(), any(), any());
         verify(persistAttempt, times(1)).execute(any(), any(), any());
     }
 
@@ -105,8 +107,12 @@ class ExerciseUseCaseRetryTest {
     }
 
     private static ExerciseDto exerciseDto() {
-        return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, "Topic", null, "content",
-                List.of("answer"), List.of(), ExerciseStatus.GENERATED);
+        return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Topic"), null,
+                "content", List.of("answer"), List.of(), ExerciseStatus.GENERATED);
+    }
+
+    private static ExerciseDraft exerciseDraft() {
+        return new ExerciseDraft("content", List.of("answer"), List.of());
     }
 
     private static class StubFindWords implements com.hydroyura.eta.dictionary.api.dictionary.FindWords {

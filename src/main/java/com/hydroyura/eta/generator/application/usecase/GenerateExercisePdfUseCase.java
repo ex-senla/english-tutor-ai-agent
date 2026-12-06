@@ -2,6 +2,7 @@ package com.hydroyura.eta.generator.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
 import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
@@ -26,10 +27,13 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
     private final ExercisePdfRenderer renderer;
 
+    private final ExerciseTopics exerciseTopics;
+
     private final Clock clock;
 
-    public GenerateExercisePdfUseCase(ExercisePdfRenderer renderer, Clock clock) {
+    public GenerateExercisePdfUseCase(ExercisePdfRenderer renderer, ExerciseTopics exerciseTopics, Clock clock) {
         this.renderer = Objects.requireNonNull(renderer, "renderer must not be null");
+        this.exerciseTopics = Objects.requireNonNull(exerciseTopics, "exerciseTopics must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
@@ -78,7 +82,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
         Map<String, Object> model = new HashMap<>();
         model.put("type", exercise.type().name());
-        model.put("topic", exercise.topic());
+        model.put("topic", exerciseTopics.displayTopic(exercise.topic()));
         model.put("items", items);
         putThematicTopic(model, exercise);
 
@@ -101,7 +105,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
         Map<String, Object> model = new HashMap<>();
         model.put("type", exercise.type().name());
-        model.put("topic", exercise.topic());
+        model.put("topic", exerciseTopics.displayTopic(exercise.topic()));
         model.put("answers", answers);
         model.put("usedWords", used);
         putThematicTopic(model, exercise);
@@ -118,7 +122,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
     }
 
     private String fileName(String kind, GenerateExercisePdfCommand command) {
-        var topic = truncateTopicPart(sanitize(command.exercise().topic()));
+        var topic = truncateTopicPart(sanitize(exerciseTopics.displayTopic(command.exercise().topic())));
         var level = sanitize(command.cefrLevel());
         var student = sanitize(command.studentName());
 

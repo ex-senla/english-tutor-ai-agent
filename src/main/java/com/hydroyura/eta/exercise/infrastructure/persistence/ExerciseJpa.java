@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,6 +40,10 @@ public class ExerciseJpa {
 
     @Column(name = "topic", nullable = false)
     String topic;
+
+    @Convert(converter = TopicKindConverter.class)
+    @Column(name = "topic_kind", nullable = false, length = 16)
+    TopicKind topicKind;
 
     @Column(name = "thematic_topic")
     String thematicTopic;

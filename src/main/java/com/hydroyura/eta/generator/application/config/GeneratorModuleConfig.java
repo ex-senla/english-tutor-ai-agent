@@ -1,5 +1,6 @@
 package com.hydroyura.eta.generator.application.config;
 
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
 import com.hydroyura.eta.generator.application.usecase.GenerateExercisePdfUseCase;
 import com.hydroyura.eta.generator.domain.document.ExercisePdfRenderer;
@@ -17,7 +18,7 @@ public class GeneratorModuleConfig {
     }
 
     @Bean
-    GenerateExercisePdf generateExercisePdf(ExercisePdfRenderer renderer) {
-        return new GenerateExercisePdfUseCase(renderer, Clock.systemUTC());
+    GenerateExercisePdf generateExercisePdf(ExercisePdfRenderer renderer, ExerciseTopics exerciseTopics) {
+        return new GenerateExercisePdfUseCase(renderer, exerciseTopics, Clock.systemUTC());
     }
 }
