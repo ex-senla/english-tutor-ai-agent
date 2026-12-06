@@ -1,5 +1,6 @@
 package com.hydroyura.eta;
 
+import com.hydroyura.eta.exercise.api.interactive.InteractiveExerciseNotifier;
 import com.hydroyura.eta.testsupport.TestDatabaseCleaner;
 import com.hydroyura.eta.testsupport.TestcontainersDatasourceInitializer;
 import jakarta.persistence.EntityManager;
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
@@ -46,6 +48,9 @@ public abstract class PostgresIntegrationTestBase {
 
     @Autowired
     protected PlatformTransactionManager transactionManager;
+
+    @MockitoBean(name = "interactiveExerciseNotifier")
+    protected InteractiveExerciseNotifier interactiveExerciseNotifier;
 
     @BeforeEach
     void cleanDatabase() {

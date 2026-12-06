@@ -19,6 +19,7 @@
 | 11 | **Обратная связь (#45)** | ✅ done | `/support` или ЛК → Поддержка | Один OPEN-тред на учителя, история TEACHER/ADMIN, ответ админа с push-доставкой в чат учителя |
 | 12 | **Личный кабинет учителя (#48)** | ✅ done | `/account` или кнопка `👤 Личный кабинет` | Профиль (имя + активные ученики), Поддержка, заглушка подписок |
 | 13 | **Онбординг преподавателя (#38)** | ✅ done | после регистрации (повторно — кнопка `📖 Справка` в ЛК) | Единоразовый обзор возможностей + персистентный флаг `teacher.onboarding_completed` |
+| 14 | **PDF-экспорт словаря (#98)** | ✅ done | меню `📚 Словарь` → кнопка `📄 Экспорт в PDF` | PDF со титулом (имя + CEFR), сводкой, секциями статусов NEW/IN_PROGRESS/LEARNED и подгруппами по частям речи; отправка через Telegram `SendDocument` |
 
 ## Chatbot — реализация v2
 
@@ -99,3 +100,4 @@
   нативным Telegram-меню команд (добавлена `/account`); полный редизайн диалога — post-MVP follow-up
 - [x] #57 Базовый каталог тем: финальный активный состав v1 (42 темы пинятся автотестом `ActiveTopicCatalogTest`), разметка платности (5 бесплатных / 37 платных активных), курируемые промпт-фрагменты 5 бесплатных тем (`FreeTopicPromptContractTest`), оценка MCP + follow-up #91, фиксация 2 типов упражнений в документации
 - [x] #95 Бизнес-метрики и алертинг: Micrometer-метрики (генерации, LLM-вызовы, очередь support, health long-polling), Prometheus rules → Alertmanager → `alertmanager-bot` → Telegram, Grafana-дашборд `eta-business.json`, compose 4→6 сервисов и секреты `ALERTING_BOT_TOKEN`/`ALERTING_CHAT_ID`
+- [x] #98 PDF-экспорт словаря ученику: порт `GenerateDictionaryPdf` (`generator.api.document`) + use case группировки статусы→POS + шаблон `dictionary.html`; кнопка «📄 Экспорт в PDF» в `STUDENT_DICTIONARY`, переход `ExportCbStudentDictionaryTransition` без мутаций чата, `SendDocument` с caption «Словарь: <имя>»; граница `chatbot → generator :: document`

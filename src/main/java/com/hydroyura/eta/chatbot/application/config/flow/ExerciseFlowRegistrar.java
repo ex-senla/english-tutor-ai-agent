@@ -24,19 +24,26 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexe
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.PageCbAwaitingExerciseWordSelectionTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.SelectionBackCbAwaitingExerciseWordSelectionTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.WordToggleCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexerciseremark.InputAwaitingExerciseRemarkTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ApproveCbExerciseReviewTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ExerciseReviewCbExerciseReviewTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RemarkCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
-import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_REMARK;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.EXERCISE_REVIEW;
 
 @Component
 @RequiredArgsConstructor
@@ -50,7 +57,9 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
 
     private final GenerateExercise generateExercise;
 
-    private final GenerateExercisePdf generateExercisePdf;
+    private final FindExercise findExercise;
+
+    private final PublishInteractiveExercise publishInteractiveExercise;
 
     private final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties;
 
@@ -93,15 +102,21 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
                 new PageCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties,
-                        rateLimitSupport));
+                        generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(false, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties,
-                        rateLimitSupport));
+                        generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
                 new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,
                 new SelectionBackCbAwaitingExerciseWordSelectionTransition());
+
+        var exerciseReview = new ExerciseReviewCbExerciseReviewTransition(
+                new ApproveCbExerciseReviewTransition(publishInteractiveExercise, exerciseWordSelectionSupport),
+                new RemarkCbExerciseReviewTransition());
+        stateMachine.onCallback(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW, exerciseReview);
+        stateMachine.onInput(AWAITING_EXERCISE_REMARK,
+                new InputAwaitingExerciseRemarkTransition(generateExercise, exerciseWordSelectionSupport,
+                        findExercise, chatbotExerciseGenerationProperties, rateLimitSupport));
     }
 }

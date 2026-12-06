@@ -20,11 +20,13 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_TEACHER_STUD
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_THREADS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_THREAD_VIEW;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_REMARK;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.EXERCISE_REVIEW;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_MANUAL_TRANSLATION;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_REGISTRATION_NAME;
@@ -86,7 +88,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(133);
+        assertThat(expected).as("golden table self-check").isEqualTo(140);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -179,6 +181,7 @@ class StateMachineTransitionSetTest {
                 new Pair(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CATALOG),
                 new Pair(AWAITING_EXERCISE_THEMATIC_TOPIC, Callbacks.TOPIC_SKIP),
                 new Pair(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PAGE),
+                new Pair(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PDF),
                 new Pair(STUDENT_DICTIONARY, Callbacks.WORD_RESET),
                 new Pair(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_BACK),
                 new Pair(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD),
@@ -188,6 +191,7 @@ class StateMachineTransitionSetTest {
                 new Pair(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE),
                 new Pair(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK),
                 new Pair(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK),
+                new Pair(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW),
                 new Pair(ACCOUNT, Callbacks.ACCOUNT),
                 new Pair(SUPPORT, Callbacks.SUPPORT),
                 new Pair(ADMIN_MENU, Callbacks.ADMIN),
@@ -207,6 +211,7 @@ class StateMachineTransitionSetTest {
                 AWAITING_EXERCISE_TOPIC,
                 AWAITING_CUSTOM_TOPIC,
                 AWAITING_EXERCISE_THEMATIC_TOPIC,
+                AWAITING_EXERCISE_REMARK,
                 SUPPORT,
                 ADMIN_THREAD_VIEW);
     }

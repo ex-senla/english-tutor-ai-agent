@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Контракт флоу чата: состав {@link ChatFlow}, framework-free домена, тотальность и
- * фиксированное распределение 2/17/4/6 состояний {@link ChatState} по флоу.
+ * фиксированное распределение 2/17/4/8 состояний {@link ChatState} по флоу.
  */
 class ChatFlowTest {
 
@@ -82,15 +82,17 @@ class ChatFlowTest {
                 ChatState.AWAITING_CUSTOM_TOPIC,
                 ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM,
                 ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC,
-                ChatState.AWAITING_EXERCISE_WORD_SELECTION);
+                ChatState.AWAITING_EXERCISE_WORD_SELECTION,
+                ChatState.EXERCISE_REVIEW,
+                ChatState.AWAITING_EXERCISE_REMARK);
 
         assertThat(byFlow.get(ChatFlow.REGISTRATION)).hasSize(2);
         assertThat(byFlow.get(ChatFlow.MAIN)).hasSize(17);
         assertThat(byFlow.get(ChatFlow.LESSON)).hasSize(4);
-        assertThat(byFlow.get(ChatFlow.EXERCISE)).hasSize(6);
+        assertThat(byFlow.get(ChatFlow.EXERCISE)).hasSize(8);
 
         var total = byFlow.values().stream().mapToInt(List::size).sum();
         assertThat(total).isEqualTo(ChatState.values().length);
-        assertThat(ChatState.values()).hasSize(29);
+        assertThat(ChatState.values()).hasSize(31);
     }
 }

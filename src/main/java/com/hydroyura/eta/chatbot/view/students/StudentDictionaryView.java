@@ -46,6 +46,8 @@ public final class StudentDictionaryView {
             keyboard.add(navigation);
         }
 
+        keyboard.add(List.of(new ActionResult.InlineButton(Buttons.EXPORT_PDF,
+                createCallbackData(Callbacks.WORD_DICTIONARY_PDF))));
         keyboard.add(List.of(new ActionResult.InlineButton(Buttons.BACK_TO_STUDENT,
                 createCallbackData(Callbacks.WORD_DICTIONARY_BACK))));
 

@@ -10,6 +10,7 @@
                 "dictionary :: word",
                 "shared :: shared",
                 "exercise :: exercise",
+                "exercise :: interactive",
                 "generator :: document",
                 "support :: support"}
 )

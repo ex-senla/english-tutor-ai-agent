@@ -3,7 +3,6 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
@@ -57,9 +56,8 @@ class GenerateExerciseUseCaseTest {
 
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
                 null, dictId, "A2", Set.of(appleId, runId));
@@ -68,7 +66,21 @@ class GenerateExerciseUseCaseTest {
         assertThat(generator.receivedWords).extracting(WordData::value)
                 .containsExactlyInAnyOrder("apple", "run");
         assertThat(repository.saved.getWordInfoIds()).containsExactlyInAnyOrder(appleId, runId);
-        assertThat(increment.incrementedIds).isEmpty();
+    }
+
+    @Test
+    void shouldPassRemarkToGenerator() {
+        var dictId = DictionaryId.generate();
+        var findWords = new StubFindWords(Set.of());
+        var generator = new RecordingGenerator(exerciseDraft(List.of()));
+        var repository = new StubExerciseRepository();
+        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
+                new PersistGeneratedExercise(repository));
+
+        useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"), null, dictId, "A2", Set.of(), "сделай про путешествия"));
+
+        assertThat(generator.receivedCommand.remark()).isEqualTo("сделай про путешествия");
     }
 
     @Test
@@ -77,9 +89,8 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, dictId, "A2", Set.of()));
@@ -94,9 +105,8 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CustomTopic("Past Simple"), null, dictId, "A2", Set.of()));
@@ -111,9 +121,8 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), "Travel", dictId, "A2", Set.of()));
@@ -132,9 +141,8 @@ class GenerateExerciseUseCaseTest {
 
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("past-simple"),
                 null, dictId, "A2", Set.of());
@@ -142,148 +150,6 @@ class GenerateExerciseUseCaseTest {
 
         assertThat(generator.receivedWords).isEmpty();
         assertThat(repository.saved.getWordInfoIds()).isEmpty();
-        assertThat(increment.incrementedIds).isEmpty();
-    }
-
-    @Test
-    void shouldIncrementWordsUsedInSentenceOrOptions() {
-        var dictId = DictionaryId.generate();
-        var travelId = WordInfoId.generate();
-        var runId = WordInfoId.generate();
-
-        var findWords = new StubFindWords(Set.of(
-                new WordProjection(travelId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB,
-                        WordStatus.IN_PROGRESS),
-                new WordProjection(runId, "run", Set.of("бежать"), PartOfSpeech.VERB, WordStatus.IN_PROGRESS)));
-
-        var generator = new RecordingGenerator(exerciseDraft(List.of(
-                new ExerciseItem("I travel every summer.", List.of(), "travel"),
-                new ExerciseItem("Choose the verb.", List.of("run", "walk", "jump", "fly"), "run"))));
-        var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
-        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
-
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("past-simple"),
-                null, dictId, "A2", Set.of(travelId, runId));
-        useCase.execute(command);
-
-        assertThat(increment.incrementedIds).containsExactlyInAnyOrder(travelId, runId);
-    }
-
-    @Test
-    void shouldIncrementWordOnlyOnceWhenItAppearsMultipleTimes() {
-        var dictId = DictionaryId.generate();
-        var travelId = WordInfoId.generate();
-
-        var findWords = new StubFindWords(Set.of(
-                new WordProjection(travelId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB,
-                        WordStatus.IN_PROGRESS)));
-
-        var generator = new RecordingGenerator(exerciseDraft(List.of(
-                new ExerciseItem("I travel a lot.", List.of(), "travel"),
-                new ExerciseItem("Do you travel often?", List.of("travel", "stay", "leave", "go"), "travel"))));
-        var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
-        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
-
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
-                null, dictId, "A2", Set.of(travelId));
-        useCase.execute(command);
-
-        assertThat(increment.incrementedIds).containsExactly(travelId);
-    }
-
-    @Test
-    void shouldMatchWholeWordCaseInsensitively() {
-        var dictId = DictionaryId.generate();
-        var appleId = WordInfoId.generate();
-
-        var findWords = new StubFindWords(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
-
-        var generator = new RecordingGenerator(exerciseDraft(List.of(
-                new ExerciseItem("She ate an Apple.", List.of(), "Apple"))));
-        var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
-        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
-
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("past-simple"),
-                null, dictId, "A2", Set.of(appleId));
-        useCase.execute(command);
-
-        assertThat(increment.incrementedIds).containsExactly(appleId);
-    }
-
-    @Test
-    void shouldNotMatchSubstring() {
-        var dictId = DictionaryId.generate();
-        var catId = WordInfoId.generate();
-
-        var findWords = new StubFindWords(Set.of(
-                new WordProjection(catId, "cat", Set.of("кот"), PartOfSpeech.NOUN, WordStatus.NEW)));
-
-        var generator = new RecordingGenerator(exerciseDraft(List.of(
-                new ExerciseItem("I found a catalog.", List.of(), "catalog"))));
-        var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
-        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
-
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("past-simple"),
-                null, dictId, "A2", Set.of(catId));
-        useCase.execute(command);
-
-        assertThat(increment.incrementedIds).isEmpty();
-    }
-
-    @Test
-    void shouldNotIncrementWhenItemsAreEmpty() {
-        var dictId = DictionaryId.generate();
-        var travelId = WordInfoId.generate();
-
-        var findWords = new StubFindWords(Set.of(
-                new WordProjection(travelId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB,
-                        WordStatus.IN_PROGRESS)));
-
-        var generator = new RecordingGenerator(exerciseDraft(List.of()));
-        var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
-        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
-
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("past-simple"),
-                null, dictId, "A2", Set.of(travelId));
-        useCase.execute(command);
-
-        assertThat(increment.incrementedIds).isEmpty();
-    }
-
-    @Test
-    void shouldSkipWordIdMissingFromDictionary() {
-        var dictId = DictionaryId.generate();
-        var travelId = WordInfoId.generate();
-        var missingId = WordInfoId.generate();
-
-        var findWords = new StubFindWords(Set.of(
-                new WordProjection(travelId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB,
-                        WordStatus.IN_PROGRESS)));
-
-        var generator = new RecordingGenerator(exerciseDraft(List.of(
-                new ExerciseItem("I travel.", List.of(), "travel"))));
-        var repository = new StubExerciseRepository();
-        var increment = new RecordingIncrement();
-        var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
-
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("past-simple"),
-                null, dictId, "A2", Set.of(travelId, missingId));
-        useCase.execute(command);
-
-        assertThat(generator.receivedWords).extracting(WordData::value).containsExactly("travel");
-        assertThat(increment.incrementedIds).containsExactly(travelId);
     }
 
     @Test
@@ -293,16 +159,14 @@ class GenerateExerciseUseCaseTest {
         var generator = mock(ExerciseGenerator.class);
         when(generator.generate(any(), any(), any())).thenReturn(exerciseDraft(List.of()));
         var repository = mock(ExerciseRepository.class);
-        var increment = mock(IncrementWordRepetitions.class);
 
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
         useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, dictId, "A2", Set.of()));
 
         verify(generator, times(1)).generate(any(), any(), any());
         verify(repository, times(1)).save(any());
-        verify(increment, times(1)).execute(any(), any());
     }
 
     @Test
@@ -311,33 +175,30 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var generator = mock(ExerciseGenerator.class);
         when(generator.generate(any(), any(), any())).thenReturn(exerciseDraft(List.of()));
-        var repository = mock(ExerciseRepository.class);
-        var increment = mock(IncrementWordRepetitions.class);
 
-        var failingAttempt = mock(PersistGeneratedExerciseAttempt.class);
+        var failingAttempt = mock(PersistGeneratedExercise.class);
         doThrow(new OptimisticLockingFailureException("conflict"))
                 .doNothing()
-                .when(failingAttempt).execute(any(), any(), any());
+                .when(failingAttempt).execute(any());
 
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG, failingAttempt);
         useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, dictId, "A2", Set.of()));
 
         verify(generator, times(1)).generate(any(), any(), any());
-        verify(failingAttempt, times(2)).execute(any(), any(), any());
+        verify(failingAttempt, times(2)).execute(any());
     }
 
     @Test
-    void shouldNotSaveOrIncrementWhenGeneratorThrows() {
+    void shouldNotSaveWhenGeneratorThrows() {
         var dictId = DictionaryId.generate();
         var findWords = new StubFindWords(Set.of());
         var generator = mock(ExerciseGenerator.class);
         when(generator.generate(any(), any(), any())).thenThrow(new ExerciseGenerationException("AI down"));
         var repository = mock(ExerciseRepository.class);
-        var increment = mock(IncrementWordRepetitions.class);
 
         var useCase = new GenerateExerciseUseCase(generator, findWords, CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, dictId, "A2", Set.of())))
@@ -345,7 +206,6 @@ class GenerateExerciseUseCaseTest {
                 .hasMessage("AI down");
 
         verify(repository, never()).save(any());
-        verify(increment, never()).execute(any(), any());
     }
 
     @Test
@@ -353,9 +213,8 @@ class GenerateExerciseUseCaseTest {
         var dictId = DictionaryId.generate();
         var generator = mock(ExerciseGenerator.class);
         var repository = mock(ExerciseRepository.class);
-        var increment = mock(IncrementWordRepetitions.class);
         var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(Set.of()), CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("unknown-slug"), null, dictId, "A2", Set.of())))
@@ -364,7 +223,6 @@ class GenerateExerciseUseCaseTest {
 
         verify(generator, never()).generate(any(), any(), any());
         verify(repository, never()).save(any());
-        verify(increment, never()).execute(any(), any());
     }
 
     @Test
@@ -372,9 +230,8 @@ class GenerateExerciseUseCaseTest {
         var dictId = DictionaryId.generate();
         var generator = mock(ExerciseGenerator.class);
         var repository = mock(ExerciseRepository.class);
-        var increment = mock(IncrementWordRepetitions.class);
         var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(Set.of()), CATALOG,
-                new PersistGeneratedExerciseAttempt(repository, increment));
+                new PersistGeneratedExercise(repository));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("past-perfect-continuous"), null, dictId, "A2", Set.of())))
@@ -383,7 +240,6 @@ class GenerateExerciseUseCaseTest {
 
         verify(generator, never()).generate(any(), any(), any());
         verify(repository, never()).save(any());
-        verify(increment, never()).execute(any(), any());
     }
 
     private static ExerciseDraft exerciseDraft(List<ExerciseItem> items) {
@@ -396,6 +252,8 @@ class GenerateExerciseUseCaseTest {
 
         String receivedDisplayTopic;
 
+        GenerateExerciseCommand receivedCommand;
+
         private final ExerciseDraft draft;
 
         RecordingGenerator(ExerciseDraft draft) {
@@ -404,6 +262,7 @@ class GenerateExerciseUseCaseTest {
 
         @Override
         public ExerciseDraft generate(GenerateExerciseCommand command, String displayTopic, Set<WordData> words) {
+            this.receivedCommand = command;
             this.receivedWords = words;
             this.receivedDisplayTopic = displayTopic;
             return draft;
@@ -434,16 +293,6 @@ class GenerateExerciseUseCaseTest {
         @Override
         public DictionaryStats getStats(DictionaryId dictionaryId) {
             return new DictionaryStats(projections.size(), 0, 0, 0);
-        }
-    }
-
-    static class RecordingIncrement implements IncrementWordRepetitions {
-
-        Set<WordInfoId> incrementedIds;
-
-        @Override
-        public void execute(DictionaryId dictionaryId, Set<WordInfoId> wordInfoIds) {
-            this.incrementedIds = wordInfoIds;
         }
     }
 

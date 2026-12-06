@@ -79,6 +79,8 @@ class StateMachineCancelTest {
                 new Case(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_WORD_SELECTION, ChatState.STUDENT_OPTIONS),
+                new Case(ChatState.EXERCISE_REVIEW, ChatState.STUDENT_OPTIONS),
+                new Case(ChatState.AWAITING_EXERCISE_REMARK, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.STUDENT_DICTIONARY, ChatState.STUDENT_DETAILS),
                 new Case(ChatState.ACCOUNT, ChatState.ACTIVE),
                 new Case(ChatState.SUPPORT, ChatState.ACTIVE),

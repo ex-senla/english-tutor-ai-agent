@@ -77,19 +77,15 @@ public class ExerciseSteps {
         assertThat(edits.get(edits.size() - 1).text()).isEqualTo(CHOOSE_EXERCISE_TYPE_HINT);
     }
 
-    @Тогда("бот генерирует упражнение и отправляет два PDF")
-    public void ботГенерируетУпражнение() {
+    @Тогда("бот показывает упражнение на ревью")
+    public void ботПоказываетУпражнениеНаРевью() {
         var botTester = state.getBotTester();
-        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
-        assertThat(botTester.documents()).hasSize(2);
-        for (var document : botTester.documents()) {
-            assertThat(document.fileName()).isNotBlank();
-            assertThat(startsWithPdf(document.content())).isTrue();
-        }
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        assertThat(botTester.documents()).isEmpty();
 
-        var options = botTester.lastMessage();
-        assertThat(options.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(options.text()).contains(state.getStudentName());
+        var review = botTester.lastMessage();
+        assertThat(review.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(review.text()).contains("✅ Ответ: eat");
 
         assertThat(botTester.messages()).anyMatch(message -> message.text() != null
                 && message.text().contains("Генерирую"));
@@ -113,13 +109,5 @@ public class ExerciseSteps {
                 "1. I ___ an apple.",
                 List.of("eat"),
                 List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")));
-    }
-
-    private static boolean startsWithPdf(byte[] content) {
-        return content.length >= 4
-                && content[0] == '%'
-                && content[1] == 'P'
-                && content[2] == 'D'
-                && content[3] == 'F';
     }
 }

@@ -5,6 +5,7 @@
  */
 @org.springframework.modulith.ApplicationModule(
         allowedDependencies = {"exercise :: exercise",
+                "exercise :: interactive",
                 "dictionary :: word",
                 "shared :: shared"}
 )

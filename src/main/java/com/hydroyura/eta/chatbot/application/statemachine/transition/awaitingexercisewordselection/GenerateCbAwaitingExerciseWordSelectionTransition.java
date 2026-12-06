@@ -9,31 +9,26 @@ import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.exercise.ExerciseReviewView;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseWordSelectionView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
-import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
-import com.hydroyura.eta.generator.api.document.GenerateExercisePdfCommand;
-import com.hydroyura.eta.generator.api.document.PdfRenderException;
-import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_FLOW_KEYS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION_KEYS;
-import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_PDF_ERROR;
 import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 
 @RequiredArgsConstructor
@@ -46,8 +41,6 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
 
     private final GenerateExercise generateExercise;
 
-    private final GenerateExercisePdf generateExercisePdf;
-
     private final ChatbotExerciseGenerationProperties properties;
 
     private final LlmRateLimitSupport rateLimitSupport;
@@ -59,10 +52,10 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
             return ExerciseWordSelectionView.warning(callback.messageId());
         }
 
-        return generate(chat, callback.messageId(), withWords ? selected : Set.of());
+        return generate(chat, withWords ? selected : Set.of());
     }
 
-    private ActionResult generate(Chat chat, int messageId, Set<WordInfoId> wordIds) {
+    private ActionResult generate(Chat chat, Set<WordInfoId> wordIds) {
         if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             reset(chat);
             return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED, StudentView.optionsKeyboard());
@@ -76,31 +69,17 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
         var dictionaryId = support.dictionaryId(chat);
         var cefrLevel = support.cefrLevel(chat);
 
-        ExerciseDto exercise = null;
         try {
-            exercise = generateExercise.execute(new GenerateExerciseCommand(exerciseType, topic, thematicTopic,
-                    dictionaryId, cefrLevel.code(), wordIds));
+            ExerciseDto exercise = generateExercise.execute(new GenerateExerciseCommand(exerciseType, topic,
+                    thematicTopic, dictionaryId, cefrLevel.code(), wordIds));
 
-            var vocabulary = withWords ? support.selectedWords(chat) : List.<WordProjection>of();
-            var studentName = chat.getOrDefault(SELECTED_STUDENT_NAME, String.class, "?");
-
-            var bundle = generateExercisePdf.execute(new GenerateExercisePdfCommand(exercise, vocabulary, studentName,
-                    cefrLevel.code()));
-            log.info("Exercise {} rendered to PDF (exercise + answers)", exercise.id());
-            reset(chat);
-            return new ActionResult.SendDocuments(List.of(
-                    new ActionResult.SendDocument(bundle.exercise().fileName(), bundle.exercise().content(),
-                            "Упражнение"),
-                    new ActionResult.SendDocument(bundle.answers().fileName(), bundle.answers().content(), "Ответы")
-            ), "Ученик: " + studentName, StudentView.optionsKeyboard());
+            chat.put(EXERCISE_ID, exercise.id());
+            chat.updateState(ChatState.EXERCISE_REVIEW);
+            return ExerciseReviewView.review(exercise);
         } catch (ExerciseGenerationException e) {
             log.warn("Exercise generation failed: {}", e.getMessage());
             reset(chat);
             return new ActionResult.TextWithInlineKeyboard(properties.getErrorMessage(), StudentView.optionsKeyboard());
-        } catch (PdfRenderException e) {
-            log.warn("PDF render failed for exercise {}: {}", exercise.id(), e.getMessage());
-            reset(chat);
-            return new ActionResult.TextWithInlineKeyboard(EXERCISE_PDF_ERROR, StudentView.optionsKeyboard());
         }
     }
 

@@ -1,0 +1,105 @@
+package com.hydroyura.eta.generator.infrastructure.html;
+
+import com.hydroyura.eta.exercise.api.interactive.ExerciseResultPageModel;
+import com.hydroyura.eta.exercise.api.interactive.ExerciseSolvePageModel;
+import com.hydroyura.eta.exercise.api.interactive.InteractivePageRenderer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import org.springframework.stereotype.Component;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templatemode.TemplateMode;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+
+/**
+ * Thymeleaf-адаптер {@link InteractivePageRenderer}: рендерит HTML-страницы решения/результата
+ * и служебные страницы («ссылка недействительна», «время истекло») на базе шаблонов
+ * {@code generator/templates/interactive-*.html}.
+ */
+@Component
+public class ThymeleafInteractivePageRenderer implements InteractivePageRenderer {
+
+    private static final String TEMPLATE_PREFIX = "/generator/templates/";
+
+    private static final String TEMPLATE_SUFFIX = ".html";
+
+    private final SpringTemplateEngine templateEngine;
+
+    public ThymeleafInteractivePageRenderer() {
+        var resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix(TEMPLATE_PREFIX);
+        resolver.setSuffix(TEMPLATE_SUFFIX);
+        resolver.setTemplateMode(TemplateMode.HTML);
+        resolver.setCharacterEncoding("UTF-8");
+
+        this.templateEngine = new SpringTemplateEngine();
+        this.templateEngine.setTemplateResolver(resolver);
+    }
+
+    @Override
+    public String renderSolve(ExerciseSolvePageModel model) {
+        Objects.requireNonNull(model, "model must not be null");
+
+        var items = new ArrayList<InteractiveItemView>();
+        for (var item : model.items()) {
+            var multipleChoice = !item.options().isEmpty();
+            items.add(new InteractiveItemView(item.index(), sentenceHtml(item.sentence(), item.index(),
+                    multipleChoice), item.options(), multipleChoice));
+        }
+
+        var context = new Context(Locale.ROOT);
+        context.setVariable("token", model.token());
+        context.setVariable("type", model.exerciseType());
+        context.setVariable("topic", model.topicLabel());
+        context.setVariable("thematicTopic", model.thematicTopic());
+        context.setVariable("items", items);
+        context.setVariable("attemptsRemaining", model.attemptsRemaining());
+        context.setVariable("timeLimitMinutes", model.timeLimitMinutes());
+        return templateEngine.process("interactive-page", context);
+    }
+
+    @Override
+    public String renderResult(ExerciseResultPageModel model) {
+        Objects.requireNonNull(model, "model must not be null");
+
+        var context = new Context(Locale.ROOT);
+        context.setVariable("token", model.token());
+        context.setVariable("itemResults", model.itemResults());
+        context.setVariable("scorePercent", model.scorePercent());
+        context.setVariable("passed", model.passed());
+        context.setVariable("canRetry", model.canRetry());
+        context.setVariable("attemptsUsed", model.attemptsUsed());
+        context.setVariable("attemptsTotal", model.attemptsTotal());
+        return templateEngine.process("interactive-result", context);
+    }
+
+    @Override
+    public String renderLinkInvalid() {
+        return templateEngine.process("link-invalid", new Context(Locale.ROOT));
+    }
+
+    @Override
+    public String renderTimeExpired() {
+        return templateEngine.process("time-expired", new Context(Locale.ROOT));
+    }
+
+    private String sentenceHtml(String sentence, int index, boolean multipleChoice) {
+        var escaped = escapeHtml(sentence);
+        if (multipleChoice) {
+            return escaped;
+        }
+        return escaped.replace("___", "<input type=\"text\" name=\"answer" + index + "\">");
+    }
+
+    private static String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    record InteractiveItemView(int index, String sentenceHtml, List<String> options, boolean multipleChoice) {
+    }
+}

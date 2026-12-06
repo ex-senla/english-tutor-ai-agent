@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Result</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #243449;
+            margin: 0;
+            background: #f4f7fb;
+        }
+        .wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+        .card {
+            background: #ffffff;
+            border: 1px solid #d6e1ef;
+            border-radius: 12px;
+            padding: 20px 22px;
+        }
+        .score { font-size: 40px; font-weight: bold; color: #2459a6; }
+        .verdict { font-size: 18px; margin: 4px 0 16px; }
+        .passed { color: #147568; }
+        .failed { color: #b3453d; }
+        ol.verdicts { list-style: none; padding: 0; margin: 0 0 20px; }
+        ol.verdicts li {
+            padding: 8px 11px;
+            border: 1px solid #d6e1ef;
+            border-radius: 6px;
+            margin: 0 0 6px;
+        }
+        a.retry {
+            display: inline-block;
+            background: #2459a6;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 11px 17px;
+            text-decoration: none;
+        }
+        .meta { margin-top: 16px; font-size: 13px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="card">
+            <div class="score" th:text="${scorePercent + '%'}">60%</div>
+            <div class="verdict" th:classappend="${passed} ? 'passed' : 'failed'"
+                 th:text="${passed} ? 'Пройдено' : 'Не пройдено'">Пройдено</div>
+
+            <ol class="verdicts">
+                <li th:each="result : ${itemResults}" th:text="${result} ? '✅ Верно' : '❌ Неверно'">✅ Верно</li>
+            </ol>
+
+            <a class="retry" th:if="${canRetry}" th:href="${'/exercises/' + token}">Исправить</a>
+
+            <p class="meta">Попыток использовано: <span th:text="${attemptsUsed}">1</span> из
+                <span th:text="${attemptsTotal}">2</span></p>
+        </div>
+    </div>
+</body>
+</html>

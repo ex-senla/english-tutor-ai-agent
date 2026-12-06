@@ -14,8 +14,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
-import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
-import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
+import com.hydroyura.eta.generator.api.document.PdfDocument;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
 import java.util.List;
@@ -57,9 +56,8 @@ class StateMachineWiringTest {
         when(harness.generateExercise.execute(any())).thenReturn(new ExerciseDto(ExerciseId.generate(),
                 ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Animals"), null, "content", List.of("answer"),
                 List.of(), ExerciseStatus.GENERATED));
-        when(harness.generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
-                new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
-                new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
+        when(harness.generateDictionaryPdf.execute(any()))
+                .thenReturn(new PdfDocument("dictionary_test.pdf", new byte[]{1}));
 
         var defaultResponses = Map.<ChatState, ActionResult>of(
                 ChatState.STUDENT_DICTIONARY, sentinel(),
@@ -74,6 +72,7 @@ class StateMachineWiringTest {
         var uuid = UUID.randomUUID().toString();
         assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdpg" + ":" + "prev", 1));
         assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdpg" + ":" + "next", 1));
+        assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdpdf", 1));
         assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdreset" + ":" + uuid, 1));
         assertNotDefault(ChatState.STUDENT_DICTIONARY, Action.callback("wdback", 1));
     }

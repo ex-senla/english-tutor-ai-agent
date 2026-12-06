@@ -28,6 +28,7 @@ public final class TestDatabaseCleaner {
             "teacher_student",
             "teacher",
             "dictionary",
+            "interactive_exercise",
             "exercise",
             "support_message",
             "support_thread",

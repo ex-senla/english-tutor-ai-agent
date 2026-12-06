@@ -76,6 +76,26 @@ public final class Messages {
 
     public static final String EXERCISE_PDF_ERROR = "⚠️ Не удалось сформировать PDF упражнения. Попробуйте ещё раз.";
 
+    public static final String EXERCISE_REVIEW_HEADER = "🧪 Упражнение сгенерировано";
+
+    public static final String EXERCISE_REVIEW_HINT =
+            "Проверьте пункты и ответы ниже и нажмите «✅ Одобрить» или «📝 Замечание».";
+
+    public static final String EXERCISE_REMARK_PROMPT =
+            "✍️ Напишите замечание к упражнению — сгенерирую новую версию с учётом текста.";
+
+    public static final String EXERCISE_PUBLISHED_TEMPLATE = "🔗 Упражнение опубликовано. Ссылка для ученика:\n%s";
+
+    public static final String EXERCISE_ALREADY_PUBLISHED = "⚠️ Упражнение уже опубликовано.";
+
+    public static final String EXERCISE_STARTED_NOTIFICATION = "✍️ Ученик %s начал решать упражнение.";
+
+    public static final String EXERCISE_COMPLETED_NOTIFICATION = "🏁 Ученик %s завершил упражнение: %d%% — %s.";
+
+    public static final String EXERCISE_PASSED_LABEL = "зачтено";
+
+    public static final String EXERCISE_FAILED_LABEL = "не зачтено";
+
     public static final String LLM_RATE_LIMIT_EXCEEDED =
             "⚠️ Лимит AI-запросов на сегодня исчерпан. Попробуйте, пожалуйста, завтра.";
 
@@ -152,6 +172,11 @@ public final class Messages {
             Переводы: %s""";
 
     public static final String DICTIONARY_EMPTY = "📚 Словарь пуст.";
+
+    public static final String DICTIONARY_PDF_CAPTION = "Словарь: %s";
+
+    public static final String DICTIONARY_PDF_ERROR =
+            "⚠️ Не удалось сформировать PDF словаря. Попробуйте ещё раз.";
 
     public static final String WORD_SELECTION_PROMPT = "Выберите слова для упражнения:";
 

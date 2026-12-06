@@ -72,6 +72,8 @@ public class DefaultResponsesConfig {
         responses.put(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
         responses.put(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, TopicSelectionView.thematicPromptFresh());
         responses.put(ChatState.AWAITING_EXERCISE_WORD_SELECTION, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+        responses.put(ChatState.EXERCISE_REVIEW, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+        responses.put(ChatState.AWAITING_EXERCISE_REMARK, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
         responses.put(ChatState.STUDENT_DICTIONARY, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
         responses.put(ChatState.ACCOUNT, new ActionResult.TextResponse(ACCOUNT_HINT));
         responses.put(ChatState.SUPPORT, new ActionResult.TextResponse(SUPPORT_HINT));

@@ -79,7 +79,7 @@ inline-клавиатуру при возврате «Назад»); сигна�
 (`FinishLessonInLessonTransition`, `StudentSearchTransition`).
 
 Переход — application-оркестратор: вызывает use case-порты других модулей (`RegisterTeacher`,
-`StartLesson`, `AddWordToDictionary`, `GenerateExercise`, `GenerateExercisePdf`, ...),
+`StartLesson`, `AddWordToDictionary`, `GenerateExercise`, `GenerateDictionaryPdf`, ...),
 мутирует собственный агрегат `Chat` и возвращает `ActionResult`. Чужие репозитории не инжектятся.
 
 Композитные callback-переходы (один префикс → несколько под-действий) диспатчат payload
@@ -189,7 +189,8 @@ Spring-бины; регистрируемые под несколькими кл
 клавиатуры уровней CEFR, `optionsKeyboard()`, кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
 `StudentDictionaryView` (меню «Словарь»:
-пагинация, кнопка «↺» только для LEARNED), `WordView` (`posMenu` из четырёх кнопок,
+пагинация, кнопка «↺» только для LEARNED, кнопка «📄 Экспорт в PDF» над «Назад» при непустом
+словаре), `WordView` (`posMenu` из четырёх кнопок,
 `wordConfirmation`, `translationChoice`, `manualTranslationPrompt`, `posLabel`, `statusLabel`,
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
 `LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения),
@@ -305,8 +306,8 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 ```
 
 `dictionary :: word` используется портом `WordTranslator` (перевод слова) в флоу урока;
-`generator :: document` — в переходах генерации упражнения (`GenerateCbAwaitingExerciseWordSelectionTransition` —
-`GenerateExercisePdf` — пара PDF: упражнение + ответы).
+`generator :: document` — в переходе экспорта словаря в PDF
+(`ExportCbStudentDictionaryTransition` → порт `GenerateDictionaryPdf` → `ActionResult.SendDocument`).
 
 ## Известные долги
 - Полный редизайн диалога по целевому сценарию #7 — post-MVP follow-up; baseline зафиксирован в

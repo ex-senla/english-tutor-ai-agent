@@ -23,6 +23,8 @@ public final class Callbacks {
 
     public static final String WORD_DICTIONARY_PAGE = "wdpg";
 
+    public static final String WORD_DICTIONARY_PDF = "wdpdf";
+
     public static final String WORD_RESET = "wdreset";
 
     public static final String WORD_DICTIONARY_BACK = "wdback";
@@ -40,6 +42,12 @@ public final class Callbacks {
     public static final String EXERCISE_WORD_ALERT_BACK = "exback";
 
     public static final String EXERCISE_WORD_SELECTION_BACK = "exselback";
+
+    public static final String EXERCISE_REVIEW = "exreview";
+
+    public static final String EXERCISE_REVIEW_APPROVE = "approve";
+
+    public static final String EXERCISE_REVIEW_REMARK = "remark";
 
     public static final String TOPIC_NAV = "topicnav";
 

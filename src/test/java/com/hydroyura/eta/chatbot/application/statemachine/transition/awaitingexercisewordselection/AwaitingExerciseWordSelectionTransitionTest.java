@@ -25,10 +25,6 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
-import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
-import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
-import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
-import com.hydroyura.eta.generator.api.document.PdfRenderException;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -41,6 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
@@ -49,7 +46,6 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
-import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_PDF_ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -135,35 +131,31 @@ class AwaitingExerciseWordSelectionTransitionTest {
     @Test
     void shouldWarnWhenDoneWithNoSelection() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
+                new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of());
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         assertThat(((ActionResult.EditMessageText) result).text()).contains("не выбрали ни одного слова");
-        verifyNoInteractions(generateExercise, generateExercisePdf);
+        verifyNoInteractions(generateExercise);
     }
 
     @Test
-    void shouldGenerateWithSelectedWords() {
+    void shouldGenerateWithSelectedWordsAndEnterReview() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
 
         var appleId = WordInfoId.generate();
         when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
         when(findWords.findByDictionaryIdAndWordIds(dictionaryId, Set.of(appleId))).thenReturn(Set.of(
                 new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
-        when(generateExercise.execute(any())).thenReturn(exercise());
-        when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
-                new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
-                new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
+        var generated = exercise();
+        when(generateExercise.execute(any())).thenReturn(generated);
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
+                new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -171,11 +163,11 @@ class AwaitingExerciseWordSelectionTransitionTest {
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
 
-        assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
-                EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
-                SELECTION_PAGE.getValue());
+        assertThat(result).isInstanceOf(ActionResult.TextMessages.class);
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isEqualTo(generated.id());
+        assertThat(chat.contextView()).containsKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+                EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue());
 
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
         verify(generateExercise).execute(captor.capture());
@@ -186,24 +178,20 @@ class AwaitingExerciseWordSelectionTransitionTest {
     @Test
     void shouldGenerateWithoutWordsOnContinue() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
 
         when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
         when(generateExercise.execute(any())).thenReturn(exercise());
-        when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
-                new ExercisePdfDocument("exercise_animals.pdf", new byte[]{1}),
-                new ExercisePdfDocument("answers_animals.pdf", new byte[]{2})));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
+                new ChatbotExerciseGenerationProperties(), allowingSupport());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = transition.transit(chat, Action.callback("excont", 1));
 
-        assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOf(ActionResult.TextMessages.class);
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
 
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
         verify(generateExercise).execute(captor.capture());
@@ -228,38 +216,8 @@ class AwaitingExerciseWordSelectionTransitionTest {
     }
 
     @Test
-    void shouldReturnPdfErrorAndResetFlowOnRenderFailure() {
-        var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
-
-        var appleId = WordInfoId.generate();
-        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
-        when(findWords.findByDictionaryIdAndWordIds(dictionaryId, Set.of(appleId))).thenReturn(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
-        when(generateExercise.execute(any())).thenReturn(exercise());
-        when(generateExercisePdf.execute(any())).thenThrow(new PdfRenderException("boom"));
-
-        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties(), allowingSupport());
-        var chat = chatWithSelection(Set.of(appleId.value().toString()));
-        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
-        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
-        chat.put(EXERCISE_THEMATIC_TOPIC, "Travel");
-
-        var result = transition.transit(chat, Action.callback("exdone", 1));
-
-        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
-        assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo(EXERCISE_PDF_ERROR);
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
-                EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
-                SELECTION_PAGE.getValue());
-    }
-
-    @Test
     void shouldReturnErrorMessageAndResetFlowOnGenerationFailureWithWords() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
         var properties = new ChatbotExerciseGenerationProperties();
         properties.setErrorMessage("Генерация не удалась");
 
@@ -268,7 +226,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, properties, allowingSupport());
+                properties, allowingSupport());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -284,13 +242,11 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 SELECTION_PAGE.getValue());
         assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
         assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "Anna");
-        verifyNoInteractions(generateExercisePdf);
     }
 
     @Test
     void shouldReturnErrorMessageAndResetFlowOnGenerationFailureWithoutWords() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
         var properties = new ChatbotExerciseGenerationProperties();
         properties.setErrorMessage("Генерация не удалась");
 
@@ -298,7 +254,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                generateExercisePdf, properties, allowingSupport());
+                properties, allowingSupport());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -313,20 +269,18 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 SELECTION_PAGE.getValue());
         assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
         assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_NAME.getValue(), "Anna");
-        verifyNoInteractions(generateExercisePdf);
     }
 
     @Test
     void shouldUseDefaultErrorMessageOnGenerationFailure() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
         var properties = new ChatbotExerciseGenerationProperties();
 
         when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                generateExercisePdf, properties, allowingSupport());
+                properties, allowingSupport());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -341,9 +295,8 @@ class AwaitingExerciseWordSelectionTransitionTest {
     @Test
     void shouldResetFlowAndSkipLlmWhenRateLimitExceeded() {
         var generateExercise = mock(GenerateExercise.class);
-        var generateExercisePdf = mock(GenerateExercisePdf.class);
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                generateExercisePdf, new ChatbotExerciseGenerationProperties(), rejectingSupport());
+                new ChatbotExerciseGenerationProperties(), rejectingSupport());
         var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -356,7 +309,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 EXERCISE_THEMATIC_TOPIC.getValue(), WORD_SELECTION.getValue(), WORD_FILTER.getValue(),
                 SELECTION_PAGE.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
-        verifyNoInteractions(generateExercise, generateExercisePdf);
+        verifyNoInteractions(generateExercise);
     }
 
     private static LlmRateLimitSupport allowingSupport() {

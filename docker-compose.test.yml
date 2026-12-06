@@ -27,6 +27,7 @@ services:
       AI_BASE_URL: ${AI_BASE_URL}
       AI_CHAT_MODEL: ${AI_CHAT_MODEL}
       ETA_DEMO_STUDENTS_ENABLED: "false"
+      ETA_EXERCISE_INTERACTIVE_BASE_URL: ${ETA_EXERCISE_INTERACTIVE_BASE_URL:-http://localhost:8080}
     depends_on:
       postgres:
         condition: service_healthy

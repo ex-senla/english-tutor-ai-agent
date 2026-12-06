@@ -1,7 +1,9 @@
 package com.hydroyura.eta.generator.application.config;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import com.hydroyura.eta.generator.application.usecase.GenerateDictionaryPdfUseCase;
 import com.hydroyura.eta.generator.application.usecase.GenerateExercisePdfUseCase;
 import com.hydroyura.eta.generator.domain.document.ExercisePdfRenderer;
 import com.hydroyura.eta.generator.infrastructure.pdf.ThymeleafPdfRenderer;
@@ -20,5 +22,10 @@ public class GeneratorModuleConfig {
     @Bean
     GenerateExercisePdf generateExercisePdf(ExercisePdfRenderer renderer, ExerciseTopics exerciseTopics) {
         return new GenerateExercisePdfUseCase(renderer, exerciseTopics, Clock.systemUTC());
+    }
+
+    @Bean
+    GenerateDictionaryPdf generateDictionaryPdf(ExercisePdfRenderer renderer) {
+        return new GenerateDictionaryPdfUseCase(renderer, Clock.systemUTC());
     }
 }

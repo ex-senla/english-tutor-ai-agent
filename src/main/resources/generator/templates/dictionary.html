@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>English practice · Student dictionary</title>
+    <style>
+        @page {
+            margin: 16mm 17mm 18mm;
+            @bottom-right {
+                content: "Student dictionary · " counter(page);
+                font-family: 'DejaVu Sans';
+                font-size: 8pt;
+                color: #64748b;
+            }
+        }
+        body {
+            font-family: 'DejaVu Sans';
+            font-size: 10pt;
+            line-height: 1.6;
+            color: #243449;
+            margin: 0;
+        }
+        .intro { page-break-inside: avoid; }
+        .header {
+            background: #2459a6;
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 20px 24px 22px;
+        }
+        .eyebrow {
+            font-size: 8pt;
+            letter-spacing: 2px;
+            color: #dbeafe;
+            margin-bottom: 9px;
+        }
+        h1 { font-size: 27pt; line-height: 1.2; font-weight: normal; margin: 0 0 8px; }
+        .subtitle { font-size: 10pt; color: #dbeafe; margin: 0; }
+        .summary { margin: 15px 0 18px; }
+        .badge {
+            display: inline-block;
+            background: #edf4fd;
+            border: 1px solid #cbdcf3;
+            color: #2459a6;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 8.5pt;
+            margin: 0 6px 6px 0;
+        }
+        h2 {
+            font-size: 14pt;
+            font-weight: normal;
+            color: #2459a6;
+            margin: 20px 0 12px;
+            padding-bottom: 7px;
+            border-bottom: 1px solid #cbdcf3;
+            page-break-after: avoid;
+        }
+        h3 {
+            font-size: 11pt;
+            font-weight: normal;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin: 12px 0 6px;
+            page-break-after: avoid;
+        }
+        ul.words { list-style: none; padding: 0; margin: 0; }
+        ul.words li {
+            background: #f8fafd;
+            border: 1px solid #d6e1ef;
+            border-radius: 6px;
+            padding: 6px 11px;
+            margin: 0 0 6px;
+            font-size: 10pt;
+            page-break-inside: avoid;
+        }
+        .closing {
+            border-top: 1px solid #d6e1ef;
+            padding-top: 10px;
+            margin-top: 19px;
+            font-size: 8pt;
+            color: #64748b;
+            page-break-inside: avoid;
+        }
+    </style>
+</head>
+<body>
+    <div class="intro">
+        <div class="header">
+            <div class="eyebrow">ENGLISH / STUDENT DICTIONARY</div>
+            <h1 th:text="${studentName}">Student</h1>
+            <p class="subtitle" th:text="|CEFR level: ${cefrLevel}|">CEFR level: B1</p>
+        </div>
+        <div class="summary">
+            <span class="badge" th:text="|Total: ${summary.total}|">Total: 10</span>
+            <span class="badge" th:text="|New: ${summary.newCount}|">New: 3</span>
+            <span class="badge" th:text="|In progress: ${summary.inProgressCount}|">In progress: 5</span>
+            <span class="badge" th:text="|Learned: ${summary.learnedCount}|">Learned: 2</span>
+        </div>
+    </div>
+    <div th:each="section : ${sections}">
+        <h2 th:text="|${section.statusLabel} (${section.count})|">Status</h2>
+        <div th:each="posGroup : ${section.posGroups}">
+            <h3 th:text="${posGroup.posLabel}">Part of speech</h3>
+            <ul class="words">
+                <li th:each="word : ${posGroup.words}">
+                    <span th:text="${word.translations.isEmpty() ? word.value : (word.value + ' — ' + word.translations)}">word</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <p class="closing">Keep practising: review words, use them in sentences and track your progress.</p>
+</body>
+</html>

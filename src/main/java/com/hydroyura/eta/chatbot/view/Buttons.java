@@ -60,6 +60,8 @@ public final class Buttons {
 
     public static final String DICTIONARY = "📚 Словарь";
 
+    public static final String EXPORT_PDF = "📄 Экспорт в PDF";
+
     public static final String PREV = "◀";
 
     public static final String NEXT = "▶";

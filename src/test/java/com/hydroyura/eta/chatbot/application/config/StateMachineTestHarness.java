@@ -33,9 +33,11 @@ import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
-import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
+import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
 import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
@@ -96,13 +98,17 @@ public class StateMachineTestHarness {
 
     public final GenerateExercise generateExercise = mock(GenerateExercise.class);
 
-    public final GenerateExercisePdf generateExercisePdf = mock(GenerateExercisePdf.class);
+    public final FindExercise findExercise = mock(FindExercise.class);
+
+    public final PublishInteractiveExercise publishInteractiveExercise = mock(PublishInteractiveExercise.class);
 
     public final CheckWord checkWord = mock(CheckWord.class);
 
     public final WordTranslator wordTranslator = mock(WordTranslator.class);
 
     public final ResetWordLearning resetWordLearning = mock(ResetWordLearning.class);
+
+    public final GenerateDictionaryPdf generateDictionaryPdf = mock(GenerateDictionaryPdf.class);
 
     public final ExerciseTopics exerciseTopics = mock(ExerciseTopics.class);
 
@@ -151,13 +157,13 @@ public class StateMachineTestHarness {
                         findSupportMessages, adminGuard, teacherDirectory),
                 new StudentsFlowRegistrar(resolver, studentQuery, createStudentWithDictionary, activeMenuSupport,
                         startLesson, studentDictionarySupport, findActiveLesson, deleteStudent, changeStudentLevel,
-                        chatbotSearchProperties, resetWordLearning),
+                        chatbotSearchProperties, resetWordLearning, findWords, generateDictionaryPdf),
                 new LessonFlowRegistrar(checkWord, wordTranslator, findActiveLesson, endLesson, studentQuery,
                         findWords, llmRateLimitSupport),
                 new WordFlowRegistrar(wordTranslator, lessonWordSupport, llmRateLimitSupport),
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties,
-                        llmRateLimitSupport),
+                        generateExercise, findExercise, publishInteractiveExercise,
+                        chatbotExerciseGenerationProperties, llmRateLimitSupport),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,

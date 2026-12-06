@@ -16,6 +16,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdeta
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails.DeleteCbStudentDetailsTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails.LevelChangeCbStudentDetailsTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.BackCbStudentDictionaryTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.ExportCbStudentDictionaryTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.PageCbStudentDictionaryTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.ResetCbStudentDictionaryTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
@@ -29,7 +30,9 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.studentslis
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Commands;
+import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
+import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
@@ -74,6 +77,10 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
     private final ChatbotSearchProperties chatbotSearchProperties;
 
     private final ResetWordLearning resetWordLearning;
+
+    private final FindWords findWords;
+
+    private final GenerateDictionaryPdf generateDictionaryPdf;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -121,6 +128,8 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
 
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PAGE,
                 new PageCbStudentDictionaryTransition(studentDictionarySupport));
+        stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PDF,
+                new ExportCbStudentDictionaryTransition(studentQuery, findWords, generateDictionaryPdf));
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_RESET,
                 new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, studentDictionarySupport));
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_BACK,
