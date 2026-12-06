@@ -16,6 +16,8 @@ services:
   app:
     image: ${IMAGE_TAG}
     restart: unless-stopped
+    ports:
+      - "8080:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
