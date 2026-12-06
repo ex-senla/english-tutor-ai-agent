@@ -1,8 +1,23 @@
 Grammar focus: Present Perfect.
 
-Guidance for exercise generation:
-- Focus strictly on "Present Perfect" and its typical forms and usage.
-- Keep sentences natural and appropriate for the student's CEFR level.
-- In fill-in-the-blank, the blank must require applying "Present Perfect"; the answer must not be guessable from context alone.
-- In multiple choice, the three distractors must be plausible grammar errors typical for learners of "Present Perfect".
-- If the target vocabulary is provided, use it only as context; the target words are not the answer.
+Typical forms:
+- have/has + past participle (I have finished, She has finished).
+- Past participles are regular -ed (worked) or irregular (gone, eaten, seen).
+- Negatives use have not / hasn't + participle; questions invert have/has and the subject (Have you seen it?).
+
+Usage patterns:
+- Affirmative: subject + have/has + past participle.
+- Negative: subject + have/has + not + past participle.
+- Question: have/has + subject + past participle?
+
+Examples (A1–B1):
+- I have already eaten breakfast.
+- She has visited Paris twice.
+- They haven't finished their homework yet.
+- Have you ever seen this film?
+- He has lived here for three years.
+
+Typical learner mistakes:
+- Using a past-time marker with Present Perfect: "I have seen him yesterday" should use Past Simple: "I saw him yesterday".
+- Confusing have/has with the subject: "She have done it" should be "She has done it".
+- Mixing the participle with a past form: "I have went there" should be "I have gone there".

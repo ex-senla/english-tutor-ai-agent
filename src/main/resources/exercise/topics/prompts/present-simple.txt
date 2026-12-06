@@ -1,8 +1,23 @@
 Grammar focus: Present Simple.
 
-Guidance for exercise generation:
-- Focus strictly on "Present Simple" and its typical forms and usage.
-- Keep sentences natural and appropriate for the student's CEFR level.
-- In fill-in-the-blank, the blank must require applying "Present Simple"; the answer must not be guessable from context alone.
-- In multiple choice, the three distractors must be plausible grammar errors typical for learners of "Present Simple".
-- If the target vocabulary is provided, use it only as context; the target words are not the answer.
+Typical forms:
+- Base form for I / you / we / they; add -s/-es for he / she / it (works, goes, watches).
+- Negatives use do/does + not + base form (I don't work, She doesn't work).
+- Questions use do/does + subject + base form (Does she work?).
+
+Usage patterns:
+- Affirmative: subject + base form (+ -s/-es for third person singular).
+- Negative: subject + do/does + not + base form.
+- Question: do/does + subject + base form?
+
+Examples (A1–B1):
+- I drink coffee every morning.
+- She works in a hospital.
+- They don't play football on Sundays.
+- Does he speak English?
+- We usually have dinner at seven.
+
+Typical learner mistakes:
+- Omitting the third-person -s/-es: "He work in a bank" should be "He works in a bank".
+- Using a full verb after does: "She doesn't works here" should be "She doesn't work here".
+- Forgetting the auxiliary in questions: "You like tea?" should be "Do you like tea?".

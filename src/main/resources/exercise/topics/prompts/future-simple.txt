@@ -1,8 +1,23 @@
 Grammar focus: Future Simple.
 
-Guidance for exercise generation:
-- Focus strictly on "Future Simple" and its typical forms and usage.
-- Keep sentences natural and appropriate for the student's CEFR level.
-- In fill-in-the-blank, the blank must require applying "Future Simple"; the answer must not be guessable from context alone.
-- In multiple choice, the three distractors must be plausible grammar errors typical for learners of "Future Simple".
-- If the target vocabulary is provided, use it only as context; the target words are not the answer.
+Typical forms:
+- will + base form for all persons (I will go, She will go).
+- Negatives use will not / won't + base form (They won't come).
+- Questions invert will and the subject (Will you help me?).
+
+Usage patterns:
+- Affirmative: subject + will + base form.
+- Negative: subject + will not / won't + base form.
+- Question: will + subject + base form?
+
+Examples (A1–B1):
+- I will call you tomorrow.
+- She won't be at home this evening.
+- Will they arrive on time?
+- We will travel to Italy next summer.
+- He will probably pass the exam.
+
+Typical learner mistakes:
+- Adding a third-person -s after will: "She will goes" should be "She will go".
+- Confusing will (spontaneous decision or prediction) with be going to (a plan): "Look at those clouds — it will rain" is less natural than "it is going to rain".
+- Forgetting the base form after will: "I will to go" should be "I will go".

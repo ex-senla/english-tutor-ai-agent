@@ -24,6 +24,28 @@
 - `config.properties.ExerciseTopicsProperties` — `eta.exercise.topics.path` (default
   `/exercise/topics/grammar-topics.json`).
 
+### Состав и платность каталога (v1)
+- Активный состав v1 финален: ровно 42 темы; остальные 220 узлов — неактивный справочник
+  (резерв расширения), недоступный для выбора и поиска. Полный перечень 42 активных slug'ов:
+  `parts-of-speech`, `nouns`, `countable-uncountable-nouns`, `singular-plural-nouns`,
+  `adjectives`, `comparative-adjectives`, `superlative-adjectives`, `adverbs`,
+  `adverbs-of-frequency`, `prepositions`, `prepositions-of-time`, `tenses-and-aspects`,
+  `present`, `present-simple`, `present-continuous`, `present-perfect`, `past`, `past-simple`,
+  `future`, `future-simple`, `other-ways-of-expressing-the-future`, `be-going-to`,
+  `verb-forms-and-structures`, `modal-verbs`, `modal-ability`, `modal-obligation`,
+  `modal-advice`, `articles-and-determiners`, `articles`, `indefinite-article`,
+  `definite-article`, `quantifiers`, `some-any`, `much-many`, `sentence-structure`,
+  `questions`, `yes-no-questions`, `wh-questions`, `conditional-sentences`,
+  `zero-conditional`, `first-conditional`, `second-conditional`.
+- Платность в v1 — только данные, без рантайм-эффекта: 5 бесплатных тем
+  (`present-simple`, `past-simple`, `present-continuous`, `present-perfect`, `future-simple`)
+  и 37 платных активных; признак `paid` не фильтрует выбор, поиск и генерацию. Неактивные
+  узлы справочника — `paid = false`.
+- Состав и разметка пинятся автотестом `ActiveTopicCatalogTest` (plain unit, без
+  Spring-контекста); контракт промпт-фрагментов бесплатных тем — `FreeTopicPromptContractTest`.
+  Обоснование решения по «актуальным примерам» (MCP vs курируемые фрагменты) — в
+  `docs/topic-examples-mcp-evaluation.md`.
+
 ### API (публичные интерфейсы)
 
 | Интерфейс | Метод |

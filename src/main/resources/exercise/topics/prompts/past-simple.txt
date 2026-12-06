@@ -1,8 +1,23 @@
 Grammar focus: Past Simple.
 
-Guidance for exercise generation:
-- Focus strictly on "Past Simple" and its typical forms and usage.
-- Keep sentences natural and appropriate for the student's CEFR level.
-- In fill-in-the-blank, the blank must require applying "Past Simple"; the answer must not be guessable from context alone.
-- In multiple choice, the three distractors must be plausible grammar errors typical for learners of "Past Simple".
-- If the target vocabulary is provided, use it only as context; the target words are not the answer.
+Typical forms:
+- Regular verbs add -ed (work -> worked); irregular verbs use their own past form (go -> went, buy -> bought).
+- Negatives use did not / didn't + base form (I didn't work, She didn't go).
+- Questions use did + subject + base form (Did you see it?).
+
+Usage patterns:
+- Affirmative: subject + past form (regular -ed or irregular).
+- Negative: subject + did not / didn't + base form.
+- Question: did + subject + base form?
+
+Examples (A1–B1):
+- I visited my grandmother yesterday.
+- She went to the market last Saturday.
+- They didn't watch the film.
+- Did you enjoy the party?
+- We bought a new car two years ago.
+
+Typical learner mistakes:
+- Using the base form instead of the past form in affirmatives: "I go to school yesterday" should be "I went to school yesterday".
+- Using a past form after did in negatives or questions: "Did you went?" should be "Did you go?".
+- Building a negative without did: "I not saw him" should be "I didn't see him".
