@@ -8,6 +8,8 @@ import com.hydroyura.eta.dictionary.application.config.properties.WordInfoSpecif
 import com.hydroyura.eta.dictionary.application.config.properties.WordTranslationProperties;
 import com.hydroyura.eta.shared.api.LlmMetrics;
 import com.hydroyura.eta.shared.api.LlmOperation;
+import com.hydroyura.eta.shared.api.LlmUsage;
+import com.hydroyura.eta.shared.infrastructure.metrics.LlmUsageRecorder;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -21,6 +23,7 @@ import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -40,6 +43,8 @@ public class SpringAiWordTranslator implements WordTranslator {
 
     private final MeterRegistry meterRegistry;
 
+    private final LlmUsageRecorder llmUsageRecorder;
+
     @Override
     public List<String> translate(WordTranslationCommand command) {
         Objects.requireNonNull(command, "command must not be null");
@@ -53,11 +58,13 @@ public class SpringAiWordTranslator implements WordTranslator {
         var sample = Timer.start(meterRegistry);
         AiTranslationsResponse response;
         try {
-            response = chatClient.prompt()
+            var responseEntity = chatClient.prompt()
                     .system(systemPrompt)
                     .user(userMessage)
                     .call()
-                    .entity(AiTranslationsResponse.class);
+                    .responseEntity(AiTranslationsResponse.class);
+            response = responseEntity.entity();
+            recordLlmUsage(LlmOperation.TRANSLATE_WORD, responseEntity.response());
         } catch (Exception e) {
             recordLlmError(LlmOperation.TRANSLATE_WORD, LlmMetrics.REASON_TRANSPORT);
             log.error("AI word translation failed for word '{}'", command.word(), e);
@@ -86,11 +93,13 @@ public class SpringAiWordTranslator implements WordTranslator {
         var sample = Timer.start(meterRegistry);
         AiPosTranslationsResponse response;
         try {
-            response = chatClient.prompt()
+            var responseEntity = chatClient.prompt()
                     .system(systemPrompt)
                     .user(userMessage)
                     .call()
-                    .entity(AiPosTranslationsResponse.class);
+                    .responseEntity(AiPosTranslationsResponse.class);
+            response = responseEntity.entity();
+            recordLlmUsage(LlmOperation.SUGGEST_POS_TRANSLATIONS, responseEntity.response());
         } catch (Exception e) {
             recordLlmError(LlmOperation.SUGGEST_POS_TRANSLATIONS, LlmMetrics.REASON_TRANSPORT);
             log.error("AI one-shot POS/translations failed for word '{}'", word, e);
@@ -138,6 +147,18 @@ public class SpringAiWordTranslator implements WordTranslator {
                 .tag(LlmMetrics.REASON_TAG, reason)
                 .register(meterRegistry)
                 .increment();
+    }
+
+    private void recordLlmUsage(LlmOperation operation, ChatResponse chatResponse) {
+        if (chatResponse == null || chatResponse.getMetadata() == null) {
+            llmUsageRecorder.record(operation, null);
+            return;
+        }
+        var metadata = chatResponse.getMetadata();
+        var usage = metadata.getUsage();
+        var inputTokens = usage == null ? null : usage.getPromptTokens();
+        var outputTokens = usage == null ? null : usage.getCompletionTokens();
+        llmUsageRecorder.record(operation, new LlmUsage(inputTokens, outputTokens, metadata.getModel()));
     }
 
     private PartOfSpeech mapPartOfSpeech(String raw) {

@@ -6,6 +6,7 @@ import com.hydroyura.eta.chatbot.view.Callbacks;
 
 import java.util.List;
 
+import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
 public class LessonView {
@@ -19,6 +20,10 @@ public class LessonView {
                 List.of(Buttons.FINISH_LESSON)
         );
         return new ActionResult.TextWithReplyKeyboard(message, keyboard, cleanupMessageId);
+    }
+
+    public static ActionResult rateLimitExceeded() {
+        return lessonKeyboard(LLM_RATE_LIMIT_EXCEEDED);
     }
 
     public static ActionResult finishMenuWithKeyBoard(String date, long duration, List<String> wordValues,

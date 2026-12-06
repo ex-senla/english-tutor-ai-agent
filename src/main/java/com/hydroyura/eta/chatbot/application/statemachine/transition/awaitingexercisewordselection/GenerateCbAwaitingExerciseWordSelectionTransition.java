@@ -1,6 +1,8 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection;
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -32,6 +34,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION_KEYS;
 import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_PDF_ERROR;
+import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -47,6 +50,8 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
 
     private final ChatbotExerciseGenerationProperties properties;
 
+    private final LlmRateLimitSupport rateLimitSupport;
+
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         var selected = support.selectedWordIds(chat);
@@ -58,6 +63,11 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
     }
 
     private ActionResult generate(Chat chat, int messageId, Set<WordInfoId> wordIds) {
+        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.GENERATE)) {
+            reset(chat);
+            return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED, StudentView.optionsKeyboard());
+        }
+
         var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
         var thematicTopic = chat.get(EXERCISE_THEMATIC_TOPIC, String.class);
         var exerciseType = chat.get(EXERCISE_TYPE, ExerciseType.class);

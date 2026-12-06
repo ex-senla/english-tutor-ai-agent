@@ -15,9 +15,11 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
@@ -50,10 +52,14 @@ import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Собирает стейт-машину вручную (без Spring-контекста) точно так же, как production-wiring:
@@ -122,6 +128,7 @@ public class StateMachineTestHarness {
             new ChatbotExerciseGenerationProperties();
 
     public StateMachine build(Map<ChatState, ActionResult> defaultResponses) {
+        when(findTeacher.findByTelegramChatId(any())).thenReturn(Optional.of(TeacherId.generate()));
         var resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
         var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory);
         var adminGuard = new AdminGuard(findTeacher, teacherDirectory);
@@ -134,6 +141,10 @@ public class StateMachineTestHarness {
         var topicFlowSupport = new TopicFlowSupport(studentQuery, findWords, exerciseTopics,
                 chatbotPaginationProperties, exerciseWordSelectionSupport);
 
+        var rateLimiter = mock(LlmRateLimiter.class);
+        when(rateLimiter.tryAcquire(any(), any())).thenReturn(true);
+        var llmRateLimitSupport = new LlmRateLimitSupport(resolver, rateLimiter);
+
         var registrars = List.of(
                 new OnboardingFlowRegistrar(registerTeacher, completeOnboarding, activeMenuSupport),
                 new MainMenuFlowRegistrar(resolver, studentQuery, activeMenuSupport, openSupportThread,
@@ -142,10 +153,11 @@ public class StateMachineTestHarness {
                         startLesson, studentDictionarySupport, findActiveLesson, deleteStudent, changeStudentLevel,
                         chatbotSearchProperties, resetWordLearning),
                 new LessonFlowRegistrar(checkWord, wordTranslator, findActiveLesson, endLesson, studentQuery,
-                        findWords),
-                new WordFlowRegistrar(wordTranslator, lessonWordSupport),
+                        findWords, llmRateLimitSupport),
+                new WordFlowRegistrar(wordTranslator, lessonWordSupport, llmRateLimitSupport),
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties),
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties,
+                        llmRateLimitSupport),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,

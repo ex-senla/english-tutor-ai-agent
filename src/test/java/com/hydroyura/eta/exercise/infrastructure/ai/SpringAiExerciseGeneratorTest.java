@@ -9,20 +9,28 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.port.WordData;
+import com.hydroyura.eta.shared.api.LlmOperation;
+import com.hydroyura.eta.shared.api.LlmUsage;
+import com.hydroyura.eta.shared.infrastructure.metrics.LlmUsageRecorder;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
-
-import java.util.List;
-import java.util.Set;
+import org.springframework.ai.chat.client.ResponseEntity;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +46,8 @@ class SpringAiExerciseGeneratorTest {
 
     private MeterRegistry meterRegistry;
 
+    private LlmUsageRecorder llmUsageRecorder;
+
     private static final String DISPLAY_TOPIC = "Tenses and Aspects › Present › Present Simple";
 
     @BeforeEach
@@ -46,7 +56,9 @@ class SpringAiExerciseGeneratorTest {
         requestSpec = mock(ChatClient.ChatClientRequestSpec.class);
         callResponseSpec = mock(ChatClient.CallResponseSpec.class);
         meterRegistry = new SimpleMeterRegistry();
-        generator = new SpringAiExerciseGenerator(chatClient, new ExerciseGenerationProperties(), meterRegistry);
+        llmUsageRecorder = mock(LlmUsageRecorder.class);
+        generator = new SpringAiExerciseGenerator(chatClient, new ExerciseGenerationProperties(), meterRegistry,
+                llmUsageRecorder);
     }
 
     @Test
@@ -307,7 +319,50 @@ class SpringAiExerciseGeneratorTest {
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callResponseSpec);
-        when(callResponseSpec.entity(AiExerciseResponse.class)).thenReturn(response);
+        var entity = responseEntity(response);
+        when(callResponseSpec.responseEntity(AiExerciseResponse.class)).thenReturn(entity);
+    }
+
+    private ResponseEntity<ChatResponse, AiExerciseResponse> responseEntity(AiExerciseResponse response) {
+        var chatResponse = mock(ChatResponse.class);
+        var metadata = mock(ChatResponseMetadata.class);
+        var usage = mock(Usage.class);
+        when(usage.getPromptTokens()).thenReturn(1000);
+        when(usage.getCompletionTokens()).thenReturn(250);
+        when(metadata.getUsage()).thenReturn(usage);
+        when(metadata.getModel()).thenReturn("deepseek-chat");
+        when(chatResponse.getMetadata()).thenReturn(metadata);
+        return new ResponseEntity<>(chatResponse, response);
+    }
+
+    @Test
+    void shouldRecordUsageForSuccessfulGeneration() {
+        stubResponse(new AiExerciseResponse(List.of(
+                new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
+
+        generator.generate(command(), DISPLAY_TOPIC, words());
+
+        verify(llmUsageRecorder).record(LlmOperation.GENERATE_EXERCISE, new LlmUsage(1000, 250, "deepseek-chat"));
+    }
+
+    @Test
+    void shouldRecordUsageForInvalidResponseBeforeValidation() {
+        stubResponse(new AiExerciseResponse(List.of()));
+
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
+                .isInstanceOf(ExerciseGenerationException.class);
+
+        verify(llmUsageRecorder).record(LlmOperation.GENERATE_EXERCISE, new LlmUsage(1000, 250, "deepseek-chat"));
+    }
+
+    @Test
+    void shouldNotRecordUsageOnTransportFailure() {
+        when(chatClient.prompt()).thenThrow(new RuntimeException("AI down"));
+
+        assertThatThrownBy(() -> generator.generate(command(), DISPLAY_TOPIC, words()))
+                .isInstanceOf(ExerciseGenerationException.class);
+
+        verify(llmUsageRecorder, never()).record(any(), any());
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.application.config.flow;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic.InputAwaitingCustomTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.InputAwaitingExerciseThematicTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.SkipCbAwaitingExerciseThematicTopicTransition;
@@ -53,6 +54,8 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
 
     private final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties;
 
+    private final LlmRateLimitSupport rateLimitSupport;
+
     @Override
     public void register(StateMachine stateMachine) {
         stateMachine.onCallback(AWAITING_EXERCISE_TYPE, Callbacks.EXERCISE,
@@ -71,7 +74,7 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
 
         var topicConfirmTransition = new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(topicFlowSupport);
         stateMachine.onInput(AWAITING_CUSTOM_TOPIC,
-                new InputAwaitingCustomTopicTransition(validateCustomTopic, topicFlowSupport));
+                new InputAwaitingCustomTopicTransition(validateCustomTopic, topicFlowSupport, rateLimitSupport));
         stateMachine.onCallback(AWAITING_CUSTOM_TOPIC, Callbacks.TOPIC_CONFIRM, topicConfirmTransition);
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CONFIRM, topicConfirmTransition);
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CATALOG,
@@ -90,10 +93,12 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
                 new PageCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties));
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties,
+                        rateLimitSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(false, exerciseWordSelectionSupport,
-                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties));
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties,
+                        rateLimitSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
                 new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,

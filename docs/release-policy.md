@@ -109,6 +109,10 @@
 - [ ] Создать отдельный тестовый Telegram-бот через @BotFather; его токен и username
       записать в `.env` на VPS (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`).
 - [ ] Подготовить отдельный тестовый AI-ключ (`AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL`).
+- [ ] Задать реальные цены LLM (руб/1M токенов) через env-переопределение на стенде:
+      `ETA_LLM_COST_DEFAULT_INPUT`/`ETA_LLM_COST_DEFAULT_OUTPUT` и per-model
+      `ETA_LLM_COST_MODELS_<MODEL>_INPUT`/`ETA_LLM_COST_MODELS_<MODEL>_OUTPUT`; без этого
+      счётчик `eta.llm.cost` остаётся нулевым при живых токенах (дефолт в репозитории — 0).
 
 ### Алертинг в Telegram (Alertmanager -> alertmanager-bot)
 

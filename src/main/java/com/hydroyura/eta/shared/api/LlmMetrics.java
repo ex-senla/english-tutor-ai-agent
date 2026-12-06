@@ -13,9 +13,21 @@ public final class LlmMetrics {
 
     public static final String CALL_ERRORS = "eta.llm.call.errors";
 
+    public static final String TOKENS = "eta.llm.tokens";
+
+    public static final String COST = "eta.llm.cost";
+
     public static final String OPERATION_TAG = "operation";
 
     public static final String REASON_TAG = "reason";
+
+    public static final String DIRECTION_TAG = "direction";
+
+    public static final String MODEL_TAG = "model";
+
+    public static final String DIRECTION_INPUT = "input";
+
+    public static final String DIRECTION_OUTPUT = "output";
 
     public static final String REASON_TRANSPORT = "transport";
 

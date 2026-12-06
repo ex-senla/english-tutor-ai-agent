@@ -12,6 +12,8 @@ import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.shared.api.LlmMetrics;
 import com.hydroyura.eta.shared.api.LlmOperation;
+import com.hydroyura.eta.shared.api.LlmUsage;
+import com.hydroyura.eta.shared.infrastructure.metrics.LlmUsageRecorder;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -25,6 +27,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -37,6 +40,8 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
     private final ExerciseGenerationProperties properties;
 
     private final MeterRegistry meterRegistry;
+
+    private final LlmUsageRecorder llmUsageRecorder;
 
     private static final String PROMPTS_PATH = "/exercise/prompts/";
 
@@ -77,11 +82,13 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
         var sample = Timer.start(meterRegistry);
         AiExerciseResponse response;
         try {
-            response = chatClient.prompt()
+            var responseEntity = chatClient.prompt()
                     .system(systemPrompt)
                     .user(userMessage)
                     .call()
-                    .entity(AiExerciseResponse.class);
+                    .responseEntity(AiExerciseResponse.class);
+            response = responseEntity.entity();
+            recordLlmUsage(LlmOperation.GENERATE_EXERCISE, responseEntity.response());
         } catch (Exception e) {
             recordLlmError(LlmOperation.GENERATE_EXERCISE, LlmMetrics.REASON_TRANSPORT);
             log.error("AI exercise generation failed for type={}, topic={}", command.type(), displayTopic, e);
@@ -195,6 +202,18 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
                 .tag(LlmMetrics.REASON_TAG, reason)
                 .register(meterRegistry)
                 .increment();
+    }
+
+    private void recordLlmUsage(LlmOperation operation, ChatResponse chatResponse) {
+        if (chatResponse == null || chatResponse.getMetadata() == null) {
+            llmUsageRecorder.record(operation, null);
+            return;
+        }
+        var metadata = chatResponse.getMetadata();
+        var usage = metadata.getUsage();
+        var inputTokens = usage == null ? null : usage.getPromptTokens();
+        var outputTokens = usage == null ? null : usage.getCompletionTokens();
+        llmUsageRecorder.record(operation, new LlmUsage(inputTokens, outputTokens, metadata.getModel()));
     }
 
     private String buildContent(List<AiExerciseItem> items) {

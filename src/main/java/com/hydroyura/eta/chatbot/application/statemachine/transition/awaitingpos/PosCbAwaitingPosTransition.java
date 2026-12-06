@@ -1,5 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingpos;
 
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -23,12 +25,18 @@ public class PosCbAwaitingPosTransition implements Transition<Action.Callback> {
 
     private final WordTranslator wordTranslator;
 
+    private final LlmRateLimitSupport rateLimitSupport;
+
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         var pos = WordView.fromCallback(callback.payload());
         chat.put(WORD_POS, pos);
 
         var word = chat.get(WORD_VALUE, String.class);
+        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.TRANSLATE)) {
+            return WordView.rateLimitExceededPos(callback.messageId());
+        }
+
         var translations = wordTranslator.translate(new WordTranslationCommand(word, pos));
 
         if (translations.isEmpty()) {

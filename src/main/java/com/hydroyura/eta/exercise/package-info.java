@@ -7,6 +7,7 @@
 @org.springframework.modulith.ApplicationModule(
         allowedDependencies = {"dictionary :: dictionary",
                 "dictionary :: word",
-                "shared :: shared"}
+                "shared :: shared",
+                "shared :: llm"}
 )
 package com.hydroyura.eta.exercise;
