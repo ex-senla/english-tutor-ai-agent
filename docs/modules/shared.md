@@ -21,6 +21,18 @@
 Фреймворк-независимая лексика в `shared.api`: `LlmMetrics` (имена метрик и теги),
 `LlmOperation`, `LlmUsage` (record input/output токенов и модели).
 
+### NamedInterface: `ai`
+
+Пакет `shared.infrastructure.ai` (объявлен как `@NamedInterface("ai")`) — единый дом
+`ChatClient`-бина приложения, доступный модулям exercise и dictionary:
+- `AiConfig` (`@Configuration`) — объявляет единственный `ChatClient`-бин с неизменным
+  контрактом: `defaultSystem` = «You are a professional English tutor AI. Respond only with
+  valid JSON objects, no other text.» и ровно один `SimpleLoggerAdvisor` в `defaultAdvisors`.
+
+Потребители (`SpringAiExerciseGenerator`, `SpringAiTopicValidator` в exercise;
+`SpringAiWordTranslator` в dictionary) инжектят Spring AI `ChatClient` напрямую и не
+импортируют `AiConfig`.
+
 ### Specification\<T\> (Interface)
 - Паттерн Specification для валидации и фильтрации.
 - Методы: `isSatisfiedBy(T)`, `and()`, `or()`, `not()`.

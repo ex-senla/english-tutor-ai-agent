@@ -86,7 +86,7 @@ NEW, IN_PROGRESS, LEARNED
 
 ## Зависимости
 ```java
-@ApplicationModule(allowedDependencies = {"shared :: shared", "shared :: llm"})
+@ApplicationModule(allowedDependencies = {"shared :: shared", "shared :: llm", "shared :: ai"})
 ```
 
 ## Инфраструктура
@@ -94,7 +94,7 @@ NEW, IN_PROGRESS, LEARNED
   (переводы — `@ElementCollection` → `word_info_translation`), `DictionaryDataRepository`
   (Spring Data, `findWithWordInfos` с `LEFT JOIN FETCH` слов и переводов), `DictionaryJpaMapper`
   (домен↔JPA, diff-sync) и `JpaDictionaryRepository` — адаптер порта `DictionaryRepository`.
-- `SpringAiWordTranslator` (`infrastructure.ai`, `@Component`) — адаптер порта `WordTranslator` на Spring AI `ChatClient`; читает `WordTranslationProperties` (`eta.dictionary.translation.variant-count`, default 3) и `WordInfoSpecificationProperties`, валидирует и дедуплицирует варианты, отбрасывает невалидные, при ошибке/пустом ответе AI возвращает пустой список. Метод `suggestPosAndTranslations` (промпт `word-pos-translations-system.txt`) определяет POS (`noun`/`verb`/`adjective`/`expression`) и переводы одним вызовом; неизвестный POS/пустой ответ/пустые переводы/сбой → `partOfSpeech == null`. Использует существующий bean `ChatClient` из `exercise.infrastructure.ai.AiConfig` (скрытая bean-связка `dictionary → exercise`, невидимая для Modulith-verify; перенос `AiConfig` — отдельная задача при третьем потребителе).
+- `SpringAiWordTranslator` (`infrastructure.ai`, `@Component`) — адаптер порта `WordTranslator` на Spring AI `ChatClient`; читает `WordTranslationProperties` (`eta.dictionary.translation.variant-count`, default 3) и `WordInfoSpecificationProperties`, валидирует и дедуплицирует варианты, отбрасывает невалидные, при ошибке/пустом ответе AI возвращает пустой список. Метод `suggestPosAndTranslations` (промпт `word-pos-translations-system.txt`) определяет POS (`noun`/`verb`/`adjective`/`expression`) и переводы одним вызовом; неизвестный POS/пустой ответ/пустые переводы/сбой → `partOfSpeech == null`. Инжектит тип Spring AI `ChatClient`, который поставляется единственным бином `shared.infrastructure.ai.AiConfig` (`shared :: ai`); от `exercise` модуль не зависит.
 - Учёт токенов/стоимости (#96): обе операции адаптера используют `.call().responseEntity(...)` вместо `.entity(...)`, извлекают usage/model из `ChatResponseMetadata` и пишут их через `shared :: llm` (`LlmUsageRecorder`); метрики #95 не трогаются.
 
 ## Оптимистическая блокировка и диффинг (issue #71)

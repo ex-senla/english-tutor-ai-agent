@@ -1,4 +1,4 @@
-package com.hydroyura.eta.exercise.infrastructure.ai;
+package com.hydroyura.eta.shared.infrastructure.ai;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
