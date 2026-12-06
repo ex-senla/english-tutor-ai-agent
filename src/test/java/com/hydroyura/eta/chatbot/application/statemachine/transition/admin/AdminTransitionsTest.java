@@ -8,10 +8,13 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
+import com.hydroyura.eta.support.api.support.SupportMessageValidationException;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
@@ -32,6 +35,8 @@ import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_THREAD_NOT_FOUND;
 import static com.hydroyura.eta.chatbot.view.Messages.SUPPORT_ANSWER_PREFIX;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -125,7 +130,8 @@ class AdminTransitionsTest {
         when(teacherDirectory.findTelegramChatId(teacherId)).thenReturn(Optional.of(999L));
         when(teacherDirectory.findById(teacherId)).thenReturn(Optional.of(
                 new TeacherInfo(teacherId, "B", false)));
-        when(findMessages.findByThreadId(threadId)).thenReturn(List.of());
+        when(findMessages.findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE))
+                .thenReturn(new SupportThreadHistory(List.of(), false));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ADMIN_THREAD_VIEW);
@@ -188,6 +194,37 @@ class AdminTransitionsTest {
         assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREAD_VIEW);
         verify(append, never()).append(any());
         verify(notifier, never()).notify(any(), any());
+    }
+
+    @Test
+    void inputAdminThreadViewShouldReplyFriendlyOnValidationFailureWithoutPush() {
+        var append = mock(AppendSupportMessage.class);
+        var findThreads = mock(FindSupportThreads.class);
+        var findMessages = mock(FindSupportMessages.class);
+        var teacherDirectory = mock(TeacherDirectory.class);
+        var notifier = mock(BotNotifier.class);
+        var guard = mock(AdminGuard.class);
+        when(guard.isAdmin(any())).thenReturn(true);
+
+        var teacherId = TeacherId.generate();
+        var threadId = SupportThreadId.generate();
+        when(findThreads.findById(threadId)).thenReturn(Optional.of(
+                new SupportThreadInfo(threadId, teacherId, Instant.now(), Instant.now())));
+        doThrow(new SupportMessageValidationException("blank")).when(append).append(any());
+
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.ADMIN_THREAD_VIEW);
+        chat.put(SUPPORT_THREAD_ID, threadId.value().toString());
+
+        var transition = new InputAdminThreadViewTransition(append, findThreads, findMessages, teacherDirectory,
+                notifier, guard);
+        var result = transition.transit(chat, new Action.Input("   "));
+
+        assertThat(((ActionResult.TextResponse) result).text())
+                .isEqualTo(Messages.SUPPORT_MESSAGE_VALIDATION_FAILED);
+        assertThat(chat.getState()).isEqualTo(ChatState.ADMIN_THREAD_VIEW);
+        verify(notifier, never()).notify(any(), any());
+        verify(findMessages, never()).findByThreadId(any(), anyInt());
     }
 
     @Test

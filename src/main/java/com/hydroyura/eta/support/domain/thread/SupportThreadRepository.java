@@ -1,6 +1,6 @@
 package com.hydroyura.eta.support.domain.thread;
 
-import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
@@ -23,5 +23,5 @@ public interface SupportThreadRepository {
 
     boolean existsById(SupportThreadId id);
 
-    List<SupportMessageInfo> findMessagesByThreadId(SupportThreadId id);
+    SupportThreadHistory findMessagesByThreadId(SupportThreadId id, int limit);
 }

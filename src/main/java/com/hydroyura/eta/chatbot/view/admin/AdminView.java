@@ -5,7 +5,7 @@ import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
-import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 
@@ -67,8 +67,12 @@ public final class AdminView {
         return new ActionResult.TextWithInlineKeyboard("Обращения:", keyboard);
     }
 
-    public static ActionResult threadView(String teacherName, List<SupportMessageInfo> messages) {
+    public static ActionResult threadView(String teacherName, SupportThreadHistory history) {
         var builder = new StringBuilder("Диалог: ").append(teacherName).append('\n');
+        if (history.truncated()) {
+            builder.append('\n').append(Messages.SUPPORT_HISTORY_TRUNCATED.formatted(history.messages().size()));
+        }
+        var messages = history.messages();
         if (messages.isEmpty()) {
             builder.append("\nИстория пуста.");
         } else {

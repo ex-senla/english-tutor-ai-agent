@@ -1,14 +1,17 @@
 package com.hydroyura.eta.support.infrastructure.persistence;
 
 import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import jakarta.persistence.EntityManager;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -83,10 +86,17 @@ public class JpaSupportThreadRepository implements SupportThreadRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SupportMessageInfo> findMessagesByThreadId(SupportThreadId id) {
-        return dataRepository.findMessagesByThreadId(id.value()).stream()
-                .map(row -> new SupportMessageInfo(row.author(), row.text(), row.createdAt()))
-                .toList();
+    public SupportThreadHistory findMessagesByThreadId(SupportThreadId id, int limit) {
+        var rows = dataRepository.findMessagesByThreadId(id.value(), Limit.of(limit + 1));
+        var truncated = rows.size() > limit;
+        var newest = truncated ? rows.subList(0, limit) : rows;
+
+        var messages = new ArrayList<SupportMessageInfo>(newest.size());
+        for (int i = newest.size() - 1; i >= 0; i--) {
+            var row = newest.get(i);
+            messages.add(new SupportMessageInfo(row.author(), row.text(), row.createdAt()));
+        }
+        return new SupportThreadHistory(messages, truncated);
     }
 
     private SupportThreadInfo toInfo(SupportThreadRow row) {

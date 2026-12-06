@@ -1,6 +1,9 @@
 package com.hydroyura.eta.support.domain.thread;
 
+import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.support.api.support.SupportMessageValidationException;
+import com.hydroyura.eta.support.api.support.SupportThreadClosedException;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
@@ -61,6 +64,18 @@ public class SupportThread {
         Objects.requireNonNull(author, "SupportAuthor must not be null");
         Objects.requireNonNull(text, "Text must not be null");
         Objects.requireNonNull(createdAt, "createdAt must not be null");
+
+        if (text.isBlank()) {
+            throw new SupportMessageValidationException("blank");
+        }
+        if (text.length() > AppendSupportMessage.MAX_MESSAGE_TEXT_LENGTH) {
+            throw new SupportMessageValidationException(
+                    "length " + text.length() + " > " + AppendSupportMessage.MAX_MESSAGE_TEXT_LENGTH);
+        }
+        if (this.status != SupportThreadStatus.OPEN) {
+            throw new SupportThreadClosedException(this.id);
+        }
+
         this.messages.add(new SupportMessage(SupportMessageId.generate(), author, text, createdAt));
         this.lastMessageAt = createdAt;
     }

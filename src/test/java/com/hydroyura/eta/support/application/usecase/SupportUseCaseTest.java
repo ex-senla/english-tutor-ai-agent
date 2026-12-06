@@ -1,7 +1,9 @@
 package com.hydroyura.eta.support.application.usecase;
 
+import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
 import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.support.api.support.SupportThreadNotFoundException;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,15 +58,18 @@ class SupportUseCaseTest {
     void findMessagesShouldReturnChronologicalMessages() {
         var threadId = SupportThreadId.generate();
         when(repository.existsById(threadId)).thenReturn(true);
-        when(repository.findMessagesByThreadId(threadId)).thenReturn(List.of(
-                new SupportMessageInfo(SupportAuthor.TEACHER, "first", Instant.parse("2026-01-01T10:00:00Z")),
-                new SupportMessageInfo(SupportAuthor.ADMIN, "second", Instant.parse("2026-01-01T11:00:00Z"))));
+        when(repository.findMessagesByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE)).thenReturn(
+                new SupportThreadHistory(List.of(
+                        new SupportMessageInfo(SupportAuthor.TEACHER, "first", Instant.parse("2026-01-01T10:00:00Z")),
+                        new SupportMessageInfo(SupportAuthor.ADMIN, "second", Instant.parse("2026-01-01T11:00:00Z"))),
+                        false));
 
-        var messages = new FindSupportMessagesUseCase(repository).findByThreadId(threadId);
+        var history = new FindSupportMessagesUseCase(repository)
+                .findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE);
 
-        assertThat(messages).extracting(m -> m.text()).containsExactly("first", "second");
+        assertThat(history.messages()).extracting(SupportMessageInfo::text).containsExactly("first", "second");
         verify(repository).existsById(threadId);
-        verify(repository).findMessagesByThreadId(threadId);
+        verify(repository).findMessagesByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE);
         verify(repository, never()).findById(any());
     }
 
@@ -72,26 +78,29 @@ class SupportUseCaseTest {
         var threadId = SupportThreadId.generate();
         when(repository.existsById(threadId)).thenReturn(false);
 
-        assertThatThrownBy(() -> new FindSupportMessagesUseCase(repository).findByThreadId(threadId))
+        assertThatThrownBy(() -> new FindSupportMessagesUseCase(repository)
+                .findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE))
                 .isInstanceOf(SupportThreadNotFoundException.class)
                 .hasMessageContaining("Support thread not found");
 
         verify(repository).existsById(threadId);
         verify(repository, never()).findById(any());
-        verify(repository, never()).findMessagesByThreadId(any());
+        verify(repository, never()).findMessagesByThreadId(any(), anyInt());
     }
 
     @Test
     void findMessagesShouldAllowReadingClosedThread() {
         var threadId = SupportThreadId.generate();
         when(repository.existsById(threadId)).thenReturn(true);
-        when(repository.findMessagesByThreadId(threadId)).thenReturn(List.of(
-                new SupportMessageInfo(SupportAuthor.TEACHER, "history", Instant.now())));
+        when(repository.findMessagesByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE)).thenReturn(
+                new SupportThreadHistory(List.of(
+                        new SupportMessageInfo(SupportAuthor.TEACHER, "history", Instant.now())), false));
 
-        var messages = new FindSupportMessagesUseCase(repository).findByThreadId(threadId);
+        var history = new FindSupportMessagesUseCase(repository)
+                .findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE);
 
-        assertThat(messages).extracting(m -> m.text()).containsExactly("history");
-        verify(repository).findMessagesByThreadId(threadId);
+        assertThat(history.messages()).extracting(SupportMessageInfo::text).containsExactly("history");
+        verify(repository).findMessagesByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE);
         verify(repository, never()).findById(any());
     }
 

@@ -5,12 +5,14 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.chatbot.view.admin.AdminView;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.AppendSupportMessageCommand;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.FindSupportThreads;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.support.api.support.SupportMessageValidationException;
 import com.hydroyura.eta.support.api.support.SupportThreadId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import java.util.Objects;
@@ -48,7 +50,11 @@ public class InputAdminThreadViewTransition implements Transition<Action.Input> 
             return new ActionResult.TextResponse(ADMIN_THREAD_NOT_FOUND);
         }
 
-        appendSupportMessage.append(new AppendSupportMessageCommand(threadId, SupportAuthor.ADMIN, input.text()));
+        try {
+            appendSupportMessage.append(new AppendSupportMessageCommand(threadId, SupportAuthor.ADMIN, input.text()));
+        } catch (SupportMessageValidationException e) {
+            return new ActionResult.TextResponse(Messages.SUPPORT_MESSAGE_VALIDATION_FAILED);
+        }
 
         teacherDirectory.findTelegramChatId(thread.teacherId())
                 .ifPresent(targetChatId -> botNotifier.notify(targetChatId, SUPPORT_ANSWER_PREFIX + input.text()));
@@ -56,7 +62,8 @@ public class InputAdminThreadViewTransition implements Transition<Action.Input> 
         var teacherName = teacherDirectory.findById(thread.teacherId())
                 .map(info -> info.name())
                 .orElse("?");
-        return AdminView.threadView(teacherName, findSupportMessages.findByThreadId(threadId));
+        return AdminView.threadView(teacherName,
+                findSupportMessages.findByThreadId(threadId, FindSupportMessages.MAX_HISTORY_SIZE));
     }
 
     private SupportThreadId threadId(Chat chat) {

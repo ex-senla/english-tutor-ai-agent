@@ -67,22 +67,31 @@ class SupportQueryCountTest extends PostgresIntegrationTestBase {
         var largeId = seedThread(50);
 
         clearSession();
-        var smallWindow = measureWindow(() -> findSupportMessages.findByThreadId(smallId));
+        var smallWindow = measureWindow(() -> findSupportMessages.findByThreadId(smallId,
+                FindSupportMessages.MAX_HISTORY_SIZE));
         clearSession();
-        var largeWindow = measureWindow(() -> findSupportMessages.findByThreadId(largeId));
+        var largeWindow = measureWindow(() -> findSupportMessages.findByThreadId(largeId,
+                FindSupportMessages.MAX_HISTORY_SIZE));
 
         assertThat(largeWindow.prepare()).isEqualTo(smallWindow.prepare());
         assertThat(largeWindow.queryExecution()).isEqualTo(smallWindow.queryExecution());
         assertThat(smallWindow.prepare()).isLessThanOrEqualTo(2);
         assertThat(smallWindow.lazyFetches()).isZero();
         assertThat(largeWindow.lazyFetches()).isZero();
-        assertThat(findSupportMessages.findByThreadId(smallId)).hasSize(10);
-        assertThat(findSupportMessages.findByThreadId(largeId)).hasSize(50);
+
+        var small = findSupportMessages.findByThreadId(smallId, FindSupportMessages.MAX_HISTORY_SIZE);
+        assertThat(small.messages()).hasSize(10);
+        assertThat(small.truncated()).isFalse();
+
+        var large = findSupportMessages.findByThreadId(largeId, FindSupportMessages.MAX_HISTORY_SIZE);
+        assertThat(large.messages()).hasSize(20);
+        assertThat(large.truncated()).isTrue();
     }
 
     @Test
     void shouldThrowNotFoundForUnknownThreadWithoutLoadingAggregate() {
-        assertThatThrownBy(() -> findSupportMessages.findByThreadId(SupportThreadId.generate()))
+        assertThatThrownBy(() -> findSupportMessages.findByThreadId(SupportThreadId.generate(),
+                FindSupportMessages.MAX_HISTORY_SIZE))
                 .isInstanceOf(SupportThreadNotFoundException.class)
                 .hasMessageContaining("Support thread not found");
     }

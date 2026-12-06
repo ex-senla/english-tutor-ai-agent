@@ -165,7 +165,7 @@ Spring-бины; регистрируемые под несколькими кл
 - `Callbacks` — префиксы и payload колбэков (`"student"`, `"action"`, `"pos"`, `"level"`,
   `"translation"`, `"own"`, `"onboarding"`, ...)
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/cancel"`, ...)
-- `Messages` — тексты сообщений
+- `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений.» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
   `CallbackData.of(...).raw()` (симметрично разбору); при превышении лимита Telegram
   callback data (64 байта UTF-8) логирует WARN (fail-soft, payload не усекается)
@@ -192,7 +192,10 @@ Spring-бины; регистрируемые под несколькими кл
   Исключения конвейера классифицируются `BotErrorMapper` и обрабатываются политикой из
   `handleError` (см. «Обработка ошибок конвейера»).
 - `BotInitializer`, `SendMessageConverter` (в т.ч. `convertDocument` /
-  `convertTextWithInlineKeyboard`; `SendDocuments` конвертером не разбирается — обрабатывается ботом)
+  `convertTextWithInlineKeyboard`; `SendDocuments` конвертером не разбирается — обрабатывается ботом).
+  Все текстовые выходы (`buildText`/`buildInline`/`buildReply`/`buildEdit`) проходят защитную
+  `truncateText` до лимита Telegram 4096 символов (code-point-aware, без разрыва суррогатной пары);
+  caption у `SendDocument` не обрезается (non-goal).
 - `BotCommands` — публичные команды Telegram-меню; `BotInitializer` регистрирует их через
   `SetMyCommands` (ошибка — log warn, не ломает стартап)
 - `ResponseSender` — порт исходящих вызовов конвейера: `Message send(SendMessage)`,

@@ -3,6 +3,7 @@ package com.hydroyura.eta.support.infrastructure.persistence;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -48,10 +49,10 @@ interface SupportDataRepository extends JpaRepository<SupportThreadJpa, UUID> {
 
     @Query("""
             SELECT new com.hydroyura.eta.support.infrastructure.persistence.SupportMessageRow(
-                m.author, m.text, m.createdAt)
+                m.id, m.author, m.text, m.createdAt)
             FROM SupportMessageJpa m
             WHERE m.thread.id = :threadId
-            ORDER BY m.createdAt
+            ORDER BY m.createdAt DESC, m.id DESC
             """)
-    List<SupportMessageRow> findMessagesByThreadId(@Param("threadId") UUID threadId);
+    List<SupportMessageRow> findMessagesByThreadId(@Param("threadId") UUID threadId, Limit limit);
 }
