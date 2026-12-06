@@ -21,15 +21,15 @@ class PosChangeCbAwaitingTranslationChoiceTransitionTest {
         var transition = new PosChangeCbAwaitingTranslationChoiceTransition();
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_TRANSLATION_CHOICE);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
-        chat.getContext().put(WORD_POS.getValue(), PartOfSpeech.NOUN);
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.of("яблоко"));
+        chat.put(WORD_VALUE, "apple");
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
-        var result = transition.transit(chat, new Action.Callback("poschange", "", 42));
+        var result = transition.transit(chat, Action.callback("poschange", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_POS);
-        assertThat(chat.getContext()).doesNotContainKeys(WORD_POS.getValue(), WORD_TRANSLATIONS.getValue());
-        assertThat(chat.getContext()).containsKey(WORD_VALUE.getValue());
+        assertThat(chat.contextView()).doesNotContainKeys(WORD_POS.getValue(), WORD_TRANSLATIONS.getValue());
+        assertThat(chat.contextView()).containsKey(WORD_VALUE.getValue());
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 }

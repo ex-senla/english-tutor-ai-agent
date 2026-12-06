@@ -32,8 +32,8 @@ public class DeleteConfirmCbAwaitingStudentDeleteTransition implements Transitio
         var studentId = StudentSupport.selectedStudentId(chat);
         deleteStudent.execute(new DeleteStudentCommand(studentId));
 
-        chat.getContext().remove(SELECTED_STUDENT_ID.getValue());
-        chat.getContext().remove(SELECTED_STUDENT_NAME.getValue());
+        chat.remove(SELECTED_STUDENT_ID);
+        chat.remove(SELECTED_STUDENT_NAME);
         chat.updateState(ChatState.STUDENTS_LIST);
 
         var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());

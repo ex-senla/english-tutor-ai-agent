@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.view.util;
 
+import com.hydroyura.eta.chatbot.domain.action.CallbackData;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,7 @@ public final class ViewUtils {
     private static final String ELLIPSIS = "…";
 
     public static String createCallbackData(String... data) {
-        return String.join(":", data);
+        return CallbackData.of(data).raw();
     }
 
     /**

@@ -1,0 +1,109 @@
+package com.hydroyura.eta.chatbot.application.config.flow;
+
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
+import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
+import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic.InputAwaitingCustomTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexerciseanswer.InputAwaitingExerciseAnswerTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.InputAwaitingExerciseThematicTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.SkipCbAwaitingExerciseThematicTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.InputAwaitingExerciseTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicCbAwaitingExerciseTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicNavCbAwaitingExerciseTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicPageCbAwaitingExerciseTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicSearchCbAwaitingExerciseTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicSelfCbAwaitingExerciseTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopicconfirm.TopicCatalogCbAwaitingExerciseTopicConfirmTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopicconfirm.TopicConfirmCbAwaitingExerciseTopicConfirmTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetype.ExerciseCbAwaitingExerciseTypeTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.AlertBackCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.FilterCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.GenerateCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.PageCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.SelectionBackCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.WordToggleCbAwaitingExerciseWordSelectionTransition;
+import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
+import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
+import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_ANSWER;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TYPE;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
+
+@Component
+@RequiredArgsConstructor
+public class ExerciseFlowRegistrar implements TransitionRegistrar {
+
+    private final TopicFlowSupport topicFlowSupport;
+
+    private final ValidateCustomTopic validateCustomTopic;
+
+    private final ExerciseWordSelectionSupport exerciseWordSelectionSupport;
+
+    private final GenerateExercise generateExercise;
+
+    private final GenerateExercisePdf generateExercisePdf;
+
+    private final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties;
+
+    private final CheckExercise checkExercise;
+
+    @Override
+    public void register(StateMachine stateMachine) {
+        stateMachine.onCallback(AWAITING_EXERCISE_TYPE, Callbacks.EXERCISE,
+                new ExerciseCbAwaitingExerciseTypeTransition(topicFlowSupport));
+        stateMachine.onInput(AWAITING_EXERCISE_TOPIC, new InputAwaitingExerciseTopicTransition(topicFlowSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_NAV,
+                new TopicNavCbAwaitingExerciseTopicTransition(topicFlowSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC,
+                new TopicCbAwaitingExerciseTopicTransition(topicFlowSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_SEARCH,
+                new TopicSearchCbAwaitingExerciseTopicTransition(topicFlowSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_SELF,
+                new TopicSelfCbAwaitingExerciseTopicTransition(topicFlowSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_PAGE,
+                new TopicPageCbAwaitingExerciseTopicTransition(topicFlowSupport));
+
+        var topicConfirmTransition = new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(topicFlowSupport);
+        stateMachine.onInput(AWAITING_CUSTOM_TOPIC,
+                new InputAwaitingCustomTopicTransition(validateCustomTopic, topicFlowSupport));
+        stateMachine.onCallback(AWAITING_CUSTOM_TOPIC, Callbacks.TOPIC_CONFIRM, topicConfirmTransition);
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CONFIRM, topicConfirmTransition);
+        stateMachine.onCallback(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CATALOG,
+                new TopicCatalogCbAwaitingExerciseTopicConfirmTransition(topicFlowSupport));
+
+        stateMachine.onInput(AWAITING_EXERCISE_THEMATIC_TOPIC,
+                new InputAwaitingExerciseThematicTopicTransition(topicFlowSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_THEMATIC_TOPIC, Callbacks.TOPIC_SKIP,
+                new SkipCbAwaitingExerciseThematicTopicTransition(topicFlowSupport));
+
+        stateMachine.onInput(AWAITING_EXERCISE_ANSWER, new InputAwaitingExerciseAnswerTransition(checkExercise));
+
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD,
+                new WordToggleCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_FILTER,
+                new FilterCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_PAGE,
+                new PageCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
+                new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties));
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE,
+                new GenerateCbAwaitingExerciseWordSelectionTransition(false, exerciseWordSelectionSupport,
+                        generateExercise, generateExercisePdf, chatbotExerciseGenerationProperties));
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
+                new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+        stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,
+                new SelectionBackCbAwaitingExerciseWordSelectionTransition());
+    }
+}

@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.studentopt
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -50,18 +51,20 @@ class ActionCbStudentOptionsTransitionTest {
                 new WordProjection(WordInfoId.generate(), "apple", Set.of("яблоко"), PartOfSpeech.NOUN,
                         WordStatus.NEW)));
 
+        var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,
+                new ChatbotPaginationProperties());
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(findTeacher), studentQuery,
-                findWords, new ChatbotPaginationProperties());
+                studentDictionarySupport);
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.DICTIONARY, 1));
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.DICTIONARY, 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DICTIONARY);
-        assertThat(chat.getContext().get(DICTIONARY_PAGE.getValue())).isEqualTo(0);
+        assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 
@@ -73,14 +76,14 @@ class ActionCbStudentOptionsTransitionTest {
                 .thenThrow(new ActiveLessonAlreadyExistsException(studentId.value().toString()));
 
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
-                mock(StudentQuery.class), mock(FindWords.class), new ChatbotPaginationProperties());
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.ACTION, Callbacks.START_LESSON, 1));
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);

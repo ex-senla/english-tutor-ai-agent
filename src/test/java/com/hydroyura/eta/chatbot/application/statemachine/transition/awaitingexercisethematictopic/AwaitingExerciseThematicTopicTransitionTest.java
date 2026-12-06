@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -16,6 +17,7 @@ import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.util.ViewUtils;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -57,7 +59,8 @@ class AwaitingExerciseThematicTopicTransitionTest {
 
         support = new TopicFlowSupport(studentQuery, findWords,
                 new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json"),
-                new ChatbotPaginationProperties());
+                new ChatbotPaginationProperties(),
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
     }
 
     @Test
@@ -68,7 +71,7 @@ class AwaitingExerciseThematicTopicTransitionTest {
         var result = transition.transit(chat, new Action.Input("   "));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        assertThat(chat.getContext()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo(THEMATIC_TOPIC_EMPTY);
     }
 
@@ -80,7 +83,7 @@ class AwaitingExerciseThematicTopicTransitionTest {
         var result = transition.transit(chat, new Action.Input("a".repeat(101)));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        assertThat(chat.getContext()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo(THEMATIC_TOPIC_TOO_LONG);
     }
 
@@ -88,16 +91,16 @@ class AwaitingExerciseThematicTopicTransitionTest {
     void shouldTrimAndSaveThematicTopicThenEnterWordSelection() {
         var transition = new InputAwaitingExerciseThematicTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = transition.transit(chat, new Action.Input("  Food & drinks!!  "));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
-        assertThat(chat.getContext().get(EXERCISE_THEMATIC_TOPIC.getValue())).isEqualTo("Food & drinks!!");
-        assertThat(chat.getContext().get(EXERCISE_TOPIC.getValue())).isEqualTo(new CatalogTopic("present-simple"));
-        assertThat(chat.getContext().get(WORD_FILTER.getValue())).isEqualTo("IN_PROGRESS");
-        assertThat(chat.getContext().get(SELECTION_PAGE.getValue())).isEqualTo(0);
-        assertThat(chat.getContext().get(WORD_SELECTION.getValue())).isInstanceOf(Set.class);
+        assertThat(chat.get(EXERCISE_THEMATIC_TOPIC, String.class)).isEqualTo("Food & drinks!!");
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("present-simple"));
+        assertThat(chat.get(WORD_FILTER, String.class)).isEqualTo("IN_PROGRESS");
+        assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(0);
+        assertThat(chat.getStringSet(WORD_SELECTION)).isInstanceOf(Set.class);
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -105,12 +108,12 @@ class AwaitingExerciseThematicTopicTransitionTest {
     void shouldSkipAndNotSaveThematicTopic() {
         var transition = new SkipCbAwaitingExerciseThematicTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        chat.getContext().put(EXERCISE_THEMATIC_TOPIC.getValue(), "stale");
+        chat.put(EXERCISE_THEMATIC_TOPIC, "stale");
 
-        var result = transition.transit(chat, new Action.Callback("topicskip", "", 1));
+        var result = transition.transit(chat, Action.callback("topicskip", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
-        assertThat(chat.getContext()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(EXERCISE_THEMATIC_TOPIC.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -126,7 +129,7 @@ class AwaitingExerciseThematicTopicTransitionTest {
     private Chat chat(ChatState state) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(state);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         return chat;
     }
 }

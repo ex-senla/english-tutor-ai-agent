@@ -25,7 +25,7 @@ public class SupportCbAccountTransition implements Transition<Action.Callback> {
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         var thread = openSupportThread.open(resolver.actingTeacherId(chat, chat.getId().chatId()));
-        chat.getContext().put(SUPPORT_THREAD_ID.getValue(), thread.id().value().toString());
+        chat.put(SUPPORT_THREAD_ID, thread.id().value().toString());
         chat.updateState(ChatState.SUPPORT);
         return SupportView.thread(findSupportMessages.findByThreadId(thread.id()));
     }

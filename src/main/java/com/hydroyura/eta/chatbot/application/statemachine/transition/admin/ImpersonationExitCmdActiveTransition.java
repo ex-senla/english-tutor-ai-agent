@@ -23,7 +23,7 @@ public class ImpersonationExitCmdActiveTransition implements Transition<Action.C
             return new ActionResult.TextResponse(NOTHING_TO_CANCEL);
         }
 
-        chat.getContext().remove(ACTING_TEACHER_ID.getValue());
+        chat.remove(ACTING_TEACHER_ID);
         chat.updateState(ChatState.ADMIN_MENU);
         return AdminView.menu();
     }

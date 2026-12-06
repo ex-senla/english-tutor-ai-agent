@@ -21,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.Optional;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.PENDING_STUDENT_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -45,16 +46,16 @@ class LevelCbAwaitingStudentLevelTransitionTest {
                 activeMenuSupport);
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.getContext().put("pendingStudentName", "Иван");
+        chat.put(PENDING_STUDENT_NAME, "Иван");
 
-        var result = transition.transit(chat, new Action.Callback("level", "B1", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "B1", 42));
 
         var captor = ArgumentCaptor.forClass(CreateStudentWithDictionaryCommand.class);
         verify(createStudentWithDictionary).execute(captor.capture());
         assertThat(captor.getValue().level()).isEqualTo(CefrLevel.B1);
         assertThat(captor.getValue().studentName()).isEqualTo("Иван");
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(chat.getContext()).doesNotContainKey("pendingStudentName");
+        assertThat(chat.contextView()).doesNotContainKey(PENDING_STUDENT_NAME.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
     }
 
@@ -73,13 +74,13 @@ class LevelCbAwaitingStudentLevelTransitionTest {
                 activeMenuSupport);
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.getContext().put("pendingStudentName", "Иван");
+        chat.put(PENDING_STUDENT_NAME, "Иван");
 
-        var result = transition.transit(chat, new Action.Callback("level", "B1", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "B1", 42));
 
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_NAME);
-        assertThat(chat.getContext()).doesNotContainKey("pendingStudentName");
+        assertThat(chat.contextView()).doesNotContainKey(PENDING_STUDENT_NAME.getValue());
     }
 
     @Test
@@ -93,9 +94,9 @@ class LevelCbAwaitingStudentLevelTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_STUDENT_LEVEL);
-        chat.getContext().put("pendingStudentName", "Иван");
+        chat.put(PENDING_STUDENT_NAME, "Иван");
 
-        var result = transition.transit(chat, new Action.Callback("level", "ZZ", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "ZZ", 42));
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_LEVEL);

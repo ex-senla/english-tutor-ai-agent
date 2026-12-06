@@ -115,11 +115,11 @@ class StudentSearchTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
 
-        var result = transition.transit(chat, new Action.Callback("student", studentId.value().toString(), 42));
+        var result = transition.transit(chat, Action.callback("student" + ":" + studentId.value().toString(), 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(chat.getContext().get(SELECTED_STUDENT_ID.getValue())).isEqualTo(studentId.value().toString());
-        assertThat(chat.getContext().get(SELECTED_STUDENT_NAME.getValue())).isEqualTo("Anna");
+        assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
+        assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Anna");
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 
@@ -132,7 +132,7 @@ class StudentSearchTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
 
-        var result = transition.transit(chat, new Action.Callback("back", "main", 42));
+        var result = transition.transit(chat, Action.callback("back" + ":" + "main", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
@@ -152,10 +152,10 @@ class StudentSearchTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
 
-        var result = transition.transit(chat, new Action.Callback("student", deletedId.value().toString(), 42));
+        var result = transition.transit(chat, Action.callback("student" + ":" + deletedId.value().toString(), 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
-        assertThat(chat.getContext()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
+        assertThat(chat.contextView()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
                 .getValue());
         assertThat(((ActionResult.EditMessageText) result).text()).isEqualTo(STUDENT_NOT_FOUND_OR_DELETED);
     }
@@ -173,10 +173,10 @@ class StudentSearchTransitionTest {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
 
-        var result = transition.transit(chat, new Action.Callback("student", unknownId.value().toString(), 42));
+        var result = transition.transit(chat, Action.callback("student" + ":" + unknownId.value().toString(), 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
-        assertThat(chat.getContext()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
+        assertThat(chat.contextView()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
                 .getValue());
         assertThat(((ActionResult.EditMessageText) result).text()).isEqualTo(STUDENT_NOT_FOUND_OR_DELETED);
     }

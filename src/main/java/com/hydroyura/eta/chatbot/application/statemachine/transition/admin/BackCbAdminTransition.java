@@ -21,8 +21,6 @@ import static com.hydroyura.eta.chatbot.view.Messages.USE_BUTTONS_BELOW;
 @RequiredArgsConstructor
 public class BackCbAdminTransition implements Transition<Action.Callback> {
 
-    private static final String BACK_PREFIX = Callbacks.BACK + ":";
-
     private final ActiveMenuSupport activeMenuSupport;
 
     private final TeacherDirectory teacherDirectory;
@@ -36,10 +34,11 @@ public class BackCbAdminTransition implements Transition<Action.Callback> {
         if (!adminGuard.isAdmin(chat)) {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
-        if (!callback.payload().startsWith(BACK_PREFIX)) {
+        var subAction = callback.data().subAction().orElse(null);
+        if (!Callbacks.BACK.equals(subAction) || callback.data().parts().size() != 3) {
             return new ActionResult.TextResponse(USE_BUTTONS_BELOW);
         }
-        var target = callback.payload().substring(BACK_PREFIX.length());
+        var target = callback.data().arg(1);
         return switch (target) {
             case Callbacks.MAIN -> toActive(chat);
             case Callbacks.MENU -> toMenu(chat);
@@ -51,27 +50,27 @@ public class BackCbAdminTransition implements Transition<Action.Callback> {
 
     private ActionResult toActive(Chat chat) {
         clearAdminSelection(chat);
-        chat.getContext().remove(SUPPORT_THREAD_ID.getValue());
+        chat.remove(SUPPORT_THREAD_ID);
         chat.updateState(ChatState.ACTIVE);
         return activeMenuSupport.render(chat);
     }
 
     private ActionResult toMenu(Chat chat) {
         clearAdminSelection(chat);
-        chat.getContext().remove(SUPPORT_THREAD_ID.getValue());
+        chat.remove(SUPPORT_THREAD_ID);
         chat.updateState(ChatState.ADMIN_MENU);
         return AdminView.menu();
     }
 
     private ActionResult toTeachers(Chat chat) {
-        chat.getContext().remove(ADMIN_SELECTED_TEACHER_ID.getValue());
-        chat.getContext().remove(ADMIN_SELECTED_TEACHER_NAME.getValue());
+        chat.remove(ADMIN_SELECTED_TEACHER_ID);
+        chat.remove(ADMIN_SELECTED_TEACHER_NAME);
         chat.updateState(ChatState.ADMIN_TEACHERS);
         return AdminView.teachers(teacherDirectory.findAll());
     }
 
     private ActionResult toThreads(Chat chat) {
-        chat.getContext().remove(SUPPORT_THREAD_ID.getValue());
+        chat.remove(SUPPORT_THREAD_ID);
         var rows = findSupportThreads.findAll().stream()
                 .map(thread -> new AdminView.ThreadRow(thread, teacherDirectory.findById(thread.teacherId())
                         .map(info -> info.name())
@@ -82,7 +81,7 @@ public class BackCbAdminTransition implements Transition<Action.Callback> {
     }
 
     private void clearAdminSelection(Chat chat) {
-        chat.getContext().remove(ADMIN_SELECTED_TEACHER_ID.getValue());
-        chat.getContext().remove(ADMIN_SELECTED_TEACHER_NAME.getValue());
+        chat.remove(ADMIN_SELECTED_TEACHER_ID);
+        chat.remove(ADMIN_SELECTED_TEACHER_NAME);
     }
 }

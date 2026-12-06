@@ -19,12 +19,11 @@ public class PageCbStudentDictionaryTransition implements Transition<Action.Call
         var current = currentPage(chat);
         var delta = Callbacks.NEXT.equals(callback.payload()) ? 1 : -1;
         var next = Math.max(0, current + delta);
-        chat.getContext().put(DICTIONARY_PAGE.getValue(), next);
+        chat.put(DICTIONARY_PAGE, next);
         return support.render(chat, callback.messageId());
     }
 
     private static int currentPage(Chat chat) {
-        var raw = chat.getContext().get(DICTIONARY_PAGE.getValue());
-        return raw instanceof Integer page ? page : 0;
+        return chat.getOrDefault(DICTIONARY_PAGE, Integer.class, 0);
     }
 }

@@ -49,8 +49,8 @@ public class InputAwaitingCustomTopicTransition implements Transition<Action.Inp
             return TopicSelectionView.invalid(result.reason() == null ? "" : result.reason());
         }
 
-        chat.getContext().put(TOPIC_CANONICAL_NAME.getValue(), result.canonicalName());
-        chat.getContext().put(TOPIC_MATCHED_SLUG.getValue(), result.matchedSlug());
+        chat.put(TOPIC_CANONICAL_NAME, result.canonicalName());
+        chat.put(TOPIC_MATCHED_SLUG, result.matchedSlug());
         chat.updateState(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
         return TopicSelectionView.confirm(result.canonicalName(), result.matchedSlug() != null,
                 result.matchedSlug());

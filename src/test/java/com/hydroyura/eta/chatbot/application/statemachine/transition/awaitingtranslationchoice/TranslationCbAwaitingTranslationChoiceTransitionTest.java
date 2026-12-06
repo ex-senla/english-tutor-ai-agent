@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
@@ -59,9 +60,9 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     @Test
     void shouldAddSelectedTranslation() {
         var chat = chat();
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.of("яблоко", "фрукт"));
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко", "фрукт"));
 
-        var result = transition.transit(chat, new Action.Callback("translation", "1", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "1", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
@@ -75,7 +76,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     void shouldMoveToManualTranslationOnOwn() {
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("translation", "own", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "own", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_MANUAL_TRANSLATION);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -85,9 +86,9 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     @Test
     void shouldReturnToLessonOnOutOfRangeIndex() {
         var chat = chat();
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.of("яблоко"));
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
-        var result = transition.transit(chat, new Action.Callback("translation", "5", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "5", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(WORD_NOT_FOUND);
@@ -96,9 +97,9 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     @Test
     void shouldReturnToLessonOnNonNumericPayload() {
         var chat = chat();
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.of("яблоко"));
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
 
-        var result = transition.transit(chat, new Action.Callback("translation", "abc", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "abc", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(WORD_NOT_FOUND);
@@ -108,7 +109,7 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     void shouldReturnToLessonWhenTranslationsMissing() {
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("translation", "0", 42));
+        var result = transition.transit(chat, Action.callback("translation" + ":" + "0", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains(WORD_NOT_FOUND);
@@ -117,9 +118,9 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     private Chat chat() {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_TRANSLATION_CHOICE);
-        chat.getContext().put(WORD_VALUE.getValue(), "apple");
-        chat.getContext().put(WORD_POS.getValue(), PartOfSpeech.NOUN);
-        chat.getContext().put("selectedStudentId", studentId.value().toString());
+        chat.put(WORD_VALUE, "apple");
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         return chat;
     }
 }

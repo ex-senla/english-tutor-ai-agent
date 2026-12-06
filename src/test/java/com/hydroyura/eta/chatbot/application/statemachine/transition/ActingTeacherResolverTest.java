@@ -38,7 +38,7 @@ class ActingTeacherResolverTest {
     void shouldResolveActingTeacherWhenImpersonating() {
         var acting = TeacherId.generate();
         var chat = chat();
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), acting.value().toString());
+        chat.put(ACTING_TEACHER_ID, acting.value().toString());
 
         assertThat(resolver.actingTeacherId(chat, 1L)).isEqualTo(acting);
         assertThat(resolver.isImpersonating(chat)).isTrue();
@@ -50,7 +50,7 @@ class ActingTeacherResolverTest {
         var studentId = StudentId.generate();
         when(teacherDirectory.getStudentIds(acting)).thenReturn(Set.of(studentId));
         var chat = chat();
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), acting.value().toString());
+        chat.put(ACTING_TEACHER_ID, acting.value().toString());
 
         assertThat(resolver.actingStudentIds(chat, 1L)).containsExactly(studentId);
     }
@@ -66,7 +66,7 @@ class ActingTeacherResolverTest {
     @Test
     void shouldThrowOnInvalidActingTeacherId() {
         var chat = chat();
-        chat.getContext().put(ACTING_TEACHER_ID.getValue(), "not-a-uuid");
+        chat.put(ACTING_TEACHER_ID, "not-a-uuid");
 
         assertThatThrownBy(() -> resolver.actingTeacherId(chat, 1L))
                 .isInstanceOf(DomainException.class);

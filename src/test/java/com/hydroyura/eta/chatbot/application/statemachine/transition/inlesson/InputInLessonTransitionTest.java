@@ -38,9 +38,9 @@ class InputInLessonTransitionTest {
         var result = transition.transit(chat, new Action.Input("apple"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_TRANSLATION_CHOICE);
-        assertThat(chat.getContext().get(WORD_VALUE.getValue())).isEqualTo("apple");
-        assertThat(chat.getContext().get(WORD_POS.getValue())).isEqualTo(PartOfSpeech.NOUN);
-        assertThat((List<?>) chat.getContext().get(WORD_TRANSLATIONS.getValue())).hasSize(2);
+        assertThat(chat.get(WORD_VALUE, String.class)).isEqualTo("apple");
+        assertThat(chat.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.NOUN);
+        assertThat(chat.getStringList(WORD_TRANSLATIONS)).hasSize(2);
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -58,7 +58,7 @@ class InputInLessonTransitionTest {
 
         transition.transit(chat, new Action.Input("  look   forward   to  "));
 
-        assertThat(chat.getContext().get(WORD_VALUE.getValue())).isEqualTo("look forward to");
+        assertThat(chat.get(WORD_VALUE, String.class)).isEqualTo("look forward to");
     }
 
     @Test
@@ -76,7 +76,7 @@ class InputInLessonTransitionTest {
         var result = transition.transit(chat, new Action.Input("apple"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_POS);
-        assertThat(chat.getContext().get(WORD_VALUE.getValue())).isEqualTo("apple");
+        assertThat(chat.get(WORD_VALUE, String.class)).isEqualTo("apple");
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -93,7 +93,7 @@ class InputInLessonTransitionTest {
         var result = transition.transit(chat, new Action.Input("123!!"));
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
-        assertThat(chat.getContext()).doesNotContainKey(WORD_VALUE.getValue());
+        assertThat(chat.contextView()).doesNotContainKey(WORD_VALUE.getValue());
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
     }
 }

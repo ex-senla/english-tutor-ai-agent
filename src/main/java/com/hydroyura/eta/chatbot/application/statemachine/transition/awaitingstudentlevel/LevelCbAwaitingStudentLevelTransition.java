@@ -40,7 +40,7 @@ public class LevelCbAwaitingStudentLevelTransition implements Transition<Action.
                     StudentView.levelKeyboard());
         }
 
-        var name = Objects.requireNonNull((String) chat.getContext().get(PENDING_STUDENT_NAME.getValue()),
+        var name = Objects.requireNonNull(chat.get(PENDING_STUDENT_NAME, String.class),
                 "pendingStudentName must be present in chat context");
         var teacherId = resolver.actingTeacherId(chat, chat.getId().chatId());
 
@@ -50,12 +50,12 @@ public class LevelCbAwaitingStudentLevelTransition implements Transition<Action.
                     new CreateStudentWithDictionaryCommand(teacherId, name, dictionaryName, level.get()));
             log.info("Student created: name={}, id={}, teacherId={}, level={}",
                     name, studentId, teacherId, level.get());
-            chat.getContext().remove(PENDING_STUDENT_NAME.getValue());
+            chat.remove(PENDING_STUDENT_NAME);
             chat.updateState(ChatState.ACTIVE);
             return activeMenuSupport.renderWithMessage(chat, STUDENT_ADDED.formatted(name));
         } catch (StudentAlreadyExistsException e) {
             log.warn("Failed to create student '{}': {}", name, e.getMessage());
-            chat.getContext().remove(PENDING_STUDENT_NAME.getValue());
+            chat.remove(PENDING_STUDENT_NAME);
             chat.updateState(ChatState.AWAITING_STUDENT_NAME);
             return new ActionResult.TextResponse(ENTER_ANOTHER_NAME.formatted(e.getMessage()));
         }

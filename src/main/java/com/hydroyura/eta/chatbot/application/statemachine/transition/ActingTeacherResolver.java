@@ -6,6 +6,7 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import org.springframework.stereotype.Component;
 
 import java.util.Set;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID
  * <p>Если в контексте чата активна имперсонация ({@code ACTING_TEACHER_ID}), все чтения и
  * записи флоу идут от имени выбранного учителя; иначе — от учителя текущего Telegram-чата.</p>
  */
+@Component
 public final class ActingTeacherResolver {
 
     private final FindTeacher findTeacher;
@@ -47,12 +49,12 @@ public final class ActingTeacherResolver {
     }
 
     public boolean isImpersonating(Chat chat) {
-        var raw = chat.getContext().get(ACTING_TEACHER_ID.getValue());
-        return raw instanceof String value && !value.isBlank();
+        var value = chat.get(ACTING_TEACHER_ID, String.class);
+        return value != null && !value.isBlank();
     }
 
     private TeacherId parseActingTeacherId(Chat chat) {
-        var raw = (String) chat.getContext().get(ACTING_TEACHER_ID.getValue());
+        var raw = chat.get(ACTING_TEACHER_ID, String.class);
         try {
             return new TeacherId(UUID.fromString(raw));
         } catch (IllegalArgumentException e) {

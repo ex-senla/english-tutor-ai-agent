@@ -31,7 +31,7 @@ public class InputSupportTransition implements Transition<Action.Input> {
     }
 
     private SupportThreadId threadId(Chat chat) {
-        var raw = Objects.requireNonNull((String) chat.getContext().get(SUPPORT_THREAD_ID.getValue()),
+        var raw = Objects.requireNonNull(chat.get(SUPPORT_THREAD_ID, String.class),
                 "supportThreadId must be present in chat context");
         return new SupportThreadId(UUID.fromString(raw));
     }

@@ -25,13 +25,12 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_FLOW_KEYS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION_KEYS;
 import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_PDF_ERROR;
 
 @RequiredArgsConstructor
@@ -59,9 +58,9 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
     }
 
     private ActionResult generate(Chat chat, int messageId, Set<WordInfoId> wordIds) {
-        var topic = (ExerciseTopic) chat.getContext().get(EXERCISE_TOPIC.getValue());
-        var thematicTopic = (String) chat.getContext().get(EXERCISE_THEMATIC_TOPIC.getValue());
-        var exerciseType = (ExerciseType) chat.getContext().get(EXERCISE_TYPE.getValue());
+        var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
+        var thematicTopic = chat.get(EXERCISE_THEMATIC_TOPIC, String.class);
+        var exerciseType = chat.get(EXERCISE_TYPE, ExerciseType.class);
 
         var studentId = StudentSupport.selectedStudentId(chat);
         var dictionaryId = support.dictionaryId(chat);
@@ -73,7 +72,7 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
                     dictionaryId, cefrLevel.code(), wordIds));
 
             var vocabulary = withWords ? support.selectedWords(chat) : List.<WordProjection>of();
-            var studentName = (String) chat.getContext().getOrDefault(SELECTED_STUDENT_NAME.getValue(), "?");
+            var studentName = chat.getOrDefault(SELECTED_STUDENT_NAME, String.class, "?");
 
             var bundle = generateExercisePdf.execute(new GenerateExercisePdfCommand(exercise, vocabulary, studentName,
                     cefrLevel.code()));
@@ -96,12 +95,8 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
     }
 
     private void reset(Chat chat) {
-        chat.getContext().remove(EXERCISE_TYPE.getValue());
-        chat.getContext().remove(EXERCISE_TOPIC.getValue());
-        chat.getContext().remove(EXERCISE_THEMATIC_TOPIC.getValue());
-        chat.getContext().remove(WORD_SELECTION.getValue());
-        chat.getContext().remove(WORD_FILTER.getValue());
-        chat.getContext().remove(SELECTION_PAGE.getValue());
+        chat.removeAll(EXERCISE_FLOW_KEYS);
+        chat.removeAll(WORD_SELECTION_KEYS);
         chat.updateState(ChatState.STUDENT_OPTIONS);
     }
 }

@@ -26,9 +26,9 @@ public class PosCbAwaitingPosTransition implements Transition<Action.Callback> {
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         var pos = WordView.fromCallback(callback.payload());
-        chat.getContext().put(WORD_POS.getValue(), pos);
+        chat.put(WORD_POS, pos);
 
-        var word = (String) chat.getContext().get(WORD_VALUE.getValue());
+        var word = chat.get(WORD_VALUE, String.class);
         var translations = wordTranslator.translate(new WordTranslationCommand(word, pos));
 
         if (translations.isEmpty()) {
@@ -36,7 +36,7 @@ public class PosCbAwaitingPosTransition implements Transition<Action.Callback> {
             return WordView.manualTranslationPrompt(callback, word, pos);
         }
 
-        chat.getContext().put(WORD_TRANSLATIONS.getValue(), List.copyOf(translations));
+        chat.putStringList(WORD_TRANSLATIONS, List.copyOf(translations));
         chat.updateState(ChatState.AWAITING_TRANSLATION_CHOICE);
         return WordView.translationChoice(callback, word, pos, translations);
     }

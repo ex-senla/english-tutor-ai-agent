@@ -9,7 +9,9 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -17,6 +19,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_CANONICAL_NAME;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_PAGE;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ChatPersistenceRoundTripTest extends PostgresIntegrationTestBase {
@@ -32,25 +43,27 @@ class ChatPersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
     @Test
     void shouldRoundTripChatWithTypedContext() {
+        var exerciseId = new ExerciseId(UUID.randomUUID());
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
-        chat.getContext().put("wordSelection", Set.of("apple", "run"));
-        chat.getContext().put("exerciseType", ExerciseType.MULTIPLE_CHOICE);
-        chat.getContext().put("exerciseTopic", new CatalogTopic("present-simple"));
-        chat.getContext().put("exerciseId", new ExerciseId(UUID.randomUUID()));
-        chat.getContext().put("wordPos", PartOfSpeech.NOUN);
-        chat.getContext().put("wordTranslations", List.of("яблоко"));
-        chat.getContext().put("topicPage", 3);
+        chat.putStringSet(WORD_SELECTION, Set.of("apple", "run"));
+        chat.put(EXERCISE_TYPE, ExerciseType.MULTIPLE_CHOICE);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+        chat.put(EXERCISE_ID, exerciseId);
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.putStringList(WORD_TRANSLATIONS, List.of("яблоко"));
+        chat.put(TOPIC_PAGE, 3);
         repository.save(chat);
 
         var loaded = repository.findById(new ChatId(1L)).orElseThrow();
         assertThat(loaded.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
-        assertThat((Set<String>) loaded.getContext().get("wordSelection")).containsExactlyInAnyOrder("apple", "run");
-        assertThat(loaded.getContext().get("exerciseType")).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
-        assertThat(loaded.getContext().get("exerciseTopic")).isEqualTo(new CatalogTopic("present-simple"));
-        assertThat(loaded.getContext().get("wordPos")).isEqualTo(PartOfSpeech.NOUN);
-        assertThat((List<String>) loaded.getContext().get("wordTranslations")).containsExactly("яблоко");
-        assertThat(loaded.getContext().get("topicPage")).isEqualTo(3);
+        assertThat(loaded.getStringSet(WORD_SELECTION)).containsExactlyInAnyOrder("apple", "run");
+        assertThat(loaded.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
+        assertThat(loaded.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("present-simple"));
+        assertThat(loaded.get(EXERCISE_ID, ExerciseId.class)).isEqualTo(exerciseId);
+        assertThat(loaded.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.NOUN);
+        assertThat(loaded.getStringList(WORD_TRANSLATIONS)).containsExactly("яблоко");
+        assertThat(loaded.get(TOPIC_PAGE, Integer.class)).isEqualTo(3);
     }
 
     @Test
@@ -60,20 +73,20 @@ class ChatPersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
         var loaded = repository.findById(new ChatId(2L)).orElseThrow();
         assertThat(loaded.getState()).isEqualTo(ChatState.INITIAL);
-        assertThat(loaded.getContext()).isEmpty();
+        assertThat(loaded.contextView()).isEmpty();
     }
 
     @Test
     void shouldOverwriteExistingKeys() {
         var chat = Chat.ofDefaults(new ChatId(3L));
-        chat.getContext().put("key", "first");
+        chat.put(SELECTED_STUDENT_NAME, "first");
         repository.save(chat);
 
-        chat.getContext().put("key", "second");
+        chat.put(SELECTED_STUDENT_NAME, "second");
         repository.save(chat);
 
         var loaded = repository.findById(new ChatId(3L)).orElseThrow();
-        assertThat(loaded.getContext().get("key")).isEqualTo("second");
+        assertThat(loaded.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("second");
     }
 
     @Test
@@ -98,15 +111,16 @@ class ChatPersistenceRoundTripTest extends PostgresIntegrationTestBase {
     }
 
     @Test
-    void shouldSkipNullContextValue() {
+    void shouldSkipNullContextValueOnRestore() {
         var chat = Chat.ofDefaults(new ChatId(4L));
-        chat.getContext().put("topicMatchedSlug", null);
-        chat.getContext().put("topicCanonicalName", "Past Simple");
+        var raw = new LinkedHashMap<String, Object>();
+        raw.put("topicMatchedSlug", null);
+        raw.put("topicCanonicalName", "Past Simple");
+        chat.restoreContext(raw);
         repository.save(chat);
 
         var loaded = repository.findById(new ChatId(4L)).orElseThrow();
-        assertThat(loaded.getContext()).doesNotContainKey("topicMatchedSlug");
-        assertThat(loaded.getContext().get("topicMatchedSlug")).isNull();
-        assertThat(loaded.getContext().get("topicCanonicalName")).isEqualTo("Past Simple");
+        assertThat(loaded.contextView()).doesNotContainKey("topicMatchedSlug");
+        assertThat(loaded.get(TOPIC_CANONICAL_NAME, String.class)).isEqualTo("Past Simple");
     }
 }

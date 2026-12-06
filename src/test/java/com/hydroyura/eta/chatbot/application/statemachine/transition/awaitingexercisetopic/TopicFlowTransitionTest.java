@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.InputAwaitingExerciseThematicTopicTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -14,6 +15,7 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -54,7 +56,8 @@ class TopicFlowTransitionTest {
 
         support = new TopicFlowSupport(studentQuery, findWords,
                 new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json"),
-                new ChatbotPaginationProperties());
+                new ChatbotPaginationProperties(),
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
     }
 
     @Test
@@ -62,10 +65,10 @@ class TopicFlowTransitionTest {
         var transition = new TopicNavCbAwaitingExerciseTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        var result = transition.transit(chat, new Action.Callback("topicnav", "present", 1));
+        var result = transition.transit(chat, Action.callback("topicnav" + ":" + "present", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.getContext().get(TOPIC_NODE.getValue())).isEqualTo("present");
+        assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("present");
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
     }
 
@@ -74,10 +77,10 @@ class TopicFlowTransitionTest {
         var transition = new TopicCbAwaitingExerciseTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        var result = transition.transit(chat, new Action.Callback("topic", "present-simple", 1));
+        var result = transition.transit(chat, Action.callback("topic" + ":" + "present-simple", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
-        assertThat(chat.getContext().get(EXERCISE_TOPIC.getValue())).isEqualTo(new CatalogTopic("present-simple"));
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("present-simple"));
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -88,7 +91,7 @@ class TopicFlowTransitionTest {
 
         var result = transition.transit(chat, new Action.Input("simple"));
 
-        assertThat(chat.getContext().get(TOPIC_SEARCH_QUERY.getValue())).isEqualTo("simple");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("simple");
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 
@@ -108,7 +111,7 @@ class TopicFlowTransitionTest {
         var transition = new TopicSelfCbAwaitingExerciseTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        var result = transition.transit(chat, new Action.Callback("topicself", "", 1));
+        var result = transition.transit(chat, Action.callback("topicself", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -120,10 +123,10 @@ class TopicFlowTransitionTest {
         var thematicTransition = new InputAwaitingExerciseThematicTopicTransition(support);
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
 
-        topicTransition.transit(chat, new Action.Callback("topic", "present-simple", 1));
+        topicTransition.transit(chat, Action.callback("topic" + ":" + "present-simple", 1));
         thematicTransition.transit(chat, new Action.Input("Travel"));
 
-        var selection = (Set<?>) chat.getContext().get(WORD_SELECTION.getValue());
+        var selection = chat.getStringSet(WORD_SELECTION);
         assertThat(selection).isNotEmpty();
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
     }
@@ -131,7 +134,7 @@ class TopicFlowTransitionTest {
     private Chat chat(ChatState state) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(state);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
         return chat;
     }
 }

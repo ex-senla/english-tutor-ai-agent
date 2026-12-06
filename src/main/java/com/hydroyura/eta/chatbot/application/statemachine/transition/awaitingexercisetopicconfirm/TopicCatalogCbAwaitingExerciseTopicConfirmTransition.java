@@ -20,8 +20,8 @@ public class TopicCatalogCbAwaitingExerciseTopicConfirmTransition implements Tra
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        chat.getContext().remove(TOPIC_CANONICAL_NAME.getValue());
-        chat.getContext().remove(TOPIC_MATCHED_SLUG.getValue());
+        chat.remove(TOPIC_CANONICAL_NAME);
+        chat.remove(TOPIC_MATCHED_SLUG);
         return support.selectCatalogTopic(chat, callback.payload());
     }
 }

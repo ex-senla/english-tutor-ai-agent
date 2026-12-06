@@ -17,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.Optional;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -37,9 +38,9 @@ class LevelCbAwaitingStudentLevelChangeTransitionTest {
         var transition = new LevelCbAwaitingStudentLevelChangeTransition(studentQuery, changeStudentLevel);
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.getContext().put("selectedStudentId", studentId.value().toString());
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
 
-        var result = transition.transit(chat, new Action.Callback("level", "C1", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "C1", 42));
 
         var captor = ArgumentCaptor.forClass(ChangeStudentLevelCommand.class);
         verify(changeStudentLevel).execute(captor.capture());
@@ -58,9 +59,9 @@ class LevelCbAwaitingStudentLevelChangeTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.AWAITING_STUDENT_LEVEL_CHANGE);
-        chat.getContext().put("selectedStudentId", StudentId.generate().value().toString());
+        chat.put(SELECTED_STUDENT_ID, StudentId.generate().value().toString());
 
-        var result = transition.transit(chat, new Action.Callback("level", "ZZ", 42));
+        var result = transition.transit(chat, Action.callback("level" + ":" + "ZZ", 42));
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_LEVEL_CHANGE);

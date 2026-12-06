@@ -8,12 +8,14 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.util.UUID;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 
 /**
  * Единый шов рендера главного меню: свежая роль из БД + индикатор имперсонации.
  */
+@Component
 public final class ActiveMenuSupport {
 
     private final FindTeacher findTeacher;
@@ -45,10 +47,10 @@ public final class ActiveMenuSupport {
         TeacherInfo teacherInfo = teacherId.flatMap(teacherDirectory::findById).orElse(null);
 
         String actingTeacherName = null;
-        var actingRaw = chat.getContext().get(ACTING_TEACHER_ID.getValue());
-        if (actingRaw instanceof String value && !value.isBlank()) {
+        var actingValue = chat.get(ACTING_TEACHER_ID, String.class);
+        if (actingValue != null && !actingValue.isBlank()) {
             try {
-                var actingTeacherId = new TeacherId(UUID.fromString(value));
+                var actingTeacherId = new TeacherId(UUID.fromString(actingValue));
                 actingTeacherName = teacherDirectory.findById(actingTeacherId)
                         .map(TeacherInfo::name)
                         .orElse(null);

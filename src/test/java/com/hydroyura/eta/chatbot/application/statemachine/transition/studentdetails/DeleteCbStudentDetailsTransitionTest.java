@@ -32,10 +32,10 @@ class DeleteCbStudentDetailsTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_DETAILS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE, "", 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT_DELETE, 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_DELETE);
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
@@ -52,10 +52,10 @@ class DeleteCbStudentDetailsTransitionTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_DETAILS);
-        chat.getContext().put(SELECTED_STUDENT_ID.getValue(), studentId.value().toString());
-        chat.getContext().put(SELECTED_STUDENT_NAME.getValue(), "Anna");
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Anna");
 
-        var result = transition.transit(chat, new Action.Callback(Callbacks.STUDENT_DELETE, "", 42));
+        var result = transition.transit(chat, Action.callback(Callbacks.STUDENT_DELETE, 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DETAILS);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);

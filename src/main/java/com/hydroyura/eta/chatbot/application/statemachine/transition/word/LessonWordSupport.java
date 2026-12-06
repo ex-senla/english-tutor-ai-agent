@@ -18,6 +18,7 @@ import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.view.Messages.WORD_ALREADY_EXISTS;
 import static com.hydroyura.eta.chatbot.view.Messages.WORD_POS_TRANSLATIONS;
@@ -27,6 +28,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.WORD_POS_TRANSLATIONS;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Component
 public class LessonWordSupport {
 
     private final StudentQuery studentQuery;

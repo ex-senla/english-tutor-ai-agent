@@ -22,7 +22,7 @@ public class AdminCmdActiveTransition implements Transition<Action> {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
 
-        chat.getContext().remove(ACTING_TEACHER_ID.getValue());
+        chat.remove(ACTING_TEACHER_ID);
         chat.updateState(ChatState.ADMIN_MENU);
         return AdminView.menu();
     }

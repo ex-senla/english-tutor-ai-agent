@@ -18,11 +18,11 @@ import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_CANONICAL_NAME;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_MATCHED_SLUG;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_NAVIGATION_KEYS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_NODE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_SEARCH_QUERY;
@@ -34,6 +34,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_SELECTION;
  * Общая логика флоу выбора грамматической темы: дерево/поиск/своя тема и вход в выбор слов.
  */
 @RequiredArgsConstructor
+@Component
 public final class TopicFlowSupport {
 
     public static final int MAX_TOPIC_LENGTH = 100;
@@ -46,9 +47,11 @@ public final class TopicFlowSupport {
 
     private final ChatbotPaginationProperties paginationProperties;
 
+    private final ExerciseWordSelectionSupport exerciseWordSelectionSupport;
+
     public ActionResult enterTopicSelection(Chat chat, int messageId) {
         clearTopicNavigation(chat);
-        chat.getContext().put(TOPIC_PAGE.getValue(), 0);
+        chat.put(TOPIC_PAGE, 0);
         return renderTree(chat, messageId);
     }
 
@@ -67,13 +70,13 @@ public final class TopicFlowSupport {
     }
 
     public ActionResult navigate(Chat chat, String slug, int messageId) {
-        chat.getContext().remove(TOPIC_SEARCH_QUERY.getValue());
+        chat.remove(TOPIC_SEARCH_QUERY);
         if (slug == null || slug.isBlank()) {
-            chat.getContext().remove(TOPIC_NODE.getValue());
+            chat.remove(TOPIC_NODE);
         } else {
-            chat.getContext().put(TOPIC_NODE.getValue(), slug);
+            chat.put(TOPIC_NODE, slug);
         }
-        chat.getContext().put(TOPIC_PAGE.getValue(), 0);
+        chat.put(TOPIC_PAGE, 0);
         return renderTree(chat, messageId);
     }
 
@@ -84,7 +87,7 @@ public final class TopicFlowSupport {
                 : (current == null ? exerciseTopics.roots() : exerciseTopics.children(current));
         var totalPages = ViewUtils.pageCount(nodes.size(), paginationProperties.getPageSize());
         var page = "next".equals(direction) ? currentPage(chat) + 1 : currentPage(chat) - 1;
-        chat.getContext().put(TOPIC_PAGE.getValue(), clampPage(page, totalPages));
+        chat.put(TOPIC_PAGE, clampPage(page, totalPages));
         return render(chat, messageId);
     }
 
@@ -97,8 +100,8 @@ public final class TopicFlowSupport {
     }
 
     public ActionResult search(Chat chat, String query) {
-        chat.getContext().put(TOPIC_SEARCH_QUERY.getValue(), query);
-        chat.getContext().put(TOPIC_PAGE.getValue(), 0);
+        chat.put(TOPIC_SEARCH_QUERY, query);
+        chat.put(TOPIC_PAGE, 0);
         return renderSearch(chat, 0, query, true);
     }
 
@@ -113,7 +116,7 @@ public final class TopicFlowSupport {
 
     public ActionResult backToTopicSelection(Chat chat, int messageId) {
         clearTopicNavigation(chat);
-        chat.getContext().put(TOPIC_PAGE.getValue(), 0);
+        chat.put(TOPIC_PAGE, 0);
         chat.updateState(ChatState.AWAITING_EXERCISE_TOPIC);
         return renderTree(chat, messageId);
     }
@@ -123,15 +126,15 @@ public final class TopicFlowSupport {
     }
 
     public ActionResult enterThematicTopicStep(Chat chat, ExerciseTopic topic) {
-        chat.getContext().put(EXERCISE_TOPIC.getValue(), topic);
+        chat.put(EXERCISE_TOPIC, topic);
         clearTopicNavigation(chat);
         chat.updateState(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         return TopicSelectionView.thematicPromptFresh();
     }
 
     public ActionResult enterWordSelection(Chat chat) {
-        chat.getContext().put(WORD_FILTER.getValue(), ExerciseWordSelectionView.FILTER_IN_PROGRESS);
-        chat.getContext().put(SELECTION_PAGE.getValue(), 0);
+        chat.put(WORD_FILTER, ExerciseWordSelectionView.FILTER_IN_PROGRESS);
+        chat.put(SELECTION_PAGE, 0);
         clearTopicNavigation(chat);
 
         var studentId = StudentSupport.selectedStudentId(chat);
@@ -142,12 +145,11 @@ public final class TopicFlowSupport {
                 .filter(word -> word.status() == WordStatus.IN_PROGRESS)
                 .map(word -> word.id().value().toString())
                 .collect(Collectors.toSet());
-        chat.getContext().put(WORD_SELECTION.getValue(), selectedIds);
+        chat.putStringSet(WORD_SELECTION, selectedIds);
 
         chat.updateState(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
 
-        var support = new ExerciseWordSelectionSupport(studentQuery, findWords, paginationProperties);
-        return support.renderFresh(chat);
+        return exerciseWordSelectionSupport.renderFresh(chat);
     }
 
     private ActionResult renderSearch(Chat chat, int messageId, String query, boolean fresh) {
@@ -173,26 +175,19 @@ public final class TopicFlowSupport {
     }
 
     private void clearTopicNavigation(Chat chat) {
-        chat.getContext().remove(TOPIC_SEARCH_QUERY.getValue());
-        chat.getContext().remove(TOPIC_NODE.getValue());
-        chat.getContext().remove(TOPIC_PAGE.getValue());
-        chat.getContext().remove(TOPIC_CANONICAL_NAME.getValue());
-        chat.getContext().remove(TOPIC_MATCHED_SLUG.getValue());
+        chat.removeAll(TOPIC_NAVIGATION_KEYS);
     }
 
     private static String currentTopicNode(Chat chat) {
-        var raw = chat.getContext().get(TOPIC_NODE.getValue());
-        return raw instanceof String slug ? slug : null;
+        return chat.get(TOPIC_NODE, String.class);
     }
 
     private static String currentSearchQuery(Chat chat) {
-        var raw = chat.getContext().get(TOPIC_SEARCH_QUERY.getValue());
-        return raw instanceof String query ? query : null;
+        return chat.get(TOPIC_SEARCH_QUERY, String.class);
     }
 
     private static int currentPage(Chat chat) {
-        var raw = chat.getContext().get(TOPIC_PAGE.getValue());
-        return raw instanceof Integer page ? page : 0;
+        return chat.getOrDefault(TOPIC_PAGE, Integer.class, 0);
     }
 
     private static int clampPage(int page, int totalPages) {

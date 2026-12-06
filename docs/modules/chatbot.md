@@ -8,8 +8,8 @@
 Sealed-иерархия действий — единственная абстракция «что пришло от пользователя»:
 - `Command(String command)` — команда (`/new`, `/list`, ...) — определяется по `BOT_COMMAND` entity
 - `Input(String text)` — свободный текст (смысл задаётся состоянием)
-- `Callback(String prefix, String payload, int messageId)` — inline-кнопка; `prefix`/`payload`
-  разделены парсером (`"student:<uuid>"` → `student` + `<uuid>`)
+- `Callback(CallbackData data, int messageId)` — inline-кнопка; типизированные данные разобраны
+  парсером один раз; делегирующие доступы `prefix()`/`payload()` для обратной совместимости
 - `Button(String command)` — reply-кнопка; текст совпал со словарём `view/Buttons.REPLY_BUTTONS`
 
 ### ActionResult (Domain, `domain/action`)
@@ -53,11 +53,16 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
   резолвится только состоянием)
 
 `applyAction(Chat, Action)` выбирает таблицу по типу действия. Если переход не найден —
-дефолтный `Handler` состояния. Сохранение чата выполняет вызывающий код (`EnglishTutorBot`
+дефолтный ответ состояния из `defaultResponses`. Сохранение чата выполняет вызывающий код (`EnglishTutorBot`
 после `applyAction`), машина репозиториев не знает.
 
 Регистрация: `onCommand(state, команда, t)` / `onButton(state, кнопка, t)` /
-`onCallback(state, префикс, t)` / `onInput(state, t)`.
+`onCallback(state, префикс, t)` / `onInput(state, t)`. Read-only introspection для теста полноты
+набора переходов: `hasCommand(state, command)`, `hasCallback(state, prefix)`,
+`hasButton(state, button)`, `hasInput(state)` и `transitionCount()` (суммарный размер четырёх таблиц).
+
+Шов `TransitionRegistrar` (`void register(StateMachine)`) — интерфейс регистрации переходов
+одного флоу; реализации-конфигураторы живут в `application/config/flow` (см. ниже).
 
 ### Transition (Application, `application/statemachine/transition`)
 `Transition<T>` — обработчик одного (состояние, триггер): `transit(Chat, T)`.
@@ -68,6 +73,13 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 Переход — application-оркестратор: вызывает use case-порты других модулей (`RegisterTeacher`,
 `StartLesson`, `AddWordToDictionary`, `GenerateExercise`, `GenerateExercisePdf`, ...),
 мутирует собственный агрегат `Chat` и возвращает `ActionResult`. Чужие репозитории не инжектятся.
+
+Композитные callback-переходы (один префикс → несколько под-действий) диспатчат payload
+через `CallbackDispatcher` (`application/statemachine/transition`): декларативные регистрации
+`exact(tokens…)` (точное совпадение последовательности payload-частей) и `subAction(token)`
+(совпадение первой payload-части при наличии аргумента), плюс явный `otherwise(...)`
+(по умолчанию `USE_BUTTONS_BELOW`). Первичный диспатч по префиксу остаётся в `StateMachine`
+(`TransitionKey(state, prefix)`), под-действия читаются из `CallbackData` без строковой хирургии.
 
 Завершение регистрации (`InputAwaitingRegistrationNameTransition`) вызывает `RegisterTeacher`,
 переводит чат в `ACTIVE`, вызывает порт `CompleteOnboarding` модуля teacher и возвращает одно
@@ -90,26 +102,48 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 дубликата (`WordAlreadyExistsException`). Перевод предлагает порт `WordTranslator` из
 `dictionary.api.word` (адаптер на Spring AI — `dictionary.infrastructure.ai.SpringAiWordTranslator`).
 
-### Handler (Application, `application/statemachine/handler`)
+### Default-ответы (`view/DefaultResponsesConfig`)
 Дефолтная реакция состояния на любой нераспознанный триггер («Введите имя ученика»,
-«Используйте кнопки ниже», ...). Один `@Component` на состояние (30 штук), собираются в
-`Map<ChatState, Handler>` бином `chatStateHandlerMap` в `StateMachineConfig`.
+«Используйте кнопки ниже», ...). Задана статической картой `Map<ChatState, ActionResult>
+defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.chatbot.view.DefaultResponsesConfig`):
+`EnumMap` на 30 состояний (по одной записи на значение `ChatState`), обёрнутая в
+`Collections.unmodifiableMap`. Полнота проверяется fail-fast при создании бина
+(`DefaultResponsesConfig.requireComplete` — `IllegalStateException`, если какое-то состояние
+не покрыто). Бин инъектируется в `StateMachine`, поэтому routing-слой (`application`) не
+импортирует `chatbot.view` в механизме default-ответов. При добавлении нового значения
+`ChatState` fail-fast и интеграционный тест полноты (`DefaultResponsesCoverageTest`) требуют
+явно добавить запись в карту.
 
 ### StateMachineConfig (`application/config`)
-Собирает машину в одном `@Bean`-методе `stateMachine(...)`:
-- переходы — обычные объекты (`new ...Transition(deps)`), а не Spring-бины; регистрируемые
-  под несколькими ключами — локальные переменные
-- таблица регистрации: `onCommand(state, команда, transition)`, `onButton(state, кнопка, transition)`,
-  `onCallback(state, префикс, transition)`, `onInput(state, transition)`
-- ключи Cmd/Btn — текст (`"/new"`, `Buttons.NEW_STUDENT`), ключ Cb — префикс (`"student"`, `"action"`,
-  `"pos"`, `"level"`, `"levelchange"`, `"studentdel"`, `"studentdelok"`, `"exercise"`, `"details"`,
-  `"back"`, `"translation"`, `"poschange"`, `"wdpg"`, `"wdreset"`, `"wdback"`, `"exword"`, `"exfilter"`, `"expg"`,
-  `"exdone"`, `"excont"`, `"exback"`, `"exselback"`, `"topicnav"`, `"topic"`, `"topicsearch"`, `"topicself"`,
-  `"topicpg"`, `"topicconfirm"`, `"topiccatalog"`, `"topicskip"`);
-  команда `/cancel` регистрируется для всех 30 состояния через `CancelRule`/`CancelScreenRenderer`
-  (правила отмены + `NoCancelCmdTransition` для не-диалоговых состояний); свойства
-  `ChatbotSearchProperties` и `ChatbotPaginationProperties` включаются через
-  `@EnableConfigurationProperties`
+Тонкая точка сборки: `@Bean stateMachine(Map<ChatState, ActionResult> defaultResponses,
+List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` из карты дефолтных
+ответов, вызывает `register(...)` у каждого конфигуратора из списка и после регистрации проверяет
+`isReady()` (при неготовности — `IllegalStateException`). Полноту карты в точке сборки НЕ проверяет
+(она гарантирована при создании бина). Прямых регистраций `on*` и приватных
+масс-методов в точке сборки нет; список конфигураторов Spring собирает автоматически.
+
+Регистрация переходов разнесена по 11 конфигураторам в пакете `application/config/flow`,
+каждый реализует шов `TransitionRegistrar` и регистрирует только свой флоу:
+`OnboardingFlowRegistrar` (INITIAL), `MainMenuFlowRegistrar` (ACTIVE), `StudentsFlowRegistrar`,
+`LessonFlowRegistrar` (IN_LESSON), `WordFlowRegistrar`, `ExerciseFlowRegistrar`,
+`AccountFlowRegistrar`, `SupportFlowRegistrar`, `AdminFlowRegistrar`,
+`CancelFlowRegistrar` (`/cancel` для всех 30 состояний), `StartFlowRegistrar` (`/start` для всех
+не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
+Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
+
+Общие помощники флоу — `@Component` с constructor injection: `ActingTeacherResolver`,
+`ActiveMenuSupport`, `AdminGuard`, `LessonWordSupport`, `TopicFlowSupport`,
+`ExerciseWordSelectionSupport`, `StudentDictionarySupport`; тройка
+`(StudentQuery, FindWords, ChatbotPaginationProperties)` передаётся только на границе DI, а
+`TopicFlowSupport` и `ActionCbStudentOptionsTransition` получают вложенных помощников инъекцией,
+а не `new`. Свойства `ChatbotSearchProperties`/`ChatbotPaginationProperties`/
+`ChatbotExerciseGenerationProperties` включаются через `@EnableConfigurationProperties`.
+
+Команда `/cancel` регистрируется для всех 30 состояний через `CancelRule`/`CancelScreenRenderer`
+(24 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
+для `ACTIVE`); рендер главного меню после отмены — одна реализация `activeMenuSupport::render` для
+целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 30 состояниях: в `INITIAL` —
+онбординг-переход приветствия, в остальных 29 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню с «🔍 Найти ученика»),
@@ -132,7 +166,8 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
   `"translation"`, `"own"`, `"onboarding"`, ...)
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/cancel"`, ...)
 - `Messages` — тексты сообщений
-- `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"`
+- `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
+  `CallbackData.of(...).raw()` (симметрично разбору)
 - `util/ViewUtils.truncateButtonLabel(...)` — транкирование подписи inline-кнопки до 64 байт
   UTF-8 с «…»; `pageCount/hasPrev/hasNext/pageSlice` — хелперы пагинации
 
@@ -141,8 +176,8 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 - `ChatService` — загрузка/сохранение `Chat` через `ChatRepository` (`getOrCreate`, `save`)
 
 ## Инфраструктура (`infrastructure/bot`)
-- `UpdateParser` — `Update` → `Action`: callback-данные делятся на `prefix`/`payload` по первому `:`
-  (payload может быть пустым — `"levelchange"`); `BOT_COMMAND` entity → `Action.Command`;
+- `UpdateParser` — `Update` → `Action`: callback-данные разбираются один раз в
+  `CallbackData.parse(...)` (`prefix:part[:part…]`); `BOT_COMMAND` entity → `Action.Command`;
   текст из `Buttons.REPLY_BUTTONS` → `Action.Button`; остальной текст → `Action.Input`
 - `EnglishTutorBot` — `TelegramLongPollingBot`: chatId → `ChatService.getOrCreate` →
   `UpdateParser` → индикатор «⏳ Генерирую упражнение…» для `AWAITING_EXERCISE_WORD_SELECTION` +
@@ -228,10 +263,6 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 `GenerateExercisePdf` — пара PDF: упражнение + ответы).
 
 ## Известные долги
-- `StateMachine.isReady()` не проверяет полноту таблиц (TODO в коде): состояние без `Handler`
-  даст NPE в рантайме
-- Опечатка в именах `AwatingExerciseAnswerHandler` / `AwatingExerciseTopicHandler` /
-  `AwatingExerciseTypeHandler` (→ `Awaiting...`)
 - Поиск имени ученика: batch-загрузка активных учеников (`findAllActiveByIds`) + фильтрация в Java
 - Контекст чата остаётся stringly-typed: `Map<String, Object>` + касты, несмотря на `ContextKey`
   (`StudentSupport` использует строку `"selectedStudentId"`)

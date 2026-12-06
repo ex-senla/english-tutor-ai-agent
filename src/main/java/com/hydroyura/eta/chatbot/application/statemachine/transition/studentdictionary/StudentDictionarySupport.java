@@ -12,10 +12,12 @@ import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.ArrayList;
 import java.util.Comparator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 
 @RequiredArgsConstructor
+@Component
 public final class StudentDictionarySupport {
 
     private final StudentQuery studentQuery;
@@ -48,8 +50,7 @@ public final class StudentDictionarySupport {
     }
 
     private static int currentPage(Chat chat) {
-        var raw = chat.getContext().get(DICTIONARY_PAGE.getValue());
-        return raw instanceof Integer page ? page : 0;
+        return chat.getOrDefault(DICTIONARY_PAGE, Integer.class, 0);
     }
 
     private static int clampPage(int page, int totalPages) {

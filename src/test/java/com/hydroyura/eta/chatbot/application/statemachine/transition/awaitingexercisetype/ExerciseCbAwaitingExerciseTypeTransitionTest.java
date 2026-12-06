@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -27,10 +28,10 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("exercise", "fillintheblank", 1));
+        var result = transition.transit(chat, Action.callback("exercise" + ":" + "fillintheblank", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.getContext().get(EXERCISE_TYPE.getValue())).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
+        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
         assertThat(result).isNotNull();
     }
 
@@ -39,10 +40,10 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("exercise", "multiplechoice", 1));
+        var result = transition.transit(chat, Action.callback("exercise" + ":" + "multiplechoice", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.getContext().get(EXERCISE_TYPE.getValue())).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
+        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
         assertThat(result).isNotNull();
     }
 
@@ -51,7 +52,7 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
         var chat = chat();
 
-        var result = transition.transit(chat, new Action.Callback("exercise", "unknown", 1));
+        var result = transition.transit(chat, Action.callback("exercise" + ":" + "unknown", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TYPE);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
@@ -63,7 +64,8 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         var findWords = mock(FindWords.class);
         var exerciseTopics = mock(ExerciseTopics.class);
         when(exerciseTopics.roots()).thenReturn(List.of());
-        return new TopicFlowSupport(studentQuery, findWords, exerciseTopics, new ChatbotPaginationProperties());
+        return new TopicFlowSupport(studentQuery, findWords, exerciseTopics, new ChatbotPaginationProperties(),
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
     }
 
     private Chat chat() {
