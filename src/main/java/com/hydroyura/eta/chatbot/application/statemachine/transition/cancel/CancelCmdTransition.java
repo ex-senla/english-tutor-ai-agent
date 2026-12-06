@@ -24,7 +24,8 @@ public class CancelCmdTransition implements Transition<Action.Command> {
 
     private ActionResult withCancelledPrefix(ActionResult screen) {
         return switch (screen) {
-            case ActionResult.TextResponse(var text) -> new ActionResult.TextResponse(prefix(text));
+            case ActionResult.TextResponse(var text, var cleanup) -> new ActionResult.TextResponse(prefix(text),
+                    cleanup);
             case ActionResult.TextWithReplyKeyboard(var text, var keyboard, var cleanupMessageId) ->
                     new ActionResult.TextWithReplyKeyboard(prefix(text), keyboard, cleanupMessageId);
             case ActionResult.TextWithInlineKeyboard(var text, var keyboard) ->

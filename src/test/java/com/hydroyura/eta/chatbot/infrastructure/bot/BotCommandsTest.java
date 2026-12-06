@@ -27,6 +27,7 @@ class BotCommandsTest {
                 Commands.NEW,
                 Commands.LIST,
                 Commands.FIND,
+                Commands.ACCOUNT,
                 Commands.CANCEL,
                 Commands.FINISH_LESSON,
                 Commands.SUPPORT,

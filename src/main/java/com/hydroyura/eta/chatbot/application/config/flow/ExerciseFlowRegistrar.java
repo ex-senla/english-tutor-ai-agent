@@ -4,7 +4,6 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic.InputAwaitingCustomTopicTransition;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexerciseanswer.InputAwaitingExerciseAnswerTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.InputAwaitingExerciseThematicTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.SkipCbAwaitingExerciseThematicTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.InputAwaitingExerciseTopicTransition;
@@ -25,7 +24,6 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexe
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.SelectionBackCbAwaitingExerciseWordSelectionTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.WordToggleCbAwaitingExerciseWordSelectionTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
-import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
@@ -33,7 +31,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_ANSWER;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM;
@@ -55,8 +52,6 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
     private final GenerateExercisePdf generateExercisePdf;
 
     private final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties;
-
-    private final CheckExercise checkExercise;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -86,8 +81,6 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
                 new InputAwaitingExerciseThematicTopicTransition(topicFlowSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_THEMATIC_TOPIC, Callbacks.TOPIC_SKIP,
                 new SkipCbAwaitingExerciseThematicTopicTransition(topicFlowSupport));
-
-        stateMachine.onInput(AWAITING_EXERCISE_ANSWER, new InputAwaitingExerciseAnswerTransition(checkExercise));
 
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD,
                 new WordToggleCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));

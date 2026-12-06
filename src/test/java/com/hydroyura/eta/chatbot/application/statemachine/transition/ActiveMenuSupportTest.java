@@ -40,10 +40,11 @@ class ActiveMenuSupportTest {
 
         var result = support.render(chat);
 
+        assertThat(result).isInstanceOf(com.hydroyura.eta.chatbot.domain.action.ActionResult.TextResponse.class);
         var text = switch (result) {
-            case com.hydroyura.eta.chatbot.domain.action.ActionResult.TextWithReplyKeyboard twk -> twk.text();
+            case com.hydroyura.eta.chatbot.domain.action.ActionResult.TextResponse response -> response.text();
             default -> "";
         };
-        assertThat(text).contains("TeacherB").doesNotContain("StaleName");
+        assertThat(text).contains("TeacherB", "Главное меню").doesNotContain("StaleName");
     }
 }

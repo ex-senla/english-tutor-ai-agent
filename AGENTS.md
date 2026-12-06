@@ -151,13 +151,18 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   - `Chat` aggregate (`chatbot.domain.chat`): `ChatId`, `ChatState`, key-value `context` for
     multi-step flows with typed `ContextKey` enum keys (`SELECTED_STUDENT_ID`, `WORD_VALUE`,
     `EXERCISE_TYPE`, `EXERCISE_TOPIC`, `EXERCISE_THEMATIC_TOPIC`, ...).
-  - `ChatState` enum — 23 states: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`,
-    `AWAITING_STUDENT_NAME`, `AWAITING_STUDENT_LEVEL`, `STUDENTS_LIST`, `STUDENT_OPTIONS`,
-    `STUDENT_DETAILS`, `AWAITING_STUDENT_LEVEL_CHANGE`, `AWAITING_STUDENT_DELETE`, `IN_LESSON`,
-    `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`, `AWAITING_MANUAL_TRANSLATION`, `STUDENT_SEARCH`,
-    `AWAITING_EXERCISE_TYPE`, `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`,
-    `AWAITING_EXERCISE_TOPIC_CONFIRM`, `AWAITING_EXERCISE_THEMATIC_TOPIC`,
-    `AWAITING_EXERCISE_WORD_SELECTION`, `AWAITING_EXERCISE_ANSWER`, `STUDENT_DICTIONARY`.
+  - `ChatState` enum — 29 states, each declaring a `ChatFlow`: `INITIAL`,
+    `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`, `AWAITING_STUDENT_LEVEL`,
+    `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`, `AWAITING_STUDENT_LEVEL_CHANGE`,
+    `AWAITING_STUDENT_DELETE`, `IN_LESSON`, `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`,
+    `AWAITING_MANUAL_TRANSLATION`, `STUDENT_SEARCH`, `AWAITING_EXERCISE_TYPE`,
+    `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`, `AWAITING_EXERCISE_TOPIC_CONFIRM`,
+    `AWAITING_EXERCISE_THEMATIC_TOPIC`, `AWAITING_EXERCISE_WORD_SELECTION`, `STUDENT_DICTIONARY`,
+    `ACCOUNT`, `SUPPORT`, `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`,
+    `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`.
+  - `ChatFlow` enum (`chatbot.domain.chat`) — чистая метаданная состояния:
+    `REGISTRATION` (2), `MAIN` (17), `LESSON` (4), `EXERCISE` (6); не читается
+    маршрутизацией/рендером/переходами.
   - `Action` / `ActionResult` sealed types (`chatbot.domain.action`): inputs are `Command`,
     `Input`, `Callback`, `Button`; outputs are `TextResponse`, `TextWithInlineKeyboard`,
     `TextWithReplyKeyboard`, `EditMessageText`, `DeleteMessage`, `SendDocument`, `SendDocuments`

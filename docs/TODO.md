@@ -17,21 +17,21 @@
 | 9 | **Обработка дубляжа слова** | 🟡 частично | добавление слова, которое уже есть в словаре | Бот ловит `WordAlreadyExistsException` и показывает «Слово уже есть в словаре» + переводы, но НЕ переиспользует/обновляет существующее слово |
 | 10 | **Админка (#44)** | ✅ done | `/admin` или кнопка `🛡 Админка` (только админам) | Список учителей, ученики выбранного учителя, имперсонация «войти как учитель», выход по `/cancel`/`/start` |
 | 11 | **Обратная связь (#45)** | ✅ done | `/support` или ЛК → Поддержка | Один OPEN-тред на учителя, история TEACHER/ADMIN, ответ админа с push-доставкой в чат учителя |
-| 12 | **Личный кабинет учителя (#48)** | ✅ done | кнопка `👤 Личный кабинет` | Профиль (имя + активные ученики), Поддержка, заглушка подписок |
+| 12 | **Личный кабинет учителя (#48)** | ✅ done | `/account` или кнопка `👤 Личный кабинет` | Профиль (имя + активные ученики), Поддержка, заглушка подписок |
 | 13 | **Онбординг преподавателя (#38)** | ✅ done | после регистрации (повторно — кнопка `📖 Справка` в ЛК) | Единоразовый обзор возможностей + персистентный флаг `teacher.onboarding_completed` |
 
 ## Chatbot — реализация v2
 
 | # | Компонент | Статус | Заметки |
 |---|-----------|--------|---------|
-| C1 | State machine: 30 состояний | ✅ done | Enum State, все 30 |
+| C1 | State machine: 29 состояний | ✅ done | Enum State, все 29 + `ChatFlow` (REGISTRATION/MAIN/LESSON/EXERCISE) |
 | C2 | Chat entity + repository | ✅ done | ChatId, ChatState, context (jsonb) — JPA (`ChatJpa`/`JpaChatRepository`) |
 | C3 | `EnglishTutorBot` | ✅ done | Обработка SendMessage / EditMessageText / DeleteMessage / ReplyKeyboardRemove |
 | C4 | `ActionHandler` | ✅ done | Центральный обработчик, switch по состояниям |
 | C5 | `Action` / `ActionResult` sealed types | ✅ done | Command, InputParam, Callback; TextResponse, TextWithInlineKeyboard, TextWithReplyKeyboard, EditMessageText, DeleteMessage |
 | C6 | `UpdateParser` | ✅ done | Парсинг Update → Action |
 | C7 | `SendMessageConverter` | ✅ done | Конвертация ActionResult → Telegram API objects |
-| C8 | Reply-клавиатура | ✅ done | Главное меню: `➕ Новый студент` / `👥 Мои студенты`. Убирается при уходе из ACTIVE |
+| C8 | Reply-клавиатура | ✅ done | Главное меню — текст без reply-клавиатуры (навигация — нативное Telegram-меню команд); reply-клавиатура урока `🏁 Завершить урок` остаётся; устаревшие reply-кнопки меню работают и скрываются при входе в ACTIVE |
 | C9 | Inline-клавиатуры + редактирование | ✅ done | EditMessageText при навигации по меню учеников |
 
 ## Инфраструктура
@@ -92,4 +92,7 @@
 - [x] #54 Ошибка генерации: fallback-упражнение удалено — при сбое/невалидном ответе AI генератор бросает `ExerciseGenerationException`, ничего не сохраняет в БД, бот сбрасывает чат к опциям ученика и показывает конфигурируемое сообщение
 - [x] #82 N+1 / полные сканы в read-путях: точечная/batch-проекция `TeacherDirectory.findById(s)` и скалярное разрешение `TeacherId`/`studentIds`; серверный LIKE-поиск учеников и exists-проверка активного урока; summary-проекции тредов поддержки без сообщений и проекция сообщений (`existsById` + `findMessagesByThreadId`); батч имён учителей в списке тредов
 - [x] #83 support: лимит истории + валидация appendMessage — `FindSupportMessages.findByThreadId(id, limit)` с хард-капом 20 и `SupportThreadHistory(messages, truncated)` (репозиторий читает `limit+1` без COUNT, `ORDER BY createdAt DESC, id DESC`); `SupportThread.appendMessage` отклоняет blank/длиннее 4096 (`SupportMessageValidationException`) и не-OPEN тред (`SupportThreadClosedException` в агрегате); шапка «показаны последние N» в `SupportView`/`AdminView` только при обрезке; защитная `truncateText` до 4096 в `SendMessageConverter` для всех текстовых выходов
+- [x] #7 Обновить сценарий (baseline + нативное Telegram-меню): baseline зафиксирован в
+  `openspec/changes/2026-12-06-7-ux-baseline/design.md`; reply-клавиатура главного меню заменена
+  нативным Telegram-меню команд (добавлена `/account`); полный редизайн диалога — post-MVP follow-up
 - [x] #57 Базовый каталог тем: финальный активный состав v1 (42 темы пинятся автотестом `ActiveTopicCatalogTest`), разметка платности (5 бесплатных / 37 платных активных), курируемые промпт-фрагменты 5 бесплатных тем (`FreeTopicPromptContractTest`), оценка MCP + follow-up #91, фиксация 2 типов упражнений в документации

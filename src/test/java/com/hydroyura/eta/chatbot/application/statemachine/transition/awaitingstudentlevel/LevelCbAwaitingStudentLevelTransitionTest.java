@@ -56,7 +56,7 @@ class LevelCbAwaitingStudentLevelTransitionTest {
         assertThat(captor.getValue().studentName()).isEqualTo("Иван");
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(chat.contextView()).doesNotContainKey(PENDING_STUDENT_NAME.getValue());
-        assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
     }
 
     @Test

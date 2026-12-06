@@ -25,7 +25,6 @@ import static com.hydroyura.eta.chatbot.view.Messages.CHOOSE_NEW_LEVEL;
 import static com.hydroyura.eta.chatbot.view.Messages.CHOOSE_POS;
 import static com.hydroyura.eta.chatbot.view.Messages.CHOOSE_STUDENT;
 import static com.hydroyura.eta.chatbot.view.Messages.ENTER_STUDENT_NAME;
-import static com.hydroyura.eta.chatbot.view.Messages.ENTER_YOUR_ANSWER;
 import static com.hydroyura.eta.chatbot.view.Messages.ENTER_YOUR_NAME;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON_INSTRUCTION;
 import static com.hydroyura.eta.chatbot.view.Messages.SEARCH_PROMPT;
@@ -105,7 +104,6 @@ class DefaultResponsesGoldenTest {
                 text(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, USE_BUTTONS_BELOW),
                 Arguments.of(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, TopicSelectionView.thematicPromptFresh()),
                 text(ChatState.AWAITING_EXERCISE_WORD_SELECTION, USE_BUTTONS_BELOW),
-                text(ChatState.AWAITING_EXERCISE_ANSWER, ENTER_YOUR_ANSWER),
                 text(ChatState.STUDENT_DICTIONARY, USE_BUTTONS_BELOW),
                 text(ChatState.ACCOUNT, ACCOUNT_HINT),
                 text(ChatState.SUPPORT, SUPPORT_HINT),

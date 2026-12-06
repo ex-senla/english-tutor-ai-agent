@@ -14,6 +14,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AccountMenuE2ETest extends BotE2eTestBase {
 
     @Test
+    void shouldOpenAccountByCommand() {
+        register();
+
+        botTester.command("/account");
+
+        assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        assertThat(botTester.lastMessage().text()).contains("Иван").contains("0");
+    }
+
+    @Test
+    void shouldDeleteAccountInlineMessageOnBack() {
+        register();
+        botTester.command("/account");
+        int accountMessageId = botTester.lastMessageId();
+
+        botTester.callback(accountMessageId, "account:back");
+
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(botTester.deletes()).anyMatch(delete -> delete.messageId() == accountMessageId);
+        var menu = botTester.lastMessage();
+        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(menu.text()).contains("Главное меню");
+    }
+
+    @Test
     void shouldShowSubscriptionsStub() {
         register();
 

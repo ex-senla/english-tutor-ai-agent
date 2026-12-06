@@ -94,8 +94,6 @@ public final class Messages {
 
     public static final String ENTER_WORD_IN_ENGLISH = "Введите слово на английском";
 
-    public static final String ENTER_YOUR_ANSWER = "Введите ваш ответ на упражнение";
-
     public static final String ENTER_EXERCISE_TOPIC = "Введите тему упражнения";
 
     public static final String ENTER_EXERCISE_GRAMMAR = "Введите грамматическое правило";

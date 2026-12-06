@@ -15,7 +15,7 @@ class AddStudentE2ETest extends BotE2eTestBase {
         register();
         botTester.reset();
 
-        botTester.button(Buttons.NEW_STUDENT);
+        botTester.command("/new");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
         assertThat(botTester.lastMessage().text()).isEqualTo(ENTER_NEW_STUDENT_NAME);
 
@@ -29,12 +29,42 @@ class AddStudentE2ETest extends BotE2eTestBase {
         botTester.callback("level:B1");
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var added = botTester.lastMessage();
-        assertThat(added.keyboard()).isEqualTo(KeyboardKind.REPLY);
+        assertThat(added.keyboard()).isEqualTo(KeyboardKind.NONE);
         assertThat(added.text()).contains(STUDENT_ADDED.formatted("Пётр"));
         assertThat(botTester.count("student")).isEqualTo(1);
         assertThat(botTester.count("dictionary")).isEqualTo(1);
         assertThat(botTester.count("teacher_student")).isEqualTo(1);
         assertThat(botTester.rows("student").get(0).get("cefr_level")).isEqualTo("B1");
+    }
+
+    @Test
+    void shouldAddStudentFromLegacyReplyButton() {
+        register();
+        botTester.reset();
+
+        botTester.button(Buttons.NEW_STUDENT);
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
+        assertThat(botTester.lastMessage().text()).isEqualTo(ENTER_NEW_STUDENT_NAME);
+    }
+
+    @Test
+    void shouldCancelFromStudentNameFlowToActiveMenu() {
+        register();
+        botTester.reset();
+
+        botTester.command("/new");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
+
+        botTester.reset();
+        botTester.command("/cancel");
+
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(botTester.messages()).filteredOn(message -> "...".equals(message.text())).hasSize(1);
+        assertThat(botTester.deletes()).hasSize(1);
+        var menu = botTester.lastMessage();
+        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(menu.text()).contains("Главное меню");
     }
 
     @Test

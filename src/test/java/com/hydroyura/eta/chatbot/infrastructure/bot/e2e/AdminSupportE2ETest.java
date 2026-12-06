@@ -33,7 +33,7 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         botTester.callback("account:back");
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.REPLY);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
     }
 
     @Test
@@ -77,7 +77,7 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         setAdmin(CHAT_ID, true);
 
         botTester.command("/start");
-        assertThat(botTester.lastMessage().replyButtons()).contains(Buttons.ADMIN_PANEL);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
 
         botTester.button(Buttons.ADMIN_PANEL);
         assertThat(botTester.chatState()).isEqualTo("ADMIN_MENU");
@@ -109,11 +109,11 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         botTester.command("/start");
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         assertThat(botTester.lastMessage().text()).doesNotContain("TeacherB");
-        assertThat(botTester.lastMessage().replyButtons()).contains(Buttons.ADMIN_PANEL);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
 
         setAdmin(CHAT_ID, false);
         botTester.command("/start");
-        assertThat(botTester.lastMessage().replyButtons()).doesNotContain(Buttons.ADMIN_PANEL);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
     }
 
     private void register(Long chatId, String name) {

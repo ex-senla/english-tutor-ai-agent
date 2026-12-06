@@ -15,9 +15,11 @@ class StartCommandResetE2ETest extends BotE2eTestBase {
         botTester.command("/start");
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(botTester.messages()).filteredOn(message -> "...".equals(message.text())).hasSize(1);
+        assertThat(botTester.deletes()).hasSize(1);
         var last = botTester.lastMessage();
-        assertThat(last.keyboard()).isEqualTo(KeyboardKind.REPLY);
-        assertThat(last.replyButtons()).contains(Buttons.NEW_STUDENT, Buttons.LIST_STUDENT, Buttons.FIND_STUDENT);
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(last.text()).contains("Главное меню");
     }
 
     @Test

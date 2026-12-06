@@ -44,8 +44,8 @@ class InputAwaitingRegistrationNameTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(chat.contextView()).containsEntry(TEACHER_NAME.getValue(), "Иван");
 
-        assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
-        var text = ((ActionResult.TextWithReplyKeyboard) result).text();
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
+        var text = ((ActionResult.TextResponse) result).text();
         assertThat(text).contains(Messages.ONBOARDING_REVIEW).contains("Главное меню");
     }
 }

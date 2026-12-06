@@ -1,6 +1,5 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
-import com.hydroyura.eta.chatbot.view.Buttons;
 import org.junit.jupiter.api.Test;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ENTER_YOUR_NAME;
@@ -21,8 +20,9 @@ class RegistrationE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var last = botTester.lastMessage();
-        assertThat(last.keyboard()).isEqualTo(KeyboardKind.REPLY);
-        assertThat(last.replyButtons()).contains(Buttons.NEW_STUDENT, Buttons.LIST_STUDENT, Buttons.FIND_STUDENT);
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(last.text()).contains("Главное меню");
+        assertThat(last.replyButtons()).isEmpty();
         assertThat(botTester.count("teacher")).isEqualTo(1);
     }
 
@@ -48,12 +48,11 @@ class RegistrationE2ETest extends BotE2eTestBase {
         botTester.text("Иван");
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
-        assertThat(botTester.messages()).hasSize(1);
+        assertThat(botTester.messagesExcludingReplyKeyboardRemoval()).hasSize(1);
         var message = botTester.lastMessage();
-        assertThat(message.text()).contains(ONBOARDING_REVIEW);
-        assertThat(message.keyboard()).isEqualTo(KeyboardKind.REPLY);
-        assertThat(message.replyButtons()).contains(Buttons.NEW_STUDENT, Buttons.LIST_STUDENT, Buttons.FIND_STUDENT,
-                Buttons.ACCOUNT);
+        assertThat(message.text()).contains(ONBOARDING_REVIEW).contains("Главное меню");
+        assertThat(message.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(message.replyButtons()).isEmpty();
 
         var teachers = botTester.rows("teacher");
         assertThat(teachers).hasSize(1);

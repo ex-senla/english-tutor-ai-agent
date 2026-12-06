@@ -57,7 +57,7 @@ public class AddStudentSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var added = botTester.lastMessage();
-        assertThat(added.keyboard()).isEqualTo(KeyboardKind.REPLY);
+        assertThat(added.keyboard()).isEqualTo(KeyboardKind.NONE);
         assertThat(added.text()).contains(STUDENT_ADDED.formatted(name));
     }
 

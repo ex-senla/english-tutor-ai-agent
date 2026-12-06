@@ -13,6 +13,11 @@ import org.telegram.telegrambots.meta.api.objects.Update;
  */
 public final class BotTester {
 
+    /**
+     * Текст служебного сообщения скрытия reply-клавиатуры (см. {@code EnglishTutorBot#removeReplyKeyboard}).
+     */
+    private static final String REPLY_KEYBOARD_REMOVE_TEXT = "...";
+
     private final EnglishTutorBot bot;
 
     private final Long chatId;
@@ -70,6 +75,15 @@ public final class BotTester {
 
     public List<BotCall.SentMessage> messages() {
         return recorder.messages();
+    }
+
+    /**
+     * Отправленные сообщения без служебной пары скрытия reply-клавиатуры.
+     */
+    public List<BotCall.SentMessage> messagesExcludingReplyKeyboardRemoval() {
+        return recorder.messages().stream()
+                .filter(message -> !REPLY_KEYBOARD_REMOVE_TEXT.equals(message.text()))
+                .toList();
     }
 
     public List<BotCall.SentDocument> documents() {
