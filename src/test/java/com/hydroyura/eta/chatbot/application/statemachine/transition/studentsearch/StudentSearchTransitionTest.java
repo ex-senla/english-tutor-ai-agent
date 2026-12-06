@@ -135,7 +135,7 @@ class StudentSearchTransitionTest {
         var result = transition.transit(chat, Action.callback("back" + ":" + "main", 42));
 
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
     }
 
     @Test

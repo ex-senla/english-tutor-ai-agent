@@ -39,7 +39,7 @@ class StartCommandResetTest {
             var result = stateMachine.applyAction(chat, new Action.Command("/start"));
 
             assertThat(chat.getState()).as("state after /start from %s", state).isEqualTo(ChatState.ACTIVE);
-            assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+            assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
             assertThat(textOf(result)).contains("Главное меню");
         }
     }
@@ -56,7 +56,7 @@ class StartCommandResetTest {
 
     private String textOf(ActionResult result) {
         return switch (result) {
-            case ActionResult.TextResponse(var text) -> text;
+            case ActionResult.TextResponse(var text, var cleanup) -> text;
             case ActionResult.TextWithReplyKeyboard(var text, var keyboard, var cleanupMessageId) -> text;
             case ActionResult.TextWithInlineKeyboard(var text, var keyboard) -> text;
             case ActionResult.EditMessageText(var messageId, var text, var keyboard) -> text;

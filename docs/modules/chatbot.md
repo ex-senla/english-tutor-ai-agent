@@ -13,10 +13,12 @@ Sealed-иерархия действий — единственная абстр
 - `Button(String command)` — reply-кнопка; текст совпал со словарём `view/Buttons.REPLY_BUTTONS`
 
 ### ActionResult (Domain, `domain/action`)
-Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`, `TextWithReplyKeyboard`
-(с `cleanupMessageId` — id сообщения, которое надо удалить при показе reply-экрана),
+Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`, `TextWithReplyKeyboard`,
 `EditMessageText`, `DeleteMessage`, `SendDocument` (fileName + содержимое + caption),
-`SendDocuments` (список документов + текст с inline-клавиатурой).
+`SendDocuments` (список документов + текст с inline-клавиатурой). `TextResponse` и
+`TextWithReplyKeyboard` реализуют вложенный интерфейс `WithCleanup` (`cleanupMessageId` — id
+сообщения, которое конвейер должен удалить до доставки ответа, например устаревшую
+inline-клавиатуру при возврате «Назад»); сигнал очистки ортогонален типу разметки ответа.
 
 ### Chat (Domain Entity, `domain/chat`)
 - `ChatId id` — record с `Long chatId`
@@ -89,11 +91,11 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 
 Завершение регистрации (`InputAwaitingRegistrationNameTransition`) вызывает `RegisterTeacher`,
 переводит чат в `ACTIVE`, вызывает порт `CompleteOnboarding` модуля teacher и возвращает одно
-сообщение — онбординг-обзор (`Messages.ONBOARDING_REVIEW`) + главное меню + reply-клавиатуру
-(`ActiveMenuSupport.renderWithMessage` → `MenuView.activeMenuWithMessage`). Повторный просмотр
-обзора — из личного кабинета: кнопка «📖 Справка» (payload `onboarding` → `account:onboarding`)
-роутится `AccountCbTransition` в `OnboardingCbAccountTransition` (`TextResponse`, состояние
-`ACCOUNT` и БД не меняются).
+сообщение — онбординг-обзор (`Messages.ONBOARDING_REVIEW`) + главное меню без reply-клавиатуры
+(`ActiveMenuSupport.renderWithMessage` → `MenuView.activeMenuWithMessage` → `TextResponse`).
+Повторный просмотр обзора — из личного кабинета: кнопка «📖 Справка» (payload `onboarding` →
+`account:onboarding`) роутится `AccountCbTransition` в `OnboardingCbAccountTransition`
+(`TextResponse`, состояние `ACCOUNT` и БД не меняются).
 
 Именование: `<Что><Триггер><Состояние>Transition`, триггеры: `Cmd` / `Inp` / `Cb` / `Btn`.
 Например `NewCmdActiveTransition`, `StudentListTransition`, `PosCbAwaitingPosTransition`.
@@ -152,7 +154,8 @@ Spring-бины; регистрируемые под несколькими кл
 онбординг-переход приветствия, в остальных 28 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### View (презентация, `view/`)
-Статические билдеры `ActionResult`: `MenuView` (главное меню с «🔍 Найти ученика»),
+Статические билдеры `ActionResult`: `MenuView` (главное меню — текст без reply-клавиатуры,
+навигация — нативное Telegram-меню команд),
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
 клавиатуры уровней CEFR, `optionsKeyboard()`, кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
@@ -170,7 +173,7 @@ Spring-бины; регистрируемые под несколькими кл
 - `Buttons` — тексты кнопок + `REPLY_BUTTONS` (множество reply-кнопок для `UpdateParser`)
 - `Callbacks` — префиксы и payload колбэков (`"student"`, `"action"`, `"pos"`, `"level"`,
   `"translation"`, `"own"`, `"onboarding"`, ...)
-- `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/cancel"`, ...)
+- `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/account"`, `"/cancel"`, ...)
 - `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений.» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
   `CallbackData.of(...).raw()` (симметрично разбору); при превышении лимита Telegram
@@ -191,9 +194,13 @@ Spring-бины; регистрируемые под несколькими кл
   callback `exdone`/`excont` и «⏳ Проверяю тему…» для `AWAITING_CUSTOM_TOPIC` + Input
   (на шаге тематической темы `AWAITING_EXERCISE_THEMATIC_TOPIC` индикатор не отправляется) →
   `StateMachine.applyAction` → удаление индикатора → `ChatService.save` → удаление сообщения
-  из `cleanupMessageId` → `SendMessageConverter` → порт `ResponseSender` (send/edit/delete). `SendDocuments` отправляется
-  батчем: документы по одному, затем текст с inline-клавиатурой. Удаляет reply-клавиатуру при
-  выходе из `ACTIVE`/`IN_LESSON` (`shouldRemoveReplyKeyboard` по смене oldState→newState).
+  из `cleanupMessageId` (интерфейс `ActionResult.WithCleanup`, удаление до доставки ответа) →
+  `SendMessageConverter` → порт `ResponseSender` (send/edit/delete). `SendDocuments` отправляется
+  батчем: документы по одному, затем текст с inline-клавиатурой. Скрывает reply-клавиатуру
+  (`ReplyKeyboardRemove` + удаление служебного сообщения) при входе в `ACTIVE` из другого
+  состояния и при выходе из `ACTIVE`/`IN_LESSON`; предикаты входа/выхода взаимоисключающие —
+  переход `IN_LESSON → ACTIVE` обслуживается только правилом входа (ровно одна пара
+  «отправить/удалить»).
   Служебные update (`my_chat_member` — кик, смена статуса) пропускаются до обёртки конвейера.
   Исключения конвейера классифицируются `BotErrorMapper` и обрабатываются политикой из
   `handleError` (см. «Обработка ошибок конвейера»).
@@ -202,8 +209,8 @@ Spring-бины; регистрируемые под несколькими кл
   Все текстовые выходы (`buildText`/`buildInline`/`buildReply`/`buildEdit`) проходят защитную
   `truncateText` до лимита Telegram 4096 символов (code-point-aware, без разрыва суррогатной пары);
   caption у `SendDocument` не обрезается (non-goal).
-- `BotCommands` — публичные команды Telegram-меню; `BotInitializer` регистрирует их через
-  `SetMyCommands` (ошибка — log warn, не ломает стартап)
+- `BotCommands` — публичные команды нативного Telegram-меню (включая `/account` «Личный кабинет»);
+  `BotInitializer` регистрирует их через `SetMyCommands` (ошибка — log warn, не ломает стартап)
 - `ResponseSender` — порт исходящих вызовов конвейера: `Message send(SendMessage)`,
   `void send(SendDocument)`, `void edit(EditMessageText)`, `void delete(DeleteMessage)`, каждый
   `throws TelegramApiException`. `EnglishTutorBot` отправляет все ответы конвейера только через порт.
@@ -273,6 +280,9 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 `GenerateExercisePdf` — пара PDF: упражнение + ответы).
 
 ## Известные долги
+- Полный редизайн диалога по целевому сценарию #7 — post-MVP follow-up; baseline зафиксирован в
+  `openspec/changes/2026-12-06-7-ux-baseline/design.md` (раздел «Baseline»), главное меню уже
+  переведено на нативное Telegram-меню команд.
 - Поиск имени ученика: batch-загрузка активных учеников (`findAllActiveByIds`) + фильтрация в Java
 - Контекст чата остаётся stringly-typed: `Map<String, Object>` + касты, несмотря на `ContextKey`
   (`StudentSupport` использует строку `"selectedStudentId"`)

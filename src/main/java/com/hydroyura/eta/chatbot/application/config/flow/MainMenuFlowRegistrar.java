@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.NewStudentT
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentListTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch.StudentSearchTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.AccountBtnActiveTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.account.AccountCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.active.DefaultCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.active.NewCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminCmdActiveTransition;
@@ -57,6 +58,8 @@ public class MainMenuFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCommand(ACTIVE, Commands.SUPPORT,
                 new SupportCmdTransition(resolver, openSupportThread, findSupportMessages));
         stateMachine.onCommand(ACTIVE, Commands.ADMIN, adminCmdActiveTransition);
+        stateMachine.onCommand(ACTIVE, Commands.ACCOUNT,
+                new AccountCmdActiveTransition(resolver, teacherDirectory, studentQuery));
         stateMachine.onButton(ACTIVE, Buttons.NEW_STUDENT, newStudentTransition);
         stateMachine.onButton(ACTIVE, Buttons.LIST_STUDENT, studentListTransition);
         stateMachine.onButton(ACTIVE, Buttons.FIND_STUDENT, studentSearchTransition);

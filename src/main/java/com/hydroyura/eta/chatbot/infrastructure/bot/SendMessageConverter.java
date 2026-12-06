@@ -23,7 +23,7 @@ public final class SendMessageConverter {
 
     public Object convert(ActionResult result, Long chatId) {
         return switch (result) {
-            case ActionResult.TextResponse(var text) -> buildText(chatId, text);
+            case ActionResult.TextResponse(var text, var cleanup) -> buildText(chatId, text);
             case ActionResult.TextWithInlineKeyboard(var text, var keyboard) -> buildInline(chatId, text, keyboard);
             case ActionResult.TextWithReplyKeyboard(var text, var keyboard, var cleanupMessageId) -> buildReply(chatId,
                     text, keyboard);

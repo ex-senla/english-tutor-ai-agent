@@ -1,7 +1,6 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.KeyboardKind;
-import com.hydroyura.eta.chatbot.view.Buttons;
 import io.cucumber.java.ru.Дано;
 import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
@@ -49,8 +48,8 @@ public class RegistrationSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.chatState()).isEqualTo(chatState);
         var last = botTester.lastMessage();
-        assertThat(last.keyboard()).isEqualTo(KeyboardKind.REPLY);
-        assertThat(last.replyButtons()).contains(Buttons.NEW_STUDENT, Buttons.LIST_STUDENT, Buttons.FIND_STUDENT);
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(last.text()).contains("Главное меню");
     }
 
     @И("бот показывает онбординг-обзор")

@@ -6,7 +6,7 @@
 |-----------|------------|
 | `INITIAL` | Пользователь открыл бота, но не зарегистрирован |
 | `AWAITING_REGISTRATION_NAME` | Ожидание имени учителя |
-| `ACTIVE` | Зарегистрирован, без активного урока. Idle-состояние |
+| `ACTIVE` | Зарегистрирован, без активного урока. Экран главного меню — текст без reply-клавиатуры, навигация через нативное Telegram-меню команд |
 | `AWAITING_STUDENT_NAME` | Ожидание имени нового ученика |
 | `AWAITING_STUDENT_LEVEL` | Выбор CEFR-уровня нового ученика |
 | `STUDENTS_LIST` | Inline-кнопки со списком учеников |
@@ -146,7 +146,8 @@ AWAITING_POS
 - Ключи контекста: `actingTeacherId`, `supportThreadId`, `adminSelectedTeacherId`, `adminSelectedTeacherName`.
 - `ActingTeacherResolver` — единая точка «действующий учитель»: без имперсонации — учитель по `chatId` (`FindTeacher`), при активном `actingTeacherId` — выбранный учитель; `actingStudentIds` для не-админа сохраняет прежнюю семантику (пустое множество для чата без учителя), `actingTeacherId` — fail-fast (`DomainException`).
 - `AdminGuard` проверяет **реального** учителя чата (`FindTeacher` → `TeacherDirectory.findById().admin()`), не действующего в режиме имперсонации; применяется во всех admin-переходах.
-- `ActiveMenuSupport` — единый рендер главного меню: кнопка «🛡 Админка» только при `admin=true` (свежее значение из БД), индикатор имперсонации резолвится через `TeacherDirectory.findById(actingTeacherId)`.
+- `ActiveMenuSupport` — единый рендер главного меню: текст без reply-клавиатуры (заголовок «Главное меню» + индикатор имперсонации), навигация из `ACTIVE` — нативное Telegram-меню команд. Индикатор имперсонации резолвируется через `TeacherDirectory.findById(actingTeacherId)`.
+- Команда `/account` из `ACTIVE` (`AccountCmdActiveTransition`) открывает личный кабинет так же, как устаревшая reply-кнопка «👤 Личный кабинет»; reply-кнопки главного меню прежних версий продолжают работать.
 - `/start` сбрасывает имперсонацию (включая `ACTIVE`) и рендерит меню по реальной роли; `/cancel` в `ACTIVE` при активной имперсонации возвращает в `ADMIN_MENU`.
 - Push-ответы админа: порт `BotNotifier` (`chatbot/application/notification`) → `TelegramBotNotifier` (best-effort); адресат = владелец треда, состояние чата учителя не читается/не пишется.
 

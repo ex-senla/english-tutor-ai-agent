@@ -11,7 +11,21 @@ public sealed interface ActionResult
         ActionResult.SendDocument,
         ActionResult.SendDocuments {
 
-    record TextResponse(String text) implements ActionResult {
+    /**
+     * Сигнал очистки устаревшего сообщения (например, inline-клавиатуры), не привязанный к типу
+     * разметки ответа: {@code cleanupMessageId} — id сообщения, которое конвейер должен удалить
+     * до доставки самого ответа.
+     */
+    interface WithCleanup {
+
+        Integer cleanupMessageId();
+    }
+
+    record TextResponse(String text, Integer cleanupMessageId) implements ActionResult, WithCleanup {
+
+        public TextResponse(String text) {
+            this(text, null);
+        }
     }
 
     record InlineButton(String text, String callbackData) {
@@ -21,7 +35,7 @@ public sealed interface ActionResult
     }
 
     record TextWithReplyKeyboard(String text, List<List<String>> keyboard, Integer cleanupMessageId) implements
-            ActionResult {
+            ActionResult, WithCleanup {
     }
 
     record EditMessageText(int messageId, String text, List<List<InlineButton>> keyboard) implements ActionResult {

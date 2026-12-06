@@ -132,23 +132,20 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             // (вычисляется ниже, после обработки батч-отправки документов)
 
             // 6. delete old inline-keyboard message if requested
-            if (result instanceof ActionResult.TextWithReplyKeyboard twk && twk.cleanupMessageId() != null) {
+            if (result instanceof ActionResult.WithCleanup cleanup && cleanup.cleanupMessageId() != null) {
                 var delete = DeleteMessage.builder()
                         .chatId(chatId.toString())
-                        .messageId(twk.cleanupMessageId())
+                        .messageId(cleanup.cleanupMessageId())
                         .build();
                 responseSender.delete(delete);
             }
 
-            // 7. remove reply keyboard when leaving ACTIVE or IN_LESSON state
+            // 7. remove reply keyboard when entering ACTIVE or leaving ACTIVE / IN_LESSON state
+            if (newState == ChatState.ACTIVE && oldState != ChatState.ACTIVE) {
+                removeReplyKeyboard(chatId);
+            }
             if (isFromStateWithReplyKeyboard(oldState, newState)) {
-                var remove = SendMessage.builder()
-                        .chatId(chatId.toString())
-                        .text("...")
-                        .replyMarkup(ReplyKeyboardRemove.builder().removeKeyboard(true).build())
-                        .build();
-                var removed = responseSender.send(remove);
-                responseSender.delete(converter.buildDelete(chatId, removed.getMessageId()));
+                removeReplyKeyboard(chatId);
             }
 
             // 8. send documents / send/edit/delete message
@@ -227,7 +224,26 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
     private static boolean isFromStateWithReplyKeyboard(ChatState oldState, ChatState newState) {
         return (oldState == ChatState.ACTIVE && newState != ChatState.ACTIVE)
-                || (oldState == ChatState.IN_LESSON && newState != ChatState.IN_LESSON);
+                || (oldState == ChatState.IN_LESSON && newState != ChatState.IN_LESSON
+                        && newState != ChatState.ACTIVE);
+    }
+
+    /**
+     * Отправляет и сразу удаляет служебное сообщение {@code ReplyKeyboardRemove}, скрывая
+     * устаревшую reply-клавиатуру. Отказ отправки/удаления не ломает конвейер (warn-лог).
+     */
+    private void removeReplyKeyboard(Long chatId) {
+        try {
+            var remove = SendMessage.builder()
+                    .chatId(chatId.toString())
+                    .text("...")
+                    .replyMarkup(ReplyKeyboardRemove.builder().removeKeyboard(true).build())
+                    .build();
+            var removed = responseSender.send(remove);
+            responseSender.delete(converter.buildDelete(chatId, removed.getMessageId()));
+        } catch (Exception e) {
+            log.warn("chatId={}: failed to remove reply keyboard: {}", chatId, e.getMessage());
+        }
     }
 
     /**

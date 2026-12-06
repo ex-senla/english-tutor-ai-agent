@@ -20,6 +20,7 @@ public final class BotCommands {
                 command(Commands.NEW, "Новый ученик"),
                 command(Commands.LIST, "Список учеников"),
                 command(Commands.FIND, "Найти ученика"),
+                command(Commands.ACCOUNT, "Личный кабинет"),
                 command(Commands.CANCEL, "Отменить действие"),
                 command(Commands.FINISH_LESSON, "Завершить урок"),
                 command(Commands.SUPPORT, "Поддержка"),

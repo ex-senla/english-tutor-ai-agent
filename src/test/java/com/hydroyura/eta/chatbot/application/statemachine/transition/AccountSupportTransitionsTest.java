@@ -122,6 +122,6 @@ class AccountSupportTransitionsTest {
 
         assertThat(chat.contextView()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
     }
 }

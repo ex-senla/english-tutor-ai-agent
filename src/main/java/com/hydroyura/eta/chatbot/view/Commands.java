@@ -14,6 +14,8 @@ public final class Commands {
 
     public static final String FIND = "/find";
 
+    public static final String ACCOUNT = "/account";
+
     public static final String CANCEL = "/cancel";
 
     public static final String FINISH_LESSON = "/finishlesson";

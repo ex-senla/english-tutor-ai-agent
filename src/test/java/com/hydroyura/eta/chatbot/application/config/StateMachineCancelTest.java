@@ -242,7 +242,7 @@ class StateMachineCancelTest {
 
     private String textOf(ActionResult result) {
         return switch (result) {
-            case ActionResult.TextResponse(var text) -> text;
+            case ActionResult.TextResponse(var text, var cleanup) -> text;
             case ActionResult.TextWithReplyKeyboard(var text, var keyboard, var cleanupMessageId) -> text;
             case ActionResult.TextWithInlineKeyboard(var text, var keyboard) -> text;
             default -> "";

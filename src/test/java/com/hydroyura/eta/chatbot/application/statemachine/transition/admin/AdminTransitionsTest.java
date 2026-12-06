@@ -250,6 +250,6 @@ class AdminTransitionsTest {
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isEqualTo(teacherId.value().toString());
         assertThat(chat.contextView()).doesNotContainKey(SELECTED_STUDENT_ID.getValue());
-        assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
     }
 }
