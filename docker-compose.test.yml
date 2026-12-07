@@ -44,6 +44,7 @@ services:
     image: nginx:1.27
     restart: unless-stopped
     entrypoint: ["sh", "/etc/nginx/eta-entrypoint.sh"]
+    command: ["nginx", "-g", "daemon off;"]
     environment:
       CERT_IP: ${ETA_PUBLIC_IP:?ETA_PUBLIC_IP must be set in /opt/eta-test/.env}
     ports:
