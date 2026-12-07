@@ -26,5 +26,8 @@ Code_style.xml
 .pi/
 openspec/
 
+# Reverse proxy configs (test-env only, not part of the app image)
+nginx/
+
 # Maven wrapper jar is downloaded on demand (distributionType=only-script)
 .mvn/wrapper/maven-wrapper.jar
