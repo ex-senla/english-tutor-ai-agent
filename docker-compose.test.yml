@@ -17,7 +17,7 @@ services:
     image: ${IMAGE_TAG}
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -29,7 +29,7 @@ services:
       AI_BASE_URL: ${AI_BASE_URL}
       AI_CHAT_MODEL: ${AI_CHAT_MODEL}
       ETA_DEMO_STUDENTS_ENABLED: "false"
-      ETA_EXERCISE_INTERACTIVE_BASE_URL: ${ETA_EXERCISE_INTERACTIVE_BASE_URL:-http://localhost:8080}
+      ETA_EXERCISE_INTERACTIVE_BASE_URL: https://${ETA_PUBLIC_IP:?ETA_PUBLIC_IP must be set in /opt/eta-test/.env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -39,6 +39,23 @@ services:
       timeout: 5s
       retries: 12
       start_period: 60s
+
+  nginx:
+    image: nginx:1.27
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/nginx/eta-entrypoint.sh"]
+    environment:
+      CERT_IP: ${ETA_PUBLIC_IP:?ETA_PUBLIC_IP must be set in /opt/eta-test/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - ./nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/eta-entrypoint.sh:/etc/nginx/eta-entrypoint.sh:ro
+      - eta-test-nginx-certs:/etc/nginx/certs
 
   prometheus:
     image: prom/prometheus:v3.4.2
@@ -108,3 +125,4 @@ volumes:
   eta-test-grafana:
   eta-test-alertmanager:
   eta-test-alertmanager-bot:
+  eta-test-nginx-certs:
