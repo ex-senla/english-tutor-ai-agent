@@ -25,7 +25,7 @@
 
 | # | Компонент | Статус | Заметки |
 |---|-----------|--------|---------|
-| C1 | State machine: 29 состояний | ✅ done | Enum State, все 29 + `ChatFlow` (REGISTRATION/MAIN/LESSON/EXERCISE) |
+| C1 | State machine: 31 состояние | ✅ done | Enum State, все 31 + `ChatFlow` (REGISTRATION/MAIN/LESSON/EXERCISE) |
 | C2 | Chat entity + repository | ✅ done | ChatId, ChatState, context (jsonb) — JPA (`ChatJpa`/`JpaChatRepository`) |
 | C3 | `EnglishTutorBot` | ✅ done | Обработка SendMessage / EditMessageText / DeleteMessage / ReplyKeyboardRemove |
 | C4 | `ActionHandler` | ✅ done | Центральный обработчик, switch по состояниям |
@@ -40,7 +40,7 @@
 | # | Задача | Статус | Заметки |
 |---|--------|--------|---------|
 | I1 | JPA entities + репозитории | ✅ done | Все `InMemory*Repository` заменены JPA-адаптерами (`*Jpa` + `*DataRepository` + `Jpa*Repository`) |
-| I2 | PostgreSQL + Flyway миграции | ✅ done | V1–V8 (14 таблиц), `ddl-auto: validate`, Testcontainers |
+| I2 | PostgreSQL + Flyway миграции | ✅ done | V1–V10 (16 таблиц), `ddl-auto: validate`, Testcontainers |
 | I3 | Spring AI интеграция | ✅ done | Реальные LLM-вызовы: `SpringAiExerciseGenerator` (генерация), `SpringAiTopicValidator` (валидация темы), `SpringAiWordTranslator` (POS+переводы), все с fallback |
 | I4 | `/debug` endpoint | ✅ done | Удалён вместе с `DebugController`/`SnapshotProvider` при переходе на JPA |
 | I5 | E2E UI-тесты бота | ✅ done | #50 часть 1: in-process `BotTester` + 7 JUnit E2E-классов (регистрация, ученики, /start-сброс, урок, генерация упражнения, admin/support, smoke). Часть 2: Cucumber/BDD-слой (`features/*.feature` на русском + step definitions, тот же in-process конвейер, отчёты JSON+HTML в `target/cucumber-reports/`) |

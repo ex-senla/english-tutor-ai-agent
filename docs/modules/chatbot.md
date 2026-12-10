@@ -33,13 +33,13 @@ inline-клавиатуру при возврате «Назад»); сигна�
 - `ofDefaults(ChatId)` — фабрика, начальное состояние `INITIAL`
 
 ### ChatState (Enum, `domain/chat`)
-29 состояний: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
+31 состояние: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
 `AWAITING_STUDENT_LEVEL`, `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`,
 `STUDENT_DICTIONARY`, `AWAITING_STUDENT_LEVEL_CHANGE`, `AWAITING_STUDENT_DELETE`, `IN_LESSON`,
 `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`, `AWAITING_MANUAL_TRANSLATION`, `STUDENT_SEARCH`,
 `AWAITING_EXERCISE_TYPE`, `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`,
 `AWAITING_EXERCISE_TOPIC_CONFIRM`, `AWAITING_EXERCISE_THEMATIC_TOPIC`,
-`AWAITING_EXERCISE_WORD_SELECTION`, `ACCOUNT`, `SUPPORT`,
+`AWAITING_EXERCISE_WORD_SELECTION`, `EXERCISE_REVIEW`, `AWAITING_EXERCISE_REMARK`, `ACCOUNT`, `SUPPORT`,
 `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`, `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`.
 
 Каждая константа объявляет ровно один `ChatFlow` (см. ниже). Полная карта состояний и
@@ -48,7 +48,7 @@ inline-клавиатуру при возврате «Назад»); сигна�
 ### ChatFlow (Enum, `domain/chat`)
 Флоу чата — чистая метаданная состояния: `REGISTRATION`, `MAIN`, `LESSON`, `EXERCISE`.
 Распределение состояний по флоу: `REGISTRATION` — 2, `MAIN` — 17, `LESSON` — 4,
-`EXERCISE` — 6 (итого 29). Флоу не участвует в маршрутизации, рендере, регистрации
+`EXERCISE` — 8 (итого 31). Флоу не участвует в маршрутизации, рендере, регистрации
 `/start`/`/cancel` и переходах; структурный гард `ChatFlowGuardTest` запрещает его
 использование вне `domain/chat`.
 
@@ -131,7 +131,7 @@ inline-клавиатуру при возврате «Назад»); сигна�
 Дефолтная реакция состояния на любой нераспознанный триггер («Введите имя ученика»,
 «Используйте кнопки ниже», ...). Задана статической картой `Map<ChatState, ActionResult>
 defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.chatbot.view.DefaultResponsesConfig`):
-`EnumMap` на 29 состояний (по одной записи на значение `ChatState`), обёрнутая в
+`EnumMap` на 31 состояние (по одной записи на значение `ChatState`), обёрнутая в
 `Collections.unmodifiableMap`. Полнота проверяется fail-fast при создании бина
 (`DefaultResponsesConfig.requireComplete` — `IllegalStateException`, если какое-то состояние
 не покрыто). Бин инъектируется в `StateMachine`, поэтому routing-слой (`application`) не
@@ -152,7 +152,7 @@ List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` �
 `OnboardingFlowRegistrar` (INITIAL), `MainMenuFlowRegistrar` (ACTIVE), `StudentsFlowRegistrar`,
 `LessonFlowRegistrar` (IN_LESSON), `WordFlowRegistrar`, `ExerciseFlowRegistrar`,
 `AccountFlowRegistrar`, `SupportFlowRegistrar`, `AdminFlowRegistrar`,
-`CancelFlowRegistrar` (`/cancel` для всех 29 состояний), `StartFlowRegistrar` (`/start` для всех
+`CancelFlowRegistrar` (`/cancel` для всех 31 состояния), `StartFlowRegistrar` (`/start` для всех
 не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
 Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
 
@@ -193,11 +193,11 @@ Spring-бины; регистрируемые под несколькими кл
 - Текст — `Messages.LLM_RATE_LIMIT_EXCEEDED`; view-хелперы `LessonView.rateLimitExceeded()` и
   `WordView.rateLimitExceededPos(messageId)`.
 
-Команда `/cancel` регистрируется для всех 29 состояний через `CancelRule`/`CancelScreenRenderer`
-(23 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
+Команда `/cancel` регистрируется для всех 31 состояния через `CancelRule`/`CancelScreenRenderer`
+(25 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
 для `ACTIVE`); рендер главного меню после отмены — одна реализация `activeMenuSupport::render` для
-целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 29 состояниях: в `INITIAL` —
-онбординг-переход приветствия, в остальных 28 — `StartCmdTransition` сброса в `ACTIVE`.
+целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 31 состоянии: в `INITIAL` —
+онбординг-переход приветствия, в остальных 30 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню — текст без reply-клавиатуры,
@@ -315,10 +315,17 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {
-    "teacher :: teacher", "student :: student",
-    "student :: lesson", "dictionary :: dictionary", "dictionary :: word",
-    "shared :: shared", "exercise :: exercise",
-    "generator :: document"
+    "teacher :: teacher",
+    "student :: student",
+    "student :: lesson",
+    "dictionary :: dictionary",
+    "dictionary :: word",
+    "shared :: shared",
+    "exercise :: exercise",
+    "exercise :: interactive",
+    "generator :: document",
+    "support :: support",
+    "audit :: audit"
 })
 ```
 
