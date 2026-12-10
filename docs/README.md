@@ -29,12 +29,22 @@
 - [`student.md`](modules/student.md)
 - [`teacher.md`](modules/teacher.md)
 - [`exercise.md`](modules/exercise.md)
+- [`generator.md`](modules/generator.md)
 - [`support.md`](modules/support.md)
 - [`chatbot.md`](modules/chatbot.md)
+- [`audit.md`](modules/audit.md)
 
-> Модуль `generator` отдельного design-дока не имеет — заведён follow-up (issue #107).
+### 5. Workflow AgentCraft (`docs/agentcraft/`)
+Документы рабочего процесса AgentCraft (стадии, роли, качество-гейты, инструменты):
+- [`workflow.md`](agentcraft/workflow.md)
+- [`orchestrator.md`](agentcraft/orchestrator.md)
+- [`quality-gates.md`](agentcraft/quality-gates.md)
+- [`openspec.md`](agentcraft/openspec.md)
+- [`telemetry.md`](agentcraft/telemetry.md)
+- [`findings.md`](agentcraft/findings.md)
+- [`e2e-testing-options.md`](agentcraft/e2e-testing-options.md)
 
-### 5. Глубокие референсы (`docs/`)
+### 6. Глубокие референсы (`docs/`)
 Тематические глубокие разборы, на которые ссылаются модульные доки (не дублируют их,
 а детализируют отдельную сквозную тему):
 - [`chat-bot-state-machine.md`](chat-bot-state-machine.md) — состояния, флоу, переходы стейт-машины.
@@ -51,3 +61,5 @@
 - Изменил дизайн модуля → обнови `docs/modules/<модуль>.md`.
 - Изменил границу релиза → обнови `mvp-scope.md`.
 - Добавил новый сквозной документ → добавь его в этот указатель.
+- Канон списка модулей, таблицы зависимостей и named interfaces — `AGENTS.md`; здесь эти
+  факты не дублируются.

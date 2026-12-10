@@ -36,7 +36,6 @@ build/
 ### Pi agent / OpenSpec ###
 .pi/
 openspec/
-docs/agentcraft/
 
 ### Environment files (secrets) ###
 .env

@@ -49,7 +49,7 @@ installed; use `curl`).
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)
 - Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in migrations
-  `src/main/resources/db/migration/V1__init.sql` … `V8__*.sql` (14 таблиц), Hibernate runs in `ddl-auto: validate`.
+  `src/main/resources/db/migration/V1__init.sql` … `V10__admin_audit_log.sql` (16 таблиц), Hibernate runs in `ddl-auto: validate`.
   JPA-entities (`*Jpa`), Spring Data interfaces (`*DataRepository`) and domain↔JPA mappers live
   only in each module's `infrastructure/persistence`; domain stays framework-free.
   Integration/N+1 tests run against real PostgreSQL via Testcontainers (Docker is required).
@@ -85,7 +85,7 @@ Tests do not require Telegram/AI credentials (the bot/LLM are disabled with dumm
 - В bot-e2e исходящий порт `ResponseSender` перехватывается `@Bean @Primary`-моком через nested
   `@TestConfiguration` при сохранении реального `TelegramResponseSender` бином (тест
   `TelegramResponseSenderIntegrationTest` инъектирует конкретный тип и проверяет реальный бин).
-- Изоляция данных — единым каноническим `TestDatabaseCleaner` (14 доменных таблиц, `DELETE FROM`
+- Изоляция данных — единым каноническим `TestDatabaseCleaner` (16 (15 доменных + `chat`), `DELETE FROM`
   в `@BeforeEach`, транзакция строго `PROPAGATION_REQUIRES_NEW`); собственные копии списков
   таблиц в тестах запрещены.
 - Бюджет контекстов пинится Maven-property `eta.test.expected-contexts` в `pom.xml` и охраняется
@@ -114,22 +114,22 @@ enable it locally via env `ETA_DEMO_STUDENTS_ENABLED=true`.
 Modular monolith + DDD. Root package: `com.hydroyura.eta`. One Maven module; each Spring Modulith
 module declares `@ApplicationModule(allowedDependencies = ...)` in its `package-info.java`.
 Modules talk to each other only through `api` packages, which expose
-`@NamedInterface`s (`shared`, `dictionary`, `word`, `student`, `lesson`, `teacher`, `exercise`,
-`document`, `support`, `audit`).
+`@NamedInterface`s (`shared`, `llm`, `ai`, `dictionary`, `word`, `student`, `lesson`, `teacher`,
+`exercise`, `interactive`, `document`, `support`, `audit`).
 
 ### Module dependency rules (enforced by Modulith)
 
 | Module | May depend on (named interfaces) | Purpose |
 |---|---|---|
 | `shared` | — | Cross-module contracts in `shared.api`: `Specification<T>`, `DomainException`; LLM usage/cost recorder in `shared.infrastructure.metrics` (`shared :: llm`); single `ChatClient` bean in `shared.infrastructure.ai` (`shared :: ai`) |
-| `dictionary` | `shared` (`shared`, `llm`, `ai`) | Student dictionary, `WordInfo` aggregate (word + translations + POS + status), validation (`WordSpecifications`) |
-| `student` | `dictionary` (`dictionary`, `word`), `shared` | Student aggregate (incl. CEFR level) and separate `Lesson` aggregate linked by `studentId` |
-| `teacher` | `dictionary` (`dictionary`, `word`), `student` (`student`, `lesson`), `shared` | Teacher, orchestrates Student+Dictionary creation, demo data seeder |
-| `exercise` | `dictionary` (`dictionary`, `word`), `shared` (`shared`, `llm`, `ai`) | AI exercise generation and checking (Spring AI) |
-| `generator` | `exercise` (`exercise`), `dictionary` (`word`), `shared` | Renders exercises into PDF documents (student sheet + teacher answers) |
-| `support` | `teacher` (`teacher`), `audit` (`audit`), `shared` | Support threads and messages (teacher support channel); admin close/reply write audit |
-| `chatbot` | `teacher`, `student`, `dictionary`, `exercise`, `generator` (`document`), `support`, `audit` (`audit`), `shared` | State machine, bot commands, admin impersonation audit |
-| `audit` | `shared` (`shared`), `teacher` (`teacher`) | Append-only admin action audit log (write `RecordAdminAudit`, read `FindAdminAuditLog`) |
+| `dictionary` | `shared :: shared`, `shared :: llm`, `shared :: ai` | Student dictionary, `WordInfo` aggregate (word + translations + POS + status), validation (`WordSpecifications`) |
+| `student` | `dictionary :: dictionary`, `dictionary :: word`, `shared :: shared` | Student aggregate (incl. CEFR level) and separate `Lesson` aggregate linked by `studentId` |
+| `teacher` | `dictionary :: dictionary`, `dictionary :: word`, `student :: student`, `student :: lesson`, `shared :: shared` | Teacher, orchestrates Student+Dictionary creation, demo data seeder |
+| `exercise` | `dictionary :: dictionary`, `dictionary :: word`, `shared :: shared`, `shared :: llm`, `shared :: ai` | AI exercise generation and checking (Spring AI) |
+| `generator` | `exercise :: exercise`, `exercise :: interactive`, `dictionary :: word`, `shared :: shared` | Renders exercises and dictionary into PDF documents and HTML pages for interactive exercises |
+| `support` | `shared :: shared`, `teacher :: teacher`, `audit :: audit` | Support threads and messages (teacher support channel); admin close/reply write audit |
+| `chatbot` | `teacher :: teacher`, `student :: student`, `student :: lesson`, `dictionary :: dictionary`, `dictionary :: word`, `shared :: shared`, `exercise :: exercise`, `exercise :: interactive`, `generator :: document`, `support :: support`, `audit :: audit` | State machine, bot commands, admin impersonation audit |
+| `audit` | `shared :: shared`, `teacher :: teacher` | Append-only admin action audit log (write `RecordAdminAudit`, read `FindAdminAuditLog`) |
 
 Never introduce a dependency that is not in this table; update the table and the module's
 `package-info.java` together if boundaries intentionally change.
@@ -152,17 +152,18 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   - `Chat` aggregate (`chatbot.domain.chat`): `ChatId`, `ChatState`, key-value `context` for
     multi-step flows with typed `ContextKey` enum keys (`SELECTED_STUDENT_ID`, `WORD_VALUE`,
     `EXERCISE_TYPE`, `EXERCISE_TOPIC`, `EXERCISE_THEMATIC_TOPIC`, ...).
-  - `ChatState` enum — 29 states, each declaring a `ChatFlow`: `INITIAL`,
+  - `ChatState` enum — 31 states, each declaring a `ChatFlow`: `INITIAL`,
     `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`, `AWAITING_STUDENT_LEVEL`,
     `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`, `AWAITING_STUDENT_LEVEL_CHANGE`,
     `AWAITING_STUDENT_DELETE`, `IN_LESSON`, `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`,
     `AWAITING_MANUAL_TRANSLATION`, `STUDENT_SEARCH`, `AWAITING_EXERCISE_TYPE`,
     `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`, `AWAITING_EXERCISE_TOPIC_CONFIRM`,
-    `AWAITING_EXERCISE_THEMATIC_TOPIC`, `AWAITING_EXERCISE_WORD_SELECTION`, `STUDENT_DICTIONARY`,
+    `AWAITING_EXERCISE_THEMATIC_TOPIC`, `AWAITING_EXERCISE_WORD_SELECTION`, `EXERCISE_REVIEW`,
+    `AWAITING_EXERCISE_REMARK`, `STUDENT_DICTIONARY`,
     `ACCOUNT`, `SUPPORT`, `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`,
     `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`.
   - `ChatFlow` enum (`chatbot.domain.chat`) — чистая метаданная состояния:
-    `REGISTRATION` (2), `MAIN` (17), `LESSON` (4), `EXERCISE` (6); не читается
+    `REGISTRATION` (2), `MAIN` (17), `LESSON` (4), `EXERCISE` (8); не читается
     маршрутизацией/рендером/переходами.
   - `Action` / `ActionResult` sealed types (`chatbot.domain.action`): inputs are `Command`,
     `Input`, `Callback`, `Button`; outputs are `TextResponse`, `TextWithInlineKeyboard`,
@@ -184,9 +185,9 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
 
 ## Docs
 
-- `docs/modules/<module>.md` — per-module design docs (Russian; exists for all modules except
-  `generator`). Update the module doc when you change that module's design; keep them
-  in Russian to match existing style.
+- `docs/modules/<module>.md` — per-module design docs (Russian; exists for all modules).
+  Update the module doc when you change that module's design; keep them in Russian to match
+  existing style.
 - `docs/roadmap.md`, `docs/TODO.md`, `docs/chat-bot-state-machine.md`,
   `docs/exercise-generation-flow.md` — planning and flow documentation.
 - `docs/release-policy.md` — release policy: branching, merge, versioning (prod tags / test SHA),
