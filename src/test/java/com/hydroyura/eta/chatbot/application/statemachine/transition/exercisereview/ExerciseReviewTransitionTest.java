@@ -64,8 +64,8 @@ class ExerciseReviewTransitionTest {
         var previousId = chat.get(EXERCISE_ID, ExerciseId.class);
         when(findExercise.findById(previousId)).thenReturn(Optional.of(exercise()));
         when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
-                new ExercisePdfDocument("exercise.pdf", new byte[] {1}),
-                new ExercisePdfDocument("answers.pdf", new byte[] {2})));
+                new ExercisePdfDocument("exercise.pdf", new byte[]{1}),
+                new ExercisePdfDocument("answers.pdf", new byte[]{2})));
 
         var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf)
                 .transit(chat, Action.callback("exreview:approve", 1));
