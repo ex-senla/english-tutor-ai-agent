@@ -18,6 +18,7 @@
 | `AWAITING_POS` | Ручное меню выбора части речи (fallback) |
 | `AWAITING_TRANSLATION_CHOICE` | Экран подтверждения/выбора перевода |
 | `AWAITING_MANUAL_TRANSLATION` | Ручной ввод переводов |
+| `AWAITING_DEDUP` | Дубль слова: выбор «обновить переводы / пропустить» |
 | `STUDENT_SEARCH` | Поиск ученика по фрагменту имени |
 | `AWAITING_EXERCISE_TYPE` | Выбор типа упражнения |
 | `AWAITING_EXERCISE_TOPIC` | Экран выбора грамматической темы (дерево/поиск) |
@@ -25,6 +26,8 @@
 | `AWAITING_EXERCISE_TOPIC_CONFIRM` | Подтверждение LLM-валидированной «Своей темы» |
 | `AWAITING_EXERCISE_THEMATIC_TOPIC` | Ввод тематической темы (свободный текст / «⏭ Пропустить») |
 | `AWAITING_EXERCISE_WORD_SELECTION` | Шаг выбора слов для упражнения |
+| `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание») |
+| `AWAITING_EXERCISE_REMARK` | Ввод замечания для регенерации упражнения |
 | `STUDENT_DICTIONARY` | Меню «Словарь» ученика |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
 | `SUPPORT` | Режим поддержки: текст уходит в диалог учителя с поддержкой |
@@ -66,6 +69,21 @@ AWAITING_EXERCISE_THEMATIC_TOPIC
   │     └─ иначе: сохранить EXERCISE_THEMATIC_TOPIC → AWAITING_EXERCISE_WORD_SELECTION
   ├─ topicskip → (тематика не сохраняется) → AWAITING_EXERCISE_WORD_SELECTION
   └─ /cancel → STUDENT_OPTIONS
+
+AWAITING_EXERCISE_WORD_SELECTION
+  ├─ exword:<wordId> → toggle выбора слова; exfilter:<filter> → фильтр по статусу; expg:prev|next → пагинация
+  ├─ exdone/excont → генерация упражнения (GenerateExercise) → EXERCISE_REVIEW
+  ├─ exselback/exback → возврат (к тематике / к опциям ученика)
+  └─ /cancel → STUDENT_OPTIONS
+
+EXERCISE_REVIEW
+  ├─ exreview:approve → публикация интерактивной ссылки + PDF (ученик + ответы учителя) → STUDENT_OPTIONS
+  ├─ exreview:remark → AWAITING_EXERCISE_REMARK
+  └─ /cancel → STUDENT_OPTIONS
+
+AWAITING_EXERCISE_REMARK
+  ├─ ввод текста → регенерация с учётом замечания (GenerateExercise) → EXERCISE_REVIEW
+  └─ /cancel → STUDENT_OPTIONS
 ```
 
 ## Флоу добавления слова
@@ -80,12 +98,18 @@ IN_LESSON
 
 AWAITING_TRANSLATION_CHOICE
   ├─ translation:<i> → добавить слово → IN_LESSON
+  │     └─ если слово уже есть (без учёта регистра) → AWAITING_DEDUP
   ├─ translation:own → AWAITING_MANUAL_TRANSLATION
   ├─ poschange → AWAITING_POS (меню 4 кнопок)
   └─ /cancel → IN_LESSON
 
 AWAITING_POS
   ├─ pos:noun|verb|adjective|expression → translate(word, pos) → AWAITING_TRANSLATION_CHOICE / AWAITING_MANUAL_TRANSLATION
+  └─ /cancel → IN_LESSON
+
+AWAITING_DEDUP
+  ├─ dedup:update → обновить переводы/часть речи существующего слова (UpdateWordInDictionary) → IN_LESSON
+  ├─ dedup:skip → пропустить (без изменений) → IN_LESSON
   └─ /cancel → IN_LESSON
 ```
 
@@ -103,6 +127,7 @@ AWAITING_POS
 | `AWAITING_POS` | `IN_LESSON` | `wordValue` |
 | `AWAITING_TRANSLATION_CHOICE` | `IN_LESSON` | `wordValue`, `wordPos`, `wordTranslations` |
 | `AWAITING_MANUAL_TRANSLATION` | `IN_LESSON` | `wordValue`, `wordPos`, `wordTranslations` |
+| `AWAITING_DEDUP` | `IN_LESSON` | `wordValue`, `wordPos`, `wordTranslations` |
 | `STUDENT_SEARCH` | `ACTIVE` | — |
 | `AWAITING_EXERCISE_TYPE` | `STUDENT_OPTIONS` | — |
 | `AWAITING_EXERCISE_TOPIC` | `STUDENT_OPTIONS` | `exerciseType`, `topicSearchQuery`, `topicPage` |
@@ -110,6 +135,8 @@ AWAITING_POS
 | `AWAITING_EXERCISE_TOPIC_CONFIRM` | `STUDENT_OPTIONS` | `exerciseType`, `topicCanonicalName`, `topicMatchedSlug` |
 | `AWAITING_EXERCISE_THEMATIC_TOPIC` | `STUDENT_OPTIONS` | `exerciseType`, `exerciseTopic`, `exerciseThematicTopic` |
 | `AWAITING_EXERCISE_WORD_SELECTION` | `STUDENT_OPTIONS` | `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
+| `EXERCISE_REVIEW` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
+| `AWAITING_EXERCISE_REMARK` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `STUDENT_DICTIONARY` | `STUDENT_DETAILS` | `dictionaryPage` |
 | `ACCOUNT` | `ACTIVE` | — |
 | `SUPPORT` | `ACTIVE` | `supportThreadId` |
@@ -135,7 +162,9 @@ AWAITING_POS
 | `pos` | `noun`/`verb`/`adjective`/`expression` | ручной выбор части речи |
 | `translation` | `index`/`own` | выбор/свой перевод |
 | `exercise` | `fillintheblank`/`multiplechoice` | выбор типа упражнения |
+| `exreview` | `approve`/`remark` | ревью упражнения: «✅ Одобрить» / «📝 Замечание» |
 | `exword`/`exfilter`/`expg`/`exdone`/`excont`/`exback`/`exselback` | — | шаг выбора слов |
+| `dedup` | `update`/`skip` | дубль слова: «обновить переводы» / «пропустить» |
 | `wdpg`/`wdreset`/`wdback` | — | словарь |
 | `account` | `support`/`subs`/`onboarding`/`back` | действия личного кабинета (в т.ч. повторный просмотр онбординг-справки) |
 | `support` | `back` | выход из режима поддержки |
@@ -157,3 +186,34 @@ AWAITING_POS
 |---------------------|-----------|
 | `AWAITING_EXERCISE_WORD_SELECTION` + callback `exdone`/`excont` | «⏳ Генерирую упражнение…» |
 | `AWAITING_CUSTOM_TOPIC` + Input | «⏳ Проверяю тему…» |
+
+## Интерактивное упражнение (по ссылке)
+
+После одобрения в `EXERCISE_REVIEW` публикуется интерактивная ссылка (`PublishInteractiveExercise`),
+по которой ученик решает упражнение в браузере. Это отдельный web-флоу модуля `exercise`
+(`interactive`), не использующий состояния чат-бота; публичный вход — `GET /exercises/<token>`
+за nginx (см. `docs/modules/exercise.md`).
+
+### Page-модели
+
+| Модель | Назначение | Ключевые поля |
+|--------|-----------|----------------|
+| `ExerciseSolvePageModel` | Страница решения (HTML) | `token`, `exerciseType`, `topicLabel`, `thematicTopic`, `items` (без ответов), `attemptsRemaining`, `timeLimitMinutes` |
+| `ExerciseResultPageModel` | Страница результата проверки | `token`, `itemResults` (по-пунктовые вердикты), `scorePercent`, `passed`, `canRetry`, `attemptsUsed`, `attemptsTotal` |
+
+Обе модели намеренно не содержат ожидаемых ответов: решение проверяется сервером, а по-пунктовые
+вердикты/процент возвращаются только на странице результата.
+
+### Флоу решения
+
+```
+GET /exercises/<token> → страница решения (ExerciseSolvePageModel)
+  └─ submit ответов → проверка (порог pass-threshold-percent=60)
+        ├─ passed ∨ попытки исчерпаны (attempts=2) → финальная попытка → начисление повторений
+        │     └─ страница результата (ExerciseResultPageModel), retry — только если canRetry
+        └─ иначе → повторная попытка (attemptsRemaining уменьшается)
+```
+
+Повторения слова (`NEW → IN_PROGRESS → LEARNED`) начисляются только на финальной попытке
+(`passed ∨ attemptsUsed ≥ attempts=2`) и только за корректно отвеченные слова; `LEARNED`
+требует `currentRepetitions ≥ targetRepetitions` (default 2), т.е. два отдельных прохождения.
