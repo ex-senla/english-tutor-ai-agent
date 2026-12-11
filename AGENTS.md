@@ -35,7 +35,7 @@ installed; use `curl`).
   - add issue to board: `addProjectV2ItemById(projectId, contentId)` → item id
   - move status: `updateProjectV2ItemFieldValue(fieldId=Status, value:{singleSelectOptionId:"<optionId>"})`
   - re-discover ids via `projectsV2(first:10){nodes{id number title}}` if the board changes
-- **Verified capabilities**: create issues, create/merge PRs (`contents:write`), move board statuses (`projects:write`).
+- **Veriчто по задачfied capabilities**: create issues, create/merge PRs (`contents:write`), move board statuses (`projects:write`).
 
 ## Tech Stack
 
