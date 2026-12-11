@@ -159,6 +159,9 @@ public final class Messages {
 
     public static final String UNKNOWN_COMMAND = "Неизвестная команда. /help — список команд";
 
+    public static final String ALREADY_REGISTERED =
+            "Вы уже зарегистрированы. Личный кабинет — /account, список команд — /help";
+
     public static final String USE_BUTTONS_BELOW = "Используйте кнопки ниже";
 
     public static final String PLEASE_SEND_TEXT = "Пожалуйста, отправьте текст";
