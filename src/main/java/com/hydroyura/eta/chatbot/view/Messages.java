@@ -86,6 +86,10 @@ public final class Messages {
 
     public static final String EXERCISE_PUBLISHED_TEMPLATE = "🔗 Упражнение опубликовано. Ссылка для ученика:\n%s";
 
+    public static final String EXERCISE_PDF_CAPTION = "Упражнение";
+
+    public static final String EXERCISE_ANSWERS_PDF_CAPTION = "Ответы (для учителя)";
+
     public static final String EXERCISE_ALREADY_PUBLISHED = "⚠️ Упражнение уже опубликовано.";
 
     public static final String EXERCISE_STARTED_NOTIFICATION = "✍️ Ученик %s начал решать упражнение.";

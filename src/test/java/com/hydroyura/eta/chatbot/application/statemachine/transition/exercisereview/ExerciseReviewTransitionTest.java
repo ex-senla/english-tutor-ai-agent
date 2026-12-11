@@ -23,6 +23,9 @@ import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.exercise.api.interactive.PublishedInteractiveExercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
+import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
+import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import java.util.List;
 import java.util.Optional;
@@ -45,24 +48,34 @@ import static org.mockito.Mockito.when;
 class ExerciseReviewTransitionTest {
 
     @Test
-    void approveShouldPublishAndResetToStudentOptions() {
+    void approveShouldPublishAndSendPdfAndResetToStudentOptions() {
         var publish = mock(PublishInteractiveExercise.class);
         var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var generateExercisePdf = mock(GenerateExercisePdf.class);
+
         when(publish.execute(any())).thenReturn(new PublishedInteractiveExercise(
                 "http://localhost:8080/exercises/tok"));
         when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWords(any())).thenReturn(List.of());
 
         var chat = reviewChat();
         var previousId = chat.get(EXERCISE_ID, ExerciseId.class);
+        when(findExercise.findById(previousId)).thenReturn(Optional.of(exercise()));
+        when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
+                new ExercisePdfDocument("exercise.pdf", new byte[] {1}),
+                new ExercisePdfDocument("answers.pdf", new byte[] {2})));
 
-        var result = new ApproveCbExerciseReviewTransition(publish, support)
+        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf)
                 .transit(chat, Action.callback("exreview:approve", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isNull();
         assertThat(chat.getStringSet(WORD_SELECTION)).isNull();
-        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
-        assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).contains(
+        assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
+        assertThat(((ActionResult.SendDocuments) result).documents()).hasSize(2);
+        assertThat(((ActionResult.SendDocuments) result).text()).contains(
                 "http://localhost:8080/exercises/tok");
 
         var captor = ArgumentCaptor.forClass(

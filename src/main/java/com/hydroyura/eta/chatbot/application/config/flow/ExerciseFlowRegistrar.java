@@ -33,6 +33,7 @@ import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
+import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -60,6 +61,8 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
     private final FindExercise findExercise;
 
     private final PublishInteractiveExercise publishInteractiveExercise;
+
+    private final GenerateExercisePdf generateExercisePdf;
 
     private final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties;
 
@@ -112,7 +115,8 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
                 new SelectionBackCbAwaitingExerciseWordSelectionTransition());
 
         var exerciseReview = new ExerciseReviewCbExerciseReviewTransition(
-                new ApproveCbExerciseReviewTransition(publishInteractiveExercise, exerciseWordSelectionSupport),
+                new ApproveCbExerciseReviewTransition(publishInteractiveExercise, exerciseWordSelectionSupport,
+                        findExercise, generateExercisePdf),
                 new RemarkCbExerciseReviewTransition());
         stateMachine.onCallback(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW, exerciseReview);
         stateMachine.onInput(AWAITING_EXERCISE_REMARK,

@@ -40,6 +40,7 @@ import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
+import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
 import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
@@ -115,6 +116,8 @@ public class StateMachineTestHarness {
 
     public final GenerateDictionaryPdf generateDictionaryPdf = mock(GenerateDictionaryPdf.class);
 
+    public final GenerateExercisePdf generateExercisePdf = mock(GenerateExercisePdf.class);
+
     public final ExerciseTopics exerciseTopics = mock(ExerciseTopics.class);
 
     public final ValidateCustomTopic validateCustomTopic = mock(ValidateCustomTopic.class);
@@ -172,7 +175,7 @@ public class StateMachineTestHarness {
                 new WordFlowRegistrar(wordTranslator, lessonWordSupport, llmRateLimitSupport, studentQuery,
                         updateWordInDictionary),
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
-                        generateExercise, findExercise, publishInteractiveExercise,
+                        generateExercise, findExercise, publishInteractiveExercise, generateExercisePdf,
                         chatbotExerciseGenerationProperties, llmRateLimitSupport),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
