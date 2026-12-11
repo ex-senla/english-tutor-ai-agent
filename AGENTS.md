@@ -24,7 +24,7 @@ installed; use `curl`).
   ```bash
   TOKEN=$(grep '^export GITHUB_PI_FLOW_TOKEN=' ~/.bashrc | sed 's/.*="\(.*\)"/\1/')
   ```
-- **REST API** — base `https://api.github.com/repos/ex-senla/english-tutor-ai-agent`, header `Authorization: token $TOKEN`:
+- **REST API** — base `https://api.github.com/repos/ex-senla/english-tutдавor-ai-agent`, header `Authorization: token $TOKEN`:
   - list issues: `GET /issues` · create issue: `POST /issues` body `{"title":…,"body":…}`
   - create PR: `POST /pulls` body `{"head":"<branch>","base":"master","title":…,"body":…}`
   - merge PR: `PUT /pulls/{n}/merge` (blocked if branch protection requires an approving review)
@@ -228,10 +228,9 @@ Development follows eight stages coordinated by the Orchestrator (the leading co
 
 ### Model assignments (project rule)
 
-Stages 3 (Architect), 6 (Reviewer), and 7 (QA Testing) MUST be delegated to the
-`radius/claude-opus-5-5` model (Claude Opus 5.5, via Radius). Other stages use the session's
-default model. The Orchestrator passes `model: "radius/claude-opus-5-5"` when launching the
-`architect`, `dev-reviewer`, and `qa-tester` subagents.
+Stage 3 (Architect) MUST be delegated to the `radius/claude-opus-5-5` model (Claude Opus 5.5, via
+Radius). Other stages use the session's default model. The Orchestrator passes
+`model: "radius/claude-opus-5-5"` when launching the `architect` subagent.
 
 ## Quality gates
 
