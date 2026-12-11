@@ -67,6 +67,8 @@ public final class Callbacks {
 
     public static final String POS_CHANGE = "poschange";
 
+    public static final String DEDUP = "dedup";
+
     // ---- account / support / admin - prefix ----
     public static final String ACCOUNT = "account";
 
@@ -119,6 +121,10 @@ public final class Callbacks {
     public static final String WORD_FILTER_LEARNED = "learned";
 
     public static final String WORD_FILTER_ALL = "all";
+
+    public static final String DEDUP_UPDATE = "update";
+
+    public static final String DEDUP_SKIP = "skip";
 
     // ---- account / support / admin - payload ----
     public static final String SUBSCRIPTIONS = "subs";

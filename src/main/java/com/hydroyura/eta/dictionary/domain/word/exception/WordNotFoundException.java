@@ -7,4 +7,8 @@ public class WordNotFoundException extends WordDomainException {
     public WordNotFoundException(WordInfoId id) {
         super("Word not found: " + id.value());
     }
+
+    public WordNotFoundException(String wordValue) {
+        super("Word not found: " + wordValue);
+    }
 }

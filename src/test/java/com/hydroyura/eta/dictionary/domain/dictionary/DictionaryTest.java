@@ -8,6 +8,7 @@ import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
 import com.hydroyura.eta.dictionary.domain.word.WordSpecifications;
+import com.hydroyura.eta.dictionary.domain.word.exception.WordNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -63,5 +64,25 @@ class DictionaryTest {
 
         assertThatThrownBy(() -> dictionary.addWord(null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldUpdateTranslationsAndPosOfExistingWord() {
+        var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "My Dictionary");
+        var word = wordInfo("apple", "яблоко", PartOfSpeech.NOUN);
+        dictionary.addWord(word);
+
+        dictionary.updateWord("APPLE", Set.of("яблоко", "яблоня"), PartOfSpeech.EXPRESSION);
+
+        assertThat(word.getTranslations()).containsExactlyInAnyOrder("яблоко", "яблоня");
+        assertThat(word.getPartOfSpeech()).isEqualTo(PartOfSpeech.EXPRESSION);
+    }
+
+    @Test
+    void shouldThrowWhenUpdatingMissingWord() {
+        var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "My Dictionary");
+
+        assertThatThrownBy(() -> dictionary.updateWord("apple", Set.of("яблоко"), PartOfSpeech.NOUN))
+                .isInstanceOf(WordNotFoundException.class);
     }
 }

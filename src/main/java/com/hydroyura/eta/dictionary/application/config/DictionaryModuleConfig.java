@@ -6,6 +6,7 @@ import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
+import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
 import com.hydroyura.eta.dictionary.application.config.properties.WordInfoSpecificationProperties;
 import com.hydroyura.eta.dictionary.application.config.properties.WordTranslationProperties;
 import com.hydroyura.eta.dictionary.application.usecase.AddWordToDictionaryAttempt;
@@ -17,6 +18,8 @@ import com.hydroyura.eta.dictionary.application.usecase.IncrementWordRepetitions
 import com.hydroyura.eta.dictionary.application.usecase.IncrementWordRepetitionsUseCase;
 import com.hydroyura.eta.dictionary.application.usecase.ResetWordLearningAttempt;
 import com.hydroyura.eta.dictionary.application.usecase.ResetWordLearningUseCase;
+import com.hydroyura.eta.dictionary.application.usecase.UpdateWordInDictionaryAttempt;
+import com.hydroyura.eta.dictionary.application.usecase.UpdateWordInDictionaryUseCase;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
@@ -106,5 +109,15 @@ public class DictionaryModuleConfig {
     @Bean
     IncrementWordRepetitions incrementWordRepetitions(IncrementWordRepetitionsAttempt attempt) {
         return new IncrementWordRepetitionsUseCase(attempt);
+    }
+
+    @Bean
+    UpdateWordInDictionaryAttempt updateWordInDictionaryAttempt(DictionaryRepository repository) {
+        return new UpdateWordInDictionaryAttempt(repository);
+    }
+
+    @Bean
+    UpdateWordInDictionary updateWordInDictionary(UpdateWordInDictionaryAttempt attempt) {
+        return new UpdateWordInDictionaryUseCase(attempt);
     }
 }

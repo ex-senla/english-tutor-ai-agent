@@ -20,6 +20,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_TEACHER_STUD
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_THREADS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ADMIN_THREAD_VIEW;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_DEDUP;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_REMARK;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TOPIC;
@@ -88,7 +89,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(140);
+        assertThat(expected).as("golden table self-check").isEqualTo(144);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -117,6 +118,7 @@ class StateMachineTransitionSetTest {
         pairs.add(new Pair(INITIAL, Commands.REGISTER));
         pairs.add(new Pair(INITIAL, Commands.HELP));
         pairs.add(new Pair(ACTIVE, Commands.NEW));
+        pairs.add(new Pair(ACTIVE, Commands.REGISTER));
         pairs.add(new Pair(ACTIVE, Commands.LIST));
         pairs.add(new Pair(ACTIVE, Commands.HELP));
         pairs.add(new Pair(ACTIVE, Commands.FIND));
@@ -168,6 +170,7 @@ class StateMachineTransitionSetTest {
                 new Pair(AWAITING_POS, Callbacks.POS),
                 new Pair(AWAITING_TRANSLATION_CHOICE, Callbacks.TRANSLATION),
                 new Pair(AWAITING_TRANSLATION_CHOICE, Callbacks.POS_CHANGE),
+                new Pair(AWAITING_DEDUP, Callbacks.DEDUP),
                 new Pair(STUDENT_SEARCH, Callbacks.STUDENT),
                 new Pair(STUDENT_SEARCH, Callbacks.BACK),
                 new Pair(AWAITING_EXERCISE_TYPE, Callbacks.EXERCISE),

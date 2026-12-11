@@ -174,6 +174,15 @@ public final class Messages {
             🔄 Слово уже есть в словаре '%s' (%s)
             Переводы: %s""";
 
+    public static final String WORD_DEDUP_PROMPT = """
+            🔄 Слово '%s' уже есть в словаре (%s)
+            Переводы: %s
+
+            Обновить переводы или пропустить?""";
+
+    public static final String WORD_UPDATED = """
+            ✅ Переводы слова '%s' обновлены: %s""";
+
     public static final String DICTIONARY_EMPTY = "📚 Словарь пуст.";
 
     public static final String DICTIONARY_PDF_CAPTION = "Словарь: %s";

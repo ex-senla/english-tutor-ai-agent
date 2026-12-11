@@ -15,12 +15,13 @@ import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
 import com.hydroyura.eta.student.api.lesson.AddWordToLessonCommand;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import com.hydroyura.eta.student.api.student.StudentQuery;
+import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import static com.hydroyura.eta.chatbot.view.Messages.WORD_ALREADY_EXISTS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
 import static com.hydroyura.eta.chatbot.view.Messages.WORD_POS_TRANSLATIONS;
 
 /**
@@ -63,9 +64,9 @@ public class LessonWordSupport {
         try {
             addWordToDictionaryAndLesson(chat, wordValue, translations, pos);
         } catch (WordAlreadyExistsException e) {
-            chat.updateState(ChatState.IN_LESSON);
-            return LessonView.lessonKeyboard(
-                    WORD_ALREADY_EXISTS.formatted(wordValue, WordView.posLabel(pos), String.join(", ", translations)));
+            chat.putStringList(WORD_TRANSLATIONS, List.copyOf(translations));
+            chat.updateState(ChatState.AWAITING_DEDUP);
+            return WordView.dedupPrompt(wordValue, pos, translations);
         }
         chat.updateState(ChatState.IN_LESSON);
         return LessonView.lessonKeyboard(

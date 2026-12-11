@@ -19,7 +19,7 @@ public final class WordInfo {
 
     private final Word word;
 
-    private final Set<String> translations;
+    private Set<String> translations;
 
     private PartOfSpeech partOfSpeech;
 
@@ -67,6 +67,14 @@ public final class WordInfo {
     public void setPartOfSpeech(PartOfSpeech partOfSpeech) {
         Objects.requireNonNull(partOfSpeech, "PartOfSpeech must not be null");
         this.partOfSpeech = partOfSpeech;
+    }
+
+    /**
+     * Заменяет переводы существующего слова (обновление при повторном вводе дубля).
+     */
+    public void updateTranslations(Set<String> translations) {
+        Objects.requireNonNull(translations, "Translations must not be null");
+        this.translations = Set.copyOf(translations);
     }
 
     public void incrementRepetition() {

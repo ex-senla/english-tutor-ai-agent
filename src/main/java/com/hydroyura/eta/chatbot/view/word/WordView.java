@@ -9,11 +9,13 @@ import com.hydroyura.eta.dictionary.api.word.WordStatus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static com.hydroyura.eta.chatbot.view.Messages.INVALID_INPUT;
 import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATION_PROMPT;
 import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATION_SUGGESTIONS_FAILED;
+import static com.hydroyura.eta.chatbot.view.Messages.WORD_DEDUP_PROMPT;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
 public class WordView {
@@ -135,6 +137,23 @@ public class WordView {
 
                         Введите переводы на русском""".formatted(INVALID_INPUT)
         );
+    }
+
+    /**
+     * Экран выбора действия при дубликате слова: обновить переводы или пропустить.
+     */
+    public static ActionResult dedupPrompt(String word, PartOfSpeech pos, Set<String> translations) {
+        return new ActionResult.TextWithInlineKeyboard(
+                WORD_DEDUP_PROMPT.formatted(word, posLabel(pos), String.join(", ", translations)),
+                dedupKeyboard());
+    }
+
+    private static List<List<ActionResult.InlineButton>> dedupKeyboard() {
+        return List.of(List.of(
+                new ActionResult.InlineButton(Buttons.UPDATE_TRANSLATIONS,
+                        createCallbackData(Callbacks.DEDUP, Callbacks.DEDUP_UPDATE)),
+                new ActionResult.InlineButton(Buttons.SKIP_DEDUP,
+                        createCallbackData(Callbacks.DEDUP, Callbacks.DEDUP_SKIP))));
     }
 
 }

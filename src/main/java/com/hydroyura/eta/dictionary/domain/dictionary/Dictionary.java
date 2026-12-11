@@ -3,7 +3,9 @@ package com.hydroyura.eta.dictionary.domain.dictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import java.util.Objects;
 import com.hydroyura.eta.dictionary.api.dictionary.WordAlreadyExistsException;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
+import com.hydroyura.eta.dictionary.domain.word.exception.WordNotFoundException;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -29,5 +31,18 @@ public final class Dictionary {
             throw new WordAlreadyExistsException(wordInfo.getWord().value());
         }
         this.wordInfos.add(wordInfo);
+    }
+
+    /**
+     * Обновляет переводы и часть речи существующего слова (без учёта регистра),
+     * не меняя статистику повторений.
+     */
+    public void updateWord(String wordValue, Set<String> translations, PartOfSpeech partOfSpeech) {
+        var existing = wordInfos.stream()
+                .filter(w -> w.getWord().value().equalsIgnoreCase(wordValue))
+                .findFirst()
+                .orElseThrow(() -> new WordNotFoundException(wordValue));
+        existing.updateTranslations(translations);
+        existing.setPartOfSpeech(partOfSpeech);
     }
 }
