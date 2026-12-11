@@ -65,6 +65,7 @@ public class DefaultResponsesConfig {
         responses.put(ChatState.AWAITING_POS, new ActionResult.TextResponse(CHOOSE_POS));
         responses.put(ChatState.AWAITING_TRANSLATION_CHOICE, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
         responses.put(ChatState.AWAITING_MANUAL_TRANSLATION, new ActionResult.TextResponse(TRANSLATION_PROMPT));
+        responses.put(ChatState.AWAITING_DEDUP, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
         responses.put(ChatState.STUDENT_SEARCH, new ActionResult.TextResponse(SEARCH_PROMPT));
         responses.put(ChatState.AWAITING_EXERCISE_TYPE, new ActionResult.TextResponse(CHOOSE_EXERCISE_TYPE));
         responses.put(ChatState.AWAITING_EXERCISE_TOPIC, new ActionResult.TextResponse(TOPIC_SELECTION));

@@ -58,6 +58,10 @@ public final class Buttons {
 
     public static final String OWN_TRANSLATION = "✍️ Свой перевод";
 
+    public static final String UPDATE_TRANSLATIONS = "🔄 Обновить переводы";
+
+    public static final String SKIP_DEDUP = "⏭ Пропустить";
+
     public static final String DICTIONARY = "📚 Словарь";
 
     public static final String EXPORT_PDF = "📄 Экспорт в PDF";

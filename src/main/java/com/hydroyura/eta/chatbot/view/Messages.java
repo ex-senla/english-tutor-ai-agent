@@ -86,6 +86,10 @@ public final class Messages {
 
     public static final String EXERCISE_PUBLISHED_TEMPLATE = "🔗 Упражнение опубликовано. Ссылка для ученика:\n%s";
 
+    public static final String EXERCISE_PDF_CAPTION = "Упражнение";
+
+    public static final String EXERCISE_ANSWERS_PDF_CAPTION = "Ответы (для учителя)";
+
     public static final String EXERCISE_ALREADY_PUBLISHED = "⚠️ Упражнение уже опубликовано.";
 
     public static final String EXERCISE_STARTED_NOTIFICATION = "✍️ Ученик %s начал решать упражнение.";
@@ -159,6 +163,9 @@ public final class Messages {
 
     public static final String UNKNOWN_COMMAND = "Неизвестная команда. /help — список команд";
 
+    public static final String ALREADY_REGISTERED =
+            "Вы уже зарегистрированы. Личный кабинет — /account, список команд — /help";
+
     public static final String USE_BUTTONS_BELOW = "Используйте кнопки ниже";
 
     public static final String PLEASE_SEND_TEXT = "Пожалуйста, отправьте текст";
@@ -170,6 +177,15 @@ public final class Messages {
     public static final String WORD_ALREADY_EXISTS = """
             🔄 Слово уже есть в словаре '%s' (%s)
             Переводы: %s""";
+
+    public static final String WORD_DEDUP_PROMPT = """
+            🔄 Слово '%s' уже есть в словаре (%s)
+            Переводы: %s
+
+            Обновить переводы или пропустить?""";
+
+    public static final String WORD_UPDATED = """
+            ✅ Переводы слова '%s' обновлены: %s""";
 
     public static final String DICTIONARY_EMPTY = "📚 Словарь пуст.";
 
@@ -212,9 +228,9 @@ public final class Messages {
             • ➕ Новый студент — добавить ученика
             • 👥 Мои студенты — список учеников и ведение уроков
             • 📚 Словарь ученика — слова и их статусы
-            • 🎯 Упражнения — генерация упражнений по теме с PDF
+            • 🎯 Упражнения — генерация упражнений по теме (PDF + интерактивная ссылка для ученика)
 
-            Управление — кнопками главного меню ниже.
+            Управление — командами меню (☰ в Telegram).
             Поддержка и подписки — в «👤 Личный кабинет».""";
 
     // --- поддержка ---

@@ -75,7 +75,8 @@ class ChatFlowTest {
                 ChatState.IN_LESSON,
                 ChatState.AWAITING_POS,
                 ChatState.AWAITING_TRANSLATION_CHOICE,
-                ChatState.AWAITING_MANUAL_TRANSLATION);
+                ChatState.AWAITING_MANUAL_TRANSLATION,
+                ChatState.AWAITING_DEDUP);
         assertThat(byFlow.get(ChatFlow.EXERCISE)).containsExactly(
                 ChatState.AWAITING_EXERCISE_TYPE,
                 ChatState.AWAITING_EXERCISE_TOPIC,
@@ -88,11 +89,11 @@ class ChatFlowTest {
 
         assertThat(byFlow.get(ChatFlow.REGISTRATION)).hasSize(2);
         assertThat(byFlow.get(ChatFlow.MAIN)).hasSize(17);
-        assertThat(byFlow.get(ChatFlow.LESSON)).hasSize(4);
+        assertThat(byFlow.get(ChatFlow.LESSON)).hasSize(5);
         assertThat(byFlow.get(ChatFlow.EXERCISE)).hasSize(8);
 
         var total = byFlow.values().stream().mapToInt(List::size).sum();
         assertThat(total).isEqualTo(ChatState.values().length);
-        assertThat(ChatState.values()).hasSize(31);
+        assertThat(ChatState.values()).hasSize(32);
     }
 }

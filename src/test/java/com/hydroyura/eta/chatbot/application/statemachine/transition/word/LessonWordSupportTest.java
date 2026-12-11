@@ -78,14 +78,15 @@ class LessonWordSupportTest {
     }
 
     @Test
-    void shouldReturnDuplicateFeedback() {
+    void shouldReturnDedupPromptOnDuplicate() {
         when(addWordToDictionary.execute(any())).thenThrow(new WordAlreadyExistsException("apple"));
         var chat = chat();
 
         var result = support.addWord(chat, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
 
-        assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
-        assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains("уже есть в словаре");
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_DEDUP);
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).contains("уже есть в словаре");
     }
 
     @Test

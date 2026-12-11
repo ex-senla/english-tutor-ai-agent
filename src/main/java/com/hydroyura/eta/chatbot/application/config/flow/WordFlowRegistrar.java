@@ -7,12 +7,16 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingman
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingpos.PosCbAwaitingPosTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingtranslationchoice.PosChangeCbAwaitingTranslationChoiceTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingtranslationchoice.TranslationCbAwaitingTranslationChoiceTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.word.DedupCbAwaitingDedupTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
+import com.hydroyura.eta.student.api.student.StudentQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_DEDUP;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_MANUAL_TRANSLATION;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_TRANSLATION_CHOICE;
@@ -27,6 +31,10 @@ public class WordFlowRegistrar implements TransitionRegistrar {
 
     private final LlmRateLimitSupport rateLimitSupport;
 
+    private final StudentQuery studentQuery;
+
+    private final UpdateWordInDictionary updateWordInDictionary;
+
     @Override
     public void register(StateMachine stateMachine) {
         stateMachine.onCallback(AWAITING_POS, Callbacks.POS,
@@ -37,5 +45,7 @@ public class WordFlowRegistrar implements TransitionRegistrar {
                 new PosChangeCbAwaitingTranslationChoiceTransition());
         stateMachine.onInput(AWAITING_MANUAL_TRANSLATION,
                 new InputAwaitingManualTranslationTransition(lessonWordSupport));
+        stateMachine.onCallback(AWAITING_DEDUP, Callbacks.DEDUP,
+                new DedupCbAwaitingDedupTransition(studentQuery, updateWordInDictionary));
     }
 }
