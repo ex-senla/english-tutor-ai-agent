@@ -2,7 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.studentsea
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -13,7 +13,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -48,9 +47,8 @@ class StudentSearchTransitionTest {
     @Test
     void shouldReturnNothingFoundOnBlankFragmentWithoutQuery() {
         var findTeacher = mock(FindTeacher.class);
-        var teacherDirectory = mock(TeacherDirectory.class);
         var studentQuery = mock(StudentQuery.class);
-        var resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
+        var resolver = new ChatTeacherResolver(findTeacher);
         var transition = new InputStudentSearchTransition(resolver, studentQuery, new ChatbotSearchProperties());
 
         var chat = Chat.ofDefaults(new ChatId(1L));
@@ -60,7 +58,7 @@ class StudentSearchTransitionTest {
 
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).isEqualTo(SEARCH_NOTHING_FOUND);
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_SEARCH);
-        verifyNoInteractions(findTeacher, teacherDirectory, studentQuery);
+        verifyNoInteractions(findTeacher, studentQuery);
     }
 
     @Test
@@ -181,7 +179,7 @@ class StudentSearchTransitionTest {
         assertThat(((ActionResult.EditMessageText) result).text()).isEqualTo(STUDENT_NOT_FOUND_OR_DELETED);
     }
 
-    private ActingTeacherResolver resolver(FindTeacher findTeacher) {
-        return new ActingTeacherResolver(findTeacher, mock(TeacherDirectory.class));
+    private ChatTeacherResolver resolver(FindTeacher findTeacher) {
+        return new ChatTeacherResolver(findTeacher);
     }
 }

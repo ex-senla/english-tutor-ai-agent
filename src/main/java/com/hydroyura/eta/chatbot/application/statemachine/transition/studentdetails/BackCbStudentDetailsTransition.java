@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -16,7 +16,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_
 @RequiredArgsConstructor
 public class BackCbStudentDetailsTransition implements Transition<Action.Callback> {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 
@@ -25,7 +25,7 @@ public class BackCbStudentDetailsTransition implements Transition<Action.Callbac
         chat.updateState(ChatState.STUDENT_OPTIONS);
         var studentId = chat.get(SELECTED_STUDENT_ID, String.class);
 
-        var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
+        var studentIds = resolver.studentIds(chat.getId().chatId());
         var name = studentQuery.findStudentsByIds(studentIds).stream()
                 .filter(s -> s.id().value().toString().equals(studentId))
                 .map(StudentInfo::name)

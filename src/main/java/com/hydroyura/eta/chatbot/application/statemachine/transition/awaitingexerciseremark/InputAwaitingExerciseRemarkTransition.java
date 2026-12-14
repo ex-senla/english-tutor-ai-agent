@@ -50,7 +50,7 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
 
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
-        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.GENERATE)) {
+        if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             return previousReviewWithMessage(chat, LLM_RATE_LIMIT_EXCEEDED);
         }
 

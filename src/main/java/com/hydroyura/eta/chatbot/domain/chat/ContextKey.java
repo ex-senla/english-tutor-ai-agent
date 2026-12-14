@@ -40,7 +40,6 @@ public enum ContextKey {
     WORD_SELECTION("wordSelection", Set.class),
     WORD_FILTER("wordFilter", String.class),
     SELECTION_PAGE("selectionPage", Integer.class),
-    ACTING_TEACHER_ID("actingTeacherId", String.class),
     SUPPORT_THREAD_ID("supportThreadId", String.class),
     ADMIN_SELECTED_TEACHER_ID("adminSelectedTeacherId", String.class),
     ADMIN_SELECTED_TEACHER_NAME("adminSelectedTeacherName", String.class);

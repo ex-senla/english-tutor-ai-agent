@@ -47,9 +47,9 @@ public final class StudentSupport {
      * Обрабатывает выбор ученика из списка/поиска: если ученик не найден (удалён или не существует),
      * показывает «Ученик не найден или удалён» и актуальный список, не засоряя контекст.
      */
-    public static ActionResult selectStudentOrNotFound(ActingTeacherResolver resolver, StudentQuery studentQuery,
+    public static ActionResult selectStudentOrNotFound(ChatTeacherResolver resolver, StudentQuery studentQuery,
             Chat chat, String studentId, int messageId) {
-        var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
+        var studentIds = resolver.studentIds(chat.getId().chatId());
         var students = studentQuery.findStudentsByIds(studentIds);
 
         var selected = students.stream()

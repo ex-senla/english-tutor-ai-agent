@@ -56,7 +56,7 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
     }
 
     private ActionResult generate(Chat chat, Set<WordInfoId> wordIds) {
-        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.GENERATE)) {
+        if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             reset(chat);
             return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED, StudentView.optionsKeyboard());
         }

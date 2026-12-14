@@ -4,7 +4,7 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProp
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.NewStudentTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentdelete.BackCbAwaitingStudentDeleteTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentdelete.DeleteConfirmCbAwaitingStudentDeleteTransition;
@@ -57,7 +57,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENTS_LIST;
 @RequiredArgsConstructor
 public class StudentsFlowRegistrar implements TransitionRegistrar {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 

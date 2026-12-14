@@ -8,7 +8,6 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.admin.AdminView;
 import lombok.RequiredArgsConstructor;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_ACCESS_DENIED;
 
 @RequiredArgsConstructor
@@ -22,7 +21,6 @@ public class AdminCmdActiveTransition implements Transition<Action> {
             return new ActionResult.TextResponse(ADMIN_ACCESS_DENIED);
         }
 
-        chat.remove(ACTING_TEACHER_ID);
         chat.updateState(ChatState.ADMIN_MENU);
         return AdminView.menu();
     }

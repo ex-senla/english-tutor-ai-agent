@@ -28,7 +28,6 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SUPPORT_THREAD_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,14 +42,14 @@ class AccountSupportTransitionsTest {
 
     @Test
     void accountShouldShowProfileWithActiveStudentCount() {
-        var resolver = mock(ActingTeacherResolver.class);
+        var resolver = mock(ChatTeacherResolver.class);
         var teacherDirectory = mock(TeacherDirectory.class);
         var studentQuery = mock(StudentQuery.class);
 
         var teacherId = TeacherId.generate();
         var active = StudentId.generate();
-        when(resolver.actingTeacherId(any(), any())).thenReturn(teacherId);
-        when(resolver.actingStudentIds(any(), any())).thenReturn(Set.of(active));
+        when(resolver.teacherId(1L)).thenReturn(teacherId);
+        when(resolver.studentIds(1L)).thenReturn(Set.of(active));
         when(teacherDirectory.findById(teacherId)).thenReturn(Optional.of(new TeacherInfo(teacherId, "Anna", false)));
         when(studentQuery.findStudentsByIds(Set.of(active))).thenReturn(List.of(new StudentInfo(active, "Ivan")));
 
@@ -110,17 +109,21 @@ class AccountSupportTransitionsTest {
     }
 
     @Test
-    void startShouldClearImpersonationAndRenderMenu() {
+    void startShouldClearWordFlowKeysKeepSelectedStudentAndRenderMenu() {
         var activeMenuSupport = mock(ActiveMenuSupport.class);
         when(activeMenuSupport.render(any())).thenReturn(MenuView.activeMenu());
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);
-        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
+        chat.put(com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID,
+                StudentId.generate().value().toString());
+        chat.put(com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE, "house");
 
         var result = new StartCmdTransition(activeMenuSupport).transit(chat, new Action.Command("/start"));
 
-        assertThat(chat.contextView()).doesNotContainKey(ACTING_TEACHER_ID.getValue());
+        assertThat(chat.contextView())
+                .containsKey(com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID.getValue())
+                .doesNotContainKey(com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE.getValue());
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
     }

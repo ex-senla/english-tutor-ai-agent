@@ -11,9 +11,8 @@ public class AdminTeacherStudentsCbTransition implements Transition<Action.Callb
 
     private final CallbackDispatcher dispatcher;
 
-    public AdminTeacherStudentsCbTransition(ImpersonateCbAdminTransition impersonate, BackCbAdminTransition back) {
+    public AdminTeacherStudentsCbTransition(BackCbAdminTransition back) {
         this.dispatcher = CallbackDispatcher.builder()
-                .subAction(Callbacks.IMPERSONATE, CallbackDispatcher.fromTransition(impersonate))
                 .exact(Callbacks.BACK, Callbacks.TEACHERS, CallbackDispatcher.fromTransition(back))
                 .build();
     }

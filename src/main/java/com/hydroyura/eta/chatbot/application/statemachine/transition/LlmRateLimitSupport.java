@@ -2,38 +2,35 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition;
 
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
-import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
  * Guard-обёртка проверки лимита LLM-вызовов в переходах чатбота.
  *
- * <p>Резолвит действующего учителя через {@link ActingTeacherResolver} (имперсонация расходует
- * bucket действующего учителя, а не админа) и вызывает {@link LlmRateLimiter#tryAcquire}.</p>
+ * <p>Резолвит учителя текущего Telegram-чата через {@link ChatTeacherResolver} и вызывает
+ * {@link LlmRateLimiter#tryAcquire}.</p>
  */
 @Component
 public final class LlmRateLimitSupport {
 
-    private final ActingTeacherResolver actingTeacherResolver;
+    private final ChatTeacherResolver resolver;
 
     private final LlmRateLimiter rateLimiter;
 
-    public LlmRateLimitSupport(ActingTeacherResolver actingTeacherResolver, LlmRateLimiter rateLimiter) {
-        this.actingTeacherResolver = Objects.requireNonNull(actingTeacherResolver,
-                "actingTeacherResolver must not be null");
+    public LlmRateLimitSupport(ChatTeacherResolver resolver, LlmRateLimiter rateLimiter) {
+        this.resolver = Objects.requireNonNull(resolver, "resolver must not be null");
         this.rateLimiter = Objects.requireNonNull(rateLimiter, "rateLimiter must not be null");
     }
 
     /**
-     * Проверяет (и при разрешении потребляет) лимит группы {@code group} для действующего учителя.
+     * Проверяет (и при разрешении потребляет) лимит группы {@code group} для учителя текущего чата.
      */
-    public boolean allowed(Chat chat, Long chatId, LlmRateGroup group) {
-        Objects.requireNonNull(chat, "chat must not be null");
+    public boolean allowed(Long chatId, LlmRateGroup group) {
         Objects.requireNonNull(chatId, "chatId must not be null");
         Objects.requireNonNull(group, "group must not be null");
 
-        var teacherId = actingTeacherResolver.actingTeacherId(chat, chatId);
+        var teacherId = resolver.teacherId(chatId);
         return rateLimiter.tryAcquire(group, teacherId);
     }
 }

@@ -5,14 +5,17 @@ Append-only журнал аудита чувствительных write-дей�
 ## Модель
 
 - `AdminAuditLog` (агрегат): `AdminAuditLogId` (`@Identity`), `TeacherId actorTeacherId` (`@Association`,
-  реальный админ текущего Telegram-чата, не имперсонированный учитель), `AdminAuditAction`,
+  администратор текущего Telegram-чата), `AdminAuditAction`,
   `AdminAuditTargetType`, `targetId` (UUID, полиморфная цель — TEACHER или SUPPORT_THREAD), `createdAt`,
   `metadata` (nullable сырой JSON-строкой; в v1 всегда `null`).
 - Неизменяемый агрегат без мутирующих методов; статическая фабрика
   `record(id, actorTeacherId, action, targetType, targetId, createdAt, metadata)`.
-- `AdminAuditAction` — ровно четыре аудируемых действия: `IMPERSONATION_START`, `IMPERSONATION_END`,
-  `SUPPORT_THREAD_CLOSE`, `SUPPORT_THREAD_REPLY`.
-- `AdminAuditTargetType` — `TEACHER`, `SUPPORT_THREAD`.
+- `AdminAuditAction` — ровно четыре значения: `SUPPORT_THREAD_CLOSE` и `SUPPORT_THREAD_REPLY` —
+  аудируемые действия поддержки (новые записи создаёт только модуль `support`);
+  `IMPERSONATION_START`/`IMPERSONATION_END` — legacy (#149): сохранены для чтения исторических
+  записей, новые не создаются.
+- `AdminAuditTargetType` — `SUPPORT_THREAD` (новые записи) и legacy `TEACHER` (только исторические
+  записи имперсонации).
 
 ## Публичные порты (`api/audit`)
 
@@ -56,8 +59,9 @@ Append-only журнал аудита чувствительных write-дей�
 
 - `support`-действия (`SUPPORT_THREAD_CLOSE`/`SUPPORT_THREAD_REPLY`) пишут аудит внутри своих
   `@Transactional`-use cases — сбой записи аудита откатывает действие в той же транзакции.
-- `chatbot`-имперсонация (`IMPERSONATION_START`/`IMPERSONATION_END`) пишет аудит в переходе до
-  мутации `Chat` — сбой аудита прерывает переход, и `chatService.save(chat)` не вызывается
-  (гарантия «сбой аудита ⇒ действие не сохранено» порядком операций, без единой транзакции).
 - При `author=ADMIN` с пустым актором `AppendSupportMessageAttempt` отклоняет действие fail-loud
   (`NullPointerException`), а не молча пропускает аудит.
+- Имперсонация удалена в #149: `chatbot` больше не зависит от `audit` (признак работы от имени
+  учителя не пишется и не читается). Исторические записи `IMPERSONATION_START`/`IMPERSONATION_END`
+  остаются читаемыми через `FindAdminAuditLog.findAll()`; #150 (нет `IMPERSONATION_END` при `/start`)
+  закрыт как неактуальный (superseded by #149).

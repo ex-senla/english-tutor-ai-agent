@@ -92,14 +92,9 @@ class AdminCallbackDispatchTest {
     }
 
     @Test
-    void adminTeacherStudentsShouldDispatchImpersonateAndBackTeachers() {
-        var impersonate = mock(ImpersonateCbAdminTransition.class);
+    void adminTeacherStudentsShouldDispatchBackTeachersOnly() {
         var back = mock(BackCbAdminTransition.class);
-        var transition = new AdminTeacherStudentsCbTransition(impersonate, back);
-
-        var impersonateCallback = Action.callback("adm:imp:123e4567-e89b-12d3-a456-426614174000", 1);
-        transition.transit(chat, impersonateCallback);
-        verify(impersonate).transit(chat, impersonateCallback);
+        var transition = new AdminTeacherStudentsCbTransition(back);
 
         var backCallback = Action.callback("adm:back:teachers", 1);
         transition.transit(chat, backCallback);
@@ -107,16 +102,42 @@ class AdminCallbackDispatchTest {
     }
 
     @Test
-    void adminTeacherStudentsShouldFallBackOnUnknown() {
-        var impersonate = mock(ImpersonateCbAdminTransition.class);
+    void adminTeacherStudentsShouldFallBackOnUnknownAndStaleImp() {
         var back = mock(BackCbAdminTransition.class);
-        var transition = new AdminTeacherStudentsCbTransition(impersonate, back);
+        var transition = new AdminTeacherStudentsCbTransition(back);
 
-        var result = transition.transit(chat, Action.callback("adm:unknown", 1));
+        for (var raw : List.of("adm:unknown", "adm:imp:123e4567-e89b-12d3-a456-426614174000")) {
+            var result = transition.transit(chat, Action.callback(raw, 1));
 
-        assertThat(result).isEqualTo(new ActionResult.TextResponse(USE_BUTTONS_BELOW));
-        verify(impersonate, never()).transit(any(), any());
+            assertThat(result).isEqualTo(new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+        }
         verify(back, never()).transit(any(), any());
+    }
+
+    @Test
+    void admImpCallbackShouldFallBackInEveryAdminState() {
+        var transitions = List.of(
+                new AdminMenuCbTransition(mock(TeachersCbAdminTransition.class),
+                        mock(ThreadsCbAdminTransition.class), mock(BackCbAdminTransition.class)),
+                new AdminTeachersCbTransition(mock(TeacherCbAdminTeachersTransition.class),
+                        mock(BackCbAdminTransition.class)),
+                new AdminTeacherStudentsCbTransition(mock(BackCbAdminTransition.class)),
+                new AdminThreadsCbTransition(mock(ThreadCbAdminThreadsTransition.class),
+                        mock(BackCbAdminTransition.class)),
+                new AdminThreadViewCbTransition(mock(CloseCbAdminThreadViewTransition.class),
+                        mock(BackCbAdminTransition.class)));
+        var callback = Action.callback("adm:imp:123e4567-e89b-12d3-a456-426614174000", 1);
+
+        for (var transition : transitions) {
+            var stateBefore = chat.getState();
+            var contextBefore = chat.contextView();
+
+            var result = transition.transit(chat, callback);
+
+            assertThat(result).isEqualTo(new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+            assertThat(chat.getState()).isEqualTo(stateBefore);
+            assertThat(chat.contextView()).isEqualTo(contextBefore);
+        }
     }
 
     @Test

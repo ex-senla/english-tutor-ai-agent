@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ONBOARDING_REVIEW;
+import static com.hydroyura.eta.chatbot.view.Messages.USE_BUTTONS_BELOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OnboardingE2ETest extends BotE2eTestBase {
@@ -35,7 +36,7 @@ class OnboardingE2ETest extends BotE2eTestBase {
     }
 
     @Test
-    void shouldShowReviewOnImpersonatedAccountWithoutChangingActingTeacherFlag() {
+    void shouldShowReviewOnOwnAccountAfterViewingOtherTeacher() {
         register(CHAT_ID, "Admin");
         register(TEACHER_B_CHAT_ID, "TeacherB");
         setAdmin(CHAT_ID, true);
@@ -46,17 +47,25 @@ class OnboardingE2ETest extends BotE2eTestBase {
         var teacherBId = teacherId(TEACHER_B_CHAT_ID);
         botTester.callback("adm:teacher:" + teacherBId);
         botTester.callback("adm:imp:" + teacherBId);
+
+        assertThat(botTester.chatState()).isEqualTo("ADMIN_TEACHER_STUDENTS");
+        assertThat(botTester.lastMessage().text()).isEqualTo(USE_BUTTONS_BELOW);
+        var onboardingBefore = onboardingCompletedFor(teacherBId);
+
+        botTester.command("/start");
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
 
         botTester.button(Buttons.ACCOUNT);
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        assertThat(botTester.lastMessage().text()).contains("Admin");
 
         botTester.reset();
         botTester.callback("account:onboarding");
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
         assertThat(botTester.lastMessage().text()).contains(ONBOARDING_REVIEW);
-        assertThat(onboardingCompletedFor(teacherBId)).isEqualTo(true);
+        assertThat(onboardingCompletedFor(teacherBId)).isEqualTo(onboardingBefore);
+        assertThat(onboardingCompletedFor(teacherId(CHAT_ID))).isEqualTo(true);
     }
 
     private void register(String name) {

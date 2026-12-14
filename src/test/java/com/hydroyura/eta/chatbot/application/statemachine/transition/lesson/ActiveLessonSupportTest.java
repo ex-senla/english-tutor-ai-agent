@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.lesson;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
@@ -22,7 +22,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
 import java.util.List;
@@ -31,7 +30,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
@@ -54,8 +52,6 @@ class ActiveLessonSupportTest {
 
     private final FindTeacher findTeacher = mock(FindTeacher.class);
 
-    private final TeacherDirectory teacherDirectory = mock(TeacherDirectory.class);
-
     private final FindActiveLesson findActiveLesson = mock(FindActiveLesson.class);
 
     private final EndLesson endLesson = mock(EndLesson.class);
@@ -64,13 +60,13 @@ class ActiveLessonSupportTest {
 
     private final FindWords findWords = mock(FindWords.class);
 
-    private final ActingTeacherResolver resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
+    private final ChatTeacherResolver resolver = new ChatTeacherResolver(findTeacher);
 
     private final ActiveLessonSupport support = new ActiveLessonSupport(resolver, findActiveLesson, endLesson,
             studentQuery, findWords);
 
     @Test
-    void shouldReturnActiveLessonsOfActingTeacherInRepositoryOrder() {
+    void shouldReturnActiveLessonsOfChatTeacherInRepositoryOrder() {
         var studentA = StudentId.generate();
         var studentB = StudentId.generate();
         var lessonA = LessonId.generate();
@@ -86,25 +82,6 @@ class ActiveLessonSupportTest {
 
         assertThat(result).extracting(ActiveLesson::lessonId).containsExactly(lessonA, lessonB);
         assertThat(result).extracting(ActiveLesson::studentName).containsExactly("Анна", "Борис");
-    }
-
-    @Test
-    void shouldUseImpersonatedTeacherStudentsWhenImpersonating() {
-        var teacherId = TeacherId.generate();
-        var actingStudent = StudentId.generate();
-        var lessonId = LessonId.generate();
-        var chat = chat();
-        chat.put(ACTING_TEACHER_ID, teacherId.value().toString());
-        when(teacherDirectory.getStudentIds(teacherId)).thenReturn(Set.of(actingStudent));
-        when(findActiveLesson.findActiveByStudentIds(Set.of(actingStudent))).thenReturn(List.of(
-                new ActiveLessonSummary(lessonId, actingStudent, Instant.parse("2026-01-01T10:00:00Z"))));
-        when(studentQuery.findStudentsByIds(Set.of(actingStudent))).thenReturn(List.of(
-                new StudentInfo(actingStudent, "Анна")));
-
-        var result = support.activeLessons(chat);
-
-        assertThat(result).hasSize(1);
-        verify(findTeacher, never()).getStudentIds(any());
     }
 
     @Test
@@ -138,21 +115,11 @@ class ActiveLessonSupportTest {
     }
 
     @Test
-    void shouldReturnEmptyListOnCorruptedActingTeacherIdWithoutException() {
-        var chat = chat();
-        chat.put(ACTING_TEACHER_ID, "not-a-uuid");
-
-        assertThat(support.activeLessons(chat)).isEmpty();
-        verify(findActiveLesson, never()).findActiveByStudentIds(any());
-    }
-
-    @Test
     void resumeShouldSetLessonContextAndClearInterruptedFlowKeys() {
         var studentId = StudentId.generate();
         var lessonId = LessonId.generate();
         var chat = chat();
         chat.updateState(ChatState.AWAITING_TRANSLATION_CHOICE);
-        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
         chat.put(WORD_VALUE, "house");
         chat.put(WORD_POS, PartOfSpeech.NOUN);
         chat.putStringList(WORD_TRANSLATIONS, List.of("дом"));
@@ -166,7 +133,6 @@ class ActiveLessonSupportTest {
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
         assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
-        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isNotNull();
         assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), WORD_POS.getValue(),
                 WORD_TRANSLATIONS.getValue(), EXERCISE_TYPE.getValue(), SUPPORT_THREAD_ID.getValue(),
                 ADMIN_SELECTED_TEACHER_ID.getValue());
@@ -186,7 +152,6 @@ class ActiveLessonSupportTest {
         var startedAt = Instant.parse("2026-12-14T10:00:00Z");
         var chat = chat();
         chat.updateState(ChatState.IN_LESSON);
-        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
         chat.put(SELECTED_STUDENT_ID, StudentId.generate().value().toString());
         chat.put(WORD_VALUE, "house");
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
@@ -206,7 +171,6 @@ class ActiveLessonSupportTest {
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
-        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isNotNull();
         assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), EXERCISE_TYPE.getValue(),
                 SUPPORT_THREAD_ID.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {

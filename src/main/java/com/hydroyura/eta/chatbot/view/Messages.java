@@ -266,7 +266,8 @@ public final class Messages {
 
     public static final String ADMIN_TEACHERS_HINT = "Выберите учителя из списка или вернитесь назад";
 
-    public static final String ADMIN_TEACHER_STUDENTS_HINT = "Выберите действие: войти от имени учителя или вернуться";
+    public static final String ADMIN_TEACHER_STUDENTS_HINT =
+            "Только просмотр: вернитесь к списку учителей кнопкой «🔙 Назад»";
 
     public static final String ADMIN_THREADS_HINT = "Выберите обращение из списка или вернитесь назад";
 
@@ -277,7 +278,5 @@ public final class Messages {
     public static final String ADMIN_THREAD_NOT_FOUND = "Диалог не найден. Вернитесь к списку обращений";
 
     public static final String SUPPORT_ANSWER_PREFIX = "📬 Ответ поддержки:\n";
-
-    public static final String IMPERSONATION_INDICATOR = "👤 Работа от имени: %s";
 
 }

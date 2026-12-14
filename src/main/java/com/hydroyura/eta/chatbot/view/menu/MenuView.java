@@ -11,7 +11,6 @@ import java.util.List;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ACTIVE_LESSONS_MORE;
 import static com.hydroyura.eta.chatbot.view.Messages.ACTIVE_LESSON_LINE;
-import static com.hydroyura.eta.chatbot.view.Messages.IMPERSONATION_INDICATOR;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
 public final class MenuView {
@@ -21,44 +20,39 @@ public final class MenuView {
      */
     static final int MAX_ACTIVE_LESSONS = 10;
 
+    private static final String MENU_TITLE = "Главное меню";
+
     private MenuView() {
     }
 
     public static ActionResult activeMenu() {
-        return activeMenu(null, null, null, List.of());
+        return activeMenu(null, null, List.of());
     }
 
     public static ActionResult activeMenu(Integer cleanupMessageId) {
-        return activeMenu(null, null, cleanupMessageId, List.of());
+        return activeMenu(null, cleanupMessageId, List.of());
     }
 
-    public static ActionResult activeMenu(TeacherInfo teacherInfo, String actingTeacherName) {
-        return activeMenu(teacherInfo, actingTeacherName, null, List.of());
+    public static ActionResult activeMenu(TeacherInfo teacherInfo, Integer cleanupMessageId) {
+        return activeMenu(teacherInfo, cleanupMessageId, List.of());
     }
 
-    public static ActionResult activeMenu(TeacherInfo teacherInfo, String actingTeacherName,
-            Integer cleanupMessageId) {
-        return activeMenu(teacherInfo, actingTeacherName, cleanupMessageId, List.of());
-    }
-
-    public static ActionResult activeMenu(TeacherInfo teacherInfo, String actingTeacherName,
-            Integer cleanupMessageId, List<ActiveLessonEntry> activeLessons) {
-        var text = activeMenuText(teacherInfo, actingTeacherName);
-        return render(text, cleanupMessageId, activeLessons);
+    public static ActionResult activeMenu(TeacherInfo teacherInfo, Integer cleanupMessageId,
+            List<ActiveLessonEntry> activeLessons) {
+        return render(MENU_TITLE, cleanupMessageId, activeLessons);
     }
 
     public static ActionResult activeMenuWithMessage(String message) {
-        return activeMenuWithMessage(message, null, null, List.of());
+        return activeMenuWithMessage(message, null, List.of());
+    }
+
+    public static ActionResult activeMenuWithMessage(String message, TeacherInfo teacherInfo) {
+        return activeMenuWithMessage(message, teacherInfo, List.of());
     }
 
     public static ActionResult activeMenuWithMessage(String message, TeacherInfo teacherInfo,
-            String actingTeacherName) {
-        return activeMenuWithMessage(message, teacherInfo, actingTeacherName, List.of());
-    }
-
-    public static ActionResult activeMenuWithMessage(String message, TeacherInfo teacherInfo,
-            String actingTeacherName, List<ActiveLessonEntry> activeLessons) {
-        var text = activeMenuText(teacherInfo, actingTeacherName);
+            List<ActiveLessonEntry> activeLessons) {
+        var text = MENU_TITLE;
         if (message != null && !message.isBlank()) {
             text = message + "\n\n" + text;
         }
@@ -99,13 +93,5 @@ public final class MenuView {
                 ViewUtils.truncateButtonLabel(Buttons.FINISH_LESSON_FOR.formatted(lesson.studentName())),
                 createCallbackData(Callbacks.LESSON, Callbacks.FINISH, lesson.lessonId()));
         return List.of(resume, finish);
-    }
-
-    private static String activeMenuText(TeacherInfo teacherInfo, String actingTeacherName) {
-        var text = new StringBuilder("Главное меню");
-        if (actingTeacherName != null && !actingTeacherName.isBlank()) {
-            text.append("\n\n").append(IMPERSONATION_INDICATOR.formatted(actingTeacherName));
-        }
-        return text.toString();
     }
 }

@@ -53,6 +53,18 @@ class DefaultResponsesGoldenTest {
     void shouldCoverEveryChatState() {
         assertThat(responses.keySet()).isEqualTo(EnumSet.allOf(ChatState.class));
         assertThat(responses).hasSize(ChatState.values().length);
+        assertThat(goldenCases()).hasSize(ChatState.values().length);
+    }
+
+    @Test
+    void teacherStudentsHintShouldNotMentionActingOnBehalfOfTeacher() {
+        var result = responses.get(ChatState.ADMIN_TEACHER_STUDENTS);
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(response
+                .text())
+                .isEqualTo(ADMIN_TEACHER_STUDENTS_HINT)
+                .contains("🔙 Назад")
+                .doesNotContain("от имени", "имперсон"));
     }
 
     @Test
@@ -97,6 +109,7 @@ class DefaultResponsesGoldenTest {
                 text(ChatState.AWAITING_POS, CHOOSE_POS),
                 text(ChatState.AWAITING_TRANSLATION_CHOICE, USE_BUTTONS_BELOW),
                 text(ChatState.AWAITING_MANUAL_TRANSLATION, TRANSLATION_PROMPT),
+                text(ChatState.AWAITING_DEDUP, USE_BUTTONS_BELOW),
                 text(ChatState.STUDENT_SEARCH, SEARCH_PROMPT),
                 text(ChatState.AWAITING_EXERCISE_TYPE, CHOOSE_EXERCISE_TYPE),
                 text(ChatState.AWAITING_EXERCISE_TOPIC, TOPIC_SELECTION),
@@ -104,6 +117,8 @@ class DefaultResponsesGoldenTest {
                 text(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM, USE_BUTTONS_BELOW),
                 Arguments.of(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC, TopicSelectionView.thematicPromptFresh()),
                 text(ChatState.AWAITING_EXERCISE_WORD_SELECTION, USE_BUTTONS_BELOW),
+                text(ChatState.EXERCISE_REVIEW, USE_BUTTONS_BELOW),
+                text(ChatState.AWAITING_EXERCISE_REMARK, USE_BUTTONS_BELOW),
                 text(ChatState.STUDENT_DICTIONARY, USE_BUTTONS_BELOW),
                 text(ChatState.ACCOUNT, ACCOUNT_HINT),
                 text(ChatState.SUPPORT, SUPPORT_HINT),

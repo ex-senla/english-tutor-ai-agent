@@ -1,7 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.studentoptions;
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -27,7 +27,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -196,19 +195,19 @@ class ActionCbStudentOptionsTransitionTest {
     }
 
     private ActiveLessonSupport activeLessonSupport(StudentId studentId, String name, LessonId lessonId) {
-        var resolver = mock(ActingTeacherResolver.class);
+        var resolver = mock(ChatTeacherResolver.class);
         var findActiveLesson = mock(FindActiveLesson.class);
         var endLesson = mock(EndLesson.class);
         var studentQuery = mock(StudentQuery.class);
         var findWords = mock(FindWords.class);
-        when(resolver.actingStudentIds(any(), any())).thenReturn(Set.of(studentId));
+        when(resolver.studentIds(1L)).thenReturn(Set.of(studentId));
         when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
                 new ActiveLessonSummary(lessonId, studentId, Instant.parse("2026-01-01T10:00:00Z"))));
         when(studentQuery.findStudentsByIds(any())).thenReturn(List.of(new StudentInfo(studentId, name)));
         return new ActiveLessonSupport(resolver, findActiveLesson, endLesson, studentQuery, findWords);
     }
 
-    private ActingTeacherResolver resolver(FindTeacher findTeacher) {
-        return new ActingTeacherResolver(findTeacher, mock(TeacherDirectory.class));
+    private ChatTeacherResolver resolver(FindTeacher findTeacher) {
+        return new ChatTeacherResolver(findTeacher);
     }
 }

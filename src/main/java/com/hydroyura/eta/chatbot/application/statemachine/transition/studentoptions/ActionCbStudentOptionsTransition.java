@@ -6,7 +6,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.CallbackDispatcher;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLesson;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
@@ -40,7 +40,7 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
 
     private final StartLesson startLesson;
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 
@@ -50,7 +50,7 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
 
     private final CallbackDispatcher dispatcher;
 
-    public ActionCbStudentOptionsTransition(StartLesson startLesson, ActingTeacherResolver resolver,
+    public ActionCbStudentOptionsTransition(StartLesson startLesson, ChatTeacherResolver resolver,
             StudentQuery studentQuery, StudentDictionarySupport studentDictionarySupport,
             ActiveLessonSupport activeLessonSupport) {
         this.startLesson = startLesson;
@@ -125,7 +125,7 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
     private ActionResult studentsListEdit(Chat chat, int messageId) {
         chat.updateState(ChatState.STUDENTS_LIST);
 
-        var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
+        var studentIds = resolver.studentIds(chat.getId().chatId());
 
         if (studentIds.isEmpty()) {
             return new ActionResult.EditMessageText(messageId, NO_STUDENTS, List.of());

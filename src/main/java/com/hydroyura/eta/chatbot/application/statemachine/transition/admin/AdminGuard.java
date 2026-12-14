@@ -8,8 +8,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
- * Проверяет роль администратора по реальному учителю текущего Telegram-чата (не действующему
- * в режиме имперсонации).
+ * Проверяет роль администратора по учителю текущего Telegram-чата.
  */
 @Component
 public final class AdminGuard {
@@ -31,7 +30,7 @@ public final class AdminGuard {
     }
 
     /**
-     * Резолвит реального учителя текущего Telegram-чата (не имперсонированного).
+     * Резолвит учителя текущего Telegram-чата.
      *
      * <p>Пустой {@link Optional} означает, что для чата нет учителя/админа. Аудируемые переходы
      * вызывают метод только за {@link #isAdmin(Chat)}-гейтом (непустота гарантирована), но для

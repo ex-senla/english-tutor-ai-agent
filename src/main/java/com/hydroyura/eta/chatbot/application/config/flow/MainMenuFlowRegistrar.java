@@ -3,7 +3,7 @@ package com.hydroyura.eta.chatbot.application.config.flow;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.NewStudentTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentListTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch.StudentSearchTransition;
@@ -30,7 +30,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.ACTIVE;
 @RequiredArgsConstructor
 public class MainMenuFlowRegistrar implements TransitionRegistrar {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 

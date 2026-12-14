@@ -42,7 +42,7 @@ public final class AdminView {
         return new ActionResult.TextWithInlineKeyboard("Учителя:", keyboard);
     }
 
-    public static ActionResult teacher(String name, List<StudentInfo> students, String teacherId) {
+    public static ActionResult teacher(String name, List<StudentInfo> students) {
         var text = new StringBuilder("Учитель: ").append(name).append("\n\nУченики:\n");
         if (students.isEmpty()) {
             text.append("нет");
@@ -50,7 +50,6 @@ public final class AdminView {
             students.forEach(s -> text.append("• ").append(s.name()).append('\n'));
         }
         var keyboard = new java.util.ArrayList<List<ActionResult.InlineButton>>();
-        keyboard.add(List.of(button("👤 Войти как учитель", Callbacks.IMPERSONATE + ":" + teacherId)));
         keyboard.add(List.of(backButton("🔙 Назад", Callbacks.TEACHERS)));
         return new ActionResult.TextWithInlineKeyboard(text.toString(), keyboard);
     }

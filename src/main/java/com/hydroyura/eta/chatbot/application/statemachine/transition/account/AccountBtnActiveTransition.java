@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.account;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AccountBtnActiveTransition implements Transition<Action.Button> {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final TeacherDirectory teacherDirectory;
 
@@ -23,10 +23,10 @@ public class AccountBtnActiveTransition implements Transition<Action.Button> {
     @Override
     public ActionResult transit(Chat chat, Action.Button action) {
         var chatId = chat.getId().chatId();
-        var teacherId = resolver.actingTeacherId(chat, chatId);
+        var teacherId = resolver.teacherId(chatId);
         var teacher = teacherDirectory.findById(teacherId)
                 .orElseThrow(() -> new IllegalStateException("Teacher not found: " + teacherId));
-        var activeStudents = studentQuery.findStudentsByIds(resolver.actingStudentIds(chat, chatId));
+        var activeStudents = studentQuery.findStudentsByIds(resolver.studentIds(chatId));
 
         chat.updateState(ChatState.ACCOUNT);
         return AccountView.profile(teacher.name(), activeStudents.size());

@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.lesson;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -22,8 +22,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
-import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +29,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
@@ -56,8 +53,6 @@ class LessonCbTransitionTest {
         var f = new Fixture();
         var anna = f.seed(new Secret(StudentId.generate(), LessonId.generate(), "Анна"));
         var chat = chat(ChatState.ACTIVE);
-        var acting = TeacherId.generate().value().toString();
-        chat.put(ACTING_TEACHER_ID, acting);
         chat.put(WORD_VALUE, "house");
 
         var result = f.transition.transit(chat,
@@ -67,7 +62,6 @@ class LessonCbTransitionTest {
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(anna.studentId().value().toString());
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
         assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(anna.lessonId().value().toString());
-        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isEqualTo(acting);
         assertThat(chat.contextView()).doesNotContainKey(WORD_VALUE.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
             assertThat(reply.text()).contains("Урок продолжен для Анна");
@@ -152,22 +146,6 @@ class LessonCbTransitionTest {
                 .text()).isEqualTo("Используйте кнопки ниже"));
     }
 
-    @Test
-    void shouldRespondLessonNotAvailableOnCorruptedActingTeacherIdWithoutException() {
-        var f = new Fixture();
-        var anna = f.seed(new Secret(StudentId.generate(), LessonId.generate(), "Анна"));
-        var chat = chat(ChatState.ACTIVE);
-        chat.put(ACTING_TEACHER_ID, "not-a-uuid");
-
-        var result = f.transition.transit(chat,
-                Action.callback("lesson:finish:" + anna.lessonId().value(), 5));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(response
-                .text()).isEqualTo(LESSON_NOT_AVAILABLE));
-        verify(f.endLesson, never()).execute(any());
-    }
-
     private Chat chat(ChatState state) {
         var chat = Chat.ofDefaults(new ChatId(CHAT_ID));
         chat.updateState(state);
@@ -180,8 +158,6 @@ class LessonCbTransitionTest {
     private static final class Fixture {
 
         private final FindTeacher findTeacher = mock(FindTeacher.class);
-
-        private final TeacherDirectory teacherDirectory = mock(TeacherDirectory.class);
 
         private final FindActiveLesson findActiveLesson = mock(FindActiveLesson.class);
 
@@ -196,7 +172,7 @@ class LessonCbTransitionTest {
         private final LessonCbTransition transition;
 
         Fixture() {
-            support = new ActiveLessonSupport(new ActingTeacherResolver(findTeacher, teacherDirectory),
+            support = new ActiveLessonSupport(new ChatTeacherResolver(findTeacher),
                     findActiveLesson, endLesson, studentQuery, findWords);
             transition = new LessonCbTransition(support);
             var startedAt = Instant.parse("2026-12-14T10:00:00Z");
@@ -206,13 +182,11 @@ class LessonCbTransitionTest {
             when(findWords.findByDictionaryId(any())).thenReturn(Set.of(
                     new WordProjection(WORD_ID, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
             when(findTeacher.getStudentIds(anyLong())).thenReturn(Set.of());
-            when(teacherDirectory.getStudentIds(any())).thenReturn(Set.of());
         }
 
         Secret seed(Secret secret) {
             var idSet = Set.of(secret.studentId());
             when(findTeacher.getStudentIds(anyLong())).thenReturn(idSet);
-            when(teacherDirectory.getStudentIds(any())).thenReturn(idSet);
             when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
                     new ActiveLessonSummary(secret.lessonId(), secret.studentId(),
                             Instant.parse("2026-01-01T10:00:00Z"))));

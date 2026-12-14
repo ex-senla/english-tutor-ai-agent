@@ -1,13 +1,9 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
-import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.ImpersonationExitCmdActiveTransition;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelCmdTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelRule;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelScreenRenderer;
@@ -38,12 +34,6 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
     private final StudentQuery studentQuery;
 
     private final ActiveMenuSupport activeMenuSupport;
-
-    private final ActingTeacherResolver resolver;
-
-    private final AdminGuard adminGuard;
-
-    private final RecordAdminAudit recordAdminAudit;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -122,14 +112,11 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
         cancelRules.forEach((state, rule) -> stateMachine.onCommand(state, Commands.CANCEL,
                 new CancelCmdTransition(rule, renderers.get(rule.target()))));
 
-        // INITIAL / STUDENTS_LIST / STUDENT_OPTIONS / STUDENT_DETAILS / IN_LESSON — no-op
-        for (var state : List.of(ChatState.INITIAL, ChatState.STUDENTS_LIST, ChatState.STUDENT_OPTIONS,
-                ChatState.STUDENT_DETAILS, ChatState.IN_LESSON)) {
+        // INITIAL / ACTIVE / STUDENTS_LIST / STUDENT_OPTIONS / STUDENT_DETAILS / IN_LESSON — no-op
+        for (var state : List.of(ChatState.INITIAL, ChatState.ACTIVE, ChatState.STUDENTS_LIST,
+                ChatState.STUDENT_OPTIONS, ChatState.STUDENT_DETAILS, ChatState.IN_LESSON)) {
             stateMachine.onCommand(state, Commands.CANCEL, noCancel);
         }
-        // ACTIVE: имперсонация выходит, иначе no-op
-        stateMachine.onCommand(ChatState.ACTIVE, Commands.CANCEL,
-                new ImpersonationExitCmdActiveTransition(resolver, adminGuard, recordAdminAudit));
     }
 
     private static EnumSet<ContextKey> union(EnumSet<ContextKey> first, EnumSet<ContextKey> second) {
