@@ -12,6 +12,8 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
@@ -22,6 +24,7 @@ import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +35,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_CANONICAL_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_MATCHED_SLUG;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -97,7 +101,78 @@ class CustomTopicFlowTest {
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
         assertThat(chat.get(TOPIC_CANONICAL_NAME, String.class)).isEqualTo("Past Simple");
         assertThat(chat.get(TOPIC_MATCHED_SLUG, String.class)).isEqualTo("past-simple");
-        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).isEqualTo(Messages.TOPIC_CONFIRM.formatted("Past Simple"));
+            assertThat(callbackData(inline)).contains("topicconfirm:use", "topicconfirm:reenter",
+                    "topicconfirm:back", "topiccatalog:past-simple");
+            assertThat(labels(inline)).contains(Buttons.TOPIC_CONFIRM_CATALOG);
+        });
+    }
+
+    @Test
+    void shouldShowConfirmWithoutCatalogButtonForTopicOutsideCatalog() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, "Reported Speech", null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
+        assertThat(chat.get(TOPIC_CANONICAL_NAME, String.class)).isEqualTo("Reported Speech");
+        assertThat(chat.contextView()).doesNotContainKey(TOPIC_MATCHED_SLUG.getValue());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).isEqualTo(Messages.TOPIC_CONFIRM.formatted("Reported Speech"));
+            assertThat(callbackData(inline)).contains("topicconfirm:use", "topicconfirm:reenter",
+                    "topicconfirm:back");
+            assertThat(callbackData(inline)).noneMatch(data -> data.startsWith("topiccatalog:"));
+            assertThat(labels(inline)).doesNotContain(Buttons.TOPIC_CONFIRM_CATALOG);
+        });
+    }
+
+    @Test
+    void shouldRemoveStaleMatchedSlugWhenTopicOutsideCatalog() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, "Reported Speech", null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+        chat.put(TOPIC_MATCHED_SLUG, "past-simple");
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
+        assertThat(chat.get(TOPIC_CANONICAL_NAME, String.class)).isEqualTo("Reported Speech");
+        assertThat(chat.contextView()).doesNotContainKey(TOPIC_MATCHED_SLUG.getValue());
+        assertThat(callbackData(result)).noneMatch(data -> data.startsWith("topiccatalog:"));
+    }
+
+    @Test
+    void shouldTreatBlankMatchedSlugAsNoCatalogMatch() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, "Reported Speech", "", null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
+        assertThat(chat.contextView()).doesNotContainKey(TOPIC_MATCHED_SLUG.getValue());
+        assertThat(callbackData(result)).noneMatch(data -> data.startsWith("topiccatalog:"));
+    }
+
+    @Test
+    void shouldTrimCanonicalName() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, "  Reported Speech  ", null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.get(TOPIC_CANONICAL_NAME, String.class)).isEqualTo("Reported Speech");
+        assertThat(((ActionResult.TextWithInlineKeyboard) result).text())
+                .isEqualTo(Messages.TOPIC_CONFIRM.formatted("Reported Speech"));
+        assertThat(chat.contextView()).doesNotContainKey(TOPIC_MATCHED_SLUG.getValue());
     }
 
     @Test
@@ -114,6 +189,111 @@ class CustomTopicFlowTest {
     }
 
     @Test
+    void shouldRejectValidVerdictWithMissingCanonicalName() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, null, null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+        chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
+        chat.put(TOPIC_MATCHED_SLUG, "past-simple");
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
+        assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
+                TOPIC_MATCHED_SLUG.getValue());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).isEqualTo(Messages.TOPIC_INVALID.formatted(""));
+            assertThat(callbackData(inline)).contains("topicconfirm:reenter", "topicconfirm:back");
+        });
+    }
+
+    @Test
+    void shouldRejectValidVerdictWithBlankCanonicalName() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, "  ", null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+        chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
+        chat.put(TOPIC_MATCHED_SLUG, "past-simple");
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
+        assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
+                TOPIC_MATCHED_SLUG.getValue());
+        assertThat(((ActionResult.TextWithInlineKeyboard) result).text())
+                .isEqualTo(Messages.TOPIC_INVALID.formatted(""));
+    }
+
+    @Test
+    void shouldStayOnInvalidInputWithoutReason() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, false, "asdfgh", null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+        chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
+        chat.put(TOPIC_MATCHED_SLUG, "past-simple");
+
+        var result = transition.transit(chat, new Action.Input("asdfgh"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
+        assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
+                TOPIC_MATCHED_SLUG.getValue());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_INVALID.formatted("")));
+    }
+
+    @Test
+    void shouldConfirmAgainOnRepeatedTopicOutsideCatalog() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(true, true, "Reported Speech", null, null));
+        var inputTransition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support,
+                allowingSupport());
+        var confirmTransition = new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(support);
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        inputTransition.transit(chat, new Action.Input("Reported Speech"));
+        confirmTransition.transit(chat, Action.callback("topicconfirm" + ":" + "reenter", 1));
+        var result = inputTransition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
+        assertThat(chat.get(TOPIC_CANONICAL_NAME, String.class)).isEqualTo("Reported Speech");
+        assertThat(chat.contextView()).doesNotContainKey(TOPIC_MATCHED_SLUG.getValue());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).isEqualTo(Messages.TOPIC_CONFIRM.formatted("Reported Speech"));
+            assertThat(callbackData(inline)).noneMatch(data -> data.startsWith("topiccatalog:"));
+        });
+    }
+
+    @Test
+    void shouldFailOpenWhenValidationThrows() {
+        when(validateCustomTopic.validate(any())).thenThrow(new RuntimeException("boom"));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CustomTopic("Reported Speech"));
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).isEqualTo(Messages.THEMATIC_TOPIC_PROMPT);
+            assertThat(callbackData(inline)).contains("topicskip");
+            assertThat(callbackData(inline)).noneMatch(data -> data.startsWith("topicconfirm:"));
+        });
+    }
+
+    @Test
+    void shouldPropagateErrorFromValidation() {
+        when(validateCustomTopic.validate(any())).thenThrow(new AssertionError("fatal"));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+
+        assertThatThrownBy(() -> transition.transit(chat, new Action.Input("Reported Speech")))
+                .isInstanceOf(AssertionError.class);
+    }
+
+    @Test
     void shouldFailOpenToThematicTopic() {
         when(validateCustomTopic.validate(any())).thenReturn(
                 new TopicValidationResult(false, true, "Past Simple", null, null));
@@ -125,6 +305,38 @@ class CustomTopicFlowTest {
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
         assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CustomTopic("Past Simple"));
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+    }
+
+    @Test
+    void shouldFailOpenAndClearConfirmationKeysWhenNotValidated() {
+        when(validateCustomTopic.validate(any())).thenReturn(
+                new TopicValidationResult(false, true, "Reported Speech", null, null));
+        var transition = new InputAwaitingCustomTopicTransition(validateCustomTopic, support, allowingSupport());
+        var chat = chat(ChatState.AWAITING_CUSTOM_TOPIC);
+        chat.put(TOPIC_CANONICAL_NAME, "Past Simple");
+        chat.put(TOPIC_MATCHED_SLUG, "past-simple");
+
+        var result = transition.transit(chat, new Action.Input("Reported Speech"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CustomTopic("Reported Speech"));
+        assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
+                TOPIC_MATCHED_SLUG.getValue());
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+    }
+
+    @Test
+    void shouldUseTopicOutsideCatalogOnConfirm() {
+        var transition = new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM);
+        chat.put(TOPIC_CANONICAL_NAME, "Reported Speech");
+
+        var result = transition.transit(chat, Action.callback("topicconfirm" + ":" + "use", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CustomTopic("Reported Speech"));
+        assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
+                TOPIC_MATCHED_SLUG.getValue());
     }
 
     @Test
@@ -213,6 +425,20 @@ class CustomTopicFlowTest {
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         verify(rateLimitSupport, never()).allowed(any(), any(), any(LlmRateGroup.class));
         verify(validateCustomTopic, never()).validate(any());
+    }
+
+    private static List<ActionResult.InlineButton> buttons(ActionResult result) {
+        return ((ActionResult.TextWithInlineKeyboard) result).keyboard().stream()
+                .flatMap(List::stream)
+                .toList();
+    }
+
+    private static List<String> callbackData(ActionResult result) {
+        return buttons(result).stream().map(ActionResult.InlineButton::callbackData).toList();
+    }
+
+    private static List<String> labels(ActionResult result) {
+        return buttons(result).stream().map(ActionResult.InlineButton::text).toList();
     }
 
     private static LlmRateLimitSupport allowingSupport() {

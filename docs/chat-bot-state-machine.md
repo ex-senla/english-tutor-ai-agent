@@ -51,9 +51,11 @@ AWAITING_EXERCISE_TYPE
 
 AWAITING_CUSTOM_TOPIC
   ├─ ввод текста → пре-проверки → LLM-валидация (ValidateCustomTopic)
-  │     ├─ fail-open → CustomTopic(trimmed) → AWAITING_EXERCISE_THEMATIC_TOPIC
-  │     ├─ невалидно → показать причину, остаться
-  │     └─ валидно → AWAITING_EXERCISE_TOPIC_CONFIRM
+  │     ├─ fail-open (validated=false / пустой вердикт / сбой адаптера) → CustomTopic(trimmed) → AWAITING_EXERCISE_THEMATIC_TOPIC
+  │     ├─ исключение валидации (RuntimeException из ValidateCustomTopic) → fail-open → CustomTopic(trimmed) → AWAITING_EXERCISE_THEMATIC_TOPIC
+  │     ├─ невалидно / valid=true без canonicalName → показать причину, снять ключи подтверждения, остаться
+  │     ├─ валидно, slug есть → TOPIC_CANONICAL_NAME + TOPIC_MATCHED_SLUG → AWAITING_EXERCISE_TOPIC_CONFIRM (с кнопкой 📚)
+  │     └─ валидно, slug нет (null/blank) → TOPIC_CANONICAL_NAME, topicMatchedSlug удаляется → AWAITING_EXERCISE_TOPIC_CONFIRM (без 📚)
   ├─ topicconfirm:back → AWAITING_EXERCISE_TOPIC
   └─ /cancel → STUDENT_OPTIONS
 

@@ -204,6 +204,30 @@ Spring-бины; регистрируемые под несколькими кл
 целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 32 состояниях: в `INITIAL` —
 онбординг-переход приветствия, в остальных 31 — `StartCmdTransition` сброса в `ACTIVE`.
 
+### Валидация «Своей темы» (issue #142)
+
+- `InputAwaitingCustomTopicTransition` (AWAITING_CUSTOM_TOPIC, Input): пре-проверки (пусто /
+  длиннее 100 / rate limit `VALIDATE`) → `ValidateCustomTopic.validate(...)` → ветки результата.
+- Вызов `ValidateCustomTopic` обёрнут в узкий `try/catch (RuntimeException)`: исключение
+  use case (вопреки его fail-open-контракту) логируется `log.warn` с `chatId` и превращается в
+  fail-open — `enterThematicTopicStep(chat, CustomTopic(trimmed))` (шаг тематики, без экрана
+  подтверждения). `Error` не перехватывается; программные ошибки самого перехода (вне `try`)
+  по-прежнему идут в `UNEXPECTED` (`EnglishTutorBot.handleError`).
+- Ветка `!result.validated()` (сбой LLM / пустой вердикт) — прежний fail-open
+  `CustomTopic(trimmed)` → `enterThematicTopicStep` (очищает `TOPIC_NAVIGATION_KEYS`, включая
+  ключи подтверждения).
+- Политика ключей подтверждения по исходам (`TOPIC_CANONICAL_NAME` / `TOPIC_MATCHED_SLUG`):
+  - `valid`, имя непусто, slug есть → `put` обоих ключей, `AWAITING_EXERCISE_TOPIC_CONFIRM`,
+    `TopicSelectionView.confirm(имя, true, slug)` (с кнопкой `📚 Использовать тему каталога`);
+  - `valid`, имя непусто, slug `null`/пустой → `TOPIC_CANONICAL_NAME` записан, `TOPIC_MATCHED_SLUG`
+    удаляется (`chat.remove`, без `put(null)`), `confirm(имя, false, null)` — экран без кнопки `📚`;
+  - `!valid` или `valid=true` с `null`/blank `canonicalName` → оба ключа удаляются,
+    `TopicSelectionView.invalid(reason ?: "")`, состояние остаётся `AWAITING_CUSTOM_TOPIC`;
+  - `!validated`/исключение → ключи снимаются через `enterThematicTopicStep`.
+- Имя темы обрезается (`canonicalName.trim()`), пустой `matchedSlug` нормализуется к `null`
+  (защита от кнопки `topiccatalog:` с пустым slug). Инвариант: ключи подтверждения существуют
+  только вместе с экраном подтверждения; `Chat.put` остаётся fail-fast на `null`.
+
 ### Активный урок: восстановление и завершение (issue #133)
 
 - `ActiveLessonSupport` (`application/statemachine/transition/lesson`) — единая точка активных
