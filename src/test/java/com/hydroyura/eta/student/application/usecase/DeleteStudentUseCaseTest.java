@@ -1,6 +1,7 @@
 package com.hydroyura.eta.student.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
+import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
 import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.DeleteStudentCommand;
@@ -14,7 +15,9 @@ import com.hydroyura.eta.student.domain.student.exception.StudentDeletionNotAllo
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -208,6 +211,11 @@ class DeleteStudentUseCaseTest {
         @Override
         public boolean existsActiveByStudentId(StudentId studentId) {
             return findActiveByStudentId(studentId).isPresent();
+        }
+
+        @Override
+        public List<ActiveLessonSummary> findActiveSummariesByStudentIds(Collection<StudentId> studentIds) {
+            return List.of();
         }
 
         void putActive(StudentId studentId) {

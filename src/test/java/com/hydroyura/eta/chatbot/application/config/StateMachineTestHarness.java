@@ -24,6 +24,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimi
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -148,7 +149,9 @@ public class StateMachineTestHarness {
     public StateMachine build(Map<ChatState, ActionResult> defaultResponses) {
         when(findTeacher.findByTelegramChatId(any())).thenReturn(Optional.of(TeacherId.generate()));
         var resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
-        var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory);
+        var activeLessonSupport = new ActiveLessonSupport(resolver, findActiveLesson, endLesson, studentQuery,
+                findWords);
+        var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory, activeLessonSupport);
         var adminGuard = new AdminGuard(findTeacher, teacherDirectory);
         var lessonWordSupport = new LessonWordSupport(studentQuery, addWordToDictionary, findActiveLesson,
                 addWordToLesson);
@@ -168,10 +171,10 @@ public class StateMachineTestHarness {
                 new MainMenuFlowRegistrar(resolver, studentQuery, activeMenuSupport, openSupportThread,
                         findSupportMessages, adminGuard, teacherDirectory),
                 new StudentsFlowRegistrar(resolver, studentQuery, createStudentWithDictionary, activeMenuSupport,
-                        startLesson, studentDictionarySupport, findActiveLesson, deleteStudent, changeStudentLevel,
-                        chatbotSearchProperties, resetWordLearning, findWords, generateDictionaryPdf),
-                new LessonFlowRegistrar(checkWord, wordTranslator, findActiveLesson, endLesson, studentQuery,
-                        findWords, llmRateLimitSupport),
+                        startLesson, studentDictionarySupport, findActiveLesson, activeLessonSupport, deleteStudent,
+                        changeStudentLevel, chatbotSearchProperties, resetWordLearning, findWords,
+                        generateDictionaryPdf),
+                new LessonFlowRegistrar(checkWord, wordTranslator, llmRateLimitSupport, activeLessonSupport),
                 new WordFlowRegistrar(wordTranslator, lessonWordSupport, llmRateLimitSupport, studentQuery,
                         updateWordInDictionary),
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,

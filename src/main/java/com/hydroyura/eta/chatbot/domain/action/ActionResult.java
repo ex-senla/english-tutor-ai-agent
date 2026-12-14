@@ -32,7 +32,12 @@ public sealed interface ActionResult
     record InlineButton(String text, String callbackData) {
     }
 
-    record TextWithInlineKeyboard(String text, List<List<InlineButton>> keyboard) implements ActionResult {
+    record TextWithInlineKeyboard(String text, List<List<InlineButton>> keyboard, Integer cleanupMessageId) implements
+            ActionResult, WithCleanup {
+
+        public TextWithInlineKeyboard(String text, List<List<InlineButton>> keyboard) {
+            this(text, keyboard, null);
+        }
     }
 
     record TextWithReplyKeyboard(String text, List<List<String>> keyboard, Integer cleanupMessageId) implements

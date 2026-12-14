@@ -12,7 +12,9 @@ import com.hydroyura.eta.student.domain.student.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -110,6 +112,11 @@ class LessonUseCasesTest {
         @Override
         public boolean existsActiveByStudentId(StudentId studentId) {
             return findActiveByStudentId(studentId).isPresent();
+        }
+
+        @Override
+        public List<ActiveLessonSummary> findActiveSummariesByStudentIds(Collection<StudentId> studentIds) {
+            return List.of();
         }
     }
 

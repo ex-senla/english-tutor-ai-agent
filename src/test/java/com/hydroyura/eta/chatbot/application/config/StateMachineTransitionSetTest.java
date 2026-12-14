@@ -7,6 +7,7 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Commands;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Полная golden-таблица переходов, снятая с pre-refactor {@code StateMachineConfig}.
  *
  * <p>Каждая пара (состояние, тип триггера, триггер) проверяется через read-only introspection
- * {@link StateMachine}; суммарное число переходов сверяется с эталонным 133, поэтому потеря,
+ * {@link StateMachine}; суммарное число переходов сверяется с эталонным 235, поэтому потеря,
  * перезапись или появление постороннего перехода делают тест красным.</p>
  */
 class StateMachineTransitionSetTest {
@@ -89,7 +90,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(144);
+        assertThat(expected).as("golden table self-check").isEqualTo(235);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -112,9 +113,37 @@ class StateMachineTransitionSetTest {
         }
     }
 
+    @Test
+    void finishLessonAndLessonCallbackShouldBeRegisteredInAllNonInitialStates() {
+        for (var state : ChatState.values()) {
+            if (state == INITIAL) {
+                assertThat(stateMachine.hasCommand(state, Commands.FINISH_LESSON))
+                        .as("/finishlesson must not be registered in INITIAL")
+                        .isFalse();
+                assertThat(stateMachine.hasButton(state, Buttons.FINISH_LESSON))
+                        .as("finish button must not be registered in INITIAL")
+                        .isFalse();
+                assertThat(stateMachine.hasCallback(state, Callbacks.LESSON))
+                        .as("lesson callback must not be registered in INITIAL")
+                        .isFalse();
+                continue;
+            }
+            assertThat(stateMachine.hasCommand(state, Commands.FINISH_LESSON))
+                    .as("/finishlesson from %s", state)
+                    .isTrue();
+            assertThat(stateMachine.hasButton(state, Buttons.FINISH_LESSON))
+                    .as("finish button from %s", state)
+                    .isTrue();
+            assertThat(stateMachine.hasCallback(state, Callbacks.LESSON))
+                    .as("lesson callback from %s", state)
+                    .isTrue();
+        }
+        assertThat(EnumSet.allOf(ChatState.class)).hasSize(32);
+    }
+
     private List<Pair> commandPairs() {
         var pairs = new ArrayList<Pair>();
-        // флоу-команды, кроме /start (перечислен ниже для всех 29 состояний)
+        // флоу-команды, кроме /start (перечислен ниже для всех 32 состояний)
         pairs.add(new Pair(INITIAL, Commands.REGISTER));
         pairs.add(new Pair(INITIAL, Commands.HELP));
         pairs.add(new Pair(ACTIVE, Commands.NEW));
@@ -130,12 +159,18 @@ class StateMachineTransitionSetTest {
         pairs.add(new Pair(STUDENTS_LIST, Commands.HELP));
         pairs.add(new Pair(IN_LESSON, Commands.FINISH_LESSON));
         pairs.add(new Pair(IN_LESSON, Commands.HELP));
+        // /finishlesson во всех не-INITIAL состояниях, кроме уже перечисленного IN_LESSON
+        for (var state : ChatState.values()) {
+            if (state != INITIAL && state != IN_LESSON) {
+                pairs.add(new Pair(state, Commands.FINISH_LESSON));
+            }
+        }
 
-        // /start для всех 29 состояний (INITIAL — через OnboardingFlowRegistrar, остальные — StartFlowRegistrar)
+        // /start для всех 32 состояний (INITIAL — через OnboardingFlowRegistrar, остальные — StartFlowRegistrar)
         for (var state : ChatState.values()) {
             pairs.add(new Pair(state, Commands.START));
         }
-        // /cancel для всех 29 состояний
+        // /cancel для всех 32 состояний
         for (var state : ChatState.values()) {
             pairs.add(new Pair(state, Commands.CANCEL));
         }
@@ -143,18 +178,25 @@ class StateMachineTransitionSetTest {
     }
 
     private List<Pair> buttonPairs() {
-        return List.of(
-                new Pair(ACTIVE, Buttons.NEW_STUDENT),
-                new Pair(ACTIVE, Buttons.LIST_STUDENT),
-                new Pair(ACTIVE, Buttons.FIND_STUDENT),
-                new Pair(ACTIVE, Buttons.ACCOUNT),
-                new Pair(ACTIVE, Buttons.ADMIN_PANEL),
-                new Pair(STUDENTS_LIST, Buttons.NEW_STUDENT),
-                new Pair(IN_LESSON, Buttons.FINISH_LESSON));
+        var pairs = new ArrayList<Pair>();
+        pairs.add(new Pair(ACTIVE, Buttons.NEW_STUDENT));
+        pairs.add(new Pair(ACTIVE, Buttons.LIST_STUDENT));
+        pairs.add(new Pair(ACTIVE, Buttons.FIND_STUDENT));
+        pairs.add(new Pair(ACTIVE, Buttons.ACCOUNT));
+        pairs.add(new Pair(ACTIVE, Buttons.ADMIN_PANEL));
+        pairs.add(new Pair(STUDENTS_LIST, Buttons.NEW_STUDENT));
+        pairs.add(new Pair(IN_LESSON, Buttons.FINISH_LESSON));
+        // кнопка завершения урока во всех не-INITIAL состояниях, кроме уже перечисленного IN_LESSON
+        for (var state : ChatState.values()) {
+            if (state != INITIAL && state != IN_LESSON) {
+                pairs.add(new Pair(state, Buttons.FINISH_LESSON));
+            }
+        }
+        return pairs;
     }
 
     private List<Pair> callbackPairs() {
-        return List.of(
+        var pairs = new ArrayList<>(List.of(
                 new Pair(AWAITING_STUDENT_LEVEL, Callbacks.LEVEL),
                 new Pair(STUDENTS_LIST, Callbacks.STUDENT),
                 new Pair(STUDENTS_LIST, Callbacks.BACK),
@@ -201,7 +243,14 @@ class StateMachineTransitionSetTest {
                 new Pair(ADMIN_TEACHERS, Callbacks.ADMIN),
                 new Pair(ADMIN_TEACHER_STUDENTS, Callbacks.ADMIN),
                 new Pair(ADMIN_THREADS, Callbacks.ADMIN),
-                new Pair(ADMIN_THREAD_VIEW, Callbacks.ADMIN));
+                new Pair(ADMIN_THREAD_VIEW, Callbacks.ADMIN)));
+        // глобальный callback-префикс lesson во всех 31 не-INITIAL состоянии
+        for (var state : ChatState.values()) {
+            if (state != INITIAL) {
+                pairs.add(new Pair(state, Callbacks.LESSON));
+            }
+        }
+        return pairs;
     }
 
     private List<ChatState> inputStates() {

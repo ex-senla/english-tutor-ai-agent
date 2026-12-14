@@ -39,7 +39,18 @@ ACTIVE, ENDED
 | `StartLesson` | `LessonId execute(StartLessonCommand)` |
 | `AddWordToLesson` | `void execute(AddWordToLessonCommand)` |
 | `EndLesson` | `void execute(EndLessonCommand)` |
-| `FindActiveLesson` | `Optional<LessonId> findByStudentId(StudentId)`<br>`boolean existsByStudentId(StudentId)` |
+| `FindActiveLesson` | `Optional<LessonId> findByStudentId(StudentId)`<br>`boolean existsByStudentId(StudentId)`<br>`List<ActiveLessonSummary> findActiveByStudentIds(Set<StudentId>)` |
+
+`ActiveLessonSummary(LessonId lessonId, StudentId studentId, Instant startedAt)` — лёгкая
+проекция активного урока набора учеников (для восстановления урока из чат-бота), порядок
+`startedAt ASC`.
+
+- `FindActiveLessonService.findActiveByStudentIds`: пустой набор → `List.of()` без обращения к
+  репозиторию (null-аргумент → `NullPointerException`); иначе делегирует
+  `LessonRepository.findActiveSummariesByStudentIds` (метод доменного порта возвращает
+  api-record `ActiveLessonSummary`).
+- Выборка выполняется одним SQL-запросом (JPQL constructor-проекция `SELECT new …`), без загрузки
+  слов урока (`lesson_word_info` / `JOIN FETCH wordInfoIds`).
 
 Контрактные исключения (наследники `DomainException`) публикуются в api-пакетах:
 `ActiveLessonAlreadyExistsException` (в `student.api.lesson`), `StudentNotFoundException`
@@ -55,7 +66,7 @@ ACTIVE, ENDED
 | `StartLesson` | ✅ |
 | `AddWordToLesson` | ✅ |
 | `EndLesson` | ✅ |
-| `FindActiveLessonService` | ✅ |
+| `FindActiveLessonService` | ✅ (в т.ч. `findActiveByStudentIds` — один SQL без слов урока) |
 | `StudentQueryService` | ✅ |
 | `ChangeStudentLevel` | ✅ |
 
@@ -94,7 +105,10 @@ ACTIVE, ENDED
   (`wordInfoIds` — `@ElementCollection` → `lesson_word_info`), `StudentDataRepository` (Spring Data:
   `findByIdAndDeletedFalse`, `findByIdInAndDeletedFalse`, `findByIdInAndDeletedFalseAndNameContainingIgnoreCase`,
   `existsByIdInAndDeletedFalseAndNameIgnoreCase`),
-  `LessonDataRepository` (`JOIN FETCH wordInfoIds`, derived `existsByStudentIdAndStatus`), мапперы
+  `LessonDataRepository` (`JOIN FETCH wordInfoIds`, derived `existsByStudentIdAndStatus`,
+  JPQL-проекция `findActiveSummariesByStudentIds` по набору `student_id` и статусу `ACTIVE` с
+  `ORDER BY startedAt ASC`; внутренний persistence-record `ActiveLessonProjection` маппится в
+  api-record `ActiveLessonSummary` в `JpaLessonRepository` и в домен не протекает), мапперы
   `StudentJpaMapper`/`LessonJpaMapper` и адаптеры `JpaStudentRepository`/`JpaLessonRepository`.
 - `StudentRepository.findById` возвращает только неудалённых (`findByIdAndDeletedFalse`);
   `findByIdIncludingDeleted` — осознанный доступ к удалённому агрегату (идемпотентное удаление,

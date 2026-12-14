@@ -28,8 +28,8 @@ public class CancelCmdTransition implements Transition<Action.Command> {
                     cleanup);
             case ActionResult.TextWithReplyKeyboard(var text, var keyboard, var cleanupMessageId) ->
                     new ActionResult.TextWithReplyKeyboard(prefix(text), keyboard, cleanupMessageId);
-            case ActionResult.TextWithInlineKeyboard(var text, var keyboard) ->
-                    new ActionResult.TextWithInlineKeyboard(prefix(text), keyboard);
+            case ActionResult.TextWithInlineKeyboard(var text, var keyboard, var cleanup) ->
+                    new ActionResult.TextWithInlineKeyboard(prefix(text), keyboard, cleanup);
             default -> screen;
         };
     }

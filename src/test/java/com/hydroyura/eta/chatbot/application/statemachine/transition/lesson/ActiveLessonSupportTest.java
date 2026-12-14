@@ -1,0 +1,224 @@
+package com.hydroyura.eta.chatbot.application.statemachine.transition.lesson;
+
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.domain.chat.Chat;
+import com.hydroyura.eta.chatbot.domain.chat.ChatId;
+import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
+import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.dictionary.api.word.WordProjection;
+import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
+import com.hydroyura.eta.student.api.lesson.EndLesson;
+import com.hydroyura.eta.student.api.lesson.EndLessonCommand;
+import com.hydroyura.eta.student.api.lesson.EndLessonResult;
+import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
+import com.hydroyura.eta.student.api.lesson.LessonId;
+import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
+import com.hydroyura.eta.student.api.student.StudentQuery;
+import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
+import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_ID;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SUPPORT_THREAD_ID;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class ActiveLessonSupportTest {
+
+    private static final long CHAT_ID = 1L;
+
+    private final FindTeacher findTeacher = mock(FindTeacher.class);
+
+    private final TeacherDirectory teacherDirectory = mock(TeacherDirectory.class);
+
+    private final FindActiveLesson findActiveLesson = mock(FindActiveLesson.class);
+
+    private final EndLesson endLesson = mock(EndLesson.class);
+
+    private final StudentQuery studentQuery = mock(StudentQuery.class);
+
+    private final FindWords findWords = mock(FindWords.class);
+
+    private final ActingTeacherResolver resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
+
+    private final ActiveLessonSupport support = new ActiveLessonSupport(resolver, findActiveLesson, endLesson,
+            studentQuery, findWords);
+
+    @Test
+    void shouldReturnActiveLessonsOfActingTeacherInRepositoryOrder() {
+        var studentA = StudentId.generate();
+        var studentB = StudentId.generate();
+        var lessonA = LessonId.generate();
+        var lessonB = LessonId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentA, studentB));
+        when(findActiveLesson.findActiveByStudentIds(Set.of(studentA, studentB))).thenReturn(List.of(
+                new ActiveLessonSummary(lessonA, studentA, Instant.parse("2026-01-01T10:00:00Z")),
+                new ActiveLessonSummary(lessonB, studentB, Instant.parse("2026-01-01T10:05:00Z"))));
+        when(studentQuery.findStudentsByIds(Set.of(studentA, studentB))).thenReturn(List.of(
+                new StudentInfo(studentB, "Борис"), new StudentInfo(studentA, "Анна")));
+
+        var result = support.activeLessons(chat());
+
+        assertThat(result).extracting(ActiveLesson::lessonId).containsExactly(lessonA, lessonB);
+        assertThat(result).extracting(ActiveLesson::studentName).containsExactly("Анна", "Борис");
+    }
+
+    @Test
+    void shouldUseImpersonatedTeacherStudentsWhenImpersonating() {
+        var teacherId = TeacherId.generate();
+        var actingStudent = StudentId.generate();
+        var lessonId = LessonId.generate();
+        var chat = chat();
+        chat.put(ACTING_TEACHER_ID, teacherId.value().toString());
+        when(teacherDirectory.getStudentIds(teacherId)).thenReturn(Set.of(actingStudent));
+        when(findActiveLesson.findActiveByStudentIds(Set.of(actingStudent))).thenReturn(List.of(
+                new ActiveLessonSummary(lessonId, actingStudent, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(studentQuery.findStudentsByIds(Set.of(actingStudent))).thenReturn(List.of(
+                new StudentInfo(actingStudent, "Анна")));
+
+        var result = support.activeLessons(chat);
+
+        assertThat(result).hasSize(1);
+        verify(findTeacher, never()).getStudentIds(any());
+    }
+
+    @Test
+    void shouldSkipLessonOfDeletedStudentWithoutName() {
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentId));
+        when(findActiveLesson.findActiveByStudentIds(Set.of(studentId))).thenReturn(List.of(
+                new ActiveLessonSummary(lessonId, studentId, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(studentQuery.findStudentsByIds(Set.of(studentId))).thenReturn(List.of());
+
+        assertThat(support.activeLessons(chat())).isEmpty();
+    }
+
+    @Test
+    void shouldNotQueryStudentNamesWhenNoActiveLessons() {
+        var studentId = StudentId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentId));
+        when(findActiveLesson.findActiveByStudentIds(Set.of(studentId))).thenReturn(List.of());
+
+        assertThat(support.activeLessons(chat())).isEmpty();
+        verify(studentQuery, never()).findStudentsByIds(any());
+    }
+
+    @Test
+    void shouldReturnEmptyListForChatWithoutTeacher() {
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of());
+
+        assertThat(support.activeLessons(chat())).isEmpty();
+        verify(findActiveLesson, never()).findActiveByStudentIds(any());
+    }
+
+    @Test
+    void shouldReturnEmptyListOnCorruptedActingTeacherIdWithoutException() {
+        var chat = chat();
+        chat.put(ACTING_TEACHER_ID, "not-a-uuid");
+
+        assertThat(support.activeLessons(chat)).isEmpty();
+        verify(findActiveLesson, never()).findActiveByStudentIds(any());
+    }
+
+    @Test
+    void resumeShouldSetLessonContextAndClearInterruptedFlowKeys() {
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        var chat = chat();
+        chat.updateState(ChatState.AWAITING_TRANSLATION_CHOICE);
+        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
+        chat.put(WORD_VALUE, "house");
+        chat.put(WORD_POS, PartOfSpeech.NOUN);
+        chat.putStringList(WORD_TRANSLATIONS, List.of("дом"));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(SUPPORT_THREAD_ID, UUID.randomUUID().toString());
+        chat.put(ADMIN_SELECTED_TEACHER_ID, TeacherId.generate().value().toString());
+
+        var result = support.resume(chat, new ActiveLesson(lessonId, studentId, "Анна"), 9);
+
+        assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
+        assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
+        assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
+        assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
+        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isNotNull();
+        assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), WORD_POS.getValue(),
+                WORD_TRANSLATIONS.getValue(), EXERCISE_TYPE.getValue(), SUPPORT_THREAD_ID.getValue(),
+                ADMIN_SELECTED_TEACHER_ID.getValue());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
+            assertThat(reply.text()).contains("Урок продолжен для Анна");
+            assertThat(reply.keyboard()).containsExactly(List.of("🏁 Завершить урок"));
+            assertThat(reply.cleanupMessageId()).isEqualTo(9);
+        });
+    }
+
+    @Test
+    void finishShouldEndLessonShowSummaryAndResetContext() {
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        var wordId = WordInfoId.generate();
+        var dictionaryId = DictionaryId.generate();
+        var startedAt = Instant.parse("2026-12-14T10:00:00Z");
+        var chat = chat();
+        chat.updateState(ChatState.IN_LESSON);
+        chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
+        chat.put(SELECTED_STUDENT_ID, StudentId.generate().value().toString());
+        chat.put(WORD_VALUE, "house");
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(SUPPORT_THREAD_ID, UUID.randomUUID().toString());
+
+        when(endLesson.execute(new EndLessonCommand(lessonId))).thenReturn(
+                new EndLessonResult(startedAt, startedAt.plusSeconds(1800), Set.of(wordId)));
+        when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
+                new WordProjection(wordId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
+                new WordProjection(WordInfoId.generate(), "other", Set.of("другой"), PartOfSpeech.NOUN,
+                        WordStatus.NEW)));
+
+        var result = support.finish(chat, new ActiveLesson(lessonId, studentId, "Анна"), 11);
+
+        verify(endLesson).execute(new EndLessonCommand(lessonId));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
+        assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
+        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isNotNull();
+        assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), EXERCISE_TYPE.getValue(),
+                SUPPORT_THREAD_ID.getValue());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).contains("🏁 Урок завершён!", "📅 Дата: 14.12.2026",
+                    "⏱ Длительность: 30 мин.", "📝 Слова: apple", "👤 Ученик: Анна")
+                    .doesNotContain("other");
+            assertThat(inline.keyboard()).hasSize(4);
+            assertThat(inline.cleanupMessageId()).isEqualTo(11);
+        });
+    }
+
+    private Chat chat() {
+        return Chat.ofDefaults(new ChatId(CHAT_ID));
+    }
+}

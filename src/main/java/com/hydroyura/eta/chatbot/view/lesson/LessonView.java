@@ -3,9 +3,11 @@ package com.hydroyura.eta.chatbot.view.lesson;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.chatbot.view.util.ViewUtils;
 
 import java.util.List;
 
+import static com.hydroyura.eta.chatbot.view.Messages.CHOOSE_LESSON_TO_FINISH;
 import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
@@ -28,6 +30,11 @@ public class LessonView {
 
     public static ActionResult finishMenuWithKeyBoard(String date, long duration, List<String> wordValues,
             String studentName) {
+        return finishMenuWithKeyBoard(date, duration, wordValues, studentName, null);
+    }
+
+    public static ActionResult finishMenuWithKeyBoard(String date, long duration, List<String> wordValues,
+            String studentName, Integer cleanupMessageId) {
         var summary = """
                 🏁 Урок завершён!
                 📅 Дата: %s
@@ -46,7 +53,19 @@ public class LessonView {
                 List.of(new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.ACTION,
                         Callbacks.BACK)))
         );
-        return new ActionResult.TextWithInlineKeyboard(summary, keyboard);
+        return new ActionResult.TextWithInlineKeyboard(summary, keyboard, cleanupMessageId);
+    }
+
+    /**
+     * Экран выбора урока для завершения при нескольких активных уроках (design D9).
+     */
+    public static ActionResult finishChoice(List<ActiveLessonEntry> activeLessons) {
+        var keyboard = activeLessons.stream()
+                .map(lesson -> List.of(new ActionResult.InlineButton(
+                        ViewUtils.truncateButtonLabel(Buttons.FINISH_LESSON_FOR.formatted(lesson.studentName())),
+                        createCallbackData(Callbacks.LESSON, Callbacks.FINISH, lesson.lessonId()))))
+                .toList();
+        return new ActionResult.TextWithInlineKeyboard(CHOOSE_LESSON_TO_FINISH, keyboard);
     }
 
 }

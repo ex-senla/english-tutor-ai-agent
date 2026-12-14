@@ -15,10 +15,13 @@ Sealed-иерархия действий — единственная абстр
 ### ActionResult (Domain, `domain/action`)
 Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`, `TextWithReplyKeyboard`,
 `EditMessageText`, `DeleteMessage`, `SendDocument` (fileName + содержимое + caption),
-`SendDocuments` (список документов + текст с inline-клавиатурой). `TextResponse` и
-`TextWithReplyKeyboard` реализуют вложенный интерфейс `WithCleanup` (`cleanupMessageId` — id
-сообщения, которое конвейер должен удалить до доставки ответа, например устаревшую
-inline-клавиатуру при возврате «Назад»); сигнал очистки ортогонален типу разметки ответа.
+`SendDocuments` (список документов + текст с inline-клавиатурой). `TextResponse`,
+`TextWithInlineKeyboard` и `TextWithReplyKeyboard` реализуют вложенный интерфейс `WithCleanup`
+(`cleanupMessageId` — id сообщения, которое конвейер должен удалить до доставки ответа, например
+устаревшую inline-клавиатуру при возврате «Назад»); сигнал очистки ортогонален типу разметки
+ответа. У `TextWithInlineKeyboard` есть удобный конструктор `(text, keyboard)` с
+`cleanupMessageId = null`; главное меню с блоком активных уроков передаёт cleanup, чтобы возврат
+«Назад» удалял устаревшее сообщение.
 
 ### Chat (Domain Entity, `domain/chat`)
 - `ChatId id` — record с `Long chatId`
@@ -33,22 +36,23 @@ inline-клавиатуру при возврате «Назад»); сигна�
 - `ofDefaults(ChatId)` — фабрика, начальное состояние `INITIAL`
 
 ### ChatState (Enum, `domain/chat`)
-31 состояние: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
+32 состояния: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
 `AWAITING_STUDENT_LEVEL`, `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`,
 `STUDENT_DICTIONARY`, `AWAITING_STUDENT_LEVEL_CHANGE`, `AWAITING_STUDENT_DELETE`, `IN_LESSON`,
-`AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`, `AWAITING_MANUAL_TRANSLATION`, `STUDENT_SEARCH`,
-`AWAITING_EXERCISE_TYPE`, `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`,
+`AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`, `AWAITING_MANUAL_TRANSLATION`, `AWAITING_DEDUP`,
+`STUDENT_SEARCH`, `AWAITING_EXERCISE_TYPE`, `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`,
 `AWAITING_EXERCISE_TOPIC_CONFIRM`, `AWAITING_EXERCISE_THEMATIC_TOPIC`,
-`AWAITING_EXERCISE_WORD_SELECTION`, `EXERCISE_REVIEW`, `AWAITING_EXERCISE_REMARK`, `ACCOUNT`, `SUPPORT`,
-`ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`, `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`.
+`AWAITING_EXERCISE_WORD_SELECTION`, `EXERCISE_REVIEW`, `AWAITING_EXERCISE_REMARK`, `ACCOUNT`,
+`SUPPORT`, `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`, `ADMIN_THREADS`,
+`ADMIN_THREAD_VIEW`.
 
 Каждая константа объявляет ровно один `ChatFlow` (см. ниже). Полная карта состояний и
 переходов — `docs/chat-bot-state-machine.md`.
 
 ### ChatFlow (Enum, `domain/chat`)
 Флоу чата — чистая метаданная состояния: `REGISTRATION`, `MAIN`, `LESSON`, `EXERCISE`.
-Распределение состояний по флоу: `REGISTRATION` — 2, `MAIN` — 17, `LESSON` — 4,
-`EXERCISE` — 8 (итого 31). Флоу не участвует в маршрутизации, рендере, регистрации
+Распределение состояний по флоу: `REGISTRATION` — 2, `MAIN` — 17, `LESSON` — 5,
+`EXERCISE` — 8 (итого 32). Флоу не участвует в маршрутизации, рендере, регистрации
 `/start`/`/cancel` и переходах; структурный гард `ChatFlowGuardTest` запрещает его
 использование вне `domain/chat`.
 
@@ -76,7 +80,7 @@ inline-клавиатуру при возврате «Назад»); сигна�
 `Transition<T>` — обработчик одного (состояние, триггер): `transit(Chat, T)`.
 Типизация по триггеру: `Transition<Action.Command|Input|Callback|Button>`; если логика не
 зависит от триггера (общая для кнопки и команды) — `Transition<Action>`
-(`FinishLessonInLessonTransition`, `StudentSearchTransition`).
+(`FinishLessonTransition`, `StudentSearchTransition`).
 
 Переход — application-оркестратор: вызывает use case-порты других модулей (`RegisterTeacher`,
 `StartLesson`, `AddWordToDictionary`, `GenerateExercise`, `GenerateDictionaryPdf`, ...),
@@ -131,7 +135,7 @@ inline-клавиатуру при возврате «Назад»); сигна�
 Дефолтная реакция состояния на любой нераспознанный триггер («Введите имя ученика»,
 «Используйте кнопки ниже», ...). Задана статической картой `Map<ChatState, ActionResult>
 defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.chatbot.view.DefaultResponsesConfig`):
-`EnumMap` на 31 состояние (по одной записи на значение `ChatState`), обёрнутая в
+`EnumMap` на 32 состояния (по одной записи на значение `ChatState`), обёрнутая в
 `Collections.unmodifiableMap`. Полнота проверяется fail-fast при создании бина
 (`DefaultResponsesConfig.requireComplete` — `IllegalStateException`, если какое-то состояние
 не покрыто). Бин инъектируется в `StateMachine`, поэтому routing-слой (`application`) не
@@ -150,14 +154,15 @@ List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` �
 Регистрация переходов разнесена по 11 конфигураторам в пакете `application/config/flow`,
 каждый реализует шов `TransitionRegistrar` и регистрирует только свой флоу:
 `OnboardingFlowRegistrar` (INITIAL), `MainMenuFlowRegistrar` (ACTIVE), `StudentsFlowRegistrar`,
-`LessonFlowRegistrar` (IN_LESSON), `WordFlowRegistrar`, `ExerciseFlowRegistrar`,
-`AccountFlowRegistrar`, `SupportFlowRegistrar`, `AdminFlowRegistrar`,
-`CancelFlowRegistrar` (`/cancel` для всех 31 состояния), `StartFlowRegistrar` (`/start` для всех
-не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
+`LessonFlowRegistrar` (ввод и `/help` в `IN_LESSON`, а также `/finishlesson`, кнопка
+`🏁 Завершить урок` и callback `lesson` в каждом из 31 не-`INITIAL` состояния),
+`WordFlowRegistrar`, `ExerciseFlowRegistrar`, `AccountFlowRegistrar`, `SupportFlowRegistrar`,
+`AdminFlowRegistrar`, `CancelFlowRegistrar` (`/cancel` для всех 32 состояний), `StartFlowRegistrar`
+(`/start` для всех не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
 Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
 
 Общие помощники флоу — `@Component` с constructor injection: `ActingTeacherResolver`,
-`ActiveMenuSupport`, `AdminGuard`, `LessonWordSupport`, `TopicFlowSupport`,
+`ActiveMenuSupport`, `ActiveLessonSupport`, `AdminGuard`, `LessonWordSupport`, `TopicFlowSupport`,
 `ExerciseWordSelectionSupport`, `StudentDictionarySupport`; тройка
 `(StudentQuery, FindWords, ChatbotPaginationProperties)` передаётся только на границе DI, а
 `TopicFlowSupport` и `ActionCbStudentOptionsTransition` получают вложенных помощников инъекцией,
@@ -193,15 +198,52 @@ Spring-бины; регистрируемые под несколькими кл
 - Текст — `Messages.LLM_RATE_LIMIT_EXCEEDED`; view-хелперы `LessonView.rateLimitExceeded()` и
   `WordView.rateLimitExceededPos(messageId)`.
 
-Команда `/cancel` регистрируется для всех 31 состояния через `CancelRule`/`CancelScreenRenderer`
+Команда `/cancel` регистрируется для всех 32 состояний через `CancelRule`/`CancelScreenRenderer`
 (25 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
 для `ACTIVE`); рендер главного меню после отмены — одна реализация `activeMenuSupport::render` для
-целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 31 состоянии: в `INITIAL` —
-онбординг-переход приветствия, в остальных 30 — `StartCmdTransition` сброса в `ACTIVE`.
+целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 32 состояниях: в `INITIAL` —
+онбординг-переход приветствия, в остальных 31 — `StartCmdTransition` сброса в `ACTIVE`.
+
+### Активный урок: восстановление и завершение (issue #133)
+
+- `ActiveLessonSupport` (`application/statemachine/transition/lesson`) — единая точка активных
+  уроков действующего учителя: `activeLessons(chat)` (`ActingTeacherResolver.actingStudentIds` →
+  `FindActiveLesson.findActiveByStudentIds` → имена через `StudentQuery.findStudentsByIds`, порядок
+  `startedAt ASC`, уроки удалённых учеников отбрасываются; `DomainException` резолвера — WARN и
+  пустой список), `resume(chat, lesson, cleanupMessageId)` (ключи `TEACHER_BOUND_KEYS ∪
+  ADMIN_SESSION_KEYS`, затем `selectedStudentId`/`selectedStudentName`/`activeLessonId`, состояние
+  `IN_LESSON`, ответ «Урок продолжен для …» с клавиатурой урока) и `finish(chat, lesson,
+  cleanupMessageId)` (`EndLesson`, сводка LES-06, `STUDENT_OPTIONS` завершённого ученика, та же
+  очистка ключей). `ACTING_TEACHER_ID` сохраняется: действие выполнено в рамках действующего учителя.
+  Очистка контекста происходит только при фактическом `resume`/`finish`: ответы `NO_ACTIVE_LESSON`,
+  `LESSON_NOT_AVAILABLE` и экран выбора контекст и состояние не трогают.
+- `FinishLessonTransition implements Transition<Action>` (команда `/finishlesson` и кнопка
+  `🏁 Завершить урок` во всех 31 не-`INITIAL` состоянии) выбирает цель по правилам: в состояниях
+  урока (`LESSON_STATES` — явный `EnumSet`, не `ChatFlow`) — активный урок `selectedStudentId` из
+  `activeLessons(chat)`; иначе 0 уроков → `ℹ️ Нет активного урока` (состояние прежнее), 1 →
+  завершить, ≥2 → `LessonView.finishChoice` (кнопки `lesson:finish:<lessonId>`, состояние и контекст
+  прежние). В `AWAITING_REGISTRATION_NAME` (чат без учителя) срабатывает общее правило и даёт
+  `ℹ️ Нет активного урока`, регистрация продолжается.
+- `LessonCbTransition` (callback-префикс `lesson` во всех 31 не-`INITIAL` состоянии,
+  `CallbackDispatcher.subAction`) обслуживает `lesson:resume:<lessonId>` и `lesson:finish:<lessonId>`:
+  цель ищется только среди `activeLessons(chat)`, иначе — `⚠️ Урок уже завершён или недоступен`
+  без изменения состояния и контекста; неизвестный sub-action → `USE_BUTTONS_BELOW`. Cleanup —
+  `callback.messageId()`.
+- `ActionCbStudentOptionsTransition` (`action:startlesson`): при наличии активного урока ученика в
+  `activeLessons(chat)` — `resume` без вызова `StartLesson`; при гонке
+  `ActiveLessonAlreadyExistsException` — повторный поиск и `resume`, иначе `LESSON_NOT_AVAILABLE`.
+  Урок чужого учителя не возобновляется; подпись `▶ Start Lesson` не меняется.
+- `ActiveMenuSupport` при каждом рендере передаёт активные уроки в `MenuView`: пусто → прежний
+  `TextResponse` байт-в-байт; есть уроки → `TextWithInlineKeyboard` со строками
+  «▶️ Идёт урок: <имя>» (не больше 10 + «…и ещё N») и рядами `lesson:resume:<id>` /
+  `lesson:finish:<id>`, с сохранением `cleanupMessageId`.
+- `StartCmdTransition` (`/start`): всегда удаляет `WORD_FLOW_KEYS` (незавершённое слово), при
+  активной имперсонации дополнительно `TEACHER_BOUND_KEYS`; урок не завершается и не создаётся.
 
 ### View (презентация, `view/`)
-Статические билдеры `ActionResult`: `MenuView` (главное меню — текст без reply-клавиатуры,
-навигация — нативное Telegram-меню команд),
+Статические билдеры `ActionResult`: `MenuView` (главное меню — текст без reply-клавиатуры, навигация — нативное Telegram-меню
+команд; при активных уроках — блок «▶️ Идёт урок: <имя>» и inline-пары «Продолжить»/«Завершить»,
+не больше 10 строк + «…и ещё N», подписи через `ViewUtils.truncateButtonLabel`),
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
 клавиатуры уровней CEFR, `optionsKeyboard()`, кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
@@ -210,7 +252,8 @@ Spring-бины; регистрируемые под несколькими кл
 словаре), `WordView` (`posMenu` из четырёх кнопок,
 `wordConfirmation`, `translationChoice`, `manualTranslationPrompt`, `posLabel`, `statusLabel`,
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
-`LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения),
+`LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения с опциональным
+`cleanupMessageId`, экран выбора урока для завершения `finishChoice`),
 `ExerciseView` (выбор типа), `TopicSelectionView` (дерево тем, поиск, «✍️ Своя тема», подтверждение,
 шаг тематической темы с кнопкой «⏭ Пропустить»),
 `ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/·,
@@ -219,7 +262,7 @@ Spring-бины; регистрируемые под несколькими кл
 Словари констант — единый источник для рендера и парсинга:
 - `Buttons` — тексты кнопок + `REPLY_BUTTONS` (множество reply-кнопок для `UpdateParser`)
 - `Callbacks` — префиксы и payload колбэков (`"student"`, `"action"`, `"pos"`, `"level"`,
-  `"translation"`, `"own"`, `"onboarding"`, ...)
+  `"translation"`, `"own"`, `"onboarding"`, `"lesson"` (`"resume"`/`"finish"`), ...)
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/account"`, `"/cancel"`, ...)
 - `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений.» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
@@ -280,7 +323,9 @@ Spring-бины; регистрируемые под несколькими кл
 `LessonWordSupport`), флоу темы (`awaitingexercisetopic/*`, `awaitingcustomtopic/*`,
 `awaitingexercisetopicconfirm/*`, `awaitingexercisethematictopic/*`), поиска (`studentsearch`), отмены (`cancel`, `StateMachineCancelTest`),
 `LevelCbAwaitingStudentLevelTransition`, `BackCb`/`LevelCb` из `awaitingstudentlevelchange`,
-`SendMessageConverterTest`, `BotCommandsTest`, `WordViewTest`, `TopicFlowTransitionTest`.
+`SendMessageConverterTest`, `BotCommandsTest`, `WordViewTest`, `TopicFlowTransitionTest`,
+`StartCmdTransitionTest`, `ActiveLessonSupportTest`, `FinishLessonTransitionTest`,
+`LessonCbTransitionTest`, `MenuViewTest`, `LessonViewTest`.
 
 In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
 - `BotE2eTestBase` — наследует промежуточную базу `BotEnabledIntegrationTestBase` (а та —
@@ -294,7 +339,8 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   `OutgoingCallsRecorder` (перехват исходящих вызовов в порядке вызова, синтетические `messageId`),
   `BotDbInspector` (JDBC-чтение `chat` и таблиц в обход JPA-кэшей)
 - сценарии: `BotE2eContextTest` (smoke), `RegistrationE2ETest`, `AddStudentE2ETest`,
-  `StartCommandResetE2ETest`, `LessonWordE2ETest`, `ExerciseGenerationE2ETest`
+  `StartCommandResetE2ETest`, `LessonWordE2ETest`, `ExerciseGenerationE2ETest`,
+  `ActiveLessonRecoveryE2ETest` (восстановление/завершение активного урока, #133)
 
 Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/cucumber/`
 и `src/test/resources/features/`):

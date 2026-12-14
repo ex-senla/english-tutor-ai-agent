@@ -69,6 +69,8 @@ public final class Callbacks {
 
     public static final String DEDUP = "dedup";
 
+    public static final String LESSON = "lesson";
+
     // ---- account / support / admin - prefix ----
     public static final String ACCOUNT = "account";
 
@@ -93,6 +95,10 @@ public final class Callbacks {
     public static final String MULTIPLE_CHOICE = "multiplechoice";
 
     public static final String START_LESSON = "startlesson";
+
+    public static final String RESUME = "resume";
+
+    public static final String FINISH = "finish";
 
     public static final String MAIN = "main";
 

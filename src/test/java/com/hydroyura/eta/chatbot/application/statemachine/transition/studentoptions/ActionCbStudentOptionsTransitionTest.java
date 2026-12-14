@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.studentopt
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -16,22 +17,34 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonAlreadyExistsException;
+import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
+import com.hydroyura.eta.student.api.lesson.EndLesson;
+import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
 import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
-import static com.hydroyura.eta.chatbot.view.Messages.LESSON_ALREADY_ACTIVE;
+import static com.hydroyura.eta.chatbot.view.Messages.LESSON_NOT_AVAILABLE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,12 +67,9 @@ class ActionCbStudentOptionsTransitionTest {
         var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,
                 new ChatbotPaginationProperties());
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(findTeacher), studentQuery,
-                studentDictionarySupport);
+                studentDictionarySupport, mock(ActiveLessonSupport.class));
 
-        var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.updateState(ChatState.STUDENT_OPTIONS);
-        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
-        chat.put(SELECTED_STUDENT_NAME, "Anna");
+        var chat = studentOptionsChat(studentId, "Anna");
 
         var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.DICTIONARY, 1));
 
@@ -69,26 +79,133 @@ class ActionCbStudentOptionsTransitionTest {
     }
 
     @Test
-    void shouldShowLessonAlreadyActiveAndKeepState() {
+    void shouldResumeActiveLessonWithoutStartingNewOne() {
+        var startLesson = mock(StartLesson.class);
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        var activeLessonSupport = activeLessonSupport(studentId, "Anna", lessonId);
+        var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class), activeLessonSupport);
+        var chat = studentOptionsChat(studentId, "Anna");
+
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 13));
+
+        verify(startLesson, never()).execute(any());
+        assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
+        assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
+        assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Anna");
+        assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
+            assertThat(reply.text()).contains("Урок продолжен для Anna");
+            assertThat(reply.keyboard()).containsExactly(List.of("🏁 Завершить урок"));
+            assertThat(reply.cleanupMessageId()).isEqualTo(13);
+        });
+    }
+
+    @Test
+    void shouldResumeWhenStartLessonRacesWithExistingActiveLesson() {
+        var startLesson = mock(StartLesson.class);
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        when(startLesson.execute(new StartLessonCommand(studentId, "Урок Anna")))
+                .thenThrow(new ActiveLessonAlreadyExistsException(studentId.value().toString()));
+        var activeLessonSupport = spy(activeLessonSupport(studentId, "Anna", lessonId));
+        doReturn(List.of()).doReturn(List.of(
+                new com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLesson(lessonId,
+                        studentId, "Anna")))
+                .when(activeLessonSupport).activeLessons(any());
+        var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class), activeLessonSupport);
+        var chat = studentOptionsChat(studentId, "Anna");
+
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 3));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
+        assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
+        assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+    }
+
+    @Test
+    void shouldRespondLessonNotAvailableWhenRacedLessonDisappeared() {
         var startLesson = mock(StartLesson.class);
         var studentId = StudentId.generate();
         when(startLesson.execute(new StartLessonCommand(studentId, "Урок Anna")))
                 .thenThrow(new ActiveLessonAlreadyExistsException(studentId.value().toString()));
-
+        var activeLessonSupport = mock(ActiveLessonSupport.class);
+        when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
-                mock(StudentQuery.class), mock(StudentDictionarySupport.class));
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class), activeLessonSupport);
+        var chat = studentOptionsChat(studentId, "Anna");
 
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 3));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(response
+                .text()).isEqualTo(LESSON_NOT_AVAILABLE));
+    }
+
+    @Test
+    void shouldNotResumeForeignActiveLesson() {
+        var startLesson = mock(StartLesson.class);
+        var studentId = StudentId.generate();
+        when(startLesson.execute(new StartLessonCommand(studentId, "Урок Anna")))
+                .thenThrow(new ActiveLessonAlreadyExistsException(studentId.value().toString()));
+        // активный урок ученика вне рамок действующего учителя не попадает в activeLessons(chat)
+        var activeLessonSupport = mock(ActiveLessonSupport.class);
+        when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
+        var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class), activeLessonSupport);
+        var chat = studentOptionsChat(studentId, "Anna");
+
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 3));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(response
+                .text()).isEqualTo(LESSON_NOT_AVAILABLE));
+        verify(activeLessonSupport, never()).resume(any(), any(), any());
+    }
+
+    @Test
+    void shouldStartNewLessonWhenNoActiveLesson() {
+        var startLesson = mock(StartLesson.class);
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        when(startLesson.execute(new StartLessonCommand(studentId, "Урок Anna"))).thenReturn(lessonId);
+        var activeLessonSupport = mock(ActiveLessonSupport.class);
+        when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
+        var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
+                mock(StudentQuery.class), mock(StudentDictionarySupport.class), activeLessonSupport);
+        var chat = studentOptionsChat(studentId, "Anna");
+
+        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 4));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
+        assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
+            assertThat(reply.text()).contains("Урок начат для Anna");
+            assertThat(reply.cleanupMessageId()).isEqualTo(4);
+        });
+    }
+
+    private Chat studentOptionsChat(StudentId studentId, String name) {
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_OPTIONS);
         chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
-        chat.put(SELECTED_STUDENT_NAME, "Anna");
+        chat.put(SELECTED_STUDENT_NAME, name);
+        return chat;
+    }
 
-        var result = transition.transit(chat, Action.callback(Callbacks.ACTION + ":" + Callbacks.START_LESSON, 1));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
-        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
-        assertThat(((ActionResult.TextResponse) result).text()).isEqualTo(LESSON_ALREADY_ACTIVE);
-        verify(startLesson).execute(new StartLessonCommand(studentId, "Урок Anna"));
+    private ActiveLessonSupport activeLessonSupport(StudentId studentId, String name, LessonId lessonId) {
+        var resolver = mock(ActingTeacherResolver.class);
+        var findActiveLesson = mock(FindActiveLesson.class);
+        var endLesson = mock(EndLesson.class);
+        var studentQuery = mock(StudentQuery.class);
+        var findWords = mock(FindWords.class);
+        when(resolver.actingStudentIds(any(), any())).thenReturn(Set.of(studentId));
+        when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
+                new ActiveLessonSummary(lessonId, studentId, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(studentQuery.findStudentsByIds(any())).thenReturn(List.of(new StudentInfo(studentId, name)));
+        return new ActiveLessonSupport(resolver, findActiveLesson, endLesson, studentQuery, findWords);
     }
 
     private ActingTeacherResolver resolver(FindTeacher findTeacher) {
