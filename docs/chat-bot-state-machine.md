@@ -43,6 +43,7 @@
 AWAITING_EXERCISE_TYPE
   └─ exercise:<type> → AWAITING_EXERCISE_TOPIC (дерево каталога)
         ├─ topicnav:<slug> → дерево (спуск/назад)
+        ├─ topicnav: (пустой payload) → корневой список тем («Назад» из корневого раздела)
         ├─ topic:<slug> → сохранить CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
         ├─ topicsearch → экран поиска; ввод текста → поиск по активным темам
         ├─ topicself → AWAITING_CUSTOM_TOPIC
@@ -183,7 +184,7 @@ AWAITING_DEDUP
 
 | Префикс | Payload | Назначение |
 |---------|---------|-----------|
-| `topicnav` | `slug` | навигация по дереву тем / «назад» |
+| `topicnav` | `slug` / пусто | навигация по дереву тем / «назад»; пустой payload — возврат к корневому списку |
 | `topic` | `slug` | выбор темы (лист/не-лист/результат поиска) |
 | `topicsearch` | — | вход в поиск темы |
 | `topicself` | — | вход в «✍️ Своя тема» |
