@@ -74,7 +74,7 @@ class StudentsListAddStudentFlowTest {
         return switch (result) {
             case ActionResult.TextResponse(var text, var cleanup) -> text;
             case ActionResult.TextWithReplyKeyboard(var text, var keyboard, var cleanupMessageId) -> text;
-            case ActionResult.TextWithInlineKeyboard(var text, var keyboard) -> text;
+            case ActionResult.TextWithInlineKeyboard(var text, var keyboard, var cleanupMessageId) -> text;
             default -> "";
         };
     }

@@ -12,6 +12,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstu
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentlevelchange.BackCbAwaitingStudentLevelChangeTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentlevelchange.LevelCbAwaitingStudentLevelChangeTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentname.InputAwaitingStudentNameTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails.BackCbStudentDetailsTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails.DeleteCbStudentDetailsTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails.LevelChangeCbStudentDetailsTransition;
@@ -70,6 +71,8 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
 
     private final FindActiveLesson findActiveLesson;
 
+    private final ActiveLessonSupport activeLessonSupport;
+
     private final DeleteStudent deleteStudent;
 
     private final ChangeStudentLevel changeStudentLevel;
@@ -102,7 +105,8 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(STUDENTS_LIST, Callbacks.NEW_STUDENT, newStudentTransition);
 
         stateMachine.onCallback(STUDENT_OPTIONS, Callbacks.ACTION,
-                new ActionCbStudentOptionsTransition(startLesson, resolver, studentQuery, studentDictionarySupport));
+                new ActionCbStudentOptionsTransition(startLesson, resolver, studentQuery, studentDictionarySupport,
+                        activeLessonSupport));
 
         stateMachine.onCallback(STUDENT_DETAILS, Callbacks.DETAILS,
                 new BackCbStudentDetailsTransition(resolver, studentQuery));

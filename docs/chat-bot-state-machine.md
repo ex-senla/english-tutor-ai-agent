@@ -6,7 +6,7 @@
 |-----------|------------|
 | `INITIAL` | Пользователь открыл бота, но не зарегистрирован |
 | `AWAITING_REGISTRATION_NAME` | Ожидание имени учителя |
-| `ACTIVE` | Зарегистрирован, без активного урока. Экран главного меню — текст без reply-клавиатуры, навигация через нативное Telegram-меню команд |
+| `ACTIVE` | Зарегистрирован. Экран главного меню — текст без reply-клавиатуры, навигация через нативное Telegram-меню команд. Если у действующего учителя есть активные уроки — блок строк «▶️ Идёт урок: <имя>» и inline-пары «▶ Продолжить · <имя>» / «🏁 Завершить · <имя>» (до 10 уроков + «…и ещё N») |
 | `AWAITING_STUDENT_NAME` | Ожидание имени нового ученика |
 | `AWAITING_STUDENT_LEVEL` | Выбор CEFR-уровня нового ученика |
 | `STUDENTS_LIST` | Inline-кнопки со списком учеников |
@@ -86,6 +86,37 @@ AWAITING_EXERCISE_REMARK
   └─ /cancel → STUDENT_OPTIONS
 ```
 
+## Флоу урока: старт, восстановление и завершение (issue #133)
+
+```
+STUDENT_OPTIONS
+  └─ action:startlesson → активного урока ученика нет → StartLesson → IN_LESSON («Урок начат для …»)
+                           активный урок ученика есть → IN_LESSON того же урока («Урок продолжен для …»)
+
+Глобально (во всех не-INITIAL состояниях):
+  ├─ /finishlesson | 🏁 Завершить урок → выбор цели:
+  │     • в состояниях урока (IN_LESSON, AWAITING_POS, AWAITING_TRANSLATION_CHOICE,
+  │       AWAITING_MANUAL_TRANSLATION, AWAITING_DEDUP) — активный урок выбранного ученика,
+  │       если он среди активных уроков действующего учителя;
+  │     • иначе 0 активных уроков → «ℹ️ Нет активного урока» (состояние/контекст прежние),
+  │       1 → завершить его, ≥2 → экран выбора «🏁 Завершить · <имя>» (состояние/контекст прежние);
+  │     • AWAITING_REGISTRATION_NAME (чат без учителя) → «ℹ️ Нет активного урока», регистрация продолжается
+  ├─ callback lesson:resume:<lessonId> → IN_LESSON (cleanup сообщения с кнопкой)
+  ├─ callback lesson:finish:<lessonId> → STUDENT_OPTIONS ученика (итог LES-06, cleanup сообщения с кнопкой)
+  └─ цель ищется только среди активных уроков действующего учителя; иначе —
+     «⚠️ Урок уже завершён или недоступен» без смены состояния и контекста
+
+Завершение/возобновление сбрасывают ключи прерванного флоу (TEACHER_BOUND_KEYS ∪ ADMIN_SESSION_KEYS),
+ACTING_TEACHER_ID сохраняется. Ответы «Нет активного урока», «Урок уже завершён или недоступен» и
+экран выбора контекст и состояние не меняют.
+```
+
+Команда `/start` из любого не-`INITIAL` состояния возвращает в `ACTIVE` с блоком активных уроков
+действующего учителя; урок при этом не завершается и не создаётся. `/start` удаляет ключи
+незавершённого слова (`WORD_FLOW_KEYS`), а при активной имперсонации — все `TEACHER_BOUND_KEYS`
+(и снимает имперсонацию). См. также `docs/modules/chatbot.md` (раздел «Активный урок:
+восстановление и завершение»).
+
 ## Флоу добавления слова
 
 ```
@@ -93,7 +124,7 @@ IN_LESSON
   ├─ ввод слова → валидация (CheckWord) → one-shot POS+переводы (WordTranslator.suggestPosAndTranslations)
   │     ├─ успех → экран подтверждения (AWAITING_TRANSLATION_CHOICE)
   │     └─ сбой → AWAITING_POS (ручное меню из 4 кнопок)
-  ├─ кнопка/команда «Завершить урок» → STUDENT_OPTIONS
+  ├─ кнопка/команда «Завершить урок» → STUDENT_OPTIONS (глобальный FinishLessonTransition, см. выше)
   └─ /cancel → «Нет активного действия»
 
 AWAITING_TRANSLATION_CHOICE
@@ -165,6 +196,7 @@ AWAITING_DEDUP
 | `exreview` | `approve`/`remark` | ревью упражнения: «✅ Одобрить» / «📝 Замечание» |
 | `exword`/`exfilter`/`expg`/`exdone`/`excont`/`exback`/`exselback` | — | шаг выбора слов |
 | `dedup` | `update`/`skip` | дубль слова: «обновить переводы» / «пропустить» |
+| `lesson` | `resume:<lessonId>`/`finish:<lessonId>` | возобновление/завершение активного урока из любого не-`INITIAL` состояния |
 | `wdpg`/`wdreset`/`wdback` | — | словарь |
 | `account` | `support`/`subs`/`onboarding`/`back` | действия личного кабинета (в т.ч. повторный просмотр онбординг-справки) |
 | `support` | `back` | выход из режима поддержки |
@@ -175,9 +207,9 @@ AWAITING_DEDUP
 - Ключи контекста: `actingTeacherId`, `supportThreadId`, `adminSelectedTeacherId`, `adminSelectedTeacherName`.
 - `ActingTeacherResolver` — единая точка «действующий учитель»: без имперсонации — учитель по `chatId` (`FindTeacher`), при активном `actingTeacherId` — выбранный учитель; `actingStudentIds` для не-админа сохраняет прежнюю семантику (пустое множество для чата без учителя), `actingTeacherId` — fail-fast (`DomainException`).
 - `AdminGuard` проверяет **реального** учителя чата (`FindTeacher` → `TeacherDirectory.findById().admin()`), не действующего в режиме имперсонации; применяется во всех admin-переходах.
-- `ActiveMenuSupport` — единый рендер главного меню: текст без reply-клавиатуры (заголовок «Главное меню» + индикатор имперсонации), навигация из `ACTIVE` — нативное Telegram-меню команд. Индикатор имперсонации резолвируется через `TeacherDirectory.findById(actingTeacherId)`.
+- `ActiveMenuSupport` — единый рендер главного меню: текст без reply-клавиатуры (заголовок «Главное меню» + индикатор имперсонации) и блок активных уроков действующего учителя (при их наличии) через `ActiveLessonSupport`/`MenuView`; навигация из `ACTIVE` — нативное Telegram-меню команд. Индикатор имперсонации резолвируется через `TeacherDirectory.findById(actingTeacherId)`.
 - Команда `/account` из `ACTIVE` (`AccountCmdActiveTransition`) открывает личный кабинет так же, как устаревшая reply-кнопка «👤 Личный кабинет»; reply-кнопки главного меню прежних версий продолжают работать.
-- `/start` сбрасывает имперсонацию (включая `ACTIVE`) и рендерит меню по реальной роли; `/cancel` в `ACTIVE` при активной имперсонации возвращает в `ADMIN_MENU`.
+- `/start` сбрасывает имперсонацию (включая `ACTIVE`), сохраняет активный урок и рендерит меню по реальной роли; `/cancel` в `ACTIVE` при активной имперсонации возвращает в `ADMIN_MENU`.
 - Push-ответы админа: порт `BotNotifier` (`chatbot/application/notification`) → `TelegramBotNotifier` (best-effort); адресат = владелец треда, состояние чата учителя не читается/не пишется.
 
 ## Индикаторы обработки

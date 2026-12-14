@@ -1,6 +1,8 @@
 package com.hydroyura.eta.student.infrastructure.persistence;
 
 import com.hydroyura.eta.student.domain.student.LessonStatus;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,4 +28,15 @@ interface LessonDataRepository extends JpaRepository<LessonJpa, UUID> {
             @Param("status") LessonStatus status);
 
     boolean existsByStudentIdAndStatus(UUID studentId, LessonStatus status);
+
+    @Query("""
+            SELECT new com.hydroyura.eta.student.infrastructure.persistence.ActiveLessonProjection(
+                l.id, l.studentId, l.startedAt)
+            FROM LessonJpa l
+            WHERE l.studentId IN :studentIds AND l.status = :status
+            ORDER BY l.startedAt ASC
+            """)
+    List<ActiveLessonProjection> findActiveSummariesByStudentIds(
+            @Param("studentIds") Collection<UUID> studentIds,
+            @Param("status") LessonStatus status);
 }

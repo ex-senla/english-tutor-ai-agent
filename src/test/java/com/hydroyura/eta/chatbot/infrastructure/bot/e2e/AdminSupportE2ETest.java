@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import org.junit.jupiter.api.Test;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_ACCESS_DENIED;
+import static com.hydroyura.eta.chatbot.view.Messages.LESSON_NOT_AVAILABLE;
 import static com.hydroyura.eta.chatbot.view.Messages.SUPPORT_ANSWER_PREFIX;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -114,6 +115,51 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         setAdmin(CHAT_ID, false);
         botTester.command("/start");
         assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+    }
+
+    @Test
+    void shouldNotExposeImpersonatedTeacherLessonAfterStartAndRejectStaleFinishButton() {
+        register(CHAT_ID, "Admin");
+        register(TEACHER_B_CHAT_ID, "TeacherB");
+        setAdmin(CHAT_ID, true);
+
+        var teacherTester = tester(TEACHER_B_CHAT_ID);
+        teacherTester.button(Buttons.NEW_STUDENT);
+        teacherTester.text("Пётр");
+        teacherTester.callback("level:B1");
+        var petrId = teacherTester.rows("student").get(0).get("id").toString();
+        teacherTester.command("/list");
+        teacherTester.callback("student:" + petrId);
+        teacherTester.callback("action:startlesson");
+        assertThat(teacherTester.chatState()).isEqualTo("IN_LESSON");
+        var lessonT = teacherTester.rows("lesson").get(0).get("id").toString();
+
+        botTester.command("/admin");
+        assertThat(botTester.chatState()).isEqualTo("ADMIN_MENU");
+        botTester.callback("adm:teachers");
+        var teacherBId = teacherId(TEACHER_B_CHAT_ID);
+        botTester.callback("adm:teacher:" + teacherBId);
+        botTester.callback("adm:imp:" + teacherBId);
+
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        var impersonationMenu = botTester.lastMessage();
+        assertThat(impersonationMenu.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(impersonationMenu.text()).contains("TeacherB", "▶️ Идёт урок: Пётр");
+        assertThat(impersonationMenu.inlineButtons().stream().flatMap(java.util.List::stream).map(BotButton::label))
+                .contains("🏁 Завершить · Пётр", "▶ Продолжить · Пётр");
+
+        botTester.command("/start");
+
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(botTester.lastMessage().text()).doesNotContain("Пётр");
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+
+        botTester.callback("lesson:finish:" + lessonT);
+
+        assertThat(botTester.lastMessage().text()).isEqualTo(LESSON_NOT_AVAILABLE);
+        assertThat(botTester.rows("lesson")).filteredOn(row -> row.get("id").toString().equals(lessonT))
+                .extracting(row -> row.get("status"))
+                .containsExactly("ACTIVE");
     }
 
     private void register(Long chatId, String name) {

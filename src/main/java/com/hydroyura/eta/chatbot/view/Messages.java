@@ -138,7 +138,17 @@ public final class Messages {
 
             """ + LESSON_INSTRUCTION;
 
-    public static final String LESSON_ALREADY_ACTIVE = "⚠️ Урок уже идёт";
+    public static final String LESSON_RESUMED = "Урок продолжен для %s!\n\n" + LESSON_INSTRUCTION;
+
+    public static final String ACTIVE_LESSON_LINE = "▶️ Идёт урок: %s";
+
+    public static final String ACTIVE_LESSONS_MORE = "…и ещё %d";
+
+    public static final String NO_ACTIVE_LESSON = "ℹ️ Нет активного урока";
+
+    public static final String CHOOSE_LESSON_TO_FINISH = "Идёт несколько уроков. Выберите, какой завершить:";
+
+    public static final String LESSON_NOT_AVAILABLE = "⚠️ Урок уже завершён или недоступен";
 
     public static final String STUDENT_ADDED = "✅ Ученик '%s' добавлен!";
 

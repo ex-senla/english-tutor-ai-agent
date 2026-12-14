@@ -105,6 +105,24 @@ class CancelCmdTransitionTest {
     }
 
     @Test
+    void shouldPreserveCleanupMessageIdWhenRendererReturnsInlineMenuWithBlock() {
+        var rule = new CancelRule(ChatState.ACTIVE, List.of(PENDING_STUDENT_NAME));
+        var renderer = (CancelScreenRenderer) chat -> new ActionResult.TextWithInlineKeyboard("Главное меню",
+                List.of(), 77);
+        var transition = new CancelCmdTransition(rule, renderer);
+
+        var chat = chat(ChatState.AWAITING_STUDENT_NAME);
+
+        var result = transition.transit(chat, new Action.Command("/cancel"));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).startsWith(CANCELLED);
+            assertThat(inline.text()).contains("Главное меню");
+            assertThat(inline.cleanupMessageId()).isEqualTo(77);
+        });
+    }
+
+    @Test
     void shouldNotChangeStateWhenNothingToCancel() {
         var transition = new NoCancelCmdTransition();
 

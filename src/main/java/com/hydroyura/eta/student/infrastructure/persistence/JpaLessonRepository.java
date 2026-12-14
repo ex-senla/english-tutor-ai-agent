@@ -1,11 +1,14 @@
 package com.hydroyura.eta.student.infrastructure.persistence;
 
+import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
 import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.domain.student.Lesson;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.LessonStatus;
 import jakarta.persistence.EntityManager;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,5 +57,20 @@ public class JpaLessonRepository implements LessonRepository {
     @Transactional(readOnly = true)
     public boolean existsActiveByStudentId(StudentId studentId) {
         return dataRepository.existsByStudentIdAndStatus(studentId.value(), LessonStatus.ACTIVE);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ActiveLessonSummary> findActiveSummariesByStudentIds(Collection<StudentId> studentIds) {
+        if (studentIds.isEmpty()) {
+            return List.of();
+        }
+        var ids = studentIds.stream()
+                .map(StudentId::value)
+                .toList();
+        return dataRepository.findActiveSummariesByStudentIds(ids, LessonStatus.ACTIVE).stream()
+                .map(row -> new ActiveLessonSummary(new LessonId(row.lessonId()), new StudentId(row.studentId()),
+                        row.startedAt()))
+                .toList();
     }
 }

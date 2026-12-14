@@ -12,6 +12,10 @@ public final class Buttons {
 
     public static final String FINISH_LESSON = "🏁 Завершить урок";
 
+    public static final String RESUME_LESSON_FOR = "▶ Продолжить · %s";
+
+    public static final String FINISH_LESSON_FOR = "🏁 Завершить · %s";
+
     public static final String START_LESSON = "▶ Start Lesson";
 
     public static final String DETAILS = "📋 Details";
