@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentdelete;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -14,7 +14,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -94,7 +93,7 @@ class DeleteConfirmCbAwaitingStudentDeleteTransitionTest {
         assertThat(edit.keyboard()).isEmpty();
     }
 
-    private ActingTeacherResolver resolver(FindTeacher findTeacher) {
-        return new ActingTeacherResolver(findTeacher, mock(TeacherDirectory.class));
+    private ChatTeacherResolver resolver(FindTeacher findTeacher) {
+        return new ChatTeacherResolver(findTeacher);
     }
 }

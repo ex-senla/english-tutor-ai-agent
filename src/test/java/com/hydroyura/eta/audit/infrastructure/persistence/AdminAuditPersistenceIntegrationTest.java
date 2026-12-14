@@ -20,6 +20,7 @@ import com.hydroyura.eta.support.domain.thread.SupportThread;
 import com.hydroyura.eta.support.domain.thread.SupportThreadRepository;
 import com.hydroyura.eta.support.domain.thread.SupportThreadStatus;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -125,6 +126,57 @@ class AdminAuditPersistenceIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(entries).extracting(AdminAuditLogEntry::id)
                 .extracting(id -> id.value())
                 .containsExactly(first.getId().value(), second.getId().value());
+    }
+
+    @Test
+    void shouldReadHistoricalImpersonationRowInsertedByRawSql() {
+        var actor = TeacherId.generate();
+        var target = UUID.randomUUID();
+        var historicalId = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO audit_log (id, actor_teacher_id, action, target_type, target_id, created_at, metadata)
+                VALUES (?, ?, 'IMPERSONATION_START', 'TEACHER', ?, ?, NULL)
+                """, historicalId, actor.value(), target, Timestamp.from(BASE));
+
+        var entries = findAdminAuditLog.findAll();
+
+        assertThat(entries).hasSize(1);
+        var entry = entries.get(0);
+        assertThat(entry.id().value()).isEqualTo(historicalId);
+        assertThat(entry.actorTeacherId()).isEqualTo(actor);
+        assertThat(entry.action()).isEqualTo(AdminAuditAction.IMPERSONATION_START);
+        assertThat(entry.targetType()).isEqualTo(AdminAuditTargetType.TEACHER);
+        assertThat(entry.targetId()).isEqualTo(target);
+        assertThat(entry.createdAt()).isEqualTo(BASE);
+        assertThat(entry.metadata()).isNull();
+    }
+
+    @Test
+    void shouldReadMixedLegacyAndSupportJournalInDeterministicOrder() {
+        var actor = TeacherId.generate();
+        var legacyId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        var supportId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        var legacyTarget = UUID.randomUUID();
+        var supportTarget = UUID.randomUUID();
+        jdbcTemplate.update("""
+                INSERT INTO audit_log (id, actor_teacher_id, action, target_type, target_id, created_at, metadata)
+                VALUES (?, ?, 'IMPERSONATION_START', 'TEACHER', ?, ?, NULL)
+                """, legacyId, actor.value(), legacyTarget, Timestamp.from(BASE));
+        jdbcTemplate.update("""
+                INSERT INTO audit_log (id, actor_teacher_id, action, target_type, target_id, created_at, metadata)
+                VALUES (?, ?, 'SUPPORT_THREAD_REPLY', 'SUPPORT_THREAD', ?, ?, NULL)
+                """, supportId, actor.value(), supportTarget, Timestamp.from(BASE));
+
+        var entries = findAdminAuditLog.findAll();
+
+        assertThat(entries).hasSize(2);
+        assertThat(entries).extracting(AdminAuditLogEntry::id)
+                .extracting(AdminAuditLogId::value)
+                .containsExactly(legacyId, supportId);
+        assertThat(entries.get(0).action()).isEqualTo(AdminAuditAction.IMPERSONATION_START);
+        assertThat(entries.get(0).targetType()).isEqualTo(AdminAuditTargetType.TEACHER);
+        assertThat(entries.get(1).action()).isEqualTo(AdminAuditAction.SUPPORT_THREAD_REPLY);
+        assertThat(entries.get(1).targetType()).isEqualTo(AdminAuditTargetType.SUPPORT_THREAD);
     }
 
     @Test

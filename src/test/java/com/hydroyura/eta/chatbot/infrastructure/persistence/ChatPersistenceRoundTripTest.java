@@ -111,6 +111,30 @@ class ChatPersistenceRoundTripTest extends PostgresIntegrationTestBase {
     }
 
     @Test
+    void shouldSkipLegacyActingTeacherContextOnLoadAndWriteBackWithoutIt() {
+        var legacyTeacherId = UUID.randomUUID();
+        var studentId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO chat (chat_id, state, context) VALUES (?, ?, CAST(? AS jsonb))", 5L,
+                "STUDENT_OPTIONS", "{\"actingTeacherId\":{\"t\":\"string\",\"v\":\"" + legacyTeacherId
+                        + "\"},\"selectedStudentId\":{\"t\":\"string\",\"v\":\"" + studentId
+                        + "\"},\"selectedStudentName\":{\"t\":\"string\",\"v\":\"Пётр\"}}");
+
+        var loaded = repository.findById(new ChatId(5L)).orElseThrow();
+
+        assertThat(loaded.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(loaded.contextView()).doesNotContainKey("actingTeacherId");
+        assertThat(loaded.get(
+                com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID, String.class))
+                .isEqualTo(studentId.toString());
+        assertThat(loaded.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Пётр");
+
+        repository.save(loaded);
+
+        var json = jdbcTemplate.queryForObject("SELECT context::text FROM chat WHERE chat_id = 5", String.class);
+        assertThat(json).doesNotContain("actingTeacherId").contains("selectedStudentId");
+    }
+
+    @Test
     void shouldSkipNullContextValueOnRestore() {
         var chat = Chat.ofDefaults(new ChatId(4L));
         var raw = new LinkedHashMap<String, Object>();

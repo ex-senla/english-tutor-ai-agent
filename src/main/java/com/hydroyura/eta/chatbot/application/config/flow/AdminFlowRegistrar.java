@@ -1,6 +1,5 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
-import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
@@ -13,7 +12,6 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.Admin
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminThreadsCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.BackCbAdminTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.CloseCbAdminThreadViewTransition;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.ImpersonateCbAdminTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.InputAdminThreadViewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.TeacherCbAdminTeachersTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.TeachersCbAdminTransition;
@@ -57,14 +55,11 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
 
     private final BotNotifier botNotifier;
 
-    private final RecordAdminAudit recordAdminAudit;
-
     @Override
     public void register(StateMachine stateMachine) {
         var teachersCbAdmin = new TeachersCbAdminTransition(teacherDirectory, adminGuard);
         var threadsCbAdmin = new ThreadsCbAdminTransition(findSupportThreads, teacherDirectory, adminGuard);
         var teacherCbAdminTeachers = new TeacherCbAdminTeachersTransition(teacherDirectory, studentQuery, adminGuard);
-        var impersonateCbAdmin = new ImpersonateCbAdminTransition(adminGuard, activeMenuSupport, recordAdminAudit);
         var threadCbAdminThreads = new ThreadCbAdminThreadsTransition(findSupportThreads, findSupportMessages,
                 teacherDirectory, adminGuard);
         var inputAdminThreadView = new InputAdminThreadViewTransition(appendSupportMessage, findSupportThreads,
@@ -80,7 +75,7 @@ public class AdminFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(ADMIN_TEACHERS, Callbacks.ADMIN,
                 new AdminTeachersCbTransition(teacherCbAdminTeachers, backCbAdmin));
         stateMachine.onCallback(ADMIN_TEACHER_STUDENTS, Callbacks.ADMIN,
-                new AdminTeacherStudentsCbTransition(impersonateCbAdmin, backCbAdmin));
+                new AdminTeacherStudentsCbTransition(backCbAdmin));
         stateMachine.onCallback(ADMIN_THREADS, Callbacks.ADMIN,
                 new AdminThreadsCbTransition(threadCbAdminThreads, backCbAdmin));
         stateMachine.onCallback(ADMIN_THREAD_VIEW, Callbacks.ADMIN, adminThreadViewCb);

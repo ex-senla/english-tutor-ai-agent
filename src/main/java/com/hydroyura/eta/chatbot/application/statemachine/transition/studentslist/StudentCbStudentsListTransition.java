@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.studentslist;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StudentCbStudentsListTransition implements Transition<Action.Callback> {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 

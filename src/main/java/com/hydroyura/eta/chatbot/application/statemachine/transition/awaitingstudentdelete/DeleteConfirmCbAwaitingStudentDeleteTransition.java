@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentdelete;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -23,7 +23,7 @@ public class DeleteConfirmCbAwaitingStudentDeleteTransition implements Transitio
 
     private final DeleteStudent deleteStudent;
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 
@@ -36,7 +36,7 @@ public class DeleteConfirmCbAwaitingStudentDeleteTransition implements Transitio
         chat.remove(SELECTED_STUDENT_NAME);
         chat.updateState(ChatState.STUDENTS_LIST);
 
-        var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
+        var studentIds = resolver.studentIds(chat.getId().chatId());
         var students = studentQuery.findStudentsByIds(studentIds);
         log.info("Student {} deleted", studentId);
         return StudentView.deletedStudentsList(callback.messageId(), students);

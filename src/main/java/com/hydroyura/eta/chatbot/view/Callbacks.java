@@ -141,8 +141,6 @@ public final class Callbacks {
 
     public static final String THREADS = "threads";
 
-    public static final String IMPERSONATE = "imp";
-
     public static final String THREAD = "thread";
 
     public static final String CLOSE_THREAD = "closethread";

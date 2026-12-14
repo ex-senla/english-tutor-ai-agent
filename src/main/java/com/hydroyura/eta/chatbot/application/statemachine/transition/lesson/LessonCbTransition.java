@@ -14,8 +14,8 @@ import static com.hydroyura.eta.chatbot.view.Messages.LESSON_NOT_AVAILABLE;
  * Глобальный callback-префикс {@code lesson} (design D6): {@code lesson:resume:<lessonId>} и
  * {@code lesson:finish:<lessonId>} в любом не-{@code INITIAL} состоянии.
  *
- * <p>Цель ищется только среди активных уроков действующего учителя — это одной проверкой
- * отсекает завершённый, чужой, удалённый и имперсонированный урок. Несовпавший sub-action
+ * <p>Цель ищется только среди активных уроков учителя текущего чата — это одной проверкой
+ * отсекает завершённый, чужой и удалённый урок. Несовпавший sub-action
  * обрабатывает дефолт диспетчера ({@code USE_BUTTONS_BELOW}).</p>
  */
 public class LessonCbTransition implements Transition<Action.Callback> {

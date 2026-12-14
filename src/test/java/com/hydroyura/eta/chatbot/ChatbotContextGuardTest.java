@@ -50,7 +50,6 @@ class ChatbotContextGuardTest {
             "wordSelection",
             "wordFilter",
             "selectionPage",
-            "actingTeacherId",
             "supportThreadId",
             "adminSelectedTeacherId",
             "adminSelectedTeacherName"

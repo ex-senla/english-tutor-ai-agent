@@ -14,14 +14,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StudentListTransition implements Transition<Action> {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
 
     @Override
     public ActionResult transit(Chat chat, Action action) {
         chat.updateState(ChatState.STUDENTS_LIST);
-        var studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
+        var studentIds = resolver.studentIds(chat.getId().chatId());
         List<StudentInfo> students = studentQuery.findStudentsByIds(studentIds);
         return StudentView.studentsListMenu(students);
     }

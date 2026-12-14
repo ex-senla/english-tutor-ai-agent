@@ -314,13 +314,13 @@ class AwaitingExerciseWordSelectionTransitionTest {
 
     private static LlmRateLimitSupport allowingSupport() {
         var support = mock(LlmRateLimitSupport.class);
-        when(support.allowed(any(), any(), any())).thenReturn(true);
+        when(support.allowed(any(), any())).thenReturn(true);
         return support;
     }
 
     private static LlmRateLimitSupport rejectingSupport() {
         var support = mock(LlmRateLimitSupport.class);
-        when(support.allowed(any(), any(), any(LlmRateGroup.class))).thenReturn(false);
+        when(support.allowed(any(), any(LlmRateGroup.class))).thenReturn(false);
         return support;
     }
 

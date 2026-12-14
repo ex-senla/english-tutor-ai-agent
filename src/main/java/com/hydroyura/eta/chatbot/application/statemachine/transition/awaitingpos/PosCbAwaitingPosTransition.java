@@ -33,7 +33,7 @@ public class PosCbAwaitingPosTransition implements Transition<Action.Callback> {
         chat.put(WORD_POS, pos);
 
         var word = chat.get(WORD_VALUE, String.class);
-        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.TRANSLATE)) {
+        if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.TRANSLATE)) {
             return WordView.rateLimitExceededPos(callback.messageId());
         }
 

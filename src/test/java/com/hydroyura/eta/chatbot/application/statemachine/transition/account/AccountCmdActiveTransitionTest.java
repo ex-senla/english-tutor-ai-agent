@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.account;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -18,7 +18,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,14 +26,14 @@ class AccountCmdActiveTransitionTest {
 
     @Test
     void accountCommandShouldShowProfileAndMoveToAccount() {
-        var resolver = mock(ActingTeacherResolver.class);
+        var resolver = mock(ChatTeacherResolver.class);
         var teacherDirectory = mock(TeacherDirectory.class);
         var studentQuery = mock(StudentQuery.class);
 
         var teacherId = TeacherId.generate();
         var active = StudentId.generate();
-        when(resolver.actingTeacherId(any(), any())).thenReturn(teacherId);
-        when(resolver.actingStudentIds(any(), any())).thenReturn(Set.of(active));
+        when(resolver.teacherId(anyLong())).thenReturn(teacherId);
+        when(resolver.studentIds(anyLong())).thenReturn(Set.of(active));
         when(teacherDirectory.findById(teacherId)).thenReturn(Optional.of(new TeacherInfo(teacherId, "Anna", false)));
         when(studentQuery.findStudentsByIds(Set.of(active))).thenReturn(List.of(new StudentInfo(active, "Ivan")));
 

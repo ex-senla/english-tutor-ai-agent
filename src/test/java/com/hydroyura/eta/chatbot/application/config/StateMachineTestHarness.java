@@ -1,6 +1,5 @@
 package com.hydroyura.eta.chatbot.application.config;
 
-import com.hydroyura.eta.audit.api.audit.RecordAdminAudit;
 import com.hydroyura.eta.chatbot.application.config.flow.AccountFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.AdminFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.CancelFlowRegistrar;
@@ -19,7 +18,7 @@ import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
@@ -137,8 +136,6 @@ public class StateMachineTestHarness {
 
     public final BotNotifier botNotifier = mock(BotNotifier.class);
 
-    public final RecordAdminAudit recordAdminAudit = mock(RecordAdminAudit.class);
-
     public final ChatbotSearchProperties chatbotSearchProperties = new ChatbotSearchProperties();
 
     public final ChatbotPaginationProperties chatbotPaginationProperties = new ChatbotPaginationProperties();
@@ -148,7 +145,7 @@ public class StateMachineTestHarness {
 
     public StateMachine build(Map<ChatState, ActionResult> defaultResponses) {
         when(findTeacher.findByTelegramChatId(any())).thenReturn(Optional.of(TeacherId.generate()));
-        var resolver = new ActingTeacherResolver(findTeacher, teacherDirectory);
+        var resolver = new ChatTeacherResolver(findTeacher);
         var activeLessonSupport = new ActiveLessonSupport(resolver, findActiveLesson, endLesson, studentQuery,
                 findWords);
         var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory, activeLessonSupport);
@@ -183,9 +180,8 @@ public class StateMachineTestHarness {
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
-                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier,
-                        recordAdminAudit),
-                new CancelFlowRegistrar(studentQuery, activeMenuSupport, resolver, adminGuard, recordAdminAudit),
+                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier),
+                new CancelFlowRegistrar(studentQuery, activeMenuSupport),
                 new StartFlowRegistrar(activeMenuSupport));
 
         return new StateMachineConfig().stateMachine(defaultResponses, registrars);

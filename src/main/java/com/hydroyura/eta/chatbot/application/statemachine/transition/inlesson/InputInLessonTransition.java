@@ -41,7 +41,7 @@ public class InputInLessonTransition implements Transition<Action.Input> {
         }
 
         var normalized = normalize(wordValue);
-        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.TRANSLATE)) {
+        if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.TRANSLATE)) {
             return LessonView.rateLimitExceeded();
         }
 

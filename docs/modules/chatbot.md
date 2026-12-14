@@ -101,14 +101,19 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 (`ThreadsCbAdminTransition` и `BackCbAdminTransition.toThreads`) также использует `findAllOpen()`.
 Кнопка «🔒 Закрыть обращение» рендерится `AdminView.threadView(threadId, teacherName, history)`.
 
-Аудит админ-действий (#100): вход/выход из имперсонации и закрытие/ответ в обращение поддержки
-пишут append-only запись в модуль `audit` (`IMPERSONATION_START`/`IMPERSONATION_END`/
-`SUPPORT_THREAD_CLOSE`/`SUPPORT_THREAD_REPLY`). Исполнитель — реальный админ текущего чата через
-`AdminGuard.actorTeacherId(chat)` (а НЕ `ActingTeacherResolver.actingTeacherId` — тот при имперсонации
-вернул бы имперсонированного учителя); пустой результат разрешается `orElseThrow` (fail-closed).
-Имперсонация пишет аудит в переходе ДО мутации `Chat` (сбой аудита ⇒ `Chat` не сохранён);
-закрытие/ответ поддержки — внутри `@Transactional`-use case модуля `support` в той же транзакции.
-Просмотровые операции и действия внутри имперсонации аудит не пишут.
+Аудит админ-действий (#100): закрытие и ответ в обращение поддержки пишут append-only запись в
+модуль `audit` (`SUPPORT_THREAD_CLOSE`/`SUPPORT_THREAD_REPLY`) внутри `@Transactional`-use case
+модуля `support` в той же транзакции. `chatbot` от `audit` не зависит (граница удалена в #149):
+просмотровые операции админ-панели, `/start` и `/cancel` аудит не пишут. Значения
+`IMPERSONATION_START`/`IMPERSONATION_END` и тип цели `TEACHER` сохранены в `audit` только для
+чтения исторических записей. Исполнитель — администратор текущего чата через
+`AdminGuard.actorTeacherId(chat)`; пустой результат разрешается `orElseThrow` (fail-closed).
+
+Экран учителя в админ-панели (`ADMIN_TEACHER_STUDENTS`): `AdminView.teacher(name, students)`
+показывает имена учеников и единственную кнопку «🔙 Назад» (`adm:back:teachers`); экран строго
+read-only (имперсонация удалена в #149). Устаревший callback `adm:imp:<id>` в
+`ADMIN_TEACHER_STUDENTS` получает запасной ответ диспетчера `USE_BUTTONS_BELOW` без мутаций
+`Chat`; вне админки `adm:*` попадает в `defaultResponses` состояния.
 
 Завершение регистрации (`InputAwaitingRegistrationNameTransition`) вызывает `RegisterTeacher`,
 переводит чат в `ACTIVE`, вызывает порт `CompleteOnboarding` модуля teacher и возвращает одно
@@ -161,7 +166,7 @@ List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` �
 (`/start` для всех не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
 Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
 
-Общие помощники флоу — `@Component` с constructor injection: `ActingTeacherResolver`,
+Общие помощники флоу — `@Component` с constructor injection: `ChatTeacherResolver`,
 `ActiveMenuSupport`, `ActiveLessonSupport`, `AdminGuard`, `LessonWordSupport`, `TopicFlowSupport`,
 `ExerciseWordSelectionSupport`, `StudentDictionarySupport`; тройка
 `(StudentQuery, FindWords, ChatbotPaginationProperties)` передаётся только на границе DI, а
@@ -181,9 +186,9 @@ Spring-бины; регистрируемые под несколькими кл
   per-teacher lock, check-and-consume (отказ ничего не потребляет), инъекция `Clock`;
   после рестарта расход сбрасывается. При отказе пишется счётчик
   `eta.llm.rate_limit.rejected` (тег `group`).
-- `application.statemachine.transition.LlmRateLimitSupport.allowed(chat, chatId, group)` —
-  резолвит действующего учителя (`ActingTeacherResolver`) и вызывает `LlmRateLimiter.tryAcquire`;
-  имперсонация расходует bucket действующего учителя.
+- `application.statemachine.transition.LlmRateLimitSupport.allowed(chatId, group)` — резолвит
+  учителя текущего Telegram-чата (`ChatTeacherResolver.teacherId(chatId)`) и вызывает
+  `LlmRateLimiter.tryAcquire`; bucket другого учителя не расходуется.
 - Проверка выполняется до вызова LLM-портов в четырёх переходах:
   - `InputInLessonTransition` (IN_LESSON, TRANSLATE): отказ → сообщение + клавиатура урока,
     состояние IN_LESSON, слово не потребляется;
@@ -199,10 +204,11 @@ Spring-бины; регистрируемые под несколькими кл
   `WordView.rateLimitExceededPos(messageId)`.
 
 Команда `/cancel` регистрируется для всех 32 состояний через `CancelRule`/`CancelScreenRenderer`
-(25 правила + `NoCancelCmdTransition` для «пустых» состояний + `ImpersonationExitCmdActiveTransition`
-для `ACTIVE`); рендер главного меню после отмены — одна реализация `activeMenuSupport::render` для
-целевого состояния `ACTIVE`. Команда `/start` регистрируется во всех 32 состояниях: в `INITIAL` —
-онбординг-переход приветствия, в остальных 31 — `StartCmdTransition` сброса в `ACTIVE`.
+(26 правил) + `NoCancelCmdTransition` для 6 no-op состояний (`INITIAL`, `ACTIVE`, `STUDENTS_LIST`,
+`STUDENT_OPTIONS`, `STUDENT_DETAILS`, `IN_LESSON`); рендер главного меню после отмены — одна
+реализация `activeMenuSupport::render` для целевого состояния `ACTIVE`. Команда `/start`
+регистрируется во всех 32 состояниях: в `INITIAL` — онбординг-переход приветствия, в остальных
+31 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### Валидация «Своей темы» (issue #142)
 
@@ -251,16 +257,15 @@ Spring-бины; регистрируемые под несколькими кл
 ### Активный урок: восстановление и завершение (issue #133)
 
 - `ActiveLessonSupport` (`application/statemachine/transition/lesson`) — единая точка активных
-  уроков действующего учителя: `activeLessons(chat)` (`ActingTeacherResolver.actingStudentIds` →
+  уроков учителя текущего Telegram-чата: `activeLessons(chat)` (`ChatTeacherResolver.studentIds` →
   `FindActiveLesson.findActiveByStudentIds` → имена через `StudentQuery.findStudentsByIds`, порядок
-  `startedAt ASC`, уроки удалённых учеников отбрасываются; `DomainException` резолвера — WARN и
-  пустой список), `resume(chat, lesson, cleanupMessageId)` (ключи `TEACHER_BOUND_KEYS ∪
+  `startedAt ASC`, уроки удалённых учеников отбрасываются; пустое множество учеников — пустой
+  список), `resume(chat, lesson, cleanupMessageId)` (ключи `TEACHER_BOUND_KEYS ∪
   ADMIN_SESSION_KEYS`, затем `selectedStudentId`/`selectedStudentName`/`activeLessonId`, состояние
   `IN_LESSON`, ответ «Урок продолжен для …» с клавиатурой урока) и `finish(chat, lesson,
   cleanupMessageId)` (`EndLesson`, сводка LES-06, `STUDENT_OPTIONS` завершённого ученика, та же
-  очистка ключей). `ACTING_TEACHER_ID` сохраняется: действие выполнено в рамках действующего учителя.
-  Очистка контекста происходит только при фактическом `resume`/`finish`: ответы `NO_ACTIVE_LESSON`,
-  `LESSON_NOT_AVAILABLE` и экран выбора контекст и состояние не трогают.
+  очистка ключей). Очистка контекста происходит только при фактическом `resume`/`finish`: ответы
+  `NO_ACTIVE_LESSON`, `LESSON_NOT_AVAILABLE` и экран выбора контекст и состояние не трогают.
 - `FinishLessonTransition implements Transition<Action>` (команда `/finishlesson` и кнопка
   `🏁 Завершить урок` во всех 31 не-`INITIAL` состоянии) выбирает цель по правилам: в состояниях
   урока (`LESSON_STATES` — явный `EnumSet`, не `ChatFlow`) — активный урок `selectedStudentId` из
@@ -281,8 +286,8 @@ Spring-бины; регистрируемые под несколькими кл
   `TextResponse` байт-в-байт; есть уроки → `TextWithInlineKeyboard` со строками
   «▶️ Идёт урок: <имя>» (не больше 10 + «…и ещё N») и рядами `lesson:resume:<id>` /
   `lesson:finish:<id>`, с сохранением `cleanupMessageId`.
-- `StartCmdTransition` (`/start`): всегда удаляет `WORD_FLOW_KEYS` (незавершённое слово), при
-  активной имперсонации дополнительно `TEACHER_BOUND_KEYS`; урок не завершается и не создаётся.
+- `StartCmdTransition` (`/start`): удаляет только `WORD_FLOW_KEYS` (незавершённое слово), переводит
+  чат в `ACTIVE` и рендерит главное меню учителя чата; урок не завершается и не создаётся.
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню — текст без reply-клавиатуры, навигация — нативное Telegram-меню
@@ -356,7 +361,13 @@ Spring-бины; регистрируемые под несколькими кл
 `state` STRING, `context` jsonb), `ChatDataRepository`, `JpaChatRepository` (чистый `findById` без
 создания записи; get-or-create только в `ChatService`). Контекст сериализуется типизированным
 конвертером `ChatContextJson` (`{"key": {"t": тег, "v": значение}}`; null-значения пропускаются
-при записи, неизвестный тег при чтении — WARN + пропуск).
+при записи, неизвестный тег при чтении — WARN + пропуск; неизвестный строковый ключ
+`restoreContext` пропускает с WARN). Data-миграция `V11__remove_impersonation_context.sql` (#149)
+санирует legacy-чаты: строки с ключом смены учителя и ACTIVE-чаты с оставшимися ключами
+`TEACHER_BOUND_KEYS`/`ADMIN_SESSION_KEYS` переводятся в `ACTIVE` с пустым `context` и `version + 1`;
+`audit_log` не затрагивается. Проактивное сообщение с меню после миграции не отправляется:
+санированный чат становится `ACTIVE`, главное меню приходит по `/start` (следующий
+нераспознанный триггер получает дефолтный ответ состояния `ACTIVE`).
 
 ## Тесты
 
@@ -414,8 +425,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
     "exercise :: exercise",
     "exercise :: interactive",
     "generator :: document",
-    "support :: support",
-    "audit :: audit"
+    "support :: support"
 })
 ```
 

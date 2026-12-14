@@ -65,7 +65,7 @@ class ContextKeyTest {
     }
 
     @Test
-    void teacherBoundKeysShouldHaveExactCompositionAndExcludeSupportAndImpersonation() {
+    void teacherBoundKeysShouldHaveExactCompositionAndExcludeSupport() {
         var expected = EnumSet.of(
                 ContextKey.SELECTED_STUDENT_ID,
                 ContextKey.SELECTED_STUDENT_NAME,
@@ -78,8 +78,7 @@ class ContextKeyTest {
         expected.addAll(ContextKey.EXERCISE_FLOW_KEYS);
 
         assertThat(ContextKey.TEACHER_BOUND_KEYS).containsExactlyInAnyOrderElementsOf(expected);
-        assertThat(ContextKey.TEACHER_BOUND_KEYS)
-                .doesNotContain(ContextKey.SUPPORT_THREAD_ID, ContextKey.ACTING_TEACHER_ID);
+        assertThat(ContextKey.TEACHER_BOUND_KEYS).doesNotContain(ContextKey.SUPPORT_THREAD_ID);
     }
 
     @Test
@@ -105,5 +104,13 @@ class ContextKeyTest {
     void fromValueShouldReturnEmptyForUnknownOrNull() {
         assertThat(ContextKey.fromValue("unknown-key")).isEmpty();
         assertThat(ContextKey.fromValue(null)).isEmpty();
+    }
+
+    @Test
+    void registryShouldNotContainTeacherSwitchingKey() {
+        assertThat(ContextKey.fromValue("actingTeacherId")).isEmpty();
+        assertThat(ContextKey.values())
+                .extracting(ContextKey::getValue)
+                .doesNotContain("actingTeacherId");
     }
 }

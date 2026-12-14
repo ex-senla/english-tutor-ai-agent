@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.lesson;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
@@ -8,7 +8,6 @@ import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
-import com.hydroyura.eta.shared.api.DomainException;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.EndLessonCommand;
@@ -41,7 +40,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.LESSON_RESUMED;
 @Component
 public class ActiveLessonSupport {
 
-    private final ActingTeacherResolver resolver;
+    private final ChatTeacherResolver resolver;
 
     private final FindActiveLesson findActiveLesson;
 
@@ -51,7 +50,7 @@ public class ActiveLessonSupport {
 
     private final FindWords findWords;
 
-    public ActiveLessonSupport(ActingTeacherResolver resolver, FindActiveLesson findActiveLesson,
+    public ActiveLessonSupport(ChatTeacherResolver resolver, FindActiveLesson findActiveLesson,
             EndLesson endLesson, StudentQuery studentQuery, FindWords findWords) {
         this.resolver = resolver;
         this.findActiveLesson = findActiveLesson;
@@ -61,18 +60,11 @@ public class ActiveLessonSupport {
     }
 
     /**
-     * Активные уроки учеников действующего учителя, порядок — {@code startedAt ASC}.
-     * Уроки без найденного имени (удалённый ученик) отбрасываются. Сбой резолвера
-     * (повреждённый {@code actingTeacherId}) деградирует в пустой список без исключения.
+     * Активные уроки учеников учителя текущего Telegram-чата, порядок — {@code startedAt ASC}.
+     * Уроки без найденного имени (удалённый ученик) отбрасываются.
      */
     public List<ActiveLesson> activeLessons(Chat chat) {
-        Set<StudentId> studentIds;
-        try {
-            studentIds = resolver.actingStudentIds(chat, chat.getId().chatId());
-        } catch (DomainException e) {
-            log.warn("Cannot resolve acting teacher for chat {}: {}", chat.getId().chatId(), e.getMessage());
-            return List.of();
-        }
+        Set<StudentId> studentIds = resolver.studentIds(chat.getId().chatId());
         if (studentIds == null || studentIds.isEmpty()) {
             return List.of();
         }

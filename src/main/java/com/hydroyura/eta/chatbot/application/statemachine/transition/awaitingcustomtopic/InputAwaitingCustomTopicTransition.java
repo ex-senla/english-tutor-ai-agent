@@ -46,7 +46,7 @@ public class InputAwaitingCustomTopicTransition implements Transition<Action.Inp
         if (trimmed.length() > TopicFlowSupport.MAX_TOPIC_LENGTH) {
             return TopicSelectionView.customPrompt(TOPIC_TOO_LONG);
         }
-        if (!rateLimitSupport.allowed(chat, chat.getId().chatId(), LlmRateGroup.VALIDATE)) {
+        if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.VALIDATE)) {
             return TopicSelectionView.customPrompt(LLM_RATE_LIMIT_EXCEEDED);
         }
 

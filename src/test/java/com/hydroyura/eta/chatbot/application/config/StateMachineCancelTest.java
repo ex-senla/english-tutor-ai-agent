@@ -11,6 +11,8 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -195,9 +197,35 @@ class StateMachineCancelTest {
 
         for (var state : idleStates) {
             var chat = chatWithSharedKeys(state);
+            var contextBefore = chat.contextView();
             var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
 
             assertThat(chat.getState()).as("state for %s", state).isEqualTo(state);
+            assertThat(chat.contextView()).as("context for %s", state).isEqualTo(contextBefore);
+            assertThat(textOf(result)).isEqualTo(NOTHING_TO_CANCEL);
+        }
+    }
+
+    @Test
+    void cancelInActiveShouldBeNoOpForAdminAndTeacherAfterViewingTeacher() {
+        var teacherId = TeacherId.generate();
+        when(harness.findTeacher.findByTelegramChatId(any())).thenReturn(Optional.of(teacherId));
+        when(harness.teacherDirectory.findById(teacherId)).thenReturn(Optional.of(
+                new TeacherInfo(teacherId, "Admin", true)));
+        stateMachine = harness.build(Map.of());
+
+        for (var admin : List.of(false, true)) {
+            when(harness.teacherDirectory.findById(teacherId)).thenReturn(Optional.of(
+                    new TeacherInfo(teacherId, "Admin", admin)));
+            var chat = chatWithSharedKeys(ChatState.ACTIVE);
+            chat.put(ADMIN_SELECTED_TEACHER_ID, "teacher-b");
+            chat.put(ADMIN_SELECTED_TEACHER_NAME, "TeacherB");
+            var contextBefore = chat.contextView();
+
+            var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+            assertThat(chat.getState()).as("state for admin=%s", admin).isEqualTo(ChatState.ACTIVE);
+            assertThat(chat.contextView()).isEqualTo(contextBefore);
             assertThat(textOf(result)).isEqualTo(NOTHING_TO_CANCEL);
         }
     }

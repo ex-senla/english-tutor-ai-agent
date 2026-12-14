@@ -423,7 +423,7 @@ class CustomTopicFlowTest {
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_CUSTOM_TOPIC);
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
-        verify(rateLimitSupport, never()).allowed(any(), any(), any(LlmRateGroup.class));
+        verify(rateLimitSupport, never()).allowed(any(), any(LlmRateGroup.class));
         verify(validateCustomTopic, never()).validate(any());
     }
 
@@ -443,13 +443,13 @@ class CustomTopicFlowTest {
 
     private static LlmRateLimitSupport allowingSupport() {
         var support = mock(LlmRateLimitSupport.class);
-        when(support.allowed(any(), any(), any())).thenReturn(true);
+        when(support.allowed(any(), any())).thenReturn(true);
         return support;
     }
 
     private static LlmRateLimitSupport rejectingSupport() {
         var support = mock(LlmRateLimitSupport.class);
-        when(support.allowed(any(), any(), any(LlmRateGroup.class))).thenReturn(false);
+        when(support.allowed(any(), any(LlmRateGroup.class))).thenReturn(false);
         return support;
     }
 

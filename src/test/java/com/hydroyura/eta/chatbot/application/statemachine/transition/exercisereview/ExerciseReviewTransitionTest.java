@@ -160,7 +160,7 @@ class ExerciseReviewTransitionTest {
 
     private LlmRateLimitSupport allowingSupport() {
         var support = mock(LlmRateLimitSupport.class);
-        when(support.allowed(any(), any(), any())).thenReturn(true);
+        when(support.allowed(any(), any())).thenReturn(true);
         return support;
     }
 

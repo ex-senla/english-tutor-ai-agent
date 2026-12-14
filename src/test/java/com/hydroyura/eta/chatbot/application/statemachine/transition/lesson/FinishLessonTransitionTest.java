@@ -1,6 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.lesson;
 
-import com.hydroyura.eta.chatbot.application.statemachine.transition.ActingTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -25,7 +25,6 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
-import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -36,7 +35,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_NAME;
@@ -78,7 +76,6 @@ class FinishLessonTransitionTest {
             var anna = f.seed(new Seed(StudentId.generate(), LessonId.generate(), "Анна"));
             var other = f.seed(new Seed(StudentId.generate(), LessonId.generate(), "Борис"));
             var chat = chat(state);
-            chat.put(ACTING_TEACHER_ID, TeacherId.generate().value().toString());
             chat.put(SELECTED_STUDENT_ID, anna.studentId().value().toString());
             chat.put(SELECTED_STUDENT_NAME, "Анна");
             chat.put(WORD_VALUE, "house");
@@ -93,7 +90,6 @@ class FinishLessonTransitionTest {
                     .isEqualTo(ChatState.STUDENT_OPTIONS);
             assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(anna.studentId().value().toString());
             assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
-            assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isNotNull();
             assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), WORD_POS.getValue(),
                     WORD_TRANSLATIONS.getValue());
             assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
@@ -129,8 +125,6 @@ class FinishLessonTransitionTest {
 
         var borisId = StudentId.generate();
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
-        var actingTeacherId = TeacherId.generate().value().toString();
-        chat.put(ACTING_TEACHER_ID, actingTeacherId);
         chat.put(SELECTED_STUDENT_ID, borisId.value().toString());
         chat.put(SELECTED_STUDENT_NAME, "Борис");
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
@@ -150,7 +144,6 @@ class FinishLessonTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(anna.studentId().value().toString());
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
-        assertThat(chat.get(ACTING_TEACHER_ID, String.class)).isEqualTo(actingTeacherId);
         assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
                 EXERCISE_ID.getValue(), PENDING_STUDENT_NAME.getValue(), DICTIONARY_PAGE.getValue(),
                 SUPPORT_THREAD_ID.getValue(), ADMIN_SELECTED_TEACHER_ID.getValue(),
@@ -275,19 +268,6 @@ class FinishLessonTransitionTest {
         verify(f.endLesson, never()).execute(any());
     }
 
-    @Test
-    void shouldRespondNoActiveLessonOnCorruptedActingTeacherIdWithoutException() {
-        var f = new Fixture();
-        var chat = chat(ChatState.ACTIVE);
-        chat.put(ACTING_TEACHER_ID, "not-a-uuid");
-
-        var result = f.transition.transit(chat, new Action.Command("/finishlesson"));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(response
-                .text()).isEqualTo(NO_ACTIVE_LESSON));
-    }
-
     private Chat chat(ChatState state) {
         var chat = Chat.ofDefaults(new ChatId(CHAT_ID));
         chat.updateState(state);
@@ -300,8 +280,6 @@ class FinishLessonTransitionTest {
     private static final class Fixture {
 
         private final FindTeacher findTeacher = mock(FindTeacher.class);
-
-        private final TeacherDirectory teacherDirectory = mock(TeacherDirectory.class);
 
         private final FindActiveLesson findActiveLesson = mock(FindActiveLesson.class);
 
@@ -318,7 +296,7 @@ class FinishLessonTransitionTest {
         private final List<Seed> seeds = new ArrayList<>();
 
         Fixture() {
-            support = new ActiveLessonSupport(new ActingTeacherResolver(findTeacher, teacherDirectory),
+            support = new ActiveLessonSupport(new ChatTeacherResolver(findTeacher),
                     findActiveLesson, endLesson, studentQuery, findWords);
             transition = new FinishLessonTransition(support);
             var startedAt = Instant.parse("2026-12-14T10:00:00Z");
@@ -328,7 +306,6 @@ class FinishLessonTransitionTest {
             when(findWords.findByDictionaryId(any())).thenReturn(Set.of(
                     new WordProjection(WORD_ID, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
             when(findTeacher.getStudentIds(anyLong())).thenReturn(Set.of());
-            when(teacherDirectory.getStudentIds(any())).thenReturn(Set.of());
         }
 
         Seed seed(Seed seed) {
@@ -354,7 +331,6 @@ class FinishLessonTransitionTest {
             }
             var idSet = Set.copyOf(ids);
             when(findTeacher.getStudentIds(anyLong())).thenReturn(idSet);
-            when(teacherDirectory.getStudentIds(any())).thenReturn(idSet);
             when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(summaries);
             when(studentQuery.findStudentsByIds(any())).thenReturn(infos);
         }

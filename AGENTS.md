@@ -49,7 +49,7 @@ installed; use `curl`).
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)
 - Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in migrations
-  `src/main/resources/db/migration/V1__init.sql` … `V10__admin_audit_log.sql` (16 таблиц), Hibernate runs in `ddl-auto: validate`.
+  `src/main/resources/db/migration/V1__init.sql` … `V11__remove_impersonation_context.sql` (16 таблиц), Hibernate runs in `ddl-auto: validate`.
   JPA-entities (`*Jpa`), Spring Data interfaces (`*DataRepository`) and domain↔JPA mappers live
   only in each module's `infrastructure/persistence`; domain stays framework-free.
   Integration/N+1 tests run against real PostgreSQL via Testcontainers (Docker is required).
@@ -128,8 +128,8 @@ Modules talk to each other only through `api` packages, which expose
 | `exercise` | `dictionary :: dictionary`, `dictionary :: word`, `shared :: shared`, `shared :: llm`, `shared :: ai` | AI exercise generation and checking (Spring AI) |
 | `generator` | `exercise :: exercise`, `exercise :: interactive`, `dictionary :: word`, `shared :: shared` | Renders exercises and dictionary into PDF documents and HTML pages for interactive exercises |
 | `support` | `shared :: shared`, `teacher :: teacher`, `audit :: audit` | Support threads and messages (teacher support channel); admin close/reply write audit |
-| `chatbot` | `teacher :: teacher`, `student :: student`, `student :: lesson`, `dictionary :: dictionary`, `dictionary :: word`, `shared :: shared`, `exercise :: exercise`, `exercise :: interactive`, `generator :: document`, `support :: support`, `audit :: audit` | State machine, bot commands, admin impersonation audit |
-| `audit` | `shared :: shared`, `teacher :: teacher` | Append-only admin action audit log (write `RecordAdminAudit`, read `FindAdminAuditLog`) |
+| `chatbot` | `teacher :: teacher`, `student :: student`, `student :: lesson`, `dictionary :: dictionary`, `dictionary :: word`, `shared :: shared`, `exercise :: exercise`, `exercise :: interactive`, `generator :: document`, `support :: support` | State machine, bot commands |
+| `audit` | `shared :: shared`, `teacher :: teacher` | Append-only admin action audit log (write `RecordAdminAudit`, read `FindAdminAuditLog`); the only writer is `support` |
 
 Never introduce a dependency that is not in this table; update the table and the module's
 `package-info.java` together if boundaries intentionally change.

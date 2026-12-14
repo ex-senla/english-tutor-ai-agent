@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTING_TEACHER_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,29 +33,21 @@ class ActiveMenuSupportTest {
             activeLessonSupport);
 
     @Test
-    void shouldResolveImpersonationIndicatorByActingTeacherId() {
+    void shouldNeverRenderImpersonationIndicatorOrStaleTeacherName() {
         var realTeacherId = TeacherId.generate();
-        var actingTeacherId = TeacherId.generate();
         when(findTeacher.findByTelegramChatId(1L)).thenReturn(Optional.of(realTeacherId));
         when(teacherDirectory.findById(realTeacherId)).thenReturn(Optional.of(
                 new TeacherInfo(realTeacherId, "Admin", true)));
-        when(teacherDirectory.findById(actingTeacherId)).thenReturn(Optional.of(
-                new TeacherInfo(actingTeacherId, "TeacherB", false)));
         when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.put(ACTING_TEACHER_ID, actingTeacherId.value().toString());
-        // stale inline-button name must be ignored
         chat.put(ADMIN_SELECTED_TEACHER_NAME, "StaleName");
 
         var result = support.render(chat);
 
-        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
-        var text = switch (result) {
-            case ActionResult.TextResponse response -> response.text();
-            default -> "";
-        };
-        assertThat(text).contains("TeacherB", "Главное меню").doesNotContain("StaleName");
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(
+                response.text()).isEqualTo("Главное меню").doesNotContain("Admin", "StaleName", "от имени",
+                        "Работа от имени"));
     }
 
     @Test
@@ -87,7 +78,8 @@ class ActiveMenuSupportTest {
         var result = support.render(chat, 21);
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("Главное меню").contains("▶️ Идёт урок: Анна");
+            assertThat(inline.text()).contains("Главное меню").contains("▶️ Идёт урок: Анна")
+                    .doesNotContain("Работа от имени");
             assertThat(inline.cleanupMessageId()).isEqualTo(21);
             assertThat(inline.keyboard()).hasSize(1);
             assertThat(inline.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
@@ -96,38 +88,17 @@ class ActiveMenuSupportTest {
     }
 
     @Test
-    void shouldRenderMenuWithoutBlockWhenResolverFailureDegradesToEmptyList() {
-        // ActiveLessonSupport перехватывает DomainException резолвера и возвращает пустой список
-        when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
-
-        var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.updateState(com.hydroyura.eta.chatbot.domain.chat.ChatState.ACTIVE);
-
-        var result = support.render(chat);
-
-        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
-    }
-
-    @Test
-    void shouldRenderImpersonationIndicatorTogetherWithActiveLessonsBlock() {
-        var realTeacherId = TeacherId.generate();
-        var actingTeacherId = TeacherId.generate();
-        when(findTeacher.findByTelegramChatId(1L)).thenReturn(Optional.of(realTeacherId));
-        when(teacherDirectory.findById(realTeacherId)).thenReturn(Optional.of(
-                new TeacherInfo(realTeacherId, "Admin", true)));
-        when(teacherDirectory.findById(actingTeacherId)).thenReturn(Optional.of(
-                new TeacherInfo(actingTeacherId, "TeacherB", false)));
+    void shouldRenderMenuWithMessageAndBlockWithoutIndicator() {
         when(activeLessonSupport.activeLessons(any())).thenReturn(List.of(
                 new ActiveLesson(LessonId.generate(), StudentId.generate(), "Анна")));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
-        chat.put(ACTING_TEACHER_ID, actingTeacherId.value().toString());
 
         var result = support.renderWithMessage(chat, "✅ Ученик 'Анна' добавлен!");
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("TeacherB").contains("✅ Ученик 'Анна' добавлен!")
-                    .contains("▶️ Идёт урок: Анна");
+            assertThat(inline.text()).contains("Главное меню").contains("✅ Ученик 'Анна' добавлен!")
+                    .contains("▶️ Идёт урок: Анна").doesNotContain("Работа от имени", "от имени");
         });
     }
 }

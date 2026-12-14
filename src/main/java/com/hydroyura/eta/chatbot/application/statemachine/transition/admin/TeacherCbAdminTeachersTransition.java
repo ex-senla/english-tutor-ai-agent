@@ -38,6 +38,6 @@ public class TeacherCbAdminTeachersTransition implements Transition<Action.Callb
         chat.put(ADMIN_SELECTED_TEACHER_ID, teacherId.value().toString());
         chat.put(ADMIN_SELECTED_TEACHER_NAME, teacher.name());
         chat.updateState(ChatState.ADMIN_TEACHER_STUDENTS);
-        return AdminView.teacher(teacher.name(), students, teacherId.value().toString());
+        return AdminView.teacher(teacher.name(), students);
     }
 }
