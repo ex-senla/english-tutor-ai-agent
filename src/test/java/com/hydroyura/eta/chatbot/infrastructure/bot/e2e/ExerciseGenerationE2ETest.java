@@ -1,15 +1,18 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
+import com.hydroyura.eta.exercise.application.port.TopicValidationVerdict;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -17,6 +20,7 @@ import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -117,6 +121,74 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(command.thematicTopic()).isNull();
         assertThat(command.cefrLevel()).isEqualTo("B1");
         assertThat(command.wordIds()).containsExactly(new WordInfoId(UUID.fromString(wordInfoId)));
+    }
+
+    @Test
+    void shouldConfirmCustomTopicOutsideCatalogAndContinueFlow() {
+        when(customTopicValidator.validate("Reported Speech")).thenReturn(Optional.of(
+                new TopicValidationVerdict(true, "Reported Speech", null, null)));
+
+        reachCustomTopicInput();
+
+        botTester.text("Reported Speech");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC_CONFIRM");
+        var confirm = botTester.lastMessage();
+        assertThat(confirm.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(confirm.text()).isEqualTo(Messages.TOPIC_CONFIRM.formatted("Reported Speech"));
+        var buttons = confirm.inlineButtons().stream().flatMap(List::stream).toList();
+        assertThat(buttons).extracting(BotButton::label)
+                .contains(Buttons.TOPIC_CONFIRM_USE)
+                .doesNotContain(Buttons.TOPIC_CONFIRM_CATALOG);
+        assertThat(buttons).extracting(BotButton::callbackData)
+                .noneMatch(data -> data.startsWith("topiccatalog:"));
+        assertThat(botTester.chatContextDecoded())
+                .containsEntry("topicCanonicalName", "Reported Speech")
+                .doesNotContainKey("topicMatchedSlug");
+        assertThat(botTester.messages()).noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
+        var indicator = botTester.messages().stream()
+                .filter(message -> Messages.CHECKING_TOPIC.equals(message.text()))
+                .findFirst();
+        assertThat(indicator).isPresent();
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .contains(indicator.get().messageId());
+
+        botTester.callback("topicconfirm:use");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_THEMATIC_TOPIC");
+        assertThat(botTester.lastMessage().text()).isEqualTo(Messages.THEMATIC_TOPIC_PROMPT);
+
+        botTester.text("Travel");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_WORD_SELECTION");
+        assertThat(botTester.chatContextDecoded())
+                .containsEntry("exerciseTopic", new CustomTopic("Reported Speech"))
+                .containsEntry("exerciseThematicTopic", "Travel")
+                .doesNotContainKeys("topicCanonicalName", "topicMatchedSlug");
+        assertThat(botTester.messages()).noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
+    }
+
+    @Test
+    void shouldFailOpenToThematicTopicWhenCustomTopicValidatorThrows() {
+        when(customTopicValidator.validate(any())).thenThrow(new RuntimeException("llm down"));
+
+        reachCustomTopicInput();
+
+        botTester.text("Reported Speech");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_THEMATIC_TOPIC");
+        assertThat(botTester.lastMessage().text()).isEqualTo(Messages.THEMATIC_TOPIC_PROMPT);
+        assertThat(botTester.lastMessage().text()).doesNotContain("Подтвердите использование");
+        assertThat(botTester.chatContextDecoded())
+                .containsEntry("exerciseTopic", new CustomTopic("Reported Speech"));
+        assertThat(botTester.messages()).noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
+    }
+
+    private void reachCustomTopicInput() {
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:fillintheblank");
+        botTester.callback("topicself");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_CUSTOM_TOPIC");
     }
 
     private ExerciseDraft exerciseDraft() {
