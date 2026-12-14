@@ -228,6 +228,26 @@ Spring-бины; регистрируемые под несколькими кл
   (защита от кнопки `topiccatalog:` с пустым slug). Инвариант: ключи подтверждения существуют
   только вместе с экраном подтверждения; `Chat.put` остаётся fail-fast на `null`.
 
+### Дерево тем: кнопка «🔙 Назад» (issue #140)
+
+- Кнопка `🔙 Назад` (`Buttons.TOPIC_BACK`) показывается на экране любого выбранного узла дерева
+  тем (`TOPIC_NODE` задан): корневого раздела, промежуточного или листового. На корневом списке
+  (`TOPIC_NODE` отсутствует) её нет.
+- Адресат кнопки — `TopicSelectionView.backButton(parentSlug)`: если у узла есть активный
+  родитель — `topicnav:<parentSlug>` (возврат к списку подтем родителя), иначе (корневой раздел
+  или узел без активного родителя, например устаревший slug) — `topicnav:` с пустым payload.
+  `parentSlug` вычисляет `TopicFlowSupport.renderTree` через `exerciseTopics.parent(current)`.
+- Пустой payload обрабатывает существующий `TopicNavCbAwaitingExerciseTopicTransition` →
+  `TopicFlowSupport.navigate(chat, "", messageId)`: удаляются `TOPIC_NODE` и
+  `TOPIC_SEARCH_QUERY`, `TOPIC_PAGE` становится `0`, состояние остаётся
+  `AWAITING_EXERCISE_TOPIC`, рендерится корневой список (`Messages.TOPIC_SELECTION`). Экран
+  совпадает с экраном входа в дерево тем (`enterTopicSelection`). Формат `topicnav:` — тот же,
+  что у кнопки «Назад» экрана поиска при отсутствующем `TOPIC_NODE` (единый `backButton`).
+- Порядок рядов клавиатуры: «🔍 Поиск» + «✍️ Своя тема» → «✔️ Выбрать эту тему» (только при
+  заданном `TOPIC_NODE`) → кнопки узлов текущей страницы → «🔙 Назад» (только при заданном
+  `TOPIC_NODE`) → пагинация (если страниц больше одной). Новых callback-префиксов, ключей
+  контекста и состояний нет.
+
 ### Активный урок: восстановление и завершение (issue #133)
 
 - `ActiveLessonSupport` (`application/statemachine/transition/lesson`) — единая точка активных

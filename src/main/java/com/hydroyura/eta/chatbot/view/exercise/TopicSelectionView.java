@@ -131,9 +131,8 @@ public final class TopicSelectionView {
                     createCallbackData(prefix, node.slug()))));
         }
 
-        if (parentSlug != null) {
-            keyboard.add(List.of(new ActionResult.InlineButton(Buttons.TOPIC_BACK,
-                    createCallbackData(Callbacks.TOPIC_NAV, parentSlug))));
+        if (currentSlug != null) {
+            keyboard.add(List.of(backButton(parentSlug)));
         }
 
         addPagination(keyboard, page, totalPages);

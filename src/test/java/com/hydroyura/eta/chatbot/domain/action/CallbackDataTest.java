@@ -19,6 +19,16 @@ class CallbackDataTest {
     }
 
     @Test
+    void shouldParseTrailingColonAsEmptyPayload() {
+        var data = CallbackData.parse("topicnav:");
+
+        assertThat(data.prefix()).isEqualTo("topicnav");
+        assertThat(data.parts()).containsExactly("topicnav", "");
+        assertThat(data.payload()).isEmpty();
+        assertThat(data.raw()).isEqualTo("topicnav:");
+    }
+
+    @Test
     void shouldParseMultiPartPayload() {
         var data = CallbackData.parse("adm:back:menu");
 
@@ -79,7 +89,7 @@ class CallbackDataTest {
     @Test
     void shouldRoundTripParseRawParse() {
         for (var raw : List.of("adm:back:menu", "teacher:123e4567-e89b-12d3-a456-426614174000", "topic:foo:bar",
-                "topicnav")) {
+                "topicnav", "topicnav:")) {
             assertThat(CallbackData.parse(raw).raw()).isEqualTo(raw);
             assertThat(CallbackData.parse(CallbackData.parse(raw).raw())).isEqualTo(CallbackData.parse(raw));
         }
