@@ -52,7 +52,8 @@ class ChatbotContextGuardTest {
             "selectionPage",
             "supportThreadId",
             "adminSelectedTeacherId",
-            "adminSelectedTeacherName"
+            "adminSelectedTeacherName",
+            "activeInlineMenuId"
     };
 
     private static final List<Pattern> UNCHECKED_CONTEXT_CASTS = List.of(

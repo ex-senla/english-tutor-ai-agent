@@ -42,7 +42,9 @@ public enum ContextKey {
     SELECTION_PAGE("selectionPage", Integer.class),
     SUPPORT_THREAD_ID("supportThreadId", String.class),
     ADMIN_SELECTED_TEACHER_ID("adminSelectedTeacherId", String.class),
-    ADMIN_SELECTED_TEACHER_NAME("adminSelectedTeacherName", String.class);
+    ADMIN_SELECTED_TEACHER_NAME("adminSelectedTeacherName", String.class),
+    // id сообщения текущего активного inline-меню (Telegram messageId); вне групп очистки — issue #131
+    ACTIVE_INLINE_MENU_ID("activeInlineMenuId", Integer.class);
 
     public static final EnumSet<ContextKey> TOPIC_NAVIGATION_KEYS;
 

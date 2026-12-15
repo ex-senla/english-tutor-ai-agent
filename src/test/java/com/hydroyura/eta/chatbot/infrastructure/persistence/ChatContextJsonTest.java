@@ -47,6 +47,24 @@ class ChatContextJsonTest {
     }
 
     @Test
+    void shouldReadAndWriteActiveInlineMenuIdAsInt() {
+        var context = new LinkedHashMap<String, Object>();
+        context.put("activeInlineMenuId", 42);
+
+        assertThat(converter.write(context)).isEqualTo("{\"activeInlineMenuId\":{\"t\":\"int\",\"v\":42}}");
+        assertThat(converter.read("{\"activeInlineMenuId\":{\"t\":\"int\",\"v\":42}}").get("activeInlineMenuId"))
+                .isEqualTo(42);
+    }
+
+    @Test
+    void shouldReadContextWithoutActiveInlineMenuId() {
+        var result = converter.read("{\"selectedStudentName\":{\"t\":\"string\",\"v\":\"Анна\"}}");
+
+        assertThat(result).doesNotContainKey("activeInlineMenuId");
+        assertThat(result.get("selectedStudentName")).isEqualTo("Анна");
+    }
+
+    @Test
     void shouldSkipNullValues() {
         var context = new LinkedHashMap<String, Object>();
         context.put("nullable", null);

@@ -19,9 +19,12 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 `TextWithInlineKeyboard` и `TextWithReplyKeyboard` реализуют вложенный интерфейс `WithCleanup`
 (`cleanupMessageId` — id сообщения, которое конвейер должен удалить до доставки ответа, например
 устаревшую inline-клавиатуру при возврате «Назад»); сигнал очистки ортогонален типу разметки
-ответа. У `TextWithInlineKeyboard` есть удобный конструктор `(text, keyboard)` с
-`cleanupMessageId = null`; главное меню с блоком активных уроков передаёт cleanup, чтобы возврат
-«Назад» удалял устаревшее сообщение.
+ответа. С #131 сигнал `cleanupMessageId` объединён с механизмом активного inline-меню в один шаг
+удаления (`deleteStaleMessages`, см. «Активное inline-меню»): список удалений — `cleanupMessageId`,
+затем отслеживаемый id, без дублей; поведение «Назад» для пользователя сохранено. У
+`TextWithInlineKeyboard` есть удобный конструктор `(text, keyboard)` с `cleanupMessageId = null`;
+главное меню с блоком активных уроков передаёт cleanup, чтобы возврат «Назад» удалял устаревшее
+сообщение.
 
 ### Chat (Domain Entity, `domain/chat`)
 - `ChatId id` — record с `Long chatId`
@@ -32,7 +35,8 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
   `EXERCISE_ID`, `EXERCISE_TOPIC` (хранит `ExerciseTopic`), `EXERCISE_THEMATIC_TOPIC` (строка
   тематической темы), `TOPIC_SEARCH_QUERY`, `TOPIC_PAGE`,
   `TOPIC_NODE`, `TOPIC_CANONICAL_NAME`, `TOPIC_MATCHED_SLUG`, `DICTIONARY_PAGE`, `WORD_SELECTION`,
-  `WORD_FILTER`, `SELECTION_PAGE`)
+  `WORD_FILTER`, `SELECTION_PAGE`, `ACTIVE_INLINE_MENU_ID` (id активного inline-меню, `Integer`,
+  вне групп очистки — issue #131))
 - `ofDefaults(ChatId)` — фабрика, начальное состояние `INITIAL`
 
 ### ChatState (Enum, `domain/chat`)
@@ -328,21 +332,26 @@ Spring-бины; регистрируемые под несколькими кл
 - `UpdateParser` — `Update` → `Action`: callback-данные разбираются один раз в
   `CallbackData.parse(...)` (`prefix:part[:part…]`); `BOT_COMMAND` entity → `Action.Command`;
   текст из `Buttons.REPLY_BUTTONS` → `Action.Button`; остальной текст → `Action.Input`
-- `EnglishTutorBot` — `TelegramLongPollingBot`: chatId → `ChatService.getOrCreate` →
+- `EnglishTutorBot` — `TelegramLongPollingBot`: chatId → `ChatService.getOrCreate` → снапшот
+  отслеживаемого id активного inline-меню (`activeInlineMenuId`, fail-soft чтение) →
   `UpdateParser` → индикатор «⏳ Генерирую упражнение…» для `AWAITING_EXERCISE_WORD_SELECTION` +
   callback `exdone`/`excont` и «⏳ Проверяю тему…» для `AWAITING_CUSTOM_TOPIC` + Input
   (на шаге тематической темы `AWAITING_EXERCISE_THEMATIC_TOPIC` индикатор не отправляется) →
-  `StateMachine.applyAction` → удаление индикатора → `ChatService.save` → удаление сообщения
-  из `cleanupMessageId` (интерфейс `ActionResult.WithCleanup`, удаление до доставки ответа) →
-  `SendMessageConverter` → порт `ResponseSender` (send/edit/delete). `SendDocuments` отправляется
-  батчем: документы по одному, затем текст с inline-клавиатурой. Скрывает reply-клавиатуру
-  (`ReplyKeyboardRemove` + удаление служебного сообщения) при входе в `ACTIVE` из другого
-  состояния и при выходе из `ACTIVE`/`IN_LESSON`; предикаты входа/выхода взаимоисключающие —
-  переход `IN_LESSON → ACTIVE` обслуживается только правилом входа (ровно одна пара
-  «отправить/удалить»).
+  `StateMachine.applyAction` → удаление индикатора → `InlineMenuPolicy.plan(trackedBefore,
+  oldState != newState, result)` → применение известного до доставки отслеживания к `Chat` →
+  `ChatService.save` → `deleteStaleMessages` (удаление `cleanupMessageId` и предыдущего активного
+  inline-меню, fail-soft) → скрытие reply-клавиатуры → `deliver` (возвращает id последнего
+  отправленного сообщения с непустой inline-клавиатурой) → запись `ACTIVE_INLINE_MENU_ID` и
+  дополнительный fail-soft `save` при новом меню. `SendMessageConverter` → порт `ResponseSender`
+  (send/edit/delete). `SendDocuments` отправляется батчем: документы по одному, затем текст с
+  inline-клавиатурой. Скрывает reply-клавиатуру (`ReplyKeyboardRemove` + удаление служебного
+  сообщения) при входе в `ACTIVE` из другого состояния и при выходе из `ACTIVE`/`IN_LESSON`;
+  предикаты входа/выхода взаимоисключающие — переход `IN_LESSON → ACTIVE` обслуживается только
+  правилом входа (ровно одна пара «отправить/удалить»).
   Служебные update (`my_chat_member` — кик, смена статуса) пропускаются до обёртки конвейера.
   Исключения конвейера классифицируются `BotErrorMapper` и обрабатываются политикой из
-  `handleError` (см. «Обработка ошибок конвейера»).
+  `handleError` (см. «Обработка ошибок конвейера»); сбои вспомогательных шагов активного
+  inline-меню локальны (WARN) и в `handleError` не попадают.
 - `BotInitializer`, `SendMessageConverter` (в т.ч. `convertDocument` /
   `convertTextWithInlineKeyboard`; `SendDocuments` конвертером не разбирается — обрабатывается ботом).
   Все текстовые выходы (`buildText`/`buildInline`/`buildReply`/`buildEdit`) проходят защитную
@@ -356,6 +365,69 @@ Spring-бины; регистрируемые под несколькими кл
   Продакшн-адаптер `TelegramResponseSender` (`@Component`, `@ConditionalOnProperty(telegram.bot.enabled)`)
   хранит `DefaultAbsSender` (бот через `@Lazy` — разрыв цикла бот↔порт↔бот) и делегирует в `execute(...)`
   без изменения семантики; `SetMyCommands` в `BotInitializer` остаётся вне порта
+
+### Активное inline-меню (issues #131/#135/#139)
+
+- **Инвариант:** после обработки каждого апдейта в чате остаётся не больше одного сообщения бота
+  с непустой inline-клавиатурой (хотя бы одна кнопка в любом ряду). Сообщения без клавиатуры,
+  с reply-клавиатурой, документы, push-уведомления и служебные сообщения конвейера активным
+  меню не считаются. Сообщения, отправленные до деплоя фикса, и сообщения, которые не удалось
+  удалить, в инварианте не учитываются (F3); их кнопки обрабатываются прежней маршрутизацией
+  состояний (вне scope: #129, #151).
+- **Хранение:** id активного inline-меню — `ContextKey.ACTIVE_INLINE_MENU_ID`
+  (`"activeInlineMenuId"`, `Integer`, jsonb-тег `int`, без миграции). Ключ не входит ни в одну
+  группу очистки (`TOPIC_NAVIGATION_KEYS` … `TEACHER_BOUND_KEYS`), строковое имя есть в
+  `ChatbotContextGuardTest.CONTEXT_KEY_VALUES`. Снапшот `trackedBefore` читается до перехода,
+  поэтому `/cancel`, `resume`, `finish`, `/start` и любые `removeAll` не теряют предыдущее меню
+  до его удаления (при плане `Keep` значение восстанавливается в `Chat`).
+- **Политика** `InlineMenuPolicy` (`chatbot.infrastructure.bot`, package-private, без Spring и
+  I/O): `plan(trackedId, stateChanged, result)` → `InlineMenuPlan(deleteBeforeDelivery, tracking)`,
+  `tracking` — sealed `MenuTracking` (`Keep`, `Clear`, `Track(messageId)`, `TrackSent`).
+  `hasInlineButtons(keyboard)` — хотя бы одна кнопка. «Новое сообщение» — `TextResponse`,
+  `TextWithInlineKeyboard`, `TextWithReplyKeyboard`, `SendDocument`, `SendDocuments`,
+  `TextMessages`; `replaces = stateChanged || carriesKeyboard(result)`, где `carriesKeyboard` —
+  непустая inline- или reply-клавиатура.
+
+| Результат | Условие | `deleteBeforeDelivery` (без `null` и дублей) | `tracking` |
+|---|---|---|---|
+| новое сообщение | `replaces` | `cleanupMessageId`, затем `trackedId` | `TrackSent` |
+| новое сообщение | `!replaces` (информационный) | `cleanupMessageId` | `Clear`, если `trackedId == cleanupMessageId`, иначе `Keep` |
+| `EditMessageText(id, kb)` | `id == trackedId` | — | `hasInlineButtons(kb) ? Keep : Clear` |
+| `EditMessageText(id, kb)` | `id != trackedId`, есть кнопки | `trackedId` | `Track(id)` |
+| `EditMessageText(id, kb)` | `id != trackedId`, кнопок нет | — | `Keep` |
+| `DeleteMessage(id)` | — | — (удаляет доставка) | `Clear`, если `id == trackedId`, иначе `Keep` |
+
+- **Исполнение в конвейере:** снапшот → план → до-доставочное применение `tracking` к `Chat`
+  (`Keep` — восстановить снапшот; `Clear`/`TrackSent` — `remove`; `Track(id)` — `put`) → основное
+  сохранение до доставки → `deleteStaleMessages` (по одному `responseSender.delete` на id,
+  дедупликация `cleanupMessageId` и `trackedId`) → скрытие reply-клавиатуры → `deliver` →
+  при `TrackSent` и непустом id отправленного меню `put(ACTIVE_INLINE_MENU_ID, sentMenuId)` и
+  дополнительный fail-soft `save`. `deliver` возвращает id последнего отправленного сообщения с
+  непустой inline-клавиатурой (`TextWithInlineKeyboard`, текст `SendDocuments`, часть
+  `TextMessages`; `null` для mock-`send`, reply-клавиатур и документов). `reRender` после `SEND`
+  удалений не делает, но записывает вернувшийся id меню тем же fail-soft путём.
+- **Информационные ответы (R8):** новое сообщение без клавиатуры в том же состоянии меню не
+  удаляет и отслеживание не меняет (default-ответы состояний, PDF без клавиатуры, «Используйте
+  кнопки ниже», стикер-подсказка, push-уведомления `BotNotifier`, индикаторы «⏳ …»).
+- **F1:** ответы об ошибке/валидации/LLM-лимите с собственной inline-клавиатурой или со сменой
+  состояния считаются заменой экрана (R4): ошибка генерации/лимит → `STUDENT_OPTIONS` с
+  `StudentView.optionsKeyboard()`, лимит/валидация «Своей темы» → `customPrompt` с кнопкой
+  отмены, ошибка регенерации → ревью с клавиатурой. R8 действует только для ответов без
+  клавиатуры и без смены состояния; иное прочтение нарушило бы R1 (два меню в чате).
+- **Fail-soft (D6):** удаление (шаг `deleteStaleMessages`) — одна попытка на id, `catch (Exception)`
+  → WARN `chatId=… failed to delete stale inline message <id>: …`, без ретраев и без `handleError`;
+  повреждённое значение `activeInlineMenuId` (несовпадение типа) при снапшоте → WARN, ключ
+  удаляется, `tracked = null`; дополнительное сохранение после доставки — `catch (RuntimeException)`
+  → WARN без уведомления об ошибке/re-render. Неудалённое сообщение остаётся кликабельным и
+  обрабатывается прежней маршрутизацией (R12).
+- **Reply-клавиатуры (R17):** `removeReplyKeyboard`, `isFromStateWithReplyKeyboard` и кнопка
+  «🏁 Завершить урок» не изменились; механизм удаляет только сообщения с непустой inline-клавиатурой.
+- **Тесты:** `InlineMenuPolicyTest` (таблица D3), `EnglishTutorBotActiveInlineMenuTest`
+  (порядок/снапшот/fail-soft/`reRender`), `ActiveInlineMenuE2ETest` (AC #131/#135/#139, R8,
+  устойчивость, персистентность), `OutgoingCallsRecorderTest` (модель истории и автоинвариант
+  «≤ 1 inline-меню» в `BotTester`), `ContextKeyTest`/`ChatTest`/`ChatContextJsonTest`/
+  `ChatPersistenceRoundTripTest` (ключ и round-trip).
+
 
 Персистентность (`infrastructure.persistence`, JPA/PostgreSQL): `ChatJpa` (`chat_id` BIGINT PK,
 `state` STRING, `context` jsonb), `ChatDataRepository`, `JpaChatRepository` (чистый `findById` без
@@ -464,6 +536,13 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   на апдейт.
 - Доставка шага 8 выделена в `deliver(ActionResult, Long)` и используется и happy-path-ом, и
   re-render-ом; `chatService.save` по-прежнему выполняется до доставки ответов.
+- Сбои вспомогательных шагов активного inline-меню обрабатываются локально и в `handleError` не
+  попадают (ADDED `bot-error-mapping`, #131): `deleteStaleMessages` (и `cleanupMessageId`, и
+  предыдущее активное меню) — одна попытка, `TelegramApiException`/любое исключение → WARN с
+  `chatId` и id, без re-render, `UNEXPECTED_ERROR` и ERROR-лога; сбой удаления по сигналу «Назад»
+  теперь приводит к доставке целевого экрана перехода (а не к default-ответу через re-render).
+  Дополнительное сохранение id меню после доставки — `catch (RuntimeException)` → WARN без
+  уведомления об ошибке и повторной отрисовки. Основное сохранение чата остаётся до доставки.
 
 ## Оптимистическая блокировка чата (issue #71)
 

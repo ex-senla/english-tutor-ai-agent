@@ -5,7 +5,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
@@ -29,6 +32,13 @@ public final class OutgoingCallsRecorder {
 
     private final List<BotCall> calls = new ArrayList<>();
 
+    /**
+     * Модель истории чата: для каждого {@code chatId} — упорядоченное множество id сообщений,
+     * которые сейчас несут непустую inline-клавиатуру (порядок: последнее добавленное — самое
+     * актуальное меню).
+     */
+    private final Map<Long, LinkedHashSet<Integer>> liveInlineMenus = new HashMap<>();
+
     private int nextMessageId = 1;
 
     private int lastMessageId = 0;
@@ -39,6 +49,9 @@ public final class OutgoingCallsRecorder {
             var id = nextMessageId++;
             lastMessageId = id;
             calls.add(toSentMessage(id, message));
+            if (message.getReplyMarkup() instanceof InlineKeyboardMarkup markup && hasButtons(markup)) {
+                liveMenus(Long.valueOf(message.getChatId())).add(id);
+            }
             return syntheticMessage(id);
         }).when(mock).send(any(SendMessage.class));
 
@@ -51,14 +64,46 @@ public final class OutgoingCallsRecorder {
         doAnswer(invocation -> {
             var edit = invocation.getArgument(0, EditMessageText.class);
             calls.add(toEditedMessage(edit));
+            var menus = liveMenus(Long.valueOf(edit.getChatId()));
+            var menuId = edit.getMessageId();
+            if (edit.getReplyMarkup() instanceof InlineKeyboardMarkup markup && hasButtons(markup)) {
+                menus.remove(menuId);
+                menus.add(menuId);
+            } else {
+                menus.remove(menuId);
+            }
             return null;
         }).when(mock).edit(any(EditMessageText.class));
 
         doAnswer(invocation -> {
             var delete = invocation.getArgument(0, DeleteMessage.class);
             calls.add(new BotCall.DeletedMessage(delete.getMessageId()));
+            liveMenus(Long.valueOf(delete.getChatId())).remove(delete.getMessageId());
             return null;
         }).when(mock).delete(any(DeleteMessage.class));
+    }
+
+    /**
+     * Id сообщений чата, которые по модели истории сейчас несут непустую inline-клавиатуру.
+     */
+    public List<Integer> liveInlineMenuIds(Long chatId) {
+        var menus = liveInlineMenus.get(chatId);
+        return menus == null ? List.of() : List.copyOf(menus);
+    }
+
+    /**
+     * Id текущего (самого свежего по модели истории) inline-меню чата или {@code null}.
+     */
+    public Integer liveInlineMenuId(Long chatId) {
+        var menus = liveInlineMenus.get(chatId);
+        if (menus == null || menus.isEmpty()) {
+            return null;
+        }
+        Integer last = null;
+        for (var id : menus) {
+            last = id;
+        }
+        return last;
     }
 
     public List<BotCall> calls() {
@@ -102,10 +147,21 @@ public final class OutgoingCallsRecorder {
         return lastMessageId;
     }
 
+    /**
+     * Очищает только список перехваченных вызовов. Счётчик синтетических id, {@code lastMessageId}
+     * и модель истории чата сохраняются, чтобы id из контекста чата не совпал с новым id.
+     */
     public void reset() {
         calls.clear();
-        nextMessageId = 1;
-        lastMessageId = 0;
+    }
+
+    private LinkedHashSet<Integer> liveMenus(Long chatId) {
+        return liveInlineMenus.computeIfAbsent(chatId, ignored -> new LinkedHashSet<>());
+    }
+
+    private static boolean hasButtons(InlineKeyboardMarkup markup) {
+        return markup.getKeyboard() != null
+                && markup.getKeyboard().stream().anyMatch(row -> row != null && !row.isEmpty());
     }
 
     private static BotCall.SentMessage toSentMessage(int id, SendMessage message) {

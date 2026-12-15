@@ -103,6 +103,34 @@ class ChatTest {
     }
 
     @Test
+    void removeAllEveryGroupShouldPreserveActiveInlineMenuId() {
+        var groups = List.of(
+                ContextKey.TOPIC_NAVIGATION_KEYS,
+                ContextKey.WORD_FLOW_KEYS,
+                ContextKey.WORD_SELECTION_KEYS,
+                ContextKey.EXERCISE_SETUP_KEYS,
+                ContextKey.EXERCISE_FLOW_KEYS,
+                ContextKey.ADMIN_SESSION_KEYS,
+                ContextKey.TEACHER_BOUND_KEYS);
+
+        for (var group : groups) {
+            var chat = chat();
+            chat.put(ContextKey.ACTIVE_INLINE_MENU_ID, 42);
+            chat.removeAll(group);
+            assertThat(chat.get(ContextKey.ACTIVE_INLINE_MENU_ID, Integer.class)).isEqualTo(42);
+        }
+    }
+
+    @Test
+    void clearShouldDropActiveInlineMenuId() {
+        var chat = chat();
+        chat.put(ContextKey.ACTIVE_INLINE_MENU_ID, 42);
+        chat.clear();
+
+        assertThat(chat.get(ContextKey.ACTIVE_INLINE_MENU_ID, Integer.class)).isNull();
+    }
+
+    @Test
     void clearShouldRemoveAll() {
         var chat = chat();
         chat.put(ContextKey.WORD_VALUE, "run");
