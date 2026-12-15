@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
 import com.hydroyura.eta.BotEnabledIntegrationTestBase;
+import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.infrastructure.bot.EnglishTutorBot;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,9 @@ public abstract class BotE2eTestBase extends BotEnabledIntegrationTestBase {
     @Autowired
     protected EnglishTutorBot bot;
 
+    @Autowired
+    protected StateMachine stateMachine;
+
     protected BotTester botTester;
 
     protected OutgoingCallsRecorder outgoingCallsRecorder;
@@ -30,6 +34,7 @@ public abstract class BotE2eTestBase extends BotEnabledIntegrationTestBase {
     }
 
     protected BotTester tester(Long chatId) {
-        return new BotTester(bot, responseSender, new BotDbInspector(jdbcTemplate), chatId, outgoingCallsRecorder);
+        return new BotTester(bot, responseSender, new BotDbInspector(jdbcTemplate), chatId, outgoingCallsRecorder,
+                stateMachine);
     }
 }

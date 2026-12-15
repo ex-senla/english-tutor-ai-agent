@@ -11,7 +11,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_ACCESS_DENIED;
 import static com.hydroyura.eta.chatbot.view.Messages.LESSON_NOT_AVAILABLE;
 import static com.hydroyura.eta.chatbot.view.Messages.NOTHING_TO_CANCEL;
 import static com.hydroyura.eta.chatbot.view.Messages.SUPPORT_ANSWER_PREFIX;
-import static com.hydroyura.eta.chatbot.view.Messages.UNKNOWN_COMMAND;
+import static com.hydroyura.eta.chatbot.view.Messages.BUTTON_NOT_ACTIVE;
 import static com.hydroyura.eta.chatbot.view.Messages.USE_BUTTONS_BELOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -218,7 +218,7 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         botTester.callback("action:details");
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
-        assertThat(botTester.lastMessage().text()).contains(UNKNOWN_COMMAND).doesNotContain("Пётр");
+        assertThat(botTester.lastMessage().text()).isEqualTo(BUTTON_NOT_ACTIVE).doesNotContain("Пётр");
 
         botTester.command("/start");
 

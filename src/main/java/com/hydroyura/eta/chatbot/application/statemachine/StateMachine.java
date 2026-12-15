@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine;
 
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.domain.action.UnmatchedButtonResponder;
 import com.hydroyura.eta.chatbot.domain.action.UnmatchedCommandResponder;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
@@ -27,11 +28,16 @@ public class StateMachine {
 
     private final UnmatchedCommandResponder unmatchedCommandResponder;
 
+    private final UnmatchedButtonResponder unmatchedButtonResponder;
+
     public StateMachine(Map<ChatState, ActionResult> defaultResponses,
-            UnmatchedCommandResponder unmatchedCommandResponder) {
+            UnmatchedCommandResponder unmatchedCommandResponder,
+            UnmatchedButtonResponder unmatchedButtonResponder) {
         this.defaultResponses = Objects.requireNonNull(defaultResponses, "defaultResponses must not be null");
         this.unmatchedCommandResponder = Objects.requireNonNull(unmatchedCommandResponder,
                 "unmatchedCommandResponder must not be null");
+        this.unmatchedButtonResponder = Objects.requireNonNull(unmatchedButtonResponder,
+                "unmatchedButtonResponder must not be null");
     }
 
     public void onCommand(ChatState initialState, String command, Transition<? super Action.Command> transition) {
@@ -58,11 +64,12 @@ public class StateMachine {
         return switch (action) {
             case Action.Command command -> applyCommand(chat, command);
             case Action.Input input -> apply(chat, inputTransitions.get(chat.getState()), input);
-            case Action.Callback callback ->
-                    apply(chat, callbackTransitions.get(new TransitionKey(chat.getState(), callback.prefix())),
-                            callback);
-            case Action.Button button ->
-                    apply(chat, buttonTransitions.get(new TransitionKey(chat.getState(), button.command())), button);
+            case Action.Callback callback -> applyButtonLike(chat,
+                    callbackTransitions.get(new TransitionKey(chat.getState(), callback.prefix())), callback,
+                    isKnownCallback(callback.prefix()));
+            case Action.Button button -> applyButtonLike(chat,
+                    buttonTransitions.get(new TransitionKey(chat.getState(), button.command())), button,
+                    isKnownButton(button.command()));
         };
     }
 
@@ -90,6 +97,25 @@ public class StateMachine {
         return transition.transit(chat, action);
     }
 
+    /**
+     * Ветка кнопки/callback (issue #151): зарегистрированный переход важнее контекстного ответа.
+     * Если перехода нет и триггер известен машине по регистрации в другом состоянии, сначала
+     * запрашивается контекстный ответ на неактуальную кнопку, и только при его отсутствии
+     * возвращается default-ответ состояния. Контекстный ответ — отдельный слой и в число
+     * переходов не попадает.
+     */
+    private <T extends Action> ActionResult applyButtonLike(Chat chat, Transition<? super T> transition, T action,
+            boolean known) {
+        if (Objects.nonNull(transition)) {
+            return transition.transit(chat, action);
+        }
+        if (known) {
+            return unmatchedButtonResponder.respond(chat.getState(), action)
+                    .orElseGet(() -> defaultResponses.get(chat.getState()));
+        }
+        return defaultResponses.get(chat.getState());
+    }
+
     //TODO переделать проверку
     public boolean isReady() {
         return !inputTransitions.containsValue(null);
@@ -109,6 +135,22 @@ public class StateMachine {
 
     public boolean hasInput(ChatState state) {
         return inputTransitions.containsKey(state);
+    }
+
+    /**
+     * Известен ли машине callback-префикс по регистрации хотя бы в одном состоянии.
+     */
+    public boolean isKnownCallback(String prefix) {
+        return callbackTransitions.keySet().stream()
+                .anyMatch(key -> Objects.equals(key.trigger(), prefix));
+    }
+
+    /**
+     * Известна ли машине reply-кнопка по тексту по регистрации хотя бы в одном состоянии.
+     */
+    public boolean isKnownButton(String text) {
+        return buttonTransitions.keySet().stream()
+                .anyMatch(key -> Objects.equals(key.trigger(), text));
     }
 
     public int transitionCount() {

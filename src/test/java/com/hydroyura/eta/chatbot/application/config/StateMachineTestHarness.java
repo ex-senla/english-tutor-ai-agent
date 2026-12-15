@@ -28,6 +28,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdict
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.ContextualButtonResponder;
 import com.hydroyura.eta.chatbot.view.ContextualCommandResponder;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
@@ -186,6 +187,6 @@ public class StateMachineTestHarness {
                 new StartFlowRegistrar(activeMenuSupport));
 
         return new StateMachineConfig().stateMachine(defaultResponses, new ContextualCommandResponder(),
-                registrars);
+                new ContextualButtonResponder(), registrars);
     }
 }

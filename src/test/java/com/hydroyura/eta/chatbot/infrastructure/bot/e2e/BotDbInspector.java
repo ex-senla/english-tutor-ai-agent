@@ -25,6 +25,15 @@ public final class BotDbInspector {
         return jdbcTemplate.queryForObject("SELECT state FROM chat WHERE chat_id = ?", String.class, chatId);
     }
 
+    /**
+     * Мягкое чтение состояния чата: {@code null}, если строки {@code chat} ещё нет (апдейт не
+     * дошёл до создания чата). Аддитивно к строгому {@link #chatState(Long)} (issue #151, design D9).
+     */
+    public String chatStateOrNull(Long chatId) {
+        return jdbcTemplate.query("SELECT state FROM chat WHERE chat_id = ?",
+                (rs, rowNum) -> rs.getString(1), chatId).stream().findFirst().orElse(null);
+    }
+
     public Map<String, Object> chatContext(Long chatId) {
         var json = contextJson(chatId);
         try {

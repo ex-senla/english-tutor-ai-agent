@@ -30,7 +30,7 @@ public final class ContextualCommandResponder implements UnmatchedCommandRespond
      * «Отправьте /start» там не показывается. Набор задан явно, а не через {@code ChatFlow}
      * (флоу — чистая метаданная состояния, см. {@code ChatFlowGuardTest}).
      */
-    private static final Set<ChatState> REGISTRATION_STATES =
+    static final Set<ChatState> REGISTRATION_STATES =
             EnumSet.of(ChatState.INITIAL, ChatState.AWAITING_REGISTRATION_NAME);
 
     @Override

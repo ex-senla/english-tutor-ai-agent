@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
+import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.infrastructure.bot.BotInitializer;
 import com.hydroyura.eta.chatbot.infrastructure.bot.EnglishTutorBot;
 import com.hydroyura.eta.chatbot.infrastructure.bot.ResponseSender;
@@ -53,6 +54,9 @@ public class CucumberE2eHooks {
     private EnglishTutorBot bot;
 
     @Autowired
+    private StateMachine stateMachine;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -78,7 +82,7 @@ public class CucumberE2eHooks {
         state.setStudentLevel(null);
         state.setWordInfoId(null);
         state.setBotTester(new BotTester(bot, responseSender, new BotDbInspector(jdbcTemplate),
-                CucumberScenarioState.CHAT_ID, recorder));
+                CucumberScenarioState.CHAT_ID, recorder, stateMachine));
     }
 
     private void assertSingleApplicationContext() {

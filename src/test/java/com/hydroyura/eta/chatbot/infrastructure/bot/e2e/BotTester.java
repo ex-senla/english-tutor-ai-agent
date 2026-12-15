@@ -1,5 +1,9 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
+import com.hydroyura.eta.chatbot.domain.action.CallbackData;
+import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.domain.chat.LessonStates;
 import com.hydroyura.eta.chatbot.infrastructure.bot.EnglishTutorBot;
 import com.hydroyura.eta.chatbot.infrastructure.bot.ResponseSender;
 import java.util.List;
@@ -27,6 +31,13 @@ public final class BotTester {
     private final BotDbInspector db;
 
     /**
+     * Production-стейт-машина тестового контекста для runtime-проверки показанных кнопок
+     * (design D9). {@code null} в 5-аргументном конструкторе — проверка не выполняется
+     * (unit-тесты захвата исходящих вызовов).
+     */
+    private final StateMachine stateMachine;
+
+    /**
      * Отключает автоматическую проверку инварианта «не более одного активного inline-меню» —
      * только для сценариев отказа удаления сообщения (test-plan TP-54, TP-61…TP-63).
      */
@@ -34,15 +45,22 @@ public final class BotTester {
 
     public BotTester(EnglishTutorBot bot, ResponseSender responseSender, BotDbInspector db, Long chatId,
             OutgoingCallsRecorder recorder) {
+        this(bot, responseSender, db, chatId, recorder, null);
+    }
+
+    public BotTester(EnglishTutorBot bot, ResponseSender responseSender, BotDbInspector db, Long chatId,
+            OutgoingCallsRecorder recorder, StateMachine stateMachine) {
         this.bot = bot;
         this.chatId = chatId;
         this.db = db;
         this.recorder = recorder;
+        this.stateMachine = stateMachine;
     }
 
     public void receive(Update update) {
         bot.onUpdateReceived(update);
         verifySingleInlineMenuInvariant();
+        verifyShownButtonsHaveHandlers();
     }
 
     /**
@@ -62,6 +80,21 @@ public final class BotTester {
 
     public List<Integer> liveInlineMenuIds() {
         return recorder.liveInlineMenuIds(chatId);
+    }
+
+    /**
+     * Модель видимой reply-клавиатуры чата: {@code true}, если последняя reply-клавиатура не
+     * снята служебным {@code ReplyKeyboardRemove}.
+     */
+    public boolean replyKeyboardVisible() {
+        return recorder.replyKeyboard(chatId).isPresent();
+    }
+
+    /**
+     * Тексты кнопок видимой reply-клавиатуры чата (пустой список, если не видима).
+     */
+    public List<String> replyKeyboardButtons() {
+        return recorder.replyKeyboard(chatId).orElse(List.of());
     }
 
     public void command(String command) {
@@ -162,5 +195,51 @@ public final class BotTester {
             throw new AssertionError("Active inline menu invariant violated for chat " + chatId
                     + ": live inline menus " + liveMenuIds);
         }
+    }
+
+    /**
+     * Runtime-проверка показанных кнопок после апдейта (issue #151, design D9): каждая inline-кнопка
+     * активного inline-меню имеет callback-переход по префиксу в фактическом состоянии чата,
+     * каждая кнопка видимой reply-клавиатуры — button-переход, а reply-клавиатура допустима только
+     * в пяти состояниях урока.
+     *
+     * <p>Если после апдейта строки {@code chat} ещё нет (не-текстовый апдейт до регистрации),
+     * проверка для этого апдейта пропускается без ошибки — у чата нет состояния (G4 F5). Другие
+     * ошибки чтения БД и неизвестные значения состояния не подавляются.</p>
+     */
+    private void verifyShownButtonsHaveHandlers() {
+        if (allowStaleInlineMenus || stateMachine == null) {
+            return;
+        }
+        var rawState = db.chatStateOrNull(chatId);
+        if (rawState == null) {
+            return;
+        }
+        var state = ChatState.valueOf(rawState);
+
+        var liveMenuId = recorder.liveInlineMenuId(chatId);
+        if (liveMenuId != null) {
+            var buttons = recorder.liveInlineMenuButtons(chatId).getOrDefault(liveMenuId, List.of());
+            for (var button : buttons) {
+                var prefix = CallbackData.parse(button.callbackData()).prefix();
+                if (!stateMachine.hasCallback(state, prefix)) {
+                    throw new AssertionError("Shown button without handler: state=" + state + ", button="
+                            + prefix);
+                }
+            }
+        }
+
+        recorder.replyKeyboard(chatId).ifPresent(replyButtons -> {
+            if (!LessonStates.contains(state)) {
+                var button = replyButtons.isEmpty() ? "<reply-keyboard>" : replyButtons.get(0);
+                throw new AssertionError("Shown button without handler: state=" + state + ", button=" + button);
+            }
+            for (var text : replyButtons) {
+                if (!stateMachine.hasButton(state, text)) {
+                    throw new AssertionError("Shown button without handler: state=" + state + ", button="
+                            + text);
+                }
+            }
+        });
     }
 }

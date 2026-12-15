@@ -47,7 +47,9 @@ class StateMachineViewImportGuardTest {
         var violations = new ArrayList<String>();
 
         for (var relativePath : List.of("domain/action/UnmatchedCommandResponder.java",
-                "view/ContextualCommandResponder.java")) {
+                "domain/action/UnmatchedButtonResponder.java",
+                "view/ContextualCommandResponder.java",
+                "view/ContextualButtonResponder.java")) {
             var file = CHATBOT_MAIN.resolve(relativePath);
             var code = Files.readString(file);
             violations.addAll(violationsOf(file, code, APPLICATION_PACKAGE));

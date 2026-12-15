@@ -10,7 +10,11 @@ import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -180,6 +184,75 @@ class OutgoingCallsRecorderTest {
         assertThat(recorder.liveInlineMenuIds(888L)).containsExactly(2);
     }
 
+    @Test
+    void liveInlineMenuButtonsShouldTrackSendEditDeleteAndReset() throws Exception {
+        var sender = mock(ResponseSender.class);
+        var recorder = new OutgoingCallsRecorder();
+        recorder.install(sender);
+
+        sender.send(message(CHAT_ID, "Меню", true));
+        assertThat(recorder.liveInlineMenuButtons(CHAT_ID).get(1))
+                .extracting(BotButton::callbackData).containsExactly("cb");
+
+        sender.edit(edit(CHAT_ID, 1, List.of(List.of(
+                InlineKeyboardButton.builder().text("btn2").callbackData("cb2").build()))));
+        assertThat(recorder.liveInlineMenuButtons(CHAT_ID).get(1))
+                .extracting(BotButton::callbackData).containsExactly("cb2");
+
+        recorder.reset();
+        assertThat(recorder.liveInlineMenuButtons(CHAT_ID).get(1))
+                .extracting(BotButton::callbackData).containsExactly("cb2");
+
+        sender.edit(edit(CHAT_ID, 1, List.of()));
+        assertThat(recorder.liveInlineMenuButtons(CHAT_ID)).isEmpty();
+
+        sender.send(message(CHAT_ID, "Меню 2", true));
+        sender.delete(delete(CHAT_ID, recorder.lastMessageId()));
+        assertThat(recorder.liveInlineMenuButtons(CHAT_ID)).isEmpty();
+    }
+
+    @Test
+    void replyKeyboardModelShouldTrackMarkupAndRemoveAndSurviveReset() throws Exception {
+        var sender = mock(ResponseSender.class);
+        var recorder = new OutgoingCallsRecorder();
+        recorder.install(sender);
+
+        assertThat(recorder.replyKeyboard(CHAT_ID)).isEmpty();
+
+        sender.send(replyMessage(CHAT_ID, "Урок", "🏁 Завершить урок"));
+        assertThat(recorder.replyKeyboard(CHAT_ID)).contains(List.of("🏁 Завершить урок"));
+
+        sender.send(removeKeyboardMessage(CHAT_ID));
+        assertThat(recorder.replyKeyboard(CHAT_ID)).isEmpty();
+
+        sender.send(replyMessage(CHAT_ID, "Урок", "🏁 Завершить урок"));
+        recorder.reset();
+        assertThat(recorder.replyKeyboard(CHAT_ID)).contains(List.of("🏁 Завершить урок"));
+
+        sender.send(message(CHAT_ID, "Текст", false));
+        sender.edit(edit(CHAT_ID, 9, List.of()));
+        sender.delete(delete(CHAT_ID, 9));
+        assertThat(recorder.replyKeyboard(CHAT_ID)).contains(List.of("🏁 Завершить урок"));
+    }
+
+    @Test
+    void replyKeyboardRemoveShouldStayKeyboardKindNoneAndBePerChat() throws Exception {
+        var sender = mock(ResponseSender.class);
+        var recorder = new OutgoingCallsRecorder();
+        recorder.install(sender);
+
+        sender.send(replyMessage(CHAT_ID, "Урок", "🏁 Завершить урок"));
+        sender.send(replyMessage(888L, "Урок", "🏁 Завершить урок"));
+        sender.send(removeKeyboardMessage(CHAT_ID));
+
+        assertThat(recorder.replyKeyboard(CHAT_ID)).isEmpty();
+        assertThat(recorder.replyKeyboard(888L)).contains(List.of("🏁 Завершить урок"));
+
+        var removal = recorder.messages().get(2);
+        assertThat(removal.text()).isEqualTo("...");
+        assertThat(removal.keyboard()).isEqualTo(KeyboardKind.NONE);
+    }
+
     private static SendMessage message(Long chatId, String text, boolean inline) {
         var builder = SendMessage.builder().chatId(chatId.toString()).text(text);
         if (inline) {
@@ -187,6 +260,24 @@ class OutgoingCallsRecorderTest {
                     InlineKeyboardButton.builder().text("btn").callbackData("cb").build()))));
         }
         return builder.build();
+    }
+
+    private static SendMessage replyMessage(Long chatId, String text, String buttonLabel) {
+        var row = new KeyboardRow();
+        row.add(KeyboardButton.builder().text(buttonLabel).build());
+        return SendMessage.builder()
+                .chatId(chatId.toString())
+                .text(text)
+                .replyMarkup(ReplyKeyboardMarkup.builder().keyboard(List.of(row)).build())
+                .build();
+    }
+
+    private static SendMessage removeKeyboardMessage(Long chatId) {
+        return SendMessage.builder()
+                .chatId(chatId.toString())
+                .text("...")
+                .replyMarkup(ReplyKeyboardRemove.builder().removeKeyboard(true).build())
+                .build();
     }
 
     private static EditMessageText edit(Long chatId, int messageId, List<List<InlineKeyboardButton>> keyboard) {
