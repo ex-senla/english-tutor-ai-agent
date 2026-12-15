@@ -228,9 +228,9 @@ Development follows eight stages coordinated by the Orchestrator (the leading co
 
 ### Model assignments (project rule)
 
-Stage 3 (Architect) MUST be delegated to the `radius/claude-opus-5-5` model (Claude Opus 5.5, via
+Stage 3 (Architect) MUST be delegated to the `radius/claude-sonnet-5-5` model (Claude Sonnet 5.5, via
 Radius). Other stages use the session's default model. The Orchestrator passes
-`model: "radius/claude-opus-5-5"` when launching the `architect` subagent.
+`model: "radius/claude-sonnet-5-5"` when launching the `architect` subagent.
 
 ## Quality gates
 
