@@ -130,7 +130,10 @@ class EnglishTutorBotReplyKeyboardTest {
         bot.onUpdateReceived(textUpdate());
 
         assertThat(removalMessages()).isEmpty();
-        assertThat(capturedDeletes()).isEmpty();
+        assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(100);
+        assertThat(capturedMessages()).extracting(SendMessage::getText)
+                .anyMatch(Messages.TRANSLATING_WORD::equals)
+                .anyMatch("Выберите перевод"::equals);
     }
 
     @Test
@@ -213,6 +216,7 @@ class EnglishTutorBotReplyKeyboardTest {
     @Test
     void inLessonToStudentOptionsShouldRemoveKeyboardOnce() throws Exception {
         chat.updateState(ChatState.IN_LESSON);
+        when(updateParser.parseUpdate(any())).thenReturn(Optional.of(new Action.Command("/finishlesson")));
         when(responseSender.send(any(SendMessage.class))).thenReturn(message(6), message(7));
         applyResultChangingStateTo(ChatState.STUDENT_OPTIONS,
                 new ActionResult.TextWithInlineKeyboard("🏁 Урок завершён!", KB));
@@ -221,11 +225,14 @@ class EnglishTutorBotReplyKeyboardTest {
 
         assertThat(removalMessages()).hasSize(1);
         assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(6);
+        assertThat(capturedMessages()).extracting(SendMessage::getText)
+                .noneMatch(Messages.TRANSLATING_WORD::equals);
     }
 
     @Test
     void inLessonToActiveShouldRemoveKeyboardExactlyOnce() throws Exception {
         chat.updateState(ChatState.IN_LESSON);
+        when(updateParser.parseUpdate(any())).thenReturn(Optional.of(new Action.Command("/start")));
         when(responseSender.send(any(SendMessage.class))).thenReturn(message(6), message(7));
         applyResultChangingStateTo(ChatState.ACTIVE, new ActionResult.TextWithInlineKeyboard("Главное меню", KB));
 
@@ -233,6 +240,8 @@ class EnglishTutorBotReplyKeyboardTest {
 
         assertThat(removalMessages()).hasSize(1);
         assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(6);
+        assertThat(capturedMessages()).extracting(SendMessage::getText)
+                .noneMatch(Messages.TRANSLATING_WORD::equals);
     }
 
     @Test
@@ -249,6 +258,8 @@ class EnglishTutorBotReplyKeyboardTest {
     @Test
     void inLessonToInLessonInformationalResponseShouldNotRemoveOrResendKeyboard() throws Exception {
         chat.updateState(ChatState.IN_LESSON);
+        when(updateParser.parseUpdate(any()))
+                .thenReturn(Optional.of(Action.callback("pos:noun", 424242)));
         givenResult(new ActionResult.TextResponse("ℹ️ Эта кнопка неактуальна на текущем экране."));
 
         bot.onUpdateReceived(textUpdate());
@@ -257,6 +268,7 @@ class EnglishTutorBotReplyKeyboardTest {
         var messages = capturedMessages();
         assertThat(messages).hasSize(1);
         assertThat(messages.get(0).getReplyMarkup()).isNull();
+        assertThat(messages).extracting(SendMessage::getText).noneMatch(Messages.TRANSLATING_WORD::equals);
     }
 
     @Test

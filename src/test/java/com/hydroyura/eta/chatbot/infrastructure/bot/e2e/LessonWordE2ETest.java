@@ -1,16 +1,44 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimitProperties;
+import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordPosTranslations;
+import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * E2E-сценарии добавления слова в уроке (#134): индикатор «⏳ Перевожу…» на {@code IN_LESSON} +
+ * {@code Action.Input} и на {@code AWAITING_POS} + callback {@code pos:*}, его порядок
+ * относительно LLM-вызова и основного ответа, fallback-пути и штатные отказы.
+ *
+ * <p>Предупреждение (G4 F2): в ветке {@code AWAITING_POS} + {@code pos:*} основной ответ —
+ * {@code EditMessageText}, поэтому {@code lastMessageId()}/{@code lastMessage()} указывают на
+ * (удалённый) индикатор; сценарии этой ветки используют {@code edits()},
+ * {@code liveInlineMenuId()} и {@code calls()}.</p>
+ */
 class LessonWordE2ETest extends BotE2eTestBase {
+
+    @Autowired
+    private FindTeacher findTeacher;
+
+    @Autowired
+    private LlmRateLimiter llmRateLimiter;
+
+    @Autowired
+    private LlmRateLimitProperties llmRateLimitProperties;
 
     @Test
     void shouldStartLesson() {
@@ -55,6 +83,230 @@ class LessonWordE2ETest extends BotE2eTestBase {
         assertThat(botTester.rows("word_info_translation").get(0).get("translation")).isEqualTo("яблоко");
     }
 
+    @Test
+    void shouldShowTranslationIndicatorAndDeleteItBeforeConfirmation() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("apple"))
+                .thenReturn(new WordPosTranslations(PartOfSpeech.NOUN, List.of("яблоко", "плод")));
+        botTester.reset();
+
+        botTester.text("apple");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        assertThat(indicator.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(indicator.inlineButtons()).isEmpty();
+        assertThat(indicator.replyButtons()).isEmpty();
+        assertThat(indicator.text()).isEqualTo("⏳ Перевожу…");
+
+        var confirmation = botTester.lastMessage();
+        assertThat(confirmation.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(confirmation.text()).contains("apple");
+        assertThat(flattenCallbacks(confirmation.inlineButtons())).contains("translation:0", "translation:1");
+
+        assertThat(deletedMessageIds()).containsExactly(indicator.messageId());
+        assertThat(callIndex(call -> call instanceof BotCall.DeletedMessage deleted
+                && deleted.messageId() == indicator.messageId()))
+                .isLessThan(callIndex(call -> call instanceof BotCall.SentMessage sent
+                        && sent.messageId() == confirmation.messageId()));
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(confirmation.messageId());
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldKeepIndicatorVisibleWhileLlmIsRunning() {
+        reachInLesson();
+        var callsDuringLlmCall = new AtomicReference<List<BotCall>>();
+        when(wordTranslator.suggestPosAndTranslations("apple")).thenAnswer(invocation -> {
+            callsDuringLlmCall.set(botTester.calls());
+            return new WordPosTranslations(PartOfSpeech.NOUN, List.of("яблоко"));
+        });
+        botTester.reset();
+
+        botTester.text("apple");
+
+        var callsDuringLlm = callsDuringLlmCall.get();
+        var indicator = callsDuringLlm.stream()
+                .filter(BotCall.SentMessage.class::isInstance)
+                .map(BotCall.SentMessage.class::cast)
+                .filter(message -> Messages.TRANSLATING_WORD.equals(message.text()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(callsDuringLlm).as("индикатор ещё не удалён во время LLM-вызова")
+                .noneMatch(call -> call instanceof BotCall.DeletedMessage deleted
+                        && deleted.messageId() == indicator.messageId());
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .contains(indicator.messageId());
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldShowTranslationIndicatorAndDeleteItBeforePosMenuEdit() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("house"))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+        botTester.text("house");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+
+        var callsDuringTranslate = new AtomicReference<List<BotCall>>();
+        when(wordTranslator.translate(any())).thenAnswer(invocation -> {
+            callsDuringTranslate.set(botTester.calls());
+            return List.of("дом", "здание");
+        });
+        botTester.reset();
+
+        botTester.callback(posMenuId, "pos:noun");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        assertThat(callsDuringTranslate.get()).as("индикатор отправлен до вызова translate")
+                .anyMatch(call -> call instanceof BotCall.SentMessage sent
+                        && sent.messageId() == indicator.messageId());
+        assertThat(callsDuringTranslate.get()).as("индикатор ещё не удалён во время translate")
+                .noneMatch(call -> call instanceof BotCall.DeletedMessage deleted
+                        && deleted.messageId() == indicator.messageId());
+        assertThat(callIndex(call -> call instanceof BotCall.DeletedMessage deleted
+                && deleted.messageId() == indicator.messageId()))
+                .isLessThan(callIndex(call -> call instanceof BotCall.EditedMessage edited
+                        && edited.messageId() == posMenuId));
+
+        var lastEdit = lastEdit();
+        assertThat(lastEdit.messageId()).isEqualTo(posMenuId);
+        assertThat(lastEdit.text()).contains("house");
+        assertThat(flattenCallbacks(lastEdit.buttons())).contains("translation:0", "translation:1");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(posMenuId);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(posMenuId);
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", posMenuId);
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldShowTranslationIndicatorOnPosChange() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("light"))
+                .thenReturn(new WordPosTranslations(PartOfSpeech.NOUN, List.of("свет")));
+        botTester.text("light");
+        botTester.callback("poschange");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+
+        when(wordTranslator.translate(any())).thenReturn(List.of("лёгкий"));
+        botTester.reset();
+
+        botTester.callback(posMenuId, "pos:verb");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        assertThat(callIndex(call -> call instanceof BotCall.DeletedMessage deleted
+                && deleted.messageId() == indicator.messageId()))
+                .isLessThan(callIndex(call -> call instanceof BotCall.EditedMessage edited
+                        && edited.messageId() == posMenuId));
+        var lastEdit = lastEdit();
+        assertThat(lastEdit.messageId()).isEqualTo(posMenuId);
+        assertThat(lastEdit.text()).contains("light");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(posMenuId);
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldDeleteIndicatorOnPosMenuFallback() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("zebra"))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+        botTester.reset();
+
+        botTester.text("zebra");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var posMenu = botTester.lastMessage();
+        assertThat(posMenu.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(posMenu.text()).contains("zebra");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(posMenu.messageId());
+        assertThat(singleTranslatingIndicator().messageId()).isNotEqualTo(posMenu.messageId());
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldDeleteIndicatorOnManualTranslationFallback() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("zebra"))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+        botTester.text("zebra");
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+
+        when(wordTranslator.translate(any())).thenReturn(List.of());
+        botTester.reset();
+
+        botTester.callback(posMenuId, "pos:noun");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_MANUAL_TRANSLATION");
+        var prompt = lastEdit();
+        assertThat(prompt.messageId()).isEqualTo(posMenuId);
+        assertThat(prompt.text()).contains(Messages.TRANSLATION_PROMPT);
+        assertThat(prompt.buttons().stream().flatMap(List::stream)).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isNull();
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldDeleteIndicatorOnInvalidWord() {
+        reachInLesson();
+        botTester.reset();
+
+        botTester.text("123!!");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(botTester.lastMessage().text()).contains("❌ Некорректный ввод");
+        verify(wordTranslator, never()).suggestPosAndTranslations(any());
+        assertThat(translatingIndicators()).hasSize(1);
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldDeleteIndicatorWhenTranslateRateLimitExceeded() {
+        reachInLesson();
+        exhaustTranslateLimit();
+        botTester.reset();
+
+        botTester.text("apple");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        var last = botTester.lastMessage();
+        assertThat(last.text()).isEqualTo(Messages.LLM_RATE_LIMIT_EXCEEDED);
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.REPLY);
+        assertThat(last.replyButtons()).contains(Buttons.FINISH_LESSON);
+        verify(wordTranslator, never()).suggestPosAndTranslations(any());
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void shouldDeleteIndicatorWhenTranslateRateLimitExceededOnPosChoice() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("zebra"))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+        botTester.text("zebra");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+        exhaustTranslateLimit();
+        botTester.reset();
+
+        botTester.callback(posMenuId, "pos:noun");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var edit = lastEdit();
+        assertThat(edit.messageId()).isEqualTo(posMenuId);
+        assertThat(edit.text()).isEqualTo(Messages.LLM_RATE_LIMIT_EXCEEDED);
+        assertThat(flattenCallbacks(edit.buttons()))
+                .containsExactly("pos:noun", "pos:verb", "pos:adjective", "pos:expression");
+        verify(wordTranslator, never()).translate(any());
+        assertTranslatingIndicatorRemoved();
+    }
+
     private void register() {
         botTester.command("/register");
         botTester.text("Иван");
@@ -73,6 +325,19 @@ class LessonWordE2ETest extends BotE2eTestBase {
         botTester.button(Buttons.NEW_STUDENT);
         botTester.text(name);
         botTester.callback("level:" + levelCode);
+    }
+
+    private void exhaustTranslateLimit() {
+        var teacherId = findTeacher.findByTelegramChatId(CHAT_ID).orElseThrow();
+        for (var i = 0; i <= llmRateLimitProperties.getTranslate(); i++) {
+            llmRateLimiter.tryAcquire(LlmRateGroup.TRANSLATE, teacherId);
+        }
+    }
+
+    private BotCall.EditedMessage lastEdit() {
+        var edits = botTester.edits();
+        assertThat(edits).isNotEmpty();
+        return edits.get(edits.size() - 1);
     }
 
     private String studentId() {

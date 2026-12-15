@@ -463,6 +463,64 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.liveInlineMenuIds()).containsExactly(choiceId);
     }
 
+    @Test
+    void wordTranslationShouldKeepSingleInlineMenuAndRemoveIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко", "плод"));
+        botTester.reset();
+
+        botTester.text("apple");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        var confirmation = botTester.lastMessage();
+        assertThat(confirmation.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(confirmation.messageId());
+        assertThat(botTester.liveInlineMenuIds()).doesNotContain(indicator.messageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", confirmation.messageId());
+        assertTranslatingIndicatorRemoved();
+
+        botTester.reset();
+        botTester.callback(confirmation.messageId(), "translation:0");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .containsExactly(confirmation.messageId());
+        assertThat(botTester.liveInlineMenuId()).isNull();
+        assertThat(botTester.chatContextDecoded()).doesNotContainKey("activeInlineMenuId");
+        assertThat(translatingIndicators()).isEmpty();
+    }
+
+    @Test
+    void posCallbackShouldEditTrackedMenuInPlaceAndRemoveIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        when(wordTranslator.suggestPosAndTranslations("apple"))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+        botTester.text("apple");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", posMenuId);
+
+        when(wordTranslator.translate(any())).thenReturn(List.of("яблоко", "плод"));
+        botTester.reset();
+
+        botTester.callback(posMenuId, "pos:noun");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(posMenuId);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(posMenuId);
+        assertThat(botTester.liveInlineMenuIds()).doesNotContain(indicator.messageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", posMenuId);
+        assertThat(lastEdit().messageId()).isEqualTo(posMenuId);
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .containsExactly(indicator.messageId());
+        assertTranslatingIndicatorRemoved();
+    }
+
     // ------------------------------------------------------------------ #139
 
     @Test
