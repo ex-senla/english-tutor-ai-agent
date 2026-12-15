@@ -349,11 +349,38 @@ Spring-бины; регистрируемые под несколькими кл
   `TOPIC_SEARCH_QUERY`, `TOPIC_PAGE` становится `0`, состояние остаётся
   `AWAITING_EXERCISE_TOPIC`, рендерится корневой список (`Messages.TOPIC_SELECTION`). Экран
   совпадает с экраном входа в дерево тем (`enterTopicSelection`). Формат `topicnav:` — тот же,
-  что у кнопки «Назад» экрана поиска при отсутствующем `TOPIC_NODE` (единый `backButton`).
+  что у кнопки возврата экрана поиска при отсутствующем `TOPIC_NODE` (единый `navButton`,
+  issue #141; подписи кнопок различаются).
 - Порядок рядов клавиатуры: «🔍 Поиск» + «✍️ Своя тема» → «✔️ Выбрать эту тему» (только при
   заданном `TOPIC_NODE`) → кнопки узлов текущей страницы → «🔙 Назад» (только при заданном
   `TOPIC_NODE`) → пагинация (если страниц больше одной). Новых callback-префиксов, ключей
   контекста и состояний нет.
+
+### Экран поиска темы (issue #141)
+
+- Экран входа в поиск (`🔍 Поиск`, callback `topicsearch`) редактирует существующее сообщение
+  дерева (`EditMessageText` с тем же `messageId`) и показывает текст `Messages.TOPIC_SEARCH`:
+  «🔍 Поиск по темам», пустая строка, «Введите фрагмент названия грамматической темы (например,
+  present). Поиск выполняется по всем темам каталога.» Клавиатура — один ряд с единственной
+  кнопкой возврата.
+- Подпись кнопки возврата на всех экранах потока поиска — «🔙 Назад к списку тем»
+  (`Buttons.TOPIC_SEARCH_BACK`): приглашение (`searchPrompt`/`searchPromptFresh`), результаты
+  (`searchResults`/`searchResultsFresh`), «Ничего не найдено» (`searchNothingFound`/
+  `searchNothingFoundFresh`). На экранах дерева тем (#140) и подтверждения/ошибки кастомной темы
+  подпись остаётся «🔙 Назад» (`Buttons.TOPIC_BACK`).
+- Callback-формат не изменился: `navButton(label, slug)` строит `topicnav:` (при отсутствии
+  `TOPIC_NODE`) или `topicnav:<node>` — единый для дерева и поиска. Возврат обрабатывает прежний
+  `TopicNavCbAwaitingExerciseTopicTransition` → `navigate`: `TOPIC_SEARCH_QUERY` очищается,
+  `TOPIC_PAGE = 0`, состояние остаётся `AWAITING_EXERCISE_TOPIC`.
+- Пустой/пробельный ввод в `AWAITING_EXERCISE_TOPIC` (`InputAwaitingExerciseTopicTransition`) не
+  ищет и не меняет состояние/контекст: возвращается `TopicSelectionView.searchPromptFresh`
+  (`TextWithInlineKeyboard` с тем же текстом приглашения и кнопкой возврата по текущему
+  `TOPIC_NODE`). Это новое сообщение, поэтому по политике активного inline-меню (#131) прежнее
+  отслеживаемое меню удаляется до доставки (замена экрана), а новое становится активным.
+- Область поиска не изменилась: `GrammarTopicCatalog.search` ищет по всему активному каталогу
+  (подстрока названия, `trim`, без учёта регистра). Тексты результатов («Найдено:») и пустого
+  результата («Ничего не найдено»), состав кнопок и пагинация `topicpg:prev|next` прежние; новых
+  callback-префиксов, ключей контекста, состояний и переходов нет.
 
 ### Активный урок: восстановление и завершение (issue #133)
 
@@ -404,8 +431,9 @@ Spring-бины; регистрируемые под несколькими кл
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
 `LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения с опциональным
 `cleanupMessageId`, экран выбора урока для завершения `finishChoice`),
-`ExerciseView` (выбор типа), `TopicSelectionView` (дерево тем, поиск, «✍️ Своя тема», подтверждение,
-шаг тематической темы с кнопкой «⏭ Пропустить»),
+`ExerciseView` (выбор типа), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
+`searchPrompt`/`searchPromptFresh` с кнопкой «🔙 Назад к списку тем», результаты/пустой результат,
+«✍️ Своя тема», подтверждение, шаг тематической темы с кнопкой «⏭ Пропустить»),
 `ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/·,
 фильтр по статусу, пагинация, «Готово», предупреждение при пустом выборе).
 
@@ -602,7 +630,7 @@ Spring-бины; регистрируемые под несколькими кл
 - **структурный гард R10** (`view/ScreenButtonHandlerGuardTest`, `ScreenCatalog`, `ScreenFixtures`,
   без Spring): полнота каталога по рефлексии `src/main/java/.../chatbot/view/**` (public static
   не-synthetic/non-bridge методы с generic-возвращаемым типом `ActionResult`/подтип,
-  `List<List<InlineButton>>`, `List<List<String>>` — всего 68 фабрик), инвариант «inline-кнопка →
+  `List<List<InlineButton>>`, `List<List<String>>` — всего 69 фабрик), инвариант «inline-кнопка →
   `hasCallback(S, prefix)`, reply-кнопка → `hasButton(S, text)` и `text ∈ Buttons.REPLY_BUTTONS»,
   default-ответы всех 32 состояний, `noButtons`-варианты, негативные self-check. При добавлении
   новой публичной фабрики экрана её нужно внести в `ScreenCatalog` (ключ
