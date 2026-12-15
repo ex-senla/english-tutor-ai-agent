@@ -186,7 +186,8 @@ class ContextualCommandE2ETest extends BotE2eTestBase {
                 .findFirst().orElseThrow().messageId();
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
                 .containsExactlyInAnyOrder(menuId, serviceMessageId);
-        assertThat(botTester.liveInlineMenuIds()).isEmpty();
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(botTester.lastMessageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", botTester.lastMessageId());
     }
 
     @Test

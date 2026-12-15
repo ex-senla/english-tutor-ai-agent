@@ -43,7 +43,8 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         botTester.callback("account:back");
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(botTester.lastMessageId());
     }
 
     @Test
@@ -87,7 +88,8 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         setAdmin(CHAT_ID, true);
 
         botTester.command("/start");
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(botTester.lastMessageId());
 
         botTester.button(Buttons.ADMIN_PANEL);
         assertThat(botTester.chatState()).isEqualTo("ADMIN_MENU");
@@ -158,6 +160,11 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         assertThat(teacherTester.chatState()).isEqualTo("IN_LESSON");
         var lessonT = teacherTester.rows("lesson").get(0).get("id").toString();
 
+        // legacy-чат не имеет в истории сообщения меню с inline-клавиатурой (до #128 меню было
+        // текстовым): снимаем текущее меню, чтобы модель истории совпадала с legacy-состоянием
+        botTester.command("/new");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
+
         var teacherBId = teacherId(TEACHER_B_CHAT_ID);
         var legacyContext = "{\"actingTeacherId\":{\"t\":\"string\",\"v\":\"" + teacherBId + "\"}}";
         jdbcTemplate.update("UPDATE chat SET state = 'ACTIVE', context = CAST(? AS jsonb) WHERE chat_id = ?",
@@ -169,7 +176,8 @@ class AdminSupportE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         assertThat(botTester.lastMessage().text()).doesNotContain("Пётр", "Идёт урок");
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(botTester.lastMessageId());
         assertThat(botTester.count("audit_log")).isEqualTo(auditBefore);
 
         botTester.callback("lesson:finish:" + lessonT);
@@ -198,6 +206,11 @@ class AdminSupportE2ETest extends BotE2eTestBase {
         teacherTester.callback("level:B1");
         var petrId = teacherTester.rows("student").get(0).get("id").toString();
         var teacherBId = teacherId(TEACHER_B_CHAT_ID);
+
+        // legacy-чат не имеет в истории сообщения меню с inline-клавиатурой (до #128 меню было
+        // текстовым): снимаем текущее меню, чтобы модель истории совпадала с legacy-состоянием
+        botTester.command("/new");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
 
         var legacyContext = "{\"actingTeacherId\":{\"t\":\"string\",\"v\":\"" + teacherBId
                 + "\"},\"selectedStudentId\":{\"t\":\"string\",\"v\":\"" + petrId

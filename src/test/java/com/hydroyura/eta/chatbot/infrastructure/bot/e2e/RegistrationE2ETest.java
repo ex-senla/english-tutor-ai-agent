@@ -20,9 +20,11 @@ class RegistrationE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var last = botTester.lastMessage();
-        assertThat(last.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(last.text()).contains("Главное меню");
         assertThat(last.replyButtons()).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(last.messageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", last.messageId());
         assertThat(botTester.count("teacher")).isEqualTo(1);
     }
 
@@ -51,8 +53,9 @@ class RegistrationE2ETest extends BotE2eTestBase {
         assertThat(botTester.messagesExcludingReplyKeyboardRemoval()).hasSize(1);
         var message = botTester.lastMessage();
         assertThat(message.text()).contains(ONBOARDING_REVIEW).contains("Главное меню");
-        assertThat(message.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(message.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(message.replyButtons()).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(message.messageId());
 
         var teachers = botTester.rows("teacher");
         assertThat(teachers).hasSize(1);

@@ -149,4 +149,15 @@ public final class Callbacks {
 
     public static final String MENU = "menu";
 
+    // ---- main menu quick buttons (#128) ----
+    public static final String MAIN_MENU = "mainmenu";
+
+    public static final String MAIN_MENU_LIST = "list";
+
+    public static final String MAIN_MENU_NEW = "new";
+
+    public static final String MAIN_MENU_FIND = "find";
+
+    public static final String MAIN_MENU_ACCOUNT = "account";
+
 }

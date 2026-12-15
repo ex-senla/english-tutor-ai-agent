@@ -51,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Полная golden-таблица переходов, снятая с pre-refactor {@code StateMachineConfig}.
  *
  * <p>Каждая пара (состояние, тип триггера, триггер) проверяется через read-only introspection
- * {@link StateMachine}; суммарное число переходов сверяется с эталонным 235, поэтому потеря,
+ * {@link StateMachine}; суммарное число переходов сверяется с эталонным 236, поэтому потеря,
  * перезапись или появление постороннего перехода делают тест красным.</p>
  */
 class StateMachineTransitionSetTest {
@@ -90,7 +90,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(235);
+        assertThat(expected).as("golden table self-check").isEqualTo(236);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -198,6 +198,7 @@ class StateMachineTransitionSetTest {
     private List<Pair> callbackPairs() {
         var pairs = new ArrayList<>(List.of(
                 new Pair(AWAITING_STUDENT_LEVEL, Callbacks.LEVEL),
+                new Pair(ACTIVE, Callbacks.MAIN_MENU),
                 new Pair(STUDENTS_LIST, Callbacks.STUDENT),
                 new Pair(STUDENTS_LIST, Callbacks.BACK),
                 new Pair(STUDENTS_LIST, Callbacks.NEW_STUDENT),

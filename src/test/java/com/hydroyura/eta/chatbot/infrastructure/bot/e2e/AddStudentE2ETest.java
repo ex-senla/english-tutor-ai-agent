@@ -29,8 +29,9 @@ class AddStudentE2ETest extends BotE2eTestBase {
         botTester.callback("level:B1");
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var added = botTester.lastMessage();
-        assertThat(added.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(added.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(added.text()).contains(STUDENT_ADDED.formatted("Пётр"));
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(added.messageId());
         assertThat(botTester.count("student")).isEqualTo(1);
         assertThat(botTester.count("dictionary")).isEqualTo(1);
         assertThat(botTester.count("teacher_student")).isEqualTo(1);
@@ -63,8 +64,14 @@ class AddStudentE2ETest extends BotE2eTestBase {
         assertThat(botTester.messages()).filteredOn(message -> "...".equals(message.text())).hasSize(1);
         assertThat(botTester.deletes()).hasSize(1);
         var menu = botTester.lastMessage();
-        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.NONE);
-        assertThat(menu.text()).contains("Главное меню");
+        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(menu.text()).startsWith("✅ Действие отменено").contains("Главное меню");
+        assertThat(menu.inlineButtons().get(0)).extracting(BotButton::callbackData)
+                .containsExactly("mainmenu:list", "mainmenu:new");
+        assertThat(menu.inlineButtons().get(1)).extracting(BotButton::callbackData)
+                .containsExactly("mainmenu:find", "mainmenu:account");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
+        assertThat(botTester.count("student")).isZero();
     }
 
     @Test

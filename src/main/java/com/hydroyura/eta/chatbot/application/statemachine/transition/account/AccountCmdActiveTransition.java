@@ -12,7 +12,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class AccountCmdActiveTransition implements Transition<Action.Command> {
+public class AccountCmdActiveTransition implements Transition<Action> {
 
     private final ChatTeacherResolver resolver;
 
@@ -21,7 +21,7 @@ public class AccountCmdActiveTransition implements Transition<Action.Command> {
     private final StudentQuery studentQuery;
 
     @Override
-    public ActionResult transit(Chat chat, Action.Command command) {
+    public ActionResult transit(Chat chat, Action action) {
         var chatId = chat.getId().chatId();
         var teacherId = resolver.teacherId(chatId);
         var teacher = teacherDirectory.findById(teacherId)

@@ -156,6 +156,7 @@ class ScreenButtonHandlerGuardTest {
         assertThat(data).contains("expg:prev", "expg:next", "exdone", "exselback");
         assertThat(data).anyMatch(value -> value.startsWith("lesson:resume:"));
         assertThat(data).anyMatch(value -> value.startsWith("lesson:finish:"));
+        assertThat(data).contains("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
     }
 
     @Test

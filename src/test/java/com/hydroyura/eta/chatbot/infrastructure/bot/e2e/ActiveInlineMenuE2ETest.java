@@ -197,9 +197,10 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
                 .containsExactly(listId, serviceId);
         assertThat(callIndexOfDelete(listId)).isLessThan(callIndexOfSendText("..."));
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(botTester.lastMessage().text()).contains("Главное меню");
-        assertThat(botTester.liveInlineMenuId()).isNull();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(botTester.lastMessageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", botTester.lastMessageId());
     }
 
     @Test
@@ -283,10 +284,11 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     }
 
     @Test
-    void accountFromMenuWithoutActiveLessonShouldNotDeleteMainMenu() {
+    void accountFromMenuWithoutActiveLessonShouldDeleteMainMenuAndBackDeletesOnce() {
         register();
         int mainMenuId = botTester.lastMessageId();
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(mainMenuId);
         botTester.reset();
 
         botTester.command("/account");
@@ -297,8 +299,10 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .filter(message -> "...".equals(message.text()))
                 .findFirst().orElseThrow().messageId();
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
-                .containsExactly(serviceId)
-                .doesNotContain(mainMenuId);
+                .containsExactly(mainMenuId, serviceId)
+                .doesNotContain(accountId);
+        assertThat(callIndexOfDelete(mainMenuId)).isLessThan(callIndexOfSendText("..."));
+        assertThat(callIndexOfSendText("...")).isLessThan(callIndexOfSend(accountId));
         assertThat(accountId).isNotEqualTo(mainMenuId);
         assertThat(botTester.liveInlineMenuId()).isEqualTo(accountId);
 
@@ -309,9 +313,13 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
                 .filteredOn(id -> id == accountId)
                 .hasSize(1);
-        assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
-        assertThat(botTester.lastMessage().text()).contains("Главное меню");
-        assertThat(botTester.liveInlineMenuId()).isNull();
+        var menu = botTester.lastMessage();
+        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(menu.text()).isEqualTo("Главное меню");
+        assertThat(flattenCallbacks(menu.inlineButtons()))
+                .containsExactly("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", menu.messageId());
     }
 
     // ------------------------------------------------------------------ #135

@@ -125,6 +125,6 @@ class AccountSupportTransitionsTest {
                 .containsKey(com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID.getValue())
                 .doesNotContainKey(com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE.getValue());
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
-        assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
     }
 }
