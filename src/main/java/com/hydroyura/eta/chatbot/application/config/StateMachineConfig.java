@@ -9,6 +9,7 @@ import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.domain.action.UnmatchedCommandResponder;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
@@ -44,8 +45,9 @@ public class StateMachineConfig {
 
     @Bean
     public StateMachine stateMachine(Map<ChatState, ActionResult> defaultResponses,
+            UnmatchedCommandResponder unmatchedCommandResponder,
             List<TransitionRegistrar> transitionRegistrars) {
-        StateMachine stateMachine = new StateMachine(defaultResponses);
+        StateMachine stateMachine = new StateMachine(defaultResponses, unmatchedCommandResponder);
 
         transitionRegistrars.forEach(registrar -> registrar.register(stateMachine));
 

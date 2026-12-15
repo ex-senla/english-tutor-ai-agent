@@ -176,6 +176,9 @@ public final class Messages {
     public static final String ALREADY_REGISTERED =
             "Вы уже зарегистрированы. Личный кабинет — /account, список команд — /help";
 
+    public static final String COMMAND_AVAILABLE_FROM_MAIN_MENU =
+            "Команда %s доступна из главного меню. Отправьте /start, чтобы вернуться в главное меню.";
+
     public static final String USE_BUTTONS_BELOW = "Используйте кнопки ниже";
 
     public static final String PLEASE_SEND_TEXT = "Пожалуйста, отправьте текст";

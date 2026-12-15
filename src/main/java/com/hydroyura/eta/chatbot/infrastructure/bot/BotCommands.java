@@ -1,11 +1,12 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot;
 
-import com.hydroyura.eta.chatbot.view.Commands;
+import com.hydroyura.eta.chatbot.view.MenuCommands;
 import java.util.List;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 
 /**
- * Публичные команды бота для Telegram-меню ({@code SetMyCommands}).
+ * Публичные команды бота для Telegram-меню ({@code SetMyCommands}). Набор и порядок берутся из
+ * единого источника presentation-слоя {@link MenuCommands} (issue #129).
  */
 public final class BotCommands {
 
@@ -13,18 +14,9 @@ public final class BotCommands {
     }
 
     public static List<BotCommand> list() {
-        return List.of(
-                command(Commands.START, "Начать"),
-                command(Commands.REGISTER, "Зарегистрироваться"),
-                command(Commands.HELP, "Помощь"),
-                command(Commands.NEW, "Новый ученик"),
-                command(Commands.LIST, "Список учеников"),
-                command(Commands.FIND, "Найти ученика"),
-                command(Commands.ACCOUNT, "Личный кабинет"),
-                command(Commands.CANCEL, "Отменить действие"),
-                command(Commands.FINISH_LESSON, "Завершить урок"),
-                command(Commands.SUPPORT, "Поддержка"),
-                command(Commands.ADMIN, "Админ-панель"));
+        return MenuCommands.ALL.stream()
+                .map(menuCommand -> command(menuCommand.command(), menuCommand.description()))
+                .toList();
     }
 
     private static BotCommand command(String command, String description) {

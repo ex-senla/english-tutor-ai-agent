@@ -12,7 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DefaultResponsesHintTest {
 
-    private final StateMachine machine = new StateMachine(new DefaultResponsesConfig().defaultResponses());
+    private final StateMachine machine = new StateMachine(new DefaultResponsesConfig().defaultResponses(),
+            new ContextualCommandResponder());
 
     @Test
     void unexpectedCommandShouldReturnHandlerHintWithoutChangingState() {
