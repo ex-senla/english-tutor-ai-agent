@@ -17,9 +17,14 @@ import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.PdfDocument;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
+import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -128,6 +133,45 @@ class StateMachineWiringTest {
         assertNotDefault(ChatState.STUDENT_DETAILS, Action.callback("studentdel", 1));
         assertNotDefault(ChatState.AWAITING_STUDENT_DELETE, Action.callback("studentdelok", 1));
         assertNotDefault(ChatState.AWAITING_STUDENT_DELETE, Action.callback("back" + ":" + "main", 1));
+    }
+
+    @Test
+    void mainMenuCallbacksShouldBeWired() {
+        var studentId = StudentId.generate();
+        when(harness.teacherDirectory.findById(any())).thenReturn(Optional.of(
+                new TeacherInfo(TeacherId.generate(), "Иван", false)));
+        when(harness.findTeacher.getStudentIds(any())).thenReturn(Set.of(studentId));
+        when(harness.studentQuery.findStudentsByIds(any())).thenReturn(
+                List.of(new StudentInfo(studentId, "Анна")));
+
+        assertThat(stateMachine.hasCallback(ChatState.ACTIVE, "mainmenu")).isTrue();
+
+        var listChat = activeChat();
+        var listResult = stateMachine.applyAction(listChat, Action.callback("mainmenu:list", 1));
+        assertThat(listChat.getState()).isEqualTo(ChatState.STUDENTS_LIST);
+        assertThat(textOf(listResult)).isNotBlank().isNotEqualTo("Неизвестная команда. /help — список команд")
+                .isNotEqualTo(SENTINEL);
+
+        var newChat = activeChat();
+        var newResult = stateMachine.applyAction(newChat, Action.callback("mainmenu:new", 1));
+        assertThat(newChat.getState()).isEqualTo(ChatState.AWAITING_STUDENT_NAME);
+        assertThat(textOf(newResult)).isEqualTo("Введите имя нового ученика");
+
+        var findChat = activeChat();
+        var findResult = stateMachine.applyAction(findChat, Action.callback("mainmenu:find", 1));
+        assertThat(findChat.getState()).isEqualTo(ChatState.STUDENT_SEARCH);
+        assertThat(textOf(findResult)).isEqualTo("🔍 Введите фрагмент имени ученика");
+
+        var accountChat = activeChat();
+        var accountResult = stateMachine.applyAction(accountChat, Action.callback("mainmenu:account", 1));
+        assertThat(accountChat.getState()).isEqualTo(ChatState.ACCOUNT);
+        assertThat(textOf(accountResult)).contains("Иван").isNotEqualTo("Неизвестная команда. /help — список команд");
+    }
+
+    private Chat activeChat() {
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.ACTIVE);
+        return chat;
     }
 
     private void assertNotDefault(ChatState state, Action.Callback callback) {

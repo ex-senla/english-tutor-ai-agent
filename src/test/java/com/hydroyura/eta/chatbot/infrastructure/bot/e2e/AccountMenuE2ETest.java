@@ -34,8 +34,9 @@ class AccountMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         assertThat(botTester.deletes()).anyMatch(delete -> delete.messageId() == accountMessageId);
         var menu = botTester.lastMessage();
-        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(menu.text()).contains("Главное меню");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
     }
 
     @Test

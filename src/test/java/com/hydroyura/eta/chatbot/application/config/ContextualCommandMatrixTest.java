@@ -83,7 +83,7 @@ class ContextualCommandMatrixTest {
 
     private static final String START_HINT = "Отправьте /start";
 
-    private static final int GOLDEN_TRANSITION_COUNT = 235;
+    private static final int GOLDEN_TRANSITION_COUNT = 236;
 
     private static final int MENU_COMMANDS_COUNT = 11;
 

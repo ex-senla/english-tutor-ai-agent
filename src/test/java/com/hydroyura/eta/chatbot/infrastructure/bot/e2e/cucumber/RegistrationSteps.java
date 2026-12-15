@@ -48,8 +48,9 @@ public class RegistrationSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.chatState()).isEqualTo(chatState);
         var last = botTester.lastMessage();
-        assertThat(last.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(last.text()).contains("Главное меню");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(last.messageId());
     }
 
     @И("бот показывает онбординг-обзор")

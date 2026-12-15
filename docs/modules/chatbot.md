@@ -23,8 +23,8 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 удаления (`deleteStaleMessages`, см. «Активное inline-меню»): список удалений — `cleanupMessageId`,
 затем отслеживаемый id, без дублей; поведение «Назад» для пользователя сохранено. У
 `TextWithInlineKeyboard` есть удобный конструктор `(text, keyboard)` с `cleanupMessageId = null`;
-главное меню с блоком активных уроков передаёт cleanup, чтобы возврат «Назад» удалял устаревшее
-сообщение.
+главное меню всегда `TextWithInlineKeyboard` (блок активных уроков и быстрые кнопки, #128),
+поэтому возврат «Назад» передаёт cleanup, чтобы удалялось устаревшее сообщение.
 
 ### Chat (Domain Entity, `domain/chat`)
 - `ChatId id` — record с `Long chatId`
@@ -141,7 +141,8 @@ read-only (имперсонация удалена в #149). Устаревши�
 Завершение регистрации (`InputAwaitingRegistrationNameTransition`) вызывает `RegisterTeacher`,
 переводит чат в `ACTIVE`, вызывает порт `CompleteOnboarding` модуля teacher и возвращает одно
 сообщение — онбординг-обзор (`Messages.ONBOARDING_REVIEW`) + главное меню без reply-клавиатуры
-(`ActiveMenuSupport.renderWithMessage` → `MenuView.activeMenuWithMessage` → `TextResponse`).
+(`ActiveMenuSupport.renderWithMessage` → `MenuView.activeMenuWithMessage` → `TextWithInlineKeyboard`
+с двумя рядами быстрых кнопок).
 Повторный просмотр обзора — из личного кабинета: кнопка «📖 Справка» (payload `onboarding` →
 `account:onboarding`) роутится `AccountCbTransition` в `OnboardingCbAccountTransition`
 (`TextResponse`, состояние `ACCOUNT` и БД не меняются).
@@ -238,7 +239,7 @@ inline-меню «⏭ Пропустить» не удаляется и его �
 информационный ответ по R8 активного inline-меню (#131): меню текущего экрана не удаляется,
 `activeInlineMenuId` не меняется, reply-клавиатура урока не снимается, состояние и контекст чата
 не мутируются, переходы и порты других модулей не задействованы. Contextual-ответ не
-регистрируется как переход: `transitionCount()` (235), `isReady()` и `has*` не меняются.
+регистрируется как переход: `transitionCount()` (236), `isReady()` и `has*` не меняются.
 `StateMachine` и `StateMachineConfig` остаются без импортов `view`. Известное ограничение —
 уровень payload композитных префиксов (проверяется только префикс): устаревшая кнопка с общим
 префиксом (`back`, `action`, `lesson`, …) в состоянии с переходом по этому префиксу пойдёт в
@@ -410,17 +411,54 @@ Spring-бины; регистрируемые под несколькими кл
   `activeLessons(chat)` — `resume` без вызова `StartLesson`; при гонке
   `ActiveLessonAlreadyExistsException` — повторный поиск и `resume`, иначе `LESSON_NOT_AVAILABLE`.
   Урок чужого учителя не возобновляется; подпись `▶ Start Lesson` не меняется.
-- `ActiveMenuSupport` при каждом рендере передаёт активные уроки в `MenuView`: пусто → прежний
-  `TextResponse` байт-в-байт; есть уроки → `TextWithInlineKeyboard` со строками
+- `ActiveMenuSupport` при каждом рендере передаёт активные уроки в `MenuView`: меню всегда
+  `TextWithInlineKeyboard` с двумя рядами быстрых кнопок (#128); пусто → прежний заголовок
+  байт-в-байт + быстрые кнопки; есть уроки → `TextWithInlineKeyboard` со строками
   «▶️ Идёт урок: <имя>» (не больше 10 + «…и ещё N») и рядами `lesson:resume:<id>` /
-  `lesson:finish:<id>`, с сохранением `cleanupMessageId`.
+  `lesson:finish:<id>` выше быстрых кнопок, с сохранением `cleanupMessageId`.
 - `StartCmdTransition` (`/start`): удаляет только `WORD_FLOW_KEYS` (незавершённое слово), переводит
   чат в `ACTIVE` и рендерит главное меню учителя чата; урок не завершается и не создаётся.
 
+### Быстрые кнопки главного меню (issue #128)
+
+Главное меню (`ACTIVE`) всегда рендерится новым сообщением с непустой inline-клавиатурой
+(`MenuView.render` → `TextWithInlineKeyboard`), reply-клавиатура не используется. Клавиатура:
+сначала блок активных уроков (строки «▶️ Идёт урок: <имя>», пары `lesson:resume:<id>` /
+`lesson:finish:<id>`, лимит 10 + «…и ещё N»), затем два ряда быстрых кнопок:
+`[👥 Мои студенты, ➕ Новый студент]` и `[🔍 Найти ученика, 👤 Личный кабинет]`. Подписи —
+существующие константы `Buttons` (`LIST_STUDENT`, `NEW_STUDENT`, `FIND_STUDENT`, `ACCOUNT`), новых
+публичных view-фабрик нет (`quickNavigationRows()` — `private static`, число фабрик остаётся 69).
+Тексты всех вариантов меню (`Главное меню`, «сообщение + заголовок», онбординг) не изменились.
+
+- **Callback-префикс `mainmenu`** (`Callbacks.MAIN_MENU`) с payload-токенами `list`, `new`, `find`,
+  `account` → wire-формат `mainmenu:<действие>` (≤ 64 байт). Значение не пересекается с payload
+  `Callbacks.MENU`/`MAIN`.
+- **Композитный переход** `MainMenuCbActiveTransition` (`Transition<Action.Callback>`, пакет
+  `transition/active`) — единственная новая запись в таблице переходов `(ACTIVE, mainmenu)`
+  (`CallbackDispatcher.exact`); делегирует тем же экземплярам переходов, что и команды: `/list`,
+  `/new` (`NewStudentTransition`), `/find`, `/account` (`AccountCmdActiveTransition`, расширен до
+  `Transition<Action>` и один экземпляр используется и командой, и композитом). Несовпавший
+  payload (`mainmenu`, `mainmenu:bogus`, `mainmenu:list:extra`) → `USE_BUTTONS_BELOW` без смены
+  состояния.
+- **Активное inline-меню (#131)**: меню — замена экрана (`InlineMenuPolicy` не менялся), после
+  доставки его id пишется в `ContextKey.ACTIVE_INLINE_MENU_ID`; уход с меню (команда, быстрая
+  кнопка, легаси reply-кнопка) удаляет сообщение меню до доставки нового экрана; возврат «Назад»
+  удаляет исходный экран ровно один раз и делает новое меню единственным активным. После `/find`
+  активное inline-меню — приглашение поиска (`back:main`), после `/new` активного меню нет.
+- **Контекстный ответ (#151)**: префикс `mainmenu` известен машине по регистрации в `ACTIVE`, в
+  остальных нерегистрационных состояниях устаревшая кнопка даёт `BUTTON_NOT_ACTIVE` без мутации
+  чата и без удаления активного меню; в `INITIAL`/`AWAITING_REGISTRATION_NAME` — default-ответ.
+- **Эталоны**: 236 переходов (+1), 39 известных callback-префиксов (+1), 78 пар «состояние ×
+  префикс» с переходом (+1), 1092 контекстных пар; ответы `defaultResponses`, `Buttons.REPLY_BUTTONS`
+  (6), `MenuCommands`/`BotCommands` (11 команд), 69 фабрик — без изменений. Тесты: `MenuViewTest`,
+  `MainMenuCbActiveTransitionTest`, `MainMenuQuickButtonsEquivalenceTest`,
+  `StateMachineWiringTest#mainMenuCallbacksShouldBeWired`, `MainMenuButtonsE2ETest`.
+
 ### View (презентация, `view/`)
-Статические билдеры `ActionResult`: `MenuView` (главное меню — текст без reply-клавиатуры, навигация — нативное Telegram-меню
-команд; при активных уроках — блок «▶️ Идёт урок: <имя>» и inline-пары «Продолжить»/«Завершить»,
-не больше 10 строк + «…и ещё N», подписи через `ViewUtils.truncateButtonLabel`),
+Статические билдеры `ActionResult`: `MenuView` (главное меню — всегда `TextWithInlineKeyboard` без reply-клавиатуры: при активных
+уроках — блок «▶️ Идёт урок: <имя>» и inline-пары «Продолжить»/«Завершить», не больше 10 строк +
+«…и ещё N», подписи через `ViewUtils.truncateButtonLabel`; ниже — два ряда быстрых кнопок
+`mainmenu:*` (#128); навигация также доступна через нативное Telegram-меню команд),
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
 клавиатуры уровней CEFR, `optionsKeyboard()`, кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
@@ -626,10 +664,10 @@ Spring-бины; регистрируемые под несколькими кл
 - `ContextualButtonResponderTest` (`view`) — регистрационные состояния, типы `Action`, текст
   `BUTTON_NOT_ACTIVE` без клавиатуры/cleanup и ≠ всех 32 default-ответов;
 - `ContextualButtonMatrixTest` (`application/config`) — исчерпывающая матрица 30 не-регистрационных
-  состояний × известные префиксы `Callbacks` (38, отфильтрованные `isKnownCallback`) и ×
+  состояний × известные префиксы `Callbacks` (39, отфильтрованные `isKnownCallback`) и ×
   `REPLY_BUTTONS` (6): пары с переходом пропускаются, остальные → `BUTTON_NOT_ACTIVE` без мутации
   чата; регистрационные состояния и `bogus` → default; `lesson:unknown`/`topicconfirm:whatever` →
-  прежние fallback'и; `transitionCount() == 235`, `isReady()`;
+  прежние fallback'и; `transitionCount() == 236`, `isReady()`;
 - **структурный гард R10** (`view/ScreenButtonHandlerGuardTest`, `ScreenCatalog`, `ScreenFixtures`,
   без Spring): полнота каталога по рефлексии `src/main/java/.../chatbot/view/**` (public static
   не-synthetic/non-bridge методы с generic-возвращаемым типом `ActionResult`/подтип,

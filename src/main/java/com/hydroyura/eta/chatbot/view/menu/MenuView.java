@@ -7,6 +7,7 @@ import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
 import com.hydroyura.eta.chatbot.view.util.ViewUtils;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ACTIVE_LESSONS_MORE;
@@ -60,29 +61,44 @@ public final class MenuView {
     }
 
     private static ActionResult render(String text, Integer cleanupMessageId, List<ActiveLessonEntry> activeLessons) {
-        if (activeLessons == null || activeLessons.isEmpty()) {
-            return new ActionResult.TextResponse(text, cleanupMessageId);
-        }
+        var menuText = new StringBuilder(text);
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
 
-        var shown = activeLessons.stream()
-                .limit(MAX_ACTIVE_LESSONS)
-                .toList();
+        if (activeLessons != null && !activeLessons.isEmpty()) {
+            var shown = activeLessons.stream()
+                    .limit(MAX_ACTIVE_LESSONS)
+                    .toList();
 
-        var menuText = new StringBuilder(text).append("\n\n");
-        for (var i = 0; i < shown.size(); i++) {
-            if (i > 0) {
-                menuText.append('\n');
+            menuText.append("\n\n");
+            for (var i = 0; i < shown.size(); i++) {
+                if (i > 0) {
+                    menuText.append('\n');
+                }
+                menuText.append(ACTIVE_LESSON_LINE.formatted(shown.get(i).studentName()));
             }
-            menuText.append(ACTIVE_LESSON_LINE.formatted(shown.get(i).studentName()));
-        }
-        if (activeLessons.size() > shown.size()) {
-            menuText.append('\n').append(ACTIVE_LESSONS_MORE.formatted(activeLessons.size() - shown.size()));
+            if (activeLessons.size() > shown.size()) {
+                menuText.append('\n').append(ACTIVE_LESSONS_MORE.formatted(activeLessons.size() - shown.size()));
+            }
+
+            shown.stream()
+                    .map(MenuView::activeLessonRow)
+                    .forEach(keyboard::add);
         }
 
-        var keyboard = shown.stream()
-                .map(MenuView::activeLessonRow)
-                .toList();
-        return new ActionResult.TextWithInlineKeyboard(menuText.toString(), keyboard, cleanupMessageId);
+        keyboard.addAll(quickNavigationRows());
+        return new ActionResult.TextWithInlineKeyboard(menuText.toString(), List.copyOf(keyboard), cleanupMessageId);
+    }
+
+    private static List<List<ActionResult.InlineButton>> quickNavigationRows() {
+        return List.of(
+                List.of(quickButton(Buttons.LIST_STUDENT, Callbacks.MAIN_MENU_LIST),
+                        quickButton(Buttons.NEW_STUDENT, Callbacks.MAIN_MENU_NEW)),
+                List.of(quickButton(Buttons.FIND_STUDENT, Callbacks.MAIN_MENU_FIND),
+                        quickButton(Buttons.ACCOUNT, Callbacks.MAIN_MENU_ACCOUNT)));
+    }
+
+    private static ActionResult.InlineButton quickButton(String label, String action) {
+        return new ActionResult.InlineButton(label, createCallbackData(Callbacks.MAIN_MENU, action));
     }
 
     private static List<ActionResult.InlineButton> activeLessonRow(ActiveLessonEntry lesson) {

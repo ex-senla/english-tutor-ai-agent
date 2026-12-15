@@ -45,7 +45,10 @@ class CancelCmdTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(chat.contextView()).doesNotContainKey(PENDING_STUDENT_NAME.getValue());
         assertThat(chat.contextView()).containsKeys(SELECTED_STUDENT_ID.getValue(), ACTIVE_LESSON_ID.getValue());
-        assertThat(((ActionResult.TextResponse) result).text()).contains(CANCELLED);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> {
+            assertThat(menu.text()).startsWith(CANCELLED).contains("Главное меню");
+            assertThat(menu.keyboard()).hasSize(2);
+        });
     }
 
     @Test

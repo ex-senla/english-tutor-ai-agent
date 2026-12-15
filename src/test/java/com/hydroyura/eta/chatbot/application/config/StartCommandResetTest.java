@@ -52,7 +52,7 @@ class StartCommandResetTest {
             var result = stateMachine.applyAction(chat, new Action.Command("/start"));
 
             assertThat(chat.getState()).as("state after /start from %s", state).isEqualTo(ChatState.ACTIVE);
-            assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
+            assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
             assertThat(textOf(result)).contains("Главное меню");
         }
     }
@@ -76,9 +76,13 @@ class StartCommandResetTest {
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
             assertThat(inline.text()).contains("Главное меню").contains("▶️ Идёт урок: Анна");
-            assertThat(inline.keyboard()).hasSize(1);
+            assertThat(inline.keyboard()).hasSize(3);
             assertThat(inline.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
                     .containsExactly("lesson:resume:" + lessonId.value(), "lesson:finish:" + lessonId.value());
+            assertThat(inline.keyboard().get(1)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:list", "mainmenu:new");
+            assertThat(inline.keyboard().get(2)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:find", "mainmenu:account");
         });
         verify(harness.endLesson, never()).execute(any());
         verify(harness.startLesson, never()).execute(any());

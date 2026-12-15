@@ -344,10 +344,13 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         var menuButtons = menu.inlineButtons().stream().flatMap(List::stream).toList();
         assertThat(menuButtons).extracting(BotButton::label)
                 .containsExactly("▶ Продолжить · Анна", "🏁 Завершить · Анна",
-                        "▶ Продолжить · Борис", "🏁 Завершить · Борис");
+                        "▶ Продолжить · Борис", "🏁 Завершить · Борис",
+                        "👥 Мои студенты", "➕ Новый студент",
+                        "🔍 Найти ученика", "👤 Личный кабинет");
         assertThat(menuButtons).extracting(BotButton::callbackData)
                 .containsExactly("lesson:resume:" + annaLessonId, "lesson:finish:" + annaLessonId,
-                        "lesson:resume:" + borisLessonId, "lesson:finish:" + borisLessonId);
+                        "lesson:resume:" + borisLessonId, "lesson:finish:" + borisLessonId,
+                        "mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
 
         botTester.command("/finishlesson");
 

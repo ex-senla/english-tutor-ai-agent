@@ -45,13 +45,13 @@ class ActiveMenuSupportTest {
 
         var result = support.render(chat);
 
-        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> assertThat(
-                response.text()).isEqualTo("Главное меню").doesNotContain("Admin", "StaleName", "от имени",
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> assertThat(
+                menu.text()).isEqualTo("Главное меню").doesNotContain("Admin", "StaleName", "от имени",
                         "Работа от имени"));
     }
 
     @Test
-    void shouldRenderPlainMenuWhenNoActiveLessons() {
+    void shouldRenderQuickButtonsWhenNoActiveLessons() {
         when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
 
         var chat = Chat.ofDefaults(new ChatId(1L));
@@ -59,9 +59,14 @@ class ActiveMenuSupportTest {
 
         var result = support.render(chat, 15);
 
-        assertThat(result).isInstanceOfSatisfying(ActionResult.TextResponse.class, response -> {
-            assertThat(response.text()).isEqualTo("Главное меню");
-            assertThat(response.cleanupMessageId()).isEqualTo(15);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> {
+            assertThat(menu.text()).isEqualTo("Главное меню");
+            assertThat(menu.cleanupMessageId()).isEqualTo(15);
+            assertThat(menu.keyboard()).hasSize(2);
+            assertThat(menu.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:list", "mainmenu:new");
+            assertThat(menu.keyboard().get(1)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:find", "mainmenu:account");
         });
     }
 
@@ -81,9 +86,13 @@ class ActiveMenuSupportTest {
             assertThat(inline.text()).contains("Главное меню").contains("▶️ Идёт урок: Анна")
                     .doesNotContain("Работа от имени");
             assertThat(inline.cleanupMessageId()).isEqualTo(21);
-            assertThat(inline.keyboard()).hasSize(1);
+            assertThat(inline.keyboard()).hasSize(3);
             assertThat(inline.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
                     .containsExactly("lesson:resume:" + lessonId.value(), "lesson:finish:" + lessonId.value());
+            assertThat(inline.keyboard().get(1)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:list", "mainmenu:new");
+            assertThat(inline.keyboard().get(2)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:find", "mainmenu:account");
         });
     }
 

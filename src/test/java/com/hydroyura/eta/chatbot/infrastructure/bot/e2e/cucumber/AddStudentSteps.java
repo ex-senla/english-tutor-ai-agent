@@ -57,8 +57,9 @@ public class AddStudentSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var added = botTester.lastMessage();
-        assertThat(added.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(added.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(added.text()).contains(STUDENT_ADDED.formatted(name));
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(added.messageId());
     }
 
     private static List<String> flattenCallbacks(List<List<BotButton>> buttons) {

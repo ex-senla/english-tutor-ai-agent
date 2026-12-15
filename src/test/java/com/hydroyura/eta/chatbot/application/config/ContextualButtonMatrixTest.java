@@ -63,19 +63,19 @@ class ContextualButtonMatrixTest {
 
     private static final String START_HINT = "Отправьте /start";
 
-    private static final int GOLDEN_TRANSITION_COUNT = 235;
+    private static final int GOLDEN_TRANSITION_COUNT = 236;
 
     private static final int GOLDEN_STATES_COUNT = 32;
 
     private static final int NON_REGISTRATION_STATES_COUNT = 30;
 
-    private static final int KNOWN_CALLBACK_PREFIXES_COUNT = 38;
+    private static final int KNOWN_CALLBACK_PREFIXES_COUNT = 39;
 
     private static final int REPLY_BUTTONS_COUNT = 6;
 
-    private static final int EXPECTED_CALLBACK_PAIRS_WITH_TRANSITION = 77;
+    private static final int EXPECTED_CALLBACK_PAIRS_WITH_TRANSITION = 78;
 
-    private static final int EXPECTED_CALLBACK_CONTEXTUAL_PAIRS = 1063;
+    private static final int EXPECTED_CALLBACK_CONTEXTUAL_PAIRS = 1092;
 
     private static final int EXPECTED_BUTTON_PAIRS_WITH_TRANSITION = 36;
 
