@@ -181,6 +181,9 @@ public final class Messages {
 
     public static final String USE_BUTTONS_BELOW = "Используйте кнопки ниже";
 
+    public static final String BUTTON_NOT_ACTIVE =
+            "ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.";
+
     public static final String PLEASE_SEND_TEXT = "Пожалуйста, отправьте текст";
 
     public static final String UNEXPECTED_ERROR = "⚠️ Произошла ошибка. Попробуйте ещё раз.";

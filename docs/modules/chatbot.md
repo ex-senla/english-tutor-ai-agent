@@ -70,23 +70,31 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 
 `applyAction(Chat, Action)` выбирает таблицу по типу действия. Для `Action.Command` без
 зарегистрированного перехода сначала запрашивается контекстный ответ на команду
-(`UnmatchedCommandResponder`, issue #129), и только если он пуст — `defaultResponses[state]`;
-для `Action.Input`/`Callback`/`Button` без перехода — сразу `defaultResponses[state]`.
-Контекстный ответ не является переходом и в `transitionCount()` не входит. Сохранение чата
-выполняет вызывающий код (`EnglishTutorBot` после `applyAction`), машина репозиториев не знает.
+(`UnmatchedCommandResponder`, issue #129). Для `Action.Callback`/`Action.Button` без перехода
+(issue #151) сначала определяется, известен ли триггер машине (`isKnownCallback(prefix)` /
+`isKnownButton(text)` — по фактическим регистрациям переходов во всех состояниях): для
+известного триггера запрашивается контекстный ответ на неактуальную кнопку
+(`UnmatchedButtonResponder`), и только если он пуст (или триггер неизвестен) —
+`defaultResponses[state]`. Переход важнее контекстного ответа; для `Action.Input` без перехода —
+сразу `defaultResponses[state]`. Контекстный ответ не является переходом и в
+`transitionCount()` не входит. Сохранение чата выполняет вызывающий код (`EnglishTutorBot` после
+`applyAction`), машина репозиториев не знает.
 
 Конструктор — единственный: `StateMachine(Map<ChatState, ActionResult> defaultResponses,
-UnmatchedCommandResponder unmatchedCommandResponder)`; оба аргумента обязательны
-(`Objects.requireNonNull`), production-сборка без фолбэка команд невозможна. Контракт
-`UnmatchedCommandResponder` живёт в `chatbot.domain.action`: `Optional<ActionResult>
-respond(ChatState, Action.Command)`. Он получает состояние, а не `Chat`, поэтому мутировать чат
-не может; `StateMachine` и `StateMachineConfig` не импортируют `chatbot.view` (гард
+UnmatchedCommandResponder unmatchedCommandResponder, UnmatchedButtonResponder
+unmatchedButtonResponder)`; все три аргумента обязательны (`Objects.requireNonNull`),
+production-сборка без фолбэка команд/кнопок невозможна. Контракты живут в
+`chatbot.domain.action`: `UnmatchedCommandResponder` (`Optional<ActionResult>
+respond(ChatState, Action.Command)`) и `UnmatchedButtonResponder` (`Optional<ActionResult>
+respond(ChatState, Action)`). Они получают состояние, а не `Chat`, поэтому мутировать чат не
+могут; `StateMachine` и `StateMachineConfig` не импортируют `chatbot.view` (гард
 `StateMachineViewImportGuardTest`).
 
 Регистрация: `onCommand(state, команда, t)` / `onButton(state, кнопка, t)` /
 `onCallback(state, префикс, t)` / `onInput(state, t)`. Read-only introspection для теста полноты
 набора переходов: `hasCommand(state, command)`, `hasCallback(state, prefix)`,
-`hasButton(state, button)`, `hasInput(state)` и `transitionCount()` (суммарный размер четырёх таблиц).
+`hasButton(state, button)`, `hasInput(state)`, `isKnownCallback(prefix)`,
+`isKnownButton(text)` и `transitionCount()` (суммарный размер четырёх таблиц).
 
 Шов `TransitionRegistrar` (`void register(StateMachine)`) — интерфейс регистрации переходов
 одного флоу; реализации-конфигураторы живут в `application/config/flow` (см. ниже).
@@ -206,13 +214,46 @@ inline-меню «⏭ Пропустить» не удаляется и его �
 решение принимается по состоянию, без запроса учителя (как и в `RegisterCmdActiveTransition`).
 Исправление перехода вне scope #129.
 
+#### Контекстный ответ на кнопки (issue #151)
+
+Нажатие неактуальной inline- или reply-кнопки, у которой в текущем состоянии нет перехода, но
+триггер известен машине по регистрации в другом состоянии (для callback — по префиксу, для
+кнопки — по тексту), получает не дефолт состояния, а контекстный ответ
+(presentation-бин `view.ContextualButtonResponder`, контракт
+`domain.action.UnmatchedButtonResponder`, инъекция в `StateMachine`):
+
+- текст — `Messages.BUTTON_NOT_ACTIVE` («ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте
+  /start, чтобы вернуться в главное меню.») — один для callback и reply-кнопки;
+- `INITIAL` и `AWAITING_REGISTRATION_NAME` — поведение не меняется (используется общий
+  `ContextualCommandResponder.REGISTRATION_STATES`: responder возвращает `Optional.empty()`, и
+  машина возвращает `defaultResponses[state]`, без подсказки «Отправьте /start»);
+- неизвестные триггеры (`bogus`, произвольный текст) responder не опрашивают — сразу
+  `defaultResponses[state]` (включая keyboard-дефолты `IN_LESSON` и
+  `AWAITING_EXERCISE_THEMATIC_TOPIC`);
+- переход и запасной ответ композитного `CallbackDispatcher` важнее контекстного ответа:
+  `lesson:unknown` в `STUDENT_OPTIONS` → «Используйте кнопки ниже» (`USE_BUTTONS_BELOW`),
+  `topicconfirm:whatever` в `AWAITING_EXERCISE_TOPIC_CONFIRM` → возврат к выбору темы.
+
+Ответ — всегда `ActionResult.TextResponse(text)` без клавиатуры и без `cleanupMessageId`, то есть
+информационный ответ по R8 активного inline-меню (#131): меню текущего экрана не удаляется,
+`activeInlineMenuId` не меняется, reply-клавиатура урока не снимается, состояние и контекст чата
+не мутируются, переходы и порты других модулей не задействованы. Contextual-ответ не
+регистрируется как переход: `transitionCount()` (235), `isReady()` и `has*` не меняются.
+`StateMachine` и `StateMachineConfig` остаются без импортов `view`. Известное ограничение —
+уровень payload композитных префиксов (проверяется только префикс): устаревшая кнопка с общим
+префиксом (`back`, `action`, `lesson`, …) в состоянии с переходом по этому префиксу пойдёт в
+переход.
+
 ### StateMachineConfig (`application/config`)
 Тонкая точка сборки: `@Bean stateMachine(Map<ChatState, ActionResult> defaultResponses,
-UnmatchedCommandResponder unmatchedCommandResponder, List<TransitionRegistrar>
-transitionRegistrars)` создаёт `StateMachine` из карты дефолтных ответов и контракта
-контекстного ответа на команды (#129), вызывает `register(...)` у каждого конфигуратора из
-списка и после регистрации проверяет `isReady()` (при неготовности — `IllegalStateException`).
-Контекстный ответ — не переход и в число переходов не попадает. Полноту карты в точке сборки НЕ
+UnmatchedCommandResponder unmatchedCommandResponder, UnmatchedButtonResponder
+unmatchedButtonResponder, List<TransitionRegistrar> transitionRegistrars)` принимает ровно
+четыре входа: карту дефолтных ответов, контракт контекстного ответа на команды (#129), контракт
+контекстного ответа на неактуальные кнопки и callback (#151) и список конфигураторов; создаёт
+`StateMachine`, вызывает `register(...)` у каждого конфигуратора из списка и после регистрации
+проверяет `isReady()` (при неготовности — `IllegalStateException`). Оба контекстных ответа — не
+переходы и в число переходов не попадают; отсутствие любого контракта — fail-fast в конструкторе
+`StateMachine`. Полноту карты в точке сборки НЕ
 проверяет (она гарантирована при создании бина). Прямых регистраций `on*` и приватных
 масс-методов в точке сборки нет; список конфигураторов Spring собирает автоматически.
 
@@ -379,6 +420,10 @@ Spring-бины; регистрируемые под несколькими кл
   перехода (`UnmatchedCommandResponder`): `INITIAL`/`AWAITING_REGISTRATION_NAME` и неизвестные
   команды → `Optional.empty()`, `/register` → `ALREADY_REGISTERED`, остальные команды меню →
   `TextResponse(COMMAND_AVAILABLE_FROM_MAIN_MENU.formatted(cmd))`
+- `ContextualButtonResponder` (`@Component`) — правило контекстного ответа на неактуальную
+  кнопку (`UnmatchedButtonResponder`, #151): `INITIAL`/`AWAITING_REGISTRATION_NAME` (общий
+  `REGISTRATION_STATES` командного responder'а), `null` и не-кнопочные `Action` →
+  `Optional.empty()`, иначе `TextResponse(BUTTON_NOT_ACTIVE)`
 - `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений.» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
   `CallbackData.of(...).raw()` (симметрично разбору); при превышении лимита Telegram
@@ -406,10 +451,20 @@ Spring-бины; регистрируемые под несколькими кл
   отправленного сообщения с непустой inline-клавиатурой) → запись `ACTIVE_INLINE_MENU_ID` и
   дополнительный fail-soft `save` при новом меню. `SendMessageConverter` → порт `ResponseSender`
   (send/edit/delete). `SendDocuments` отправляется батчем: документы по одному, затем текст с
-  inline-клавиатурой. Скрывает reply-клавиатуру (`ReplyKeyboardRemove` + удаление служебного
-  сообщения) при входе в `ACTIVE` из другого состояния и при выходе из `ACTIVE`/`IN_LESSON`;
-  предикаты входа/выхода взаимоисключающие — переход `IN_LESSON → ACTIVE` обслуживается только
-  правилом входа (ровно одна пара «отправить/удалить»).
+  inline-клавиатурой. Скрытие reply-клавиатуры (`ReplyKeyboardRemove` + удаление служебного
+  сообщения, шаг 7) — одна точка вызова: `ReplyKeyboardPolicy.shouldRemove(old, new)`
+  (`chatbot.infrastructure.bot`, package-private, без Spring и I/O, design D2 #151):
+
+  `shouldRemove(old, new)` истинно, когда `old != new` и выполнено хотя бы одно условие:
+  `old == ACTIVE`, `new == ACTIVE`, либо `old` — состояние урока
+  (`LessonStates.ALL`: `IN_LESSON`, `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`,
+  `AWAITING_MANUAL_TRANSLATION`, `AWAITING_DEDUP`) и `new` — не состояние урока. Внутри урока
+  клавиатура не снимается; без смены состояния снятия нет; за один апдейт — не более одного
+  снятия; переход `AWAITING_POS → ACTIVE` даёт ровно одну пару «отправить/удалить».
+
+  `LessonStates` (`domain/chat`) — единственное определение пяти состояний урока (используется и
+  `FinishLessonTransition`, и `ReplyKeyboardPolicy`); оно не выводится из `ChatFlow`
+  (`ChatFlowGuardTest`).
   Служебные update (`my_chat_member` — кик, смена статуса) пропускаются до обёртки конвейера.
   Исключения конвейера классифицируются `BotErrorMapper` и обрабатываются политикой из
   `handleError` (см. «Обработка ошибок конвейера»); сбои вспомогательных шагов активного
@@ -484,8 +539,12 @@ Spring-бины; регистрируемые под несколькими кл
   удаляется, `tracked = null`; дополнительное сохранение после доставки — `catch (RuntimeException)`
   → WARN без уведомления об ошибке/re-render. Неудалённое сообщение остаётся кликабельным и
   обрабатывается прежней маршрутизацией (R12).
-- **Reply-клавиатуры (R17):** `removeReplyKeyboard`, `isFromStateWithReplyKeyboard` и кнопка
-  «🏁 Завершить урок» не изменились; механизм удаляет только сообщения с непустой inline-клавиатурой.
+- **Reply-клавиатуры (R17):** механизм удаления `removeReplyKeyboard` (отправить `...` с
+  `ReplyKeyboardRemove` и удалить служебное сообщение, fail-soft WARN) не изменился; правило
+  снятия — единое решение `ReplyKeyboardPolicy.shouldRemove(old, new)` (issue #151, design D2):
+  выход из пяти состояний урока в не-урок, выход из `ACTIVE`, вход в `ACTIVE` (не более одного
+  снятия за апдейт). Кнопка «🏁 Завершить урок» по-прежнему зарегистрирована во всех 31
+  не-`INITIAL` состоянии. Механизм удаляет только сообщения с непустой inline-клавиатурой.
 - **Тесты:** `InlineMenuPolicyTest` (таблица D3), `EnglishTutorBotActiveInlineMenuTest`
   (порядок/снапшот/fail-soft/`reRender`), `ActiveInlineMenuE2ETest` (AC #131/#135/#139, R8,
   устойчивость, персистентность), `OutgoingCallsRecorderTest` (модель истории и автоинвариант
@@ -523,6 +582,41 @@ Spring-бины; регистрируемые под несколькими кл
 состояния, неизвестные команды), `BotCommandsMenuSourceTest` (единый источник меню),
 `StateMachineViewImportGuardTest` (импортные границы `application`/`view`).
 
+Активные кнопки и reply-клавиатура (issue #151):
+- `LessonStatesTest` (`domain/chat`) — ровно 5 состояний урока, неизменяемость, `null` → `false`;
+- `ReplyKeyboardPolicyTest` — матрица 32×32 пар `(old, new)` против литерального эталона (5
+  состояний урока + `ACTIVE`), `ChatState.values().length == 32`, `shouldRemove(s, s) == false`;
+- `EnglishTutorBotReplyKeyboardTest` — шаг 7 конвейера: одно снятие при `AWAITING_POS → ACTIVE`,
+  ноль внутри урока, порядок `delete(меню) → «...» → delete(служебного) → ответ`, fail-soft WARN,
+  `ReplyKeyboardRemove`-markup и литерал `"..."` (ключевые красные ассерты — на существующем API);
+- `StateMachineButtonFallbackTest` — ветки `Callback`/`Button`: переход > известный триггер >
+  responder > default, `Input` не опрашивает, `isKnownCallback`/`isKnownButton`, NPE третьего
+  аргумента, неизменность introspection и чата;
+- `ContextualButtonResponderTest` (`view`) — регистрационные состояния, типы `Action`, текст
+  `BUTTON_NOT_ACTIVE` без клавиатуры/cleanup и ≠ всех 32 default-ответов;
+- `ContextualButtonMatrixTest` (`application/config`) — исчерпывающая матрица 30 не-регистрационных
+  состояний × известные префиксы `Callbacks` (38, отфильтрованные `isKnownCallback`) и ×
+  `REPLY_BUTTONS` (6): пары с переходом пропускаются, остальные → `BUTTON_NOT_ACTIVE` без мутации
+  чата; регистрационные состояния и `bogus` → default; `lesson:unknown`/`topicconfirm:whatever` →
+  прежние fallback'и; `transitionCount() == 235`, `isReady()`;
+- **структурный гард R10** (`view/ScreenButtonHandlerGuardTest`, `ScreenCatalog`, `ScreenFixtures`,
+  без Spring): полнота каталога по рефлексии `src/main/java/.../chatbot/view/**` (public static
+  не-synthetic/non-bridge методы с generic-возвращаемым типом `ActionResult`/подтип,
+  `List<List<InlineButton>>`, `List<List<String>>` — всего 68 фабрик), инвариант «inline-кнопка →
+  `hasCallback(S, prefix)`, reply-кнопка → `hasButton(S, text)` и `text ∈ Buttons.REPLY_BUTTONS»,
+  default-ответы всех 32 состояний, `noButtons`-варианты, негативные self-check. При добавлении
+  новой публичной фабрики экрана её нужно внести в `ScreenCatalog` (ключ
+  `Class#method(ParamSimpleType,…)`) с фикстурами максимального набора кнопок либо в
+  `ScreenCatalog.EXCEPTIONS` с непустым обоснованием; иначе гард падает с именем фабрики.
+  Ограничения гарда: **E1** — легаси reply-кнопки главного меню (проверяется только
+  распознавание/регистрация, в чужих состояниях — контекстный ответ); **E2** — payload
+  композитных переходов (проверяется только префикс, запасные ответы `CallbackDispatcher` не
+  меняются); **E3** — устаревшие сообщения вне активного inline-меню (#131). Случай «экран
+  показан в состоянии не из каталога» статически не ловится — его закрывает runtime-проверка
+  `BotTester` в bot-e2e;
+- `BotTesterRuntimeCheckTest`, `OutgoingCallsRecorderTest` — модель reply-клавиатуры и кнопок
+  живых inline-меню, runtime-проверка `BotTester` (без Spring).
+
 In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
 - `BotE2eTestBase` — наследует промежуточную базу `BotEnabledIntegrationTestBase` (а та —
   `PostgresIntegrationTestBase`); реальный бин `EnglishTutorBot` и его коллабораторы,
@@ -533,13 +627,38 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   реального `TelegramResponseSender`; очистка БД — канонический `TestDatabaseCleaner`
 - `BotTester` — фасад: `TestUpdates` (фабрика Update: текст/команда/reply-кнопка/callback),
   `OutgoingCallsRecorder` (перехват исходящих вызовов в порядке вызова, синтетические `messageId`),
-  `BotDbInspector` (JDBC-чтение `chat` и таблиц в обход JPA-кэшей)
+  `BotDbInspector` (JDBC-чтение `chat` и таблиц в обход JPA-кэшей; `chatState` строгий,
+  `chatStateOrNull` — для runtime-проверки)
+- модель reply-клавиатуры в `OutgoingCallsRecorder` (design D9, #151): для каждого чата
+  (`per-chat`) `ReplyKeyboardMarkup` → видима (кнопки сообщения), `ReplyKeyboardRemove` → не
+  видима, остальные отправки/редактирования/удаления модель не меняют; ключи живых inline-меню
+  хранят текущие кнопки каждого меню (`liveInlineMenuButtons(chatId)`); обе модели **переживают
+  `reset()`** (`reset()` очищает только `calls`), `ReplyKeyboardRemove` не меняет классификацию
+  `BotCall.SentMessage.keyboard()` (остаётся `KeyboardKind.NONE`). Хелперы `BotTester`:
+  `replyKeyboardVisible()`, `replyKeyboardButtons()`
+- runtime-проверка показанных кнопок в `BotTester` (#151): после `bot.onUpdateReceived` и
+  **после** `verifySingleInlineMenuInvariant` фасад с `StateMachine` (новый конструктор с
+  `StateMachine`; 5-аргументный конструктор проверку не выполняет — unit-тесты захвата)
+  проверяет для своего чата: каждая inline-кнопка активного inline-меню (`liveInlineMenuId()`)
+  имеет `hasCallback(state, prefix)`, каждая кнопка видимой reply-клавиатуры — `hasButton(state,
+  text)`, а reply-клавиатура допустима только в пяти состояниях урока; нарушение →
+  `AssertionError("Shown button without handler: state=…, button=…")`. Отключается флагом
+  `allowStaleInlineMenus()` (вместе с инвариантом меню). **Правило пропуска (G4 F5):** если
+  `BotDbInspector.chatStateOrNull(chatId)` вернул `null` (строки `chat` ещё нет — не-текстовый
+  апдейт до регистрации, например `sticker()` в `BotMetricsE2ETest`), проверка для этого апдейта
+  пропускается без ошибки; неизвестное значение состояния и другие ошибки чтения БД не
+  подавляются. `BotE2eTestBase` (включая `tester(chatId)`) и `CucumberE2eHooks` получают
+  `@Autowired StateMachine` — новых Spring-контекстов нет
 - сценарии: `BotE2eContextTest` (smoke), `RegistrationE2ETest`, `AddStudentE2ETest`,
   `StartCommandResetE2ETest`, `LessonWordE2ETest`, `ExerciseGenerationE2ETest`,
   `ActiveLessonRecoveryE2ETest` (восстановление/завершение активного урока, #133),
   `ContextualCommandE2ETest` (контекстный ответ на команду меню, #129: меню ученика, урок,
   `/register`, восстановление через `/start`, тематическая тема, неизвестные команды,
-  регистрационные состояния)
+  регистрационные состояния), `ActiveButtonsE2ETest` (#151: завершение урока из подсостояния
+  кнопкой/callback-ом, отсутствие reply-клавиатуры на следующих экранах, добавление слова без
+  снятия клавиатуры, `/start` из подсостояния — ровно одно снятие, устаревшие inline-кнопки в
+  меню ученика и уроке, легаси reply-кнопка в чужом состоянии, `bogus`/неизвестный текст,
+  регистрационные состояния, проверка отсутствия ERROR/`UNEXPECTED_ERROR`)
 
 Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/cucumber/`
 и `src/test/resources/features/`):

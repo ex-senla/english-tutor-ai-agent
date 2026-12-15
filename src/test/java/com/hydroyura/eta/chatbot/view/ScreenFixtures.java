@@ -1,0 +1,131 @@
+package com.hydroyura.eta.chatbot.view;
+
+import com.hydroyura.eta.chatbot.domain.action.Action;
+import com.hydroyura.eta.chatbot.view.admin.AdminView;
+import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
+import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
+import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.dictionary.api.word.WordProjection;
+import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.TopicView;
+import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.student.api.student.CefrLevel;
+import com.hydroyura.eta.student.api.student.StudentDetails;
+import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
+import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.support.api.support.SupportMessageInfo;
+import com.hydroyura.eta.support.api.support.SupportThreadHistory;
+import com.hydroyura.eta.support.api.support.SupportThreadId;
+import com.hydroyura.eta.support.api.support.SupportThreadInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Фикстуры аргументов фабрик view-слоя для структурного гарда R10 (issue #151, design D8).
+ *
+ * <p>Параметры подобраны так, чтобы экран показывал максимальный набор кнопок: пагинация в обе
+ * стороны ({@code page = 1}, {@code totalPages = 3}), необязательные кнопки включены
+ * ({@code hasMatched = true}, слово {@code LEARNED}, узлы с разными {@code hasActiveChildren},
+ * непустые списки). Это закрывает все условные ветви кнопок (G4 F7, TP-53).</p>
+ */
+final class ScreenFixtures {
+
+    static final int PAGE = 1;
+
+    static final int TOTAL_PAGES = 3;
+
+    static final int PAGE_SIZE_LIMIT = 10;
+
+    private ScreenFixtures() {
+    }
+
+    static List<StudentInfo> students() {
+        return List.of(
+                new StudentInfo(StudentId.generate(), "Анна"),
+                new StudentInfo(StudentId.generate(), "Борис"));
+    }
+
+    static StudentDetails studentDetails() {
+        return new StudentDetails("Анна", new DictionaryStats(10, 3, 4, 3), true, CefrLevel.B1);
+    }
+
+    static List<WordProjection> pageWords() {
+        return List.of(
+                new WordProjection(WordInfoId.generate(), "apple", Set.of("яблоко"), PartOfSpeech.NOUN,
+                        WordStatus.LEARNED),
+                new WordProjection(WordInfoId.generate(), "run", Set.of("бежать"), PartOfSpeech.VERB,
+                        WordStatus.IN_PROGRESS));
+    }
+
+    static Set<String> selectedIds() {
+        return Set.of(pageWords().get(0).id().value().toString());
+    }
+
+    static List<TopicView> topicNodes() {
+        return List.of(
+                new TopicView("present", "Present", "Настоящее", true),
+                new TopicView("past-simple", "Past Simple", "Прошедшее", false));
+    }
+
+    static List<TopicSelectionView.TopicButton> topicButtons() {
+        return List.of(
+                new TopicSelectionView.TopicButton("present-simple", "Present Simple"),
+                new TopicSelectionView.TopicButton("past-simple", "Past Simple"));
+    }
+
+    static ExerciseDto exercise() {
+        return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"), "Travel", "content", List.of("goes"),
+                List.of(new ExerciseItem("She ___ to school.", List.of("goes", "go"), "goes")),
+                ExerciseStatus.GENERATED);
+    }
+
+    static List<ActiveLessonEntry> activeLessons() {
+        return List.of(
+                new ActiveLessonEntry(lid(), "Анна"),
+                new ActiveLessonEntry(lid(), "Борис"));
+    }
+
+    static TeacherInfo teacherInfo() {
+        return new TeacherInfo(TeacherId.generate(), "Учитель", true);
+    }
+
+    static List<TeacherInfo> teachers() {
+        return List.of(new TeacherInfo(TeacherId.generate(), "Анна", true),
+                new TeacherInfo(TeacherId.generate(), "Борис", false));
+    }
+
+    static List<AdminView.ThreadRow> threadRows() {
+        var now = Instant.now();
+        return List.of(new AdminView.ThreadRow(
+                new SupportThreadInfo(SupportThreadId.generate(), TeacherId.generate(), now, now), "Анна"));
+    }
+
+    static SupportThreadId threadId() {
+        return SupportThreadId.generate();
+    }
+
+    static SupportThreadHistory history() {
+        return new SupportThreadHistory(
+                List.of(new SupportMessageInfo(SupportAuthor.TEACHER, "Привет", Instant.now())), false);
+    }
+
+    static Action.Callback callback() {
+        return Action.callback("translation:0", 42);
+    }
+
+    static String lid() {
+        return java.util.UUID.randomUUID().toString();
+    }
+}

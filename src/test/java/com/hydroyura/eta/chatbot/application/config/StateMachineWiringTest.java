@@ -144,6 +144,10 @@ class StateMachineWiringTest {
             chat.put(SELECTION_PAGE, 0);
         }
 
+        assertThat(stateMachine.hasCallback(state, callback.prefix()))
+                .as("callback prefix %s from %s should be registered", callback.prefix(), state)
+                .isTrue();
+
         var result = stateMachine.applyAction(chat, callback);
 
         assertThat(textOf(result))

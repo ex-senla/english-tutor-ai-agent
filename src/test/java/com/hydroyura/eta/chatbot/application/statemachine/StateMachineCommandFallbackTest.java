@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.application.statemachine;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.domain.action.UnmatchedButtonResponder;
 import com.hydroyura.eta.chatbot.domain.action.UnmatchedCommandResponder;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
@@ -139,16 +140,21 @@ class StateMachineCommandFallbackTest {
 
     @Test
     void nullConstructorArgumentsShouldFailFast() {
-        assertThatThrownBy(() -> new StateMachine(null, responder))
+        UnmatchedButtonResponder noOpButtonResponder = (state, action) -> Optional.empty();
+
+        assertThatThrownBy(() -> new StateMachine(null, responder, noOpButtonResponder))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("defaultResponses");
-        assertThatThrownBy(() -> new StateMachine(defaults(), null))
+        assertThatThrownBy(() -> new StateMachine(defaults(), null, noOpButtonResponder))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("unmatchedCommandResponder");
+        assertThatThrownBy(() -> new StateMachine(defaults(), responder, null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("unmatchedButtonResponder");
     }
 
     private StateMachine machine(UnmatchedCommandResponder responder) {
-        return new StateMachine(defaults(), responder);
+        return new StateMachine(defaults(), responder, (state, action) -> Optional.empty());
     }
 
     private static Map<ChatState, ActionResult> defaults() {

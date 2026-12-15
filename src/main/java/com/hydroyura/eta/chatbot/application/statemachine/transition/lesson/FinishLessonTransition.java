@@ -4,18 +4,12 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
-import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.domain.chat.LessonStates;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.student.api.student.StudentId;
-import java.util.EnumSet;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_DEDUP;
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_MANUAL_TRANSLATION;
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_POS;
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_TRANSLATION_CHOICE;
-import static com.hydroyura.eta.chatbot.domain.chat.ChatState.IN_LESSON;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.view.Messages.NO_ACTIVE_LESSON;
 
@@ -30,16 +24,13 @@ import static com.hydroyura.eta.chatbot.view.Messages.NO_ACTIVE_LESSON;
 @RequiredArgsConstructor
 public class FinishLessonTransition implements Transition<Action> {
 
-    private static final EnumSet<ChatState> LESSON_STATES = EnumSet.of(IN_LESSON, AWAITING_POS,
-            AWAITING_TRANSLATION_CHOICE, AWAITING_MANUAL_TRANSLATION, AWAITING_DEDUP);
-
     private final ActiveLessonSupport activeLessonSupport;
 
     @Override
     public ActionResult transit(Chat chat, Action action) {
         var activeLessons = activeLessonSupport.activeLessons(chat);
 
-        if (LESSON_STATES.contains(chat.getState())) {
+        if (LessonStates.contains(chat.getState())) {
             var selectedStudentId = selectedStudentId(chat);
             if (selectedStudentId != null) {
                 var selectedLesson = activeLessons.stream()

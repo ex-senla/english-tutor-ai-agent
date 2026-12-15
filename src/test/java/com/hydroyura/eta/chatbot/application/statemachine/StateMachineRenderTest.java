@@ -17,7 +17,8 @@ class StateMachineRenderTest {
     void shouldRenderDefaultViewWithoutMutatingChat() {
         var stateMachine = new StateMachine(
                 Map.of(ChatState.ACTIVE, new ActionResult.TextResponse("default-view")),
-                (state, command) -> Optional.empty());
+                (state, command) -> Optional.empty(),
+                (state, action) -> Optional.empty());
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);

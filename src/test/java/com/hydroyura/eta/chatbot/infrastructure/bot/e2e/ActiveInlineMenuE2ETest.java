@@ -586,12 +586,14 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(botTester.messages()).noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
 
+        Integer optionsMenuId = botTester.liveInlineMenuId();
         botTester.reset();
         botTester.callback(reviewId, "exreview:approve");
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
-        assertThat(botTester.lastMessage().text()).isEqualTo(USE_BUTTONS_BELOW);
+        assertThat(botTester.lastMessage().text()).isEqualTo(Messages.BUTTON_NOT_ACTIVE);
         assertThat(botTester.deletes()).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(optionsMenuId);
         assertThat(botTester.messages()).noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
     }
 
@@ -603,7 +605,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         botTester.reset();
         botTester.command("/list");
         botTester.callback("student:" + studentId);
-        int optionsMenuId = botTester.liveInlineMenuId();
+        Integer optionsMenuId = botTester.liveInlineMenuId();
         assertThat(optionsMenuId).isNotNull();
 
         botTester.reset();

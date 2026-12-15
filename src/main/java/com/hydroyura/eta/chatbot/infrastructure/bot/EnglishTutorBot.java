@@ -4,7 +4,6 @@ import com.hydroyura.eta.chatbot.application.ChatService;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
-import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.infrastructure.bot.InlineMenuPolicy.MenuTracking;
 import java.util.List;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
@@ -148,11 +147,9 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             // 6. delete stale inline messages (cleanup signal + previous active menu), fail-soft
             deleteStaleMessages(chatId, menuPlan.deleteBeforeDelivery());
 
-            // 7. remove reply keyboard when entering ACTIVE or leaving ACTIVE / IN_LESSON state
-            if (newState == ChatState.ACTIVE && oldState != ChatState.ACTIVE) {
-                removeReplyKeyboard(chatId);
-            }
-            if (isFromStateWithReplyKeyboard(oldState, newState)) {
+            // 7. remove reply keyboard by the single policy decision (leaving lesson/
+            // ACTIVE, entering ACTIVE); at most once per update (issue #151, design D2)
+            if (ReplyKeyboardPolicy.shouldRemove(oldState, newState)) {
                 removeReplyKeyboard(chatId);
             }
 
@@ -332,12 +329,6 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
         } catch (Exception e) {
             log.error("chatId={}", chatId, e);
         }
-    }
-
-    private static boolean isFromStateWithReplyKeyboard(ChatState oldState, ChatState newState) {
-        return (oldState == ChatState.ACTIVE && newState != ChatState.ACTIVE)
-                || (oldState == ChatState.IN_LESSON && newState != ChatState.IN_LESSON
-                        && newState != ChatState.ACTIVE);
     }
 
     /**

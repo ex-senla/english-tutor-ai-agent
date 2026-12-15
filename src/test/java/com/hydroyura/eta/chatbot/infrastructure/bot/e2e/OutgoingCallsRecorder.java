@@ -5,10 +5,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
@@ -16,6 +19,7 @@ import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageTe
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardButton;
 
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -39,6 +43,20 @@ public final class OutgoingCallsRecorder {
      */
     private final Map<Long, LinkedHashSet<Integer>> liveInlineMenus = new HashMap<>();
 
+    /**
+     * Текущие inline-кнопки каждого живого inline-меню: для каждого {@code chatId} — карта
+     * {@code messageId → кнопки}. Обновляется на send/edit, очищается на delete или edit без
+     * кнопок (design D9).
+     */
+    private final Map<Long, Map<Integer, List<BotButton>>> liveInlineMenuButtons = new HashMap<>();
+
+    /**
+     * Модель видимой reply-клавиатуры: для каждого {@code chatId} — тексты кнопок текущей
+     * видимой reply-клавиатуры. Отсутствие записи — клавиатура не видима. {@code ReplyKeyboardRemove}
+     * убирает запись; остальные вызовы модель не меняют (design D9).
+     */
+    private final Map<Long, List<String>> replyKeyboards = new HashMap<>();
+
     private int nextMessageId = 1;
 
     private int lastMessageId = 0;
@@ -49,8 +67,17 @@ public final class OutgoingCallsRecorder {
             var id = nextMessageId++;
             lastMessageId = id;
             calls.add(toSentMessage(id, message));
+            var chatId = Long.valueOf(message.getChatId());
             if (message.getReplyMarkup() instanceof InlineKeyboardMarkup markup && hasButtons(markup)) {
-                liveMenus(Long.valueOf(message.getChatId())).add(id);
+                liveMenus(chatId).add(id);
+                liveInlineMenuButtons.computeIfAbsent(chatId, ignored -> new LinkedHashMap<>())
+                        .put(id, inlineButtons(markup));
+            }
+            if (message.getReplyMarkup() instanceof ReplyKeyboardMarkup replyMarkup) {
+                replyKeyboards.put(chatId, replyButtons(replyMarkup));
+            }
+            if (message.getReplyMarkup() instanceof ReplyKeyboardRemove) {
+                replyKeyboards.remove(chatId);
             }
             return syntheticMessage(id);
         }).when(mock).send(any(SendMessage.class));
@@ -64,13 +91,18 @@ public final class OutgoingCallsRecorder {
         doAnswer(invocation -> {
             var edit = invocation.getArgument(0, EditMessageText.class);
             calls.add(toEditedMessage(edit));
-            var menus = liveMenus(Long.valueOf(edit.getChatId()));
+            var chatId = Long.valueOf(edit.getChatId());
+            var menus = liveMenus(chatId);
+            var menuButtons = liveInlineMenuButtons.computeIfAbsent(chatId, ignored -> new LinkedHashMap<>());
             var menuId = edit.getMessageId();
             if (edit.getReplyMarkup() instanceof InlineKeyboardMarkup markup && hasButtons(markup)) {
                 menus.remove(menuId);
                 menus.add(menuId);
+                menuButtons.remove(menuId);
+                menuButtons.put(menuId, inlineButtons(markup));
             } else {
                 menus.remove(menuId);
+                menuButtons.remove(menuId);
             }
             return null;
         }).when(mock).edit(any(EditMessageText.class));
@@ -78,7 +110,12 @@ public final class OutgoingCallsRecorder {
         doAnswer(invocation -> {
             var delete = invocation.getArgument(0, DeleteMessage.class);
             calls.add(new BotCall.DeletedMessage(delete.getMessageId()));
-            liveMenus(Long.valueOf(delete.getChatId())).remove(delete.getMessageId());
+            var chatId = Long.valueOf(delete.getChatId());
+            liveMenus(chatId).remove(delete.getMessageId());
+            var menuButtons = liveInlineMenuButtons.get(chatId);
+            if (menuButtons != null) {
+                menuButtons.remove(delete.getMessageId());
+            }
             return null;
         }).when(mock).delete(any(DeleteMessage.class));
     }
@@ -104,6 +141,23 @@ public final class OutgoingCallsRecorder {
             last = id;
         }
         return last;
+    }
+
+    /**
+     * Текущие inline-кнопки каждого живого inline-меню чата: {@code messageId → кнопки}.
+     */
+    public Map<Integer, List<BotButton>> liveInlineMenuButtons(Long chatId) {
+        var buttons = liveInlineMenuButtons.get(chatId);
+        return buttons == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(buttons));
+    }
+
+    /**
+     * Модель видимой reply-клавиатуры чата: тексты кнопок или {@link Optional#empty()}, если
+     * клавиатура не видима.
+     */
+    public Optional<List<String>> replyKeyboard(Long chatId) {
+        var buttons = replyKeyboards.get(chatId);
+        return buttons == null ? Optional.empty() : Optional.of(List.copyOf(buttons));
     }
 
     public List<BotCall> calls() {
@@ -164,14 +218,30 @@ public final class OutgoingCallsRecorder {
                 && markup.getKeyboard().stream().anyMatch(row -> row != null && !row.isEmpty());
     }
 
+    private static List<BotButton> inlineButtons(InlineKeyboardMarkup markup) {
+        return markup.getKeyboard().stream()
+                .filter(row -> row != null)
+                .flatMap(row -> row.stream()
+                        .map(button -> new BotButton(button.getText(), button.getCallbackData())))
+                .toList();
+    }
+
+    private static List<String> replyButtons(ReplyKeyboardMarkup markup) {
+        if (markup.getKeyboard() == null) {
+            return List.of();
+        }
+        return markup.getKeyboard().stream()
+                .filter(row -> row != null)
+                .flatMap(row -> row.stream().map(KeyboardButton::getText))
+                .toList();
+    }
+
     private static BotCall.SentMessage toSentMessage(int id, SendMessage message) {
         var chatId = Long.valueOf(message.getChatId());
         var markup = message.getReplyMarkup();
         if (markup instanceof ReplyKeyboardMarkup replyKeyboardMarkup) {
-            var replyButtons = replyKeyboardMarkup.getKeyboard().stream()
-                    .flatMap(row -> row.stream().map(KeyboardButton::getText))
-                    .toList();
-            return new BotCall.SentMessage(id, message.getText(), KeyboardKind.REPLY, List.of(), replyButtons, chatId);
+            return new BotCall.SentMessage(id, message.getText(), KeyboardKind.REPLY, List.of(),
+                    replyButtons(replyKeyboardMarkup), chatId);
         }
         if (markup instanceof InlineKeyboardMarkup inlineKeyboardMarkup) {
             var inlineButtons = inlineKeyboardMarkup.getKeyboard().stream()
