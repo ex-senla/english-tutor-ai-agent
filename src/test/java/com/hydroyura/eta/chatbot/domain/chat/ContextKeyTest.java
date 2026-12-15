@@ -107,6 +107,23 @@ class ContextKeyTest {
     }
 
     @Test
+    void activeInlineMenuIdShouldBeOutsideEveryCleanupGroup() {
+        var groups = List.of(
+                ContextKey.TOPIC_NAVIGATION_KEYS,
+                ContextKey.WORD_FLOW_KEYS,
+                ContextKey.WORD_SELECTION_KEYS,
+                ContextKey.EXERCISE_SETUP_KEYS,
+                ContextKey.EXERCISE_FLOW_KEYS,
+                ContextKey.ADMIN_SESSION_KEYS,
+                ContextKey.TEACHER_BOUND_KEYS);
+
+        assertThat(groups).allSatisfy(group -> assertThat(group).doesNotContain(ContextKey.ACTIVE_INLINE_MENU_ID));
+        assertThat(ContextKey.ACTIVE_INLINE_MENU_ID.getValue()).isEqualTo("activeInlineMenuId");
+        assertThat(ContextKey.ACTIVE_INLINE_MENU_ID.getValueType()).isEqualTo(Integer.class);
+        assertThat(ContextKey.fromValue("activeInlineMenuId")).contains(ContextKey.ACTIVE_INLINE_MENU_ID);
+    }
+
+    @Test
     void registryShouldNotContainTeacherSwitchingKey() {
         assertThat(ContextKey.fromValue("actingTeacherId")).isEmpty();
         assertThat(ContextKey.values())

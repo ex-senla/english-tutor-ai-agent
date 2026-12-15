@@ -5,6 +5,8 @@ import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.infrastructure.bot.InlineMenuPolicy.MenuTracking;
+import java.util.List;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import lombok.extern.slf4j.Slf4j;
@@ -16,11 +18,13 @@ import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_INLINE_MENU_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.view.Messages.CHECKING_TOPIC;
 import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_EXERCISE;
@@ -120,6 +124,9 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
             var parsedAction = action.get();
 
+            // 2. снапшот активного inline-меню до перехода (design D4, fail-soft)
+            var trackedBefore = trackedMenuId(chat, chatId);
+
             // 2.1 показать индикатор длительной обработки (если предстоит долгая операция)
             var progressMessageId = showProcessingIndicator(chat, parsedAction, chatId);
 
@@ -131,20 +138,15 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             // 3.1 удалить сообщение-индикатор после завершения обработки
             deleteProcessingIndicator(chatId, progressMessageId);
 
-            // 4. save chat
+            // 4. план активного inline-меню и применение известного до доставки отслеживания
+            var menuPlan = InlineMenuPolicy.plan(trackedBefore, oldState != newState, result);
+            applyTrackingBeforeDelivery(chat, trackedBefore, menuPlan.tracking());
+
+            // 5. save chat
             chatService.save(chat);
 
-            // 5. prepare response
-            // (вычисляется ниже, после обработки батч-отправки документов)
-
-            // 6. delete old inline-keyboard message if requested
-            if (result instanceof ActionResult.WithCleanup cleanup && cleanup.cleanupMessageId() != null) {
-                var delete = DeleteMessage.builder()
-                        .chatId(chatId.toString())
-                        .messageId(cleanup.cleanupMessageId())
-                        .build();
-                responseSender.delete(delete);
-            }
+            // 6. delete stale inline messages (cleanup signal + previous active menu), fail-soft
+            deleteStaleMessages(chatId, menuPlan.deleteBeforeDelivery());
 
             // 7. remove reply keyboard when entering ACTIVE or leaving ACTIVE / IN_LESSON state
             if (newState == ChatState.ACTIVE && oldState != ChatState.ACTIVE) {
@@ -155,7 +157,13 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             }
 
             // 8. send documents / send/edit/delete message
-            deliver(result, chatId);
+            var sentMenuId = deliver(result, chatId);
+
+            // 9. записать id нового активного inline-меню после доставки (fail-soft)
+            if (menuPlan.tracking() instanceof MenuTracking.TrackSent && sentMenuId != null) {
+                chat.put(ACTIVE_INLINE_MENU_ID, sentMenuId);
+                saveTrackingFailSoft(chat, chatId);
+            }
         } catch (Exception e) {
             handleError(e, chat, chatId);
         }
@@ -164,29 +172,117 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
     /**
      * Доставляет результат стейт-машины пользователю. Единственная точка доставки основного
      * ответа — вызывается и happy-path конвейером, и повторной отрисовкой состояния.
+     *
+     * @return id последнего отправленного сообщения, у которого в исходном {@link ActionResult}
+     *         непустая inline-клавиатура; {@code null}, если такого сообщения нет
      */
-    private void deliver(ActionResult result, Long chatId) throws TelegramApiException {
+    private Integer deliver(ActionResult result, Long chatId) throws TelegramApiException {
         if (result instanceof ActionResult.SendDocuments sendDocuments) {
             for (var doc : sendDocuments.documents()) {
                 responseSender.send(converter.convertDocument(doc, chatId));
             }
-            responseSender.send(converter.convertTextWithInlineKeyboard(sendDocuments.text(), sendDocuments.keyboard(),
-                    chatId));
-            return;
+            var sent = responseSender.send(converter.convertTextWithInlineKeyboard(sendDocuments.text(),
+                    sendDocuments.keyboard(), chatId));
+            return InlineMenuPolicy.hasInlineButtons(sendDocuments.keyboard()) ? messageId(sent) : null;
         }
         if (result instanceof ActionResult.TextMessages textMessages) {
+            Integer lastMenuId = null;
             for (var message : textMessages.messages()) {
-                responseSender.send(converter.convertTextMessage(message.text(), message.keyboard(), chatId));
+                var sent = responseSender.send(converter.convertTextMessage(message.text(), message.keyboard(),
+                        chatId));
+                if (InlineMenuPolicy.hasInlineButtons(message.keyboard())) {
+                    lastMenuId = messageId(sent);
+                }
             }
-            return;
+            return lastMenuId;
         }
+        var menuHasInlineButtons = result instanceof ActionResult.TextWithInlineKeyboard inline
+                && InlineMenuPolicy.hasInlineButtons(inline.keyboard());
         var response = converter.convert(result, chatId);
-        switch (response) {
-            case SendMessage msg -> responseSender.send(msg);
-            case EditMessageText edit -> responseSender.edit(edit);
-            case DeleteMessage delete -> responseSender.delete(delete);
-            case SendDocument doc -> responseSender.send(doc);
+        return switch (response) {
+            case SendMessage msg -> {
+                var sent = responseSender.send(msg);
+                yield menuHasInlineButtons ? messageId(sent) : null;
+            }
+            case EditMessageText edit -> {
+                responseSender.edit(edit);
+                yield null;
+            }
+            case DeleteMessage delete -> {
+                responseSender.delete(delete);
+                yield null;
+            }
+            case SendDocument doc -> {
+                responseSender.send(doc);
+                yield null;
+            }
             default -> throw new IllegalStateException("Unexpected response type: " + response.getClass());
+        };
+    }
+
+    private static Integer messageId(Message sent) {
+        return sent == null ? null : sent.getMessageId();
+    }
+
+    /**
+     * Читает отслеживаемый id активного inline-меню из контекста чата fail-soft (design D6):
+     * повреждённое значение (несовпадение типа) логируется WARN и удаляется из контекста.
+     */
+    private Integer trackedMenuId(Chat chat, Long chatId) {
+        try {
+            return chat.get(ACTIVE_INLINE_MENU_ID, Integer.class);
+        } catch (RuntimeException e) {
+            log.warn("chatId={}: corrupted active inline menu id in chat context, resetting: {}", chatId,
+                    e.getMessage());
+            chat.remove(ACTIVE_INLINE_MENU_ID);
+            return null;
+        }
+    }
+
+    /**
+     * Применяет к {@link Chat} отслеживание, известное до доставки (design D4 шаг 5): при
+     * {@code Keep} восстанавливает снапшот (страховка от очистки контекста переходом).
+     */
+    private static void applyTrackingBeforeDelivery(Chat chat, Integer trackedBefore, MenuTracking tracking) {
+        switch (tracking) {
+            case MenuTracking.Keep ignored -> {
+                if (trackedBefore != null) {
+                    chat.put(ACTIVE_INLINE_MENU_ID, trackedBefore);
+                }
+            }
+            case MenuTracking.Clear ignored -> chat.remove(ACTIVE_INLINE_MENU_ID);
+            case MenuTracking.TrackSent ignored -> chat.remove(ACTIVE_INLINE_MENU_ID);
+            case MenuTracking.Track(var messageId) -> chat.put(ACTIVE_INLINE_MENU_ID, messageId);
+        }
+    }
+
+    /**
+     * Удаляет устаревшие inline-сообщения (сигнал «Назад» и предыдущее активное меню) до доставки
+     * нового экрана. Сбой каждого удаления логируется WARN и не прерывает конвейер (design D5/D6).
+     */
+    private void deleteStaleMessages(Long chatId, List<Integer> messageIds) {
+        for (var messageId : messageIds) {
+            try {
+                responseSender.delete(DeleteMessage.builder()
+                        .chatId(chatId.toString())
+                        .messageId(messageId)
+                        .build());
+            } catch (Exception e) {
+                log.warn("chatId={}: failed to delete stale inline message {}: {}", chatId, messageId,
+                        e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Дополнительное сохранение чата после доставки нового inline-меню: сбой логируется WARN и
+     * не приводит к уведомлению об ошибке или повторной отрисовке (design D6).
+     */
+    private void saveTrackingFailSoft(Chat chat, Long chatId) {
+        try {
+            chatService.save(chat);
+        } catch (RuntimeException e) {
+            log.warn("chatId={}: failed to persist active inline menu id: {}", chatId, e.getMessage());
         }
     }
 
@@ -228,7 +324,11 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             return;
         }
         try {
-            deliver(stateMachine.render(chat), chatId);
+            var sentMenuId = deliver(stateMachine.render(chat), chatId);
+            if (sentMenuId != null) {
+                chat.put(ACTIVE_INLINE_MENU_ID, sentMenuId);
+                saveTrackingFailSoft(chat, chatId);
+            }
         } catch (Exception e) {
             log.error("chatId={}", chatId, e);
         }

@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_INLINE_MENU_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
@@ -64,6 +65,20 @@ class ChatPersistenceRoundTripTest extends PostgresIntegrationTestBase {
         assertThat(loaded.get(WORD_POS, PartOfSpeech.class)).isEqualTo(PartOfSpeech.NOUN);
         assertThat(loaded.getStringList(WORD_TRANSLATIONS)).containsExactly("яблоко");
         assertThat(loaded.get(TOPIC_PAGE, Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    void shouldRoundTripActiveInlineMenuId() {
+        var chat = Chat.ofDefaults(new ChatId(11L));
+        chat.put(ACTIVE_INLINE_MENU_ID, 42);
+        repository.save(chat);
+
+        clearSession();
+        var loaded = repository.findById(new ChatId(11L)).orElseThrow();
+
+        assertThat(loaded.get(ACTIVE_INLINE_MENU_ID, Integer.class)).isEqualTo(42);
+        var json = jdbcTemplate.queryForObject("SELECT context::text FROM chat WHERE chat_id = 11", String.class);
+        assertThat(json).contains("\"activeInlineMenuId\": {\"t\": \"int\", \"v\": 42}");
     }
 
     @Test

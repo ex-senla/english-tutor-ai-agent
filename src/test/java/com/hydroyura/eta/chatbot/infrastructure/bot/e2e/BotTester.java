@@ -26,6 +26,12 @@ public final class BotTester {
 
     private final BotDbInspector db;
 
+    /**
+     * Отключает автоматическую проверку инварианта «не более одного активного inline-меню» —
+     * только для сценариев отказа удаления сообщения (test-plan TP-54, TP-61…TP-63).
+     */
+    private boolean allowStaleInlineMenus;
+
     public BotTester(EnglishTutorBot bot, ResponseSender responseSender, BotDbInspector db, Long chatId,
             OutgoingCallsRecorder recorder) {
         this.bot = bot;
@@ -36,6 +42,26 @@ public final class BotTester {
 
     public void receive(Update update) {
         bot.onUpdateReceived(update);
+        verifySingleInlineMenuInvariant();
+    }
+
+    /**
+     * Явно отключает проверку инварианта одного inline-меню для этого чата (сценарии отказа
+     * удаления, когда старое сообщение остаётся кликабельным).
+     */
+    public void allowStaleInlineMenus() {
+        allowStaleInlineMenus = true;
+    }
+
+    /**
+     * Id текущего активного inline-меню чата по модели истории ({@code null}, если меню нет).
+     */
+    public Integer liveInlineMenuId() {
+        return recorder.liveInlineMenuId(chatId);
+    }
+
+    public List<Integer> liveInlineMenuIds() {
+        return recorder.liveInlineMenuIds(chatId);
     }
 
     public void command(String command) {
@@ -51,7 +77,8 @@ public final class BotTester {
     }
 
     public void callback(String data) {
-        callback(lastMessageId(), data);
+        var liveMenuId = liveInlineMenuId();
+        callback(liveMenuId != null ? liveMenuId : lastMessageId(), data);
     }
 
     public void callback(int messageId, String data) {
@@ -124,5 +151,16 @@ public final class BotTester {
 
     public void reset() {
         recorder.reset();
+    }
+
+    private void verifySingleInlineMenuInvariant() {
+        if (allowStaleInlineMenus) {
+            return;
+        }
+        var liveMenuIds = recorder.liveInlineMenuIds(chatId);
+        if (liveMenuIds.size() > 1) {
+            throw new AssertionError("Active inline menu invariant violated for chat " + chatId
+                    + ": live inline menus " + liveMenuIds);
+        }
     }
 }
