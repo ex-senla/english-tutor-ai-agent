@@ -109,6 +109,10 @@ public final class TopicFlowSupport {
         return TopicSelectionView.searchPrompt(messageId, currentTopicNode(chat));
     }
 
+    public ActionResult searchPromptFresh(Chat chat) {
+        return TopicSelectionView.searchPromptFresh(currentTopicNode(chat));
+    }
+
     public ActionResult enterSelf(Chat chat, int messageId) {
         chat.updateState(ChatState.AWAITING_CUSTOM_TOPIC);
         return TopicSelectionView.selfInput(messageId);

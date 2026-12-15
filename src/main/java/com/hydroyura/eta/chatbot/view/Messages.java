@@ -16,7 +16,8 @@ public final class Messages {
 
     public static final String TOPIC_SELECTION = "Выберите грамматическую тему:";
 
-    public static final String TOPIC_SEARCH = "🔍 Введите текст для поиска";
+    public static final String TOPIC_SEARCH = "🔍 Поиск по темам\n\nВведите фрагмент названия "
+            + "грамматической темы (например, present). Поиск выполняется по всем темам каталога.";
 
     public static final String TOPIC_SEARCH_RESULTS = "Найдено:";
 

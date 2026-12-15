@@ -12,6 +12,7 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
+import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -40,6 +41,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TopicFlowTransitionTest {
+
+    private static final String NEW_PROMPT =
+            "🔍 Поиск по темам\n\nВведите фрагмент названия грамматической темы (например, present). "
+                    + "Поиск выполняется по всем темам каталога.";
+
+    private static final String NEW_BACK = "🔙 Назад к списку тем";
+
+    private static final String OLD_BACK = "🔙 Назад";
 
     private TopicFlowSupport support;
 
@@ -194,7 +203,7 @@ class TopicFlowTransitionTest {
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
         chat.put(TOPIC_NODE, "present");
 
-        var parentBack = backButton(support.renderTree(chat, 7));
+        var parentBack = backButton(support.renderTree(chat, 7), OLD_BACK);
         assertThat(parentBack.callbackData()).isEqualTo("topicnav:tenses-and-aspects");
 
         var parentResult = transition.transit(chat, Action.callback(parentBack.callbackData(), 7));
@@ -203,7 +212,7 @@ class TopicFlowTransitionTest {
         assertThat(((ActionResult.EditMessageText) parentResult).text())
                 .isEqualTo("Tenses and Aspects — выберите подтему");
 
-        var rootBack = backButton(parentResult);
+        var rootBack = backButton(parentResult, OLD_BACK);
         assertThat(rootBack.callbackData()).isEqualTo("topicnav:");
         var parsed = CallbackData.parse(rootBack.callbackData());
         assertThat(parsed.prefix()).isEqualTo(Callbacks.TOPIC_NAV);
@@ -225,7 +234,7 @@ class TopicFlowTransitionTest {
         chat.put(TOPIC_NODE, "unknown-slug");
 
         var rendered = support.renderTree(chat, 7);
-        var back = backButton(rendered);
+        var back = backButton(rendered, OLD_BACK);
         assertThat(back.callbackData()).isEqualTo("topicnav:");
 
         var result = transition.transit(chat, Action.callback(back.callbackData(), 7));
@@ -297,17 +306,225 @@ class TopicFlowTransitionTest {
         var rootSectionChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
         rootSectionChat.put(TOPIC_NODE, "tenses-and-aspects");
 
-        var searchFromRoot = backButton(support.searchPrompt(rootChat, 7));
-        var treeFromRootSection = backButton(support.renderTree(rootSectionChat, 7));
+        var searchFromRoot = backButton(support.searchPrompt(rootChat, 7), NEW_BACK);
+        var treeFromRootSection = backButton(support.renderTree(rootSectionChat, 7), OLD_BACK);
 
         assertThat(searchFromRoot.callbackData()).isEqualTo("topicnav:");
         assertThat(treeFromRootSection.callbackData()).isEqualTo(searchFromRoot.callbackData());
 
         var nodeChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
         nodeChat.put(TOPIC_NODE, "present");
-        assertThat(backButton(support.searchPrompt(nodeChat, 7)).callbackData()).isEqualTo("topicnav:present");
-        assertThat(backButton(support.renderTree(nodeChat, 7)).callbackData())
+        assertThat(backButton(support.searchPrompt(nodeChat, 7), NEW_BACK).callbackData())
+                .isEqualTo("topicnav:present");
+        assertThat(backButton(support.renderTree(nodeChat, 7), OLD_BACK).callbackData())
                 .isEqualTo("topicnav:tenses-and-aspects");
+    }
+
+    @Test
+    void searchPromptAndSearchPromptFreshShouldRenderSamePrompt() {
+        var rootChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        var rootBefore = rootChat.contextView();
+        var rootEdit = (ActionResult.EditMessageText) support.searchPrompt(rootChat, 7);
+        var rootFresh = (ActionResult.TextWithInlineKeyboard) support.searchPromptFresh(rootChat);
+
+        assertThat(rootEdit.text()).isEqualTo(NEW_PROMPT).isEqualTo(rootFresh.text());
+        assertThat(rootEdit.keyboard()).isEqualTo(rootFresh.keyboard());
+        assertThat(rootFresh.cleanupMessageId()).isNull();
+        assertThat(rootEdit.keyboard()).containsExactly(
+                List.of(new ActionResult.InlineButton(NEW_BACK, "topicnav:")));
+        assertThat(rootChat.contextView()).isEqualTo(rootBefore);
+
+        var nodeChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        nodeChat.put(TOPIC_NODE, "present");
+        var nodeBefore = nodeChat.contextView();
+        var nodeEdit = (ActionResult.EditMessageText) support.searchPrompt(nodeChat, 7);
+        var nodeFresh = (ActionResult.TextWithInlineKeyboard) support.searchPromptFresh(nodeChat);
+
+        assertThat(nodeEdit.text()).isEqualTo(NEW_PROMPT).isEqualTo(nodeFresh.text());
+        assertThat(nodeEdit.keyboard()).isEqualTo(nodeFresh.keyboard());
+        assertThat(nodeFresh.cleanupMessageId()).isNull();
+        assertThat(nodeEdit.keyboard()).containsExactly(
+                List.of(new ActionResult.InlineButton(NEW_BACK, "topicnav:present")));
+        assertThat(nodeChat.contextView()).isEqualTo(nodeBefore);
+    }
+
+    @Test
+    void topicSearchCbShouldEditMessageWithInformativePromptFromRoot() {
+        var transition = new TopicSearchCbAwaitingExerciseTopicTransition(support);
+
+        var withoutNav = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        var contextBefore = withoutNav.contextView();
+        var result = transition.transit(withoutNav, Action.callback("topicsearch", 7));
+
+        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo(NEW_PROMPT);
+        assertThat(edit.keyboard()).containsExactly(
+                List.of(new ActionResult.InlineButton(NEW_BACK, "topicnav:")));
+        assertThat(withoutNav.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        assertThat(withoutNav.get(TOPIC_NODE, String.class)).isNull();
+        assertThat(withoutNav.contextView()).isEqualTo(contextBefore);
+
+        var withPreset = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        withPreset.put(TOPIC_SEARCH_QUERY, "pres");
+        withPreset.put(TOPIC_PAGE, 1);
+        var presetBefore = withPreset.contextView();
+        var presetResult = transition.transit(withPreset, Action.callback("topicsearch", 7));
+
+        assertThat(presetResult).isEqualTo(result);
+        assertThat(withPreset.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        assertThat(withPreset.get(TOPIC_NODE, String.class)).isNull();
+        assertThat(withPreset.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("pres");
+        assertThat(withPreset.get(TOPIC_PAGE, Integer.class)).isEqualTo(1);
+        assertThat(withPreset.contextView()).isEqualTo(presetBefore);
+    }
+
+    @Test
+    void topicSearchCbOnNodeShouldEditMessageWithInformativePromptAndKeepNode() {
+        var transition = new TopicSearchCbAwaitingExerciseTopicTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        chat.put(TOPIC_NODE, "present");
+        chat.put(TOPIC_PAGE, 2);
+        chat.put(TOPIC_SEARCH_QUERY, "pres");
+        var contextBefore = chat.contextView();
+
+        var result = transition.transit(chat, Action.callback("topicsearch", 7));
+
+        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo(NEW_PROMPT);
+        assertThat(edit.keyboard()).containsExactly(
+                List.of(new ActionResult.InlineButton(NEW_BACK, "topicnav:present")));
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("present");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("pres");
+        assertThat(chat.get(TOPIC_PAGE, Integer.class)).isEqualTo(2);
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+    }
+
+    @Test
+    void topicNavBackFromSearchPromptShouldReturnToRootAndClearSearchState() {
+        var transition = new TopicNavCbAwaitingExerciseTopicTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        var promptBack = backButton(support.searchPrompt(chat, 7), NEW_BACK);
+        assertThat(promptBack.callbackData()).isEqualTo("topicnav:");
+        chat.put(TOPIC_SEARCH_QUERY, "present");
+        chat.put(TOPIC_PAGE, 2);
+
+        var result = transition.transit(chat, Action.callback(promptBack.callbackData(), 7));
+
+        assertThat(chat.get(TOPIC_NODE, String.class)).isNull();
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isNull();
+        assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(allButtons(result)).contains(
+                new ActionResult.InlineButton(Buttons.SEARCH, "topicsearch"),
+                new ActionResult.InlineButton(Buttons.SELF_TOPIC, "topicself"),
+                new ActionResult.InlineButton("Tenses and Aspects", "topicnav:tenses-and-aspects"));
+        assertThat(buttonTexts(result)).doesNotContain(Buttons.TOPIC_CHOOSE, NEW_BACK, OLD_BACK);
+    }
+
+    @Test
+    void topicNavBackFromSearchResultsShouldReturnToSubsectionAndClearSearchState() {
+        var transition = new TopicNavCbAwaitingExerciseTopicTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        chat.put(TOPIC_NODE, "present");
+        chat.put(TOPIC_SEARCH_QUERY, "present");
+        chat.put(TOPIC_PAGE, 1);
+        var results = support.search(chat, "present");
+        var resultsBack = backButton(results, NEW_BACK);
+        assertThat(resultsBack.callbackData()).isEqualTo("topicnav:present");
+
+        var result = transition.transit(chat, Action.callback(resultsBack.callbackData(), 7));
+
+        assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("present");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isNull();
+        assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
+        assertThat(allButtons(result)).contains(
+                new ActionResult.InlineButton(Buttons.TOPIC_CHOOSE, "topic:present"),
+                new ActionResult.InlineButton(OLD_BACK, "topicnav:tenses-and-aspects"));
+        assertThat(buttonTexts(result)).doesNotContain(NEW_BACK);
+    }
+
+    @Test
+    void searchFromRootResultsAndNothingFoundBackShouldReturnToRoot() {
+        var transition = new TopicNavCbAwaitingExerciseTopicTransition(support);
+
+        var resultsChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        var results = support.search(resultsChat, "present");
+        assertThat(screenText(results)).isEqualTo("Найдено:");
+        var resultsBack = backButton(results, NEW_BACK);
+        assertThat(resultsBack.callbackData()).isEqualTo("topicnav:");
+        var resultsReturn = transition.transit(resultsChat, Action.callback(resultsBack.callbackData(), 7));
+        assertRootReturn(resultsChat, resultsReturn);
+
+        var emptyChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        var nothing = support.search(emptyChat, "zzz");
+        assertThat(screenText(nothing)).isEqualTo("Ничего не найдено");
+        var nothingBack = backButton(nothing, NEW_BACK);
+        assertThat(nothingBack.callbackData()).isEqualTo("topicnav:");
+        var nothingReturn = transition.transit(emptyChat, Action.callback(nothingBack.callbackData(), 7));
+        assertRootReturn(emptyChat, nothingReturn);
+    }
+
+    @Test
+    void searchFromSubsectionShouldSearchWholeCatalogAndSelectResult() {
+        var input = new InputAwaitingExerciseTopicTransition(support);
+        var select = new TopicCbAwaitingExerciseTopicTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+        chat.put(TOPIC_NODE, "past");
+
+        var results = input.transit(chat, new Action.Input("present"));
+
+        assertThat(screenText(results)).isEqualTo("Найдено:");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("present");
+        assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
+        assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("past");
+        assertThat(allButtons(results)).contains(
+                new ActionResult.InlineButton("Tenses and Aspects › Present", "topic:present"),
+                new ActionResult.InlineButton("Tenses and Aspects › Present › Present Simple",
+                        "topic:present-simple"),
+                new ActionResult.InlineButton("Tenses and Aspects › Present › Present Continuous",
+                        "topic:present-continuous"));
+        assertThat(backButton(results, NEW_BACK).callbackData()).isEqualTo("topicnav:past");
+
+        var selected = select.transit(chat, Action.callback("topic:present-simple", 7));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("present-simple"));
+        assertThat(selected).isEqualTo(TopicSelectionView.thematicPromptFresh());
+    }
+
+    @Test
+    void searchPastFromRootShouldReturnActiveMatchesOnly() {
+        var input = new InputAwaitingExerciseTopicTransition(support);
+        var select = new TopicCbAwaitingExerciseTopicTransition(support);
+        var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
+
+        var results = input.transit(chat, new Action.Input("past"));
+
+        assertThat(screenText(results)).isEqualTo("Найдено:");
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("past");
+        assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
+        var labels = buttonTexts(results);
+        assertThat(labels).contains("Tenses and Aspects › Past", "Tenses and Aspects › Past › Past Simple");
+        assertThat(labels).noneMatch(label -> label.contains("Past Perfect Continuous"));
+        assertThat(backButton(results, NEW_BACK).callbackData()).isEqualTo("topicnav:");
+
+        var selected = select.transit(chat, Action.callback("topic:past-simple", 7));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC);
+        assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isEqualTo(new CatalogTopic("past-simple"));
+        assertThat(selected).isEqualTo(TopicSelectionView.thematicPromptFresh());
     }
 
     private static TopicFlowSupport supportFor(GrammarTopicCatalog catalog) {
@@ -318,20 +535,42 @@ class TopicFlowTransitionTest {
     }
 
     private static List<ActionResult.InlineButton> allButtons(ActionResult result) {
-        var edit = (ActionResult.EditMessageText) result;
-        return edit.keyboard().stream().flatMap(List::stream).toList();
+        return switch (result) {
+            case ActionResult.EditMessageText edit -> edit.keyboard().stream().flatMap(List::stream).toList();
+            case ActionResult.TextWithInlineKeyboard screen ->
+                    screen.keyboard().stream().flatMap(List::stream).toList();
+            default -> throw new AssertionError("Неожиданный тип результата: " + result);
+        };
     }
 
-    private static List<ActionResult.InlineButton> backButtons(ActionResult result) {
+    private static List<ActionResult.InlineButton> backButtons(ActionResult result, String label) {
         return allButtons(result).stream()
-                .filter(button -> Buttons.TOPIC_BACK.equals(button.text()))
+                .filter(button -> label.equals(button.text()))
                 .toList();
     }
 
-    private static ActionResult.InlineButton backButton(ActionResult result) {
-        var buttons = backButtons(result);
+    private static ActionResult.InlineButton backButton(ActionResult result, String label) {
+        var buttons = backButtons(result, label);
         assertThat(buttons).hasSize(1);
         return buttons.get(0);
+    }
+
+    private static String screenText(ActionResult result) {
+        return switch (result) {
+            case ActionResult.EditMessageText edit -> edit.text();
+            case ActionResult.TextWithInlineKeyboard screen -> screen.text();
+            default -> throw new AssertionError("Неожиданный тип результата: " + result);
+        };
+    }
+
+    private void assertRootReturn(Chat chat, ActionResult result) {
+        assertThat(chat.get(TOPIC_NODE, String.class)).isNull();
+        assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isNull();
+        assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo(Messages.TOPIC_SELECTION);
     }
 
     private static List<String> buttonTexts(ActionResult result) {

@@ -45,18 +45,21 @@ public final class TopicSelectionView {
     }
 
     public static ActionResult searchPrompt(int messageId, String backSlug) {
-        return new ActionResult.EditMessageText(messageId, TOPIC_SEARCH,
-                List.of(List.of(backButton(backSlug))));
+        return new ActionResult.EditMessageText(messageId, TOPIC_SEARCH, searchPromptKeyboard(backSlug));
+    }
+
+    public static ActionResult searchPromptFresh(String backSlug) {
+        return new ActionResult.TextWithInlineKeyboard(TOPIC_SEARCH, searchPromptKeyboard(backSlug));
     }
 
     public static ActionResult searchNothingFound(int messageId, String backSlug) {
         return new ActionResult.EditMessageText(messageId, com.hydroyura.eta.chatbot.view.Messages.SEARCH_NOTHING_FOUND,
-                List.of(List.of(backButton(backSlug))));
+                List.of(List.of(searchBackButton(backSlug))));
     }
 
     public static ActionResult searchNothingFoundFresh(String backSlug) {
         return new ActionResult.TextWithInlineKeyboard(com.hydroyura.eta.chatbot.view.Messages.SEARCH_NOTHING_FOUND,
-                List.of(List.of(backButton(backSlug))));
+                List.of(List.of(searchBackButton(backSlug))));
     }
 
     public static ActionResult selfInput(int messageId) {
@@ -147,9 +150,13 @@ public final class TopicSelectionView {
                     ViewUtils.truncateButtonLabel(result.label()),
                     createCallbackData(Callbacks.TOPIC, result.slug()))));
         }
-        keyboard.add(List.of(backButton(backSlug)));
+        keyboard.add(List.of(searchBackButton(backSlug)));
         addPagination(keyboard, page, totalPages);
         return keyboard;
+    }
+
+    private static List<List<ActionResult.InlineButton>> searchPromptKeyboard(String backSlug) {
+        return List.of(List.of(searchBackButton(backSlug)));
     }
 
     private static void addPagination(List<List<ActionResult.InlineButton>> keyboard, int page, int totalPages) {
@@ -168,7 +175,15 @@ public final class TopicSelectionView {
     }
 
     private static ActionResult.InlineButton backButton(String backSlug) {
-        return new ActionResult.InlineButton(Buttons.TOPIC_BACK,
-                createCallbackData(Callbacks.TOPIC_NAV, backSlug == null ? "" : backSlug));
+        return navButton(Buttons.TOPIC_BACK, backSlug);
+    }
+
+    private static ActionResult.InlineButton searchBackButton(String backSlug) {
+        return navButton(Buttons.TOPIC_SEARCH_BACK, backSlug);
+    }
+
+    private static ActionResult.InlineButton navButton(String label, String slug) {
+        return new ActionResult.InlineButton(label,
+                createCallbackData(Callbacks.TOPIC_NAV, slug == null ? "" : slug));
     }
 }

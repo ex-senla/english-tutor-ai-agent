@@ -59,7 +59,7 @@ class ScreenButtonHandlerGuardTest {
 
     private static final String VIEW_PACKAGE = "com.hydroyura.eta.chatbot.view";
 
-    private static final int GOLDEN_FACTORIES = 68;
+    private static final int GOLDEN_FACTORIES = 69;
 
     private final StateMachine stateMachine = new StateMachineTestHarness()
             .build(new DefaultResponsesConfig().defaultResponses());

@@ -14,6 +14,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class TopicSelectionViewTest {
 
+    private static final String NEW_PROMPT =
+            "🔍 Поиск по темам\n\nВведите фрагмент названия грамматической темы (например, present). "
+                    + "Поиск выполняется по всем темам каталога.";
+
+    private static final String NEW_BACK = "🔙 Назад к списку тем";
+
+    private static final String OLD_BACK = "🔙 Назад";
+
     private static final TopicView TENSES_AND_ASPECTS = new TopicView("tenses-and-aspects", "Tenses and Aspects",
             null, true);
 
@@ -144,10 +152,195 @@ class TopicSelectionViewTest {
 
         assertThat(search.keyboard()).hasSize(1);
         assertThat(search.keyboard().get(0)).hasSize(1);
-        assertThat(backButtons(tree)).hasSize(1);
-        assertThat(backButtons(tree).get(0).callbackData())
+        var treeBackButtons = buttonsWithText(tree, OLD_BACK);
+        var searchBackButtons = buttonsWithText(search, NEW_BACK);
+        assertThat(treeBackButtons).hasSize(1);
+        assertThat(searchBackButtons).hasSize(1);
+        assertThat(treeBackButtons.get(0).callbackData())
                 .isEqualTo("topicnav:")
-                .isEqualTo(backButtons(search).get(0).callbackData());
+                .isEqualTo(searchBackButtons.get(0).callbackData());
+    }
+
+    @Test
+    void searchPromptFromRootShouldShowInformativePromptAndBackToListButton() {
+        var result = TopicSelectionView.searchPrompt(7, null);
+
+        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo(NEW_PROMPT);
+        assertThat(edit.keyboard()).hasSize(1);
+        assertThat(edit.keyboard().get(0)).hasSize(1);
+        var button = edit.keyboard().get(0).get(0);
+        assertThat(button.text()).isEqualTo(NEW_BACK);
+        assertThat(button.callbackData()).isEqualTo("topicnav:");
+        var parsed = CallbackData.parse(button.callbackData());
+        assertThat(parsed.prefix()).isEqualTo(Callbacks.TOPIC_NAV);
+        assertThat(parsed.payload()).isEmpty();
+        assertThat(parsed.raw()).isEqualTo(button.callbackData());
+        assertThat(button.callbackData().getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
+    }
+
+    @Test
+    void searchPromptFromNodeShouldShowInformativePromptAndBackToListButton() {
+        var result = TopicSelectionView.searchPrompt(7, "present");
+
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo(NEW_PROMPT);
+        assertThat(edit.keyboard()).hasSize(1);
+        assertThat(edit.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
+    }
+
+    @Test
+    void searchPromptFreshShouldReturnFreshPromptWithBackButton() {
+        var fromRoot = TopicSelectionView.searchPromptFresh(null);
+
+        assertThat(fromRoot).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        var rootScreen = (ActionResult.TextWithInlineKeyboard) fromRoot;
+        assertThat(rootScreen.cleanupMessageId()).isNull();
+        assertThat(rootScreen.text()).isEqualTo(NEW_PROMPT);
+        assertThat(rootScreen.keyboard()).containsExactly(
+                List.of(new ActionResult.InlineButton(NEW_BACK, "topicnav:")));
+        var rootParsed = CallbackData.parse(rootScreen.keyboard().get(0).get(0).callbackData());
+        assertThat(rootParsed.prefix()).isEqualTo(Callbacks.TOPIC_NAV);
+        assertThat(rootParsed.payload()).isEmpty();
+
+        var fromNode = TopicSelectionView.searchPromptFresh("present");
+
+        assertThat(fromNode).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        var nodeScreen = (ActionResult.TextWithInlineKeyboard) fromNode;
+        assertThat(nodeScreen.cleanupMessageId()).isNull();
+        assertThat(nodeScreen.text()).isEqualTo(NEW_PROMPT);
+        assertThat(nodeScreen.keyboard()).containsExactly(
+                List.of(new ActionResult.InlineButton(NEW_BACK, "topicnav:present")));
+        var nodeParsed = CallbackData.parse(nodeScreen.keyboard().get(0).get(0).callbackData());
+        assertThat(nodeParsed.prefix()).isEqualTo(Callbacks.TOPIC_NAV);
+        assertThat(nodeParsed.payload()).isEqualTo("present");
+        assertThat(nodeParsed.raw().getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
+    }
+
+    @Test
+    void newPromptAndSearchBackConstantsShouldMatchApprovedLiterals() {
+        assertThat(Messages.TOPIC_SEARCH).isEqualTo(NEW_PROMPT);
+        assertThat(Buttons.TOPIC_SEARCH_BACK).isEqualTo(NEW_BACK);
+        assertThat(Buttons.TOPIC_BACK).isEqualTo(OLD_BACK);
+    }
+
+    @Test
+    void searchResultsFirstPageShouldKeepTextsAndUseBackToListLabel() {
+        var result = TopicSelectionView.searchResults(7, searchResultsFixture(), 0, 2, "present");
+
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.messageId()).isEqualTo(7);
+        assertThat(edit.text()).isEqualTo("Найдено:");
+        assertThat(edit.keyboard()).hasSize(4);
+        assertThat(edit.keyboard().get(0)).containsExactly(new ActionResult.InlineButton(
+                "Tenses and Aspects › Present › Present Simple", "topic:present-simple"));
+        assertThat(edit.keyboard().get(1)).containsExactly(new ActionResult.InlineButton(
+                "Tenses and Aspects › Past › Past Simple", "topic:past-simple"));
+        assertThat(edit.keyboard().get(2)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
+        assertThat(edit.keyboard().get(3)).containsExactly(
+                new ActionResult.InlineButton("▶", "topicpg:next"));
+    }
+
+    @Test
+    void searchResultsSecondPageShouldKeepPrevPaginationAndNullBackSlug() {
+        var result = TopicSelectionView.searchResults(7, searchResultsFixture(), 1, 2, null);
+
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.text()).isEqualTo("Найдено:");
+        assertThat(edit.keyboard()).hasSize(4);
+        assertThat(edit.keyboard().get(2)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:"));
+        assertThat(edit.keyboard().get(3)).containsExactly(
+                new ActionResult.InlineButton("◀", "topicpg:prev"));
+    }
+
+    @Test
+    void searchResultsFreshShouldKeepTextAndUseBackToListLabel() {
+        var result = TopicSelectionView.searchResultsFresh(searchResultsFixture(), 0, 2, "present");
+
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        var screen = (ActionResult.TextWithInlineKeyboard) result;
+        assertThat(screen.cleanupMessageId()).isNull();
+        assertThat(screen.text()).isEqualTo("Найдено:");
+        assertThat(screen.keyboard()).hasSize(4);
+        assertThat(screen.keyboard().get(2)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
+        assertThat(screen.keyboard().get(3)).containsExactly(
+                new ActionResult.InlineButton("▶", "topicpg:next"));
+    }
+
+    @Test
+    void searchNothingFoundShouldKeepTextAndUseBackToListLabel() {
+        var fromRoot = (ActionResult.EditMessageText) TopicSelectionView.searchNothingFound(7, null);
+        assertThat(fromRoot.messageId()).isEqualTo(7);
+        assertThat(fromRoot.text()).isEqualTo("Ничего не найдено");
+        assertThat(fromRoot.keyboard()).hasSize(1);
+        assertThat(fromRoot.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:"));
+
+        var fromNode = (ActionResult.EditMessageText) TopicSelectionView.searchNothingFound(7, "present");
+        assertThat(fromNode.text()).isEqualTo("Ничего не найдено");
+        assertThat(fromNode.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
+    }
+
+    @Test
+    void searchNothingFoundFreshShouldKeepTextAndUseBackToListLabel() {
+        var fromRoot = TopicSelectionView.searchNothingFoundFresh(null);
+        assertThat(fromRoot).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        var rootScreen = (ActionResult.TextWithInlineKeyboard) fromRoot;
+        assertThat(rootScreen.cleanupMessageId()).isNull();
+        assertThat(rootScreen.text()).isEqualTo("Ничего не найдено");
+        assertThat(rootScreen.keyboard()).hasSize(1);
+        assertThat(rootScreen.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:"));
+
+        var fromNode = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.searchNothingFoundFresh("present");
+        assertThat(fromNode.cleanupMessageId()).isNull();
+        assertThat(fromNode.text()).isEqualTo("Ничего не найдено");
+        assertThat(fromNode.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
+    }
+
+    @Test
+    void confirmShouldKeepLiteralBackLabelAndExistingButtons() {
+        var withCatalog = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.confirm(
+                "Present Simple", true, "present-simple");
+        assertThat(withCatalog.keyboard()).hasSize(4);
+        assertThat(withCatalog.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton("✓ Использовать", "topicconfirm:use"));
+        assertThat(withCatalog.keyboard().get(1)).containsExactly(
+                new ActionResult.InlineButton("📚 Использовать тему каталога", "topiccatalog:present-simple"));
+        assertThat(withCatalog.keyboard().get(2)).containsExactly(
+                new ActionResult.InlineButton("✍️ Ввести заново", "topicconfirm:reenter"));
+        assertThat(withCatalog.keyboard().get(3)).containsExactly(
+                new ActionResult.InlineButton(OLD_BACK, "topicconfirm:back"));
+
+        var withoutCatalog = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.confirm(
+                "Reported Speech", false, null);
+        assertThat(withoutCatalog.keyboard()).hasSize(3);
+        assertThat(withoutCatalog.keyboard().get(2)).containsExactly(
+                new ActionResult.InlineButton(OLD_BACK, "topicconfirm:back"));
+        assertThat(withoutCatalog.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::text))
+                .doesNotContain("📚 Использовать тему каталога", NEW_BACK);
+    }
+
+    @Test
+    void invalidShouldKeepLiteralBackLabelAndExistingButtons() {
+        var result = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.invalid("ошибка");
+
+        assertThat(result.keyboard()).hasSize(2);
+        assertThat(result.keyboard().get(0)).containsExactly(
+                new ActionResult.InlineButton("✍️ Ввести заново", "topicconfirm:reenter"));
+        assertThat(result.keyboard().get(1)).containsExactly(
+                new ActionResult.InlineButton(OLD_BACK, "topicconfirm:back"));
+        assertThat(result.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::text))
+                .doesNotContain(NEW_BACK);
     }
 
     @Test
@@ -169,9 +362,21 @@ class TopicSelectionViewTest {
     }
 
     private static List<ActionResult.InlineButton> backButtons(ActionResult.EditMessageText edit) {
+        return buttonsWithText(edit, OLD_BACK);
+    }
+
+    private static List<ActionResult.InlineButton> buttonsWithText(ActionResult.EditMessageText edit, String text) {
         return allButtons(edit).stream()
-                .filter(button -> Buttons.TOPIC_BACK.equals(button.text()))
+                .filter(button -> text.equals(button.text()))
                 .toList();
+    }
+
+    private static List<TopicSelectionView.TopicButton> searchResultsFixture() {
+        return List.of(
+                new TopicSelectionView.TopicButton("present-simple",
+                        "Tenses and Aspects › Present › Present Simple"),
+                new TopicSelectionView.TopicButton("past-simple",
+                        "Tenses and Aspects › Past › Past Simple"));
     }
 
     private static List<String> buttonTexts(ActionResult.EditMessageText edit) {

@@ -57,6 +57,12 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     private static final String УЧИТЕЛЬ = "Иван";
 
+    private static final String NEW_PROMPT =
+            "🔍 Поиск по темам\n\nВведите фрагмент названия грамматической темы (например, present). "
+                    + "Поиск выполняется по всем темам каталога.";
+
+    private static final String NEW_BACK = "🔙 Назад к списку тем";
+
     @Autowired
     private FindTeacher findTeacher;
 
@@ -992,6 +998,118 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(flattenLabels(prompt2.inlineButtons())).contains(Buttons.TOPIC_SKIP);
         assertThat(botTester.liveInlineMenuId()).isEqualTo(prompt2.messageId());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(prompt2.messageId());
+    }
+
+    @Test
+    void emptyTopicSearchInputShouldReplaceTreeWithSearchPrompt() {
+        String studentId = registerAndAddStudent(АННА);
+        botTester.reset();
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:fillintheblank");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        int treeMenuId = botTester.liveInlineMenuId();
+        assertThat(treeMenuId).isNotNull();
+
+        botTester.reset();
+        botTester.text("   ");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .containsExactly(treeMenuId);
+        var prompt = botTester.lastMessage();
+        assertThat(prompt.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(prompt.text()).isEqualTo(NEW_PROMPT);
+        assertThat(prompt.inlineButtons()).containsExactly(
+                List.of(new BotButton(NEW_BACK, "topicnav:")));
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(prompt.messageId());
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(prompt.messageId());
+        assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", prompt.messageId());
+
+        botTester.reset();
+        botTester.callback("topicnav:");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        assertThat(botTester.deletes()).isEmpty();
+        var tree = lastEdit();
+        assertThat(tree.messageId()).isEqualTo(prompt.messageId());
+        assertThat(tree.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(prompt.messageId());
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(prompt.messageId());
+    }
+
+    @Test
+    void emptyTopicSearchInputFromNodeShouldReplaceTreeAndKeepSearchFlow() {
+        String studentId = registerAndAddStudent(АННА);
+        botTester.reset();
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:fillintheblank");
+        botTester.callback("topicnav:present");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        int nodeMenuId = botTester.liveInlineMenuId();
+        assertThat(nodeMenuId).isNotNull();
+        assertThat(botTester.chatContextDecoded()).containsEntry("topicNode", "present");
+
+        botTester.reset();
+        botTester.text(" ");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .containsExactly(nodeMenuId);
+        var prompt = botTester.lastMessage();
+        assertThat(prompt.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(prompt.text()).isEqualTo(NEW_PROMPT);
+        assertThat(prompt.inlineButtons()).containsExactly(
+                List.of(new BotButton(NEW_BACK, "topicnav:present")));
+        int promptId = prompt.messageId();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(promptId);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(promptId);
+        assertThat(botTester.chatContextDecoded())
+                .containsEntry("topicNode", "present")
+                .containsEntry("activeInlineMenuId", promptId);
+
+        botTester.reset();
+        botTester.text("present");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        var results = botTester.lastMessage();
+        assertThat(results.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(results.text()).isEqualTo("Найдено:");
+        assertThat(flattenLabels(results.inlineButtons()))
+                .contains("Tenses and Aspects › Present", "Tenses and Aspects › Present › Present Simple",
+                        "Tenses and Aspects › Present › Present Continuous");
+        assertThat(flattenCallbacks(results.inlineButtons()))
+                .contains("topic:present-simple", "topicnav:present");
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .containsExactly(promptId);
+        int resultsId = results.messageId();
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(resultsId);
+        assertThat(botTester.chatContextDecoded())
+                .containsEntry("topicSearchQuery", "present")
+                .containsEntry("topicPage", 0)
+                .containsEntry("topicNode", "present")
+                .containsEntry("activeInlineMenuId", resultsId);
+
+        botTester.reset();
+        botTester.callback("topicnav:present");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        assertThat(botTester.deletes()).isEmpty();
+        var edit = lastEdit();
+        assertThat(edit.messageId()).isEqualTo(resultsId);
+        assertThat(edit.text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
+        assertThat(flattenLabels(edit.buttons())).contains("Present Simple", "Present Continuous", "🔙 Назад");
+        assertThat(flattenCallbacks(edit.buttons()))
+                .contains("topic:present-simple", "topic:present-continuous",
+                        "topicnav:tenses-and-aspects");
+        assertThat(botTester.chatContextDecoded())
+                .doesNotContainKey("topicSearchQuery")
+                .containsEntry("topicPage", 0)
+                .containsEntry("topicNode", "present");
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(resultsId);
     }
 
     @Test

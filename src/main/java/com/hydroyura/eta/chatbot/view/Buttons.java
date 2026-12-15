@@ -56,6 +56,8 @@ public final class Buttons {
 
     public static final String TOPIC_BACK = "🔙 Назад";
 
+    public static final String TOPIC_SEARCH_BACK = "🔙 Назад к списку тем";
+
     public static final String TOPIC_SKIP = "⏭ Пропустить";
 
     public static final String TOPIC_CANCEL = "🔙 Отмена";

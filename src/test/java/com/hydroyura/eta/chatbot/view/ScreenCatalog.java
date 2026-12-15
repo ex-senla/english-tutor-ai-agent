@@ -203,6 +203,8 @@ final class ScreenCatalog {
                                 ScreenFixtures.PAGE, ScreenFixtures.TOTAL_PAGES, "present")),
                 screen("TopicSelectionView#searchPrompt(int,String)", AWAITING_EXERCISE_TOPIC,
                         () -> TopicSelectionView.searchPrompt(1, "present")),
+                screen("TopicSelectionView#searchPromptFresh(String)", AWAITING_EXERCISE_TOPIC,
+                        () -> TopicSelectionView.searchPromptFresh("present")),
                 screen("TopicSelectionView#searchNothingFound(int,String)", AWAITING_EXERCISE_TOPIC,
                         () -> TopicSelectionView.searchNothingFound(1, "present")),
                 screen("TopicSelectionView#searchNothingFoundFresh(String)", AWAITING_EXERCISE_TOPIC,
