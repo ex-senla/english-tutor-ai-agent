@@ -23,11 +23,14 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRem
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TOPIC;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_INLINE_MENU_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_POS;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.IN_LESSON;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_INLINE_MENU_ID;
 import static com.hydroyura.eta.chatbot.view.Messages.CHECKING_TOPIC;
 import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_EXERCISE;
 import static com.hydroyura.eta.chatbot.view.Messages.PLEASE_SEND_TEXT;
+import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATING_WORD;
 import static com.hydroyura.eta.chatbot.view.Messages.UNEXPECTED_ERROR;
 
 @Slf4j
@@ -131,11 +134,15 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
             // 3. perform action in chat
             var oldState = chat.getState();
-            var result = stateMachine.applyAction(chat, parsedAction);
+            ActionResult result;
+            try {
+                result = stateMachine.applyAction(chat, parsedAction);
+            } finally {
+                // 3.1 удалить сообщение-индикатор после завершения обработки; выполняется и при
+                // исключении перехода — до handleError/sendNotice/reRender (design D4)
+                deleteProcessingIndicator(chatId, progressMessageId);
+            }
             var newState = chat.getState();
-
-            // 3.1 удалить сообщение-индикатор после завершения обработки
-            deleteProcessingIndicator(chatId, progressMessageId);
 
             // 4. план активного inline-меню и применение известного до доставки отслеживания
             var menuPlan = InlineMenuPolicy.plan(trackedBefore, oldState != newState, result);
@@ -416,6 +423,13 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
         if (chat.getState() == AWAITING_CUSTOM_TOPIC && action instanceof Action.Input) {
             return CHECKING_TOPIC;
         }
+        if (chat.getState() == IN_LESSON && action instanceof Action.Input) {
+            return TRANSLATING_WORD;
+        }
+        if (chat.getState() == AWAITING_POS && action instanceof Action.Callback callback
+                && Callbacks.POS.equals(callback.prefix())) {
+            return TRANSLATING_WORD;
+        }
         return null;
     }
 
@@ -432,7 +446,7 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
                     .messageId(messageId)
                     .build());
         } catch (Exception e) {
-            log.warn("Failed to delete generation indicator for chatId={}, messageId={}: {}",
+            log.warn("Failed to delete processing indicator for chatId={}, messageId={}: {}",
                     chatId, messageId, e.getMessage());
         }
     }

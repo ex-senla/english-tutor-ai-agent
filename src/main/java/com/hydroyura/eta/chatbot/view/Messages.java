@@ -75,6 +75,8 @@ public final class Messages {
 
     public static final String GENERATING_EXERCISE = "⏳ Генерирую упражнение…";
 
+    public static final String TRANSLATING_WORD = "⏳ Перевожу…";
+
     public static final String EXERCISE_PDF_ERROR = "⚠️ Не удалось сформировать PDF упражнения. Попробуйте ещё раз.";
 
     public static final String EXERCISE_REVIEW_HEADER = "🧪 Упражнение сгенерировано";

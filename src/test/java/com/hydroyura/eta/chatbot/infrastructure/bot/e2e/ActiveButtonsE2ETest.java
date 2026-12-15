@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.hydroyura.eta.chatbot.infrastructure.bot.EnglishTutorBot;
 import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordPosTranslations;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
@@ -341,6 +343,178 @@ class ActiveButtonsE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         assertThat(botTester.lastMessage().text()).isEqualTo(USE_BUTTONS_BELOW_TEXT);
         assertThat(botTester.lastMessage().text()).isNotEqualTo(BUTTON_NOT_ACTIVE_TEXT);
+    }
+
+    // ------------------------------------------------------------------ #134
+
+    @Test
+    void wordInputInLessonShouldShowTranslationIndicatorAndKeepReplyKeyboard() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко"));
+        botTester.reset();
+
+        botTester.text("apple");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        assertThat(indicator.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertNoRemovalMessage();
+        assertThat(botTester.replyKeyboardVisible()).isTrue();
+        assertThat(botTester.replyKeyboardButtons()).contains(Buttons.FINISH_LESSON);
+        assertThat(botTester.liveInlineMenuIds()).doesNotContain(indicator.messageId());
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void posCallbackInLessonShouldShowTranslationIndicatorAndKeepReplyKeyboard() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        when(wordTranslator.suggestPosAndTranslations("apple"))
+                .thenReturn(new WordPosTranslations(null, List.of()));
+        botTester.text("apple");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+        when(wordTranslator.translate(any())).thenReturn(List.of("яблоко"));
+        botTester.reset();
+
+        botTester.callback(posMenuId, "pos:noun");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var indicator = singleTranslatingIndicator();
+        assertThat(indicator.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertNoRemovalMessage();
+        assertThat(botTester.replyKeyboardVisible()).isTrue();
+        assertThat(botTester.replyKeyboardButtons()).contains(Buttons.FINISH_LESSON);
+        assertThat(botTester.liveInlineMenuIds()).doesNotContain(indicator.messageId());
+        assertTranslatingIndicatorRemoved();
+    }
+
+    @Test
+    void finishLessonCommandShouldNotShowTranslationIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        botTester.reset();
+
+        botTester.command("/finishlesson");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(botTester.rows("lesson").get(0).get("status")).isEqualTo("ENDED");
+        assertThat(translatingIndicators()).isEmpty();
+    }
+
+    @Test
+    void finishLessonButtonShouldNotShowTranslationIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        botTester.reset();
+
+        botTester.button(Buttons.FINISH_LESSON);
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(translatingIndicators()).isEmpty();
+        assertThat(botTester.messages().stream()
+                .filter(message -> REPLY_KEYBOARD_REMOVE_TEXT.equals(message.text()))).hasSize(1);
+    }
+
+    @Test
+    void manualTranslationFlowShouldNotShowTranslationIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко"));
+        botTester.text("apple");
+        var choiceId = botTester.liveInlineMenuId();
+        assertThat(choiceId).isNotNull();
+        botTester.reset();
+
+        botTester.callback(choiceId, "translation:own");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_MANUAL_TRANSLATION");
+        assertThat(translatingIndicators()).isEmpty();
+
+        botTester.reset();
+        botTester.text("яблоко");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(translatingIndicators()).isEmpty();
+        assertThat(botTester.count("word_info")).isEqualTo(1);
+    }
+
+    @Test
+    void translationChoiceCallbacksShouldNotShowTranslationIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко"));
+        botTester.text("apple");
+        var choiceId = botTester.liveInlineMenuId();
+        assertThat(choiceId).isNotNull();
+        botTester.reset();
+
+        botTester.callback(choiceId, "poschange");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        assertThat(translatingIndicators()).isEmpty();
+
+        var posMenuId = botTester.liveInlineMenuId();
+        assertThat(posMenuId).isNotNull();
+        when(wordTranslator.translate(any())).thenReturn(List.of("яблоко"));
+        botTester.reset();
+        botTester.callback(posMenuId, "pos:noun");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        assertThat(translatingIndicators()).hasSize(1);
+
+        botTester.reset();
+        botTester.callback(posMenuId, "translation:0");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(translatingIndicators()).isEmpty();
+    }
+
+    @Test
+    void dedupCallbacksShouldNotShowTranslationIndicator() {
+        registerAndAddStudent(АННА);
+        startLessonFor(АННА);
+        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко"));
+        botTester.text("apple");
+        botTester.callback("translation:0");
+        botTester.text("apple");
+        botTester.callback("translation:0");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_DEDUP");
+        botTester.reset();
+
+        botTester.callback("dedup:skip");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(translatingIndicators()).isEmpty();
+
+        botTester.text("apple");
+        botTester.callback("translation:0");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_DEDUP");
+        botTester.reset();
+
+        botTester.callback("dedup:update");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(translatingIndicators()).isEmpty();
+    }
+
+    @Test
+    void thematicTopicInputShouldNotShowTranslationIndicator() {
+        registerAndAddStudent(АННА);
+        botTester.command("/list");
+        botTester.callback("student:" + jdbcStudentId(АННА));
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:fillintheblank");
+        botTester.callback("topic:present-simple");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_THEMATIC_TOPIC");
+        botTester.reset();
+
+        botTester.text("Travel");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_WORD_SELECTION");
+        assertThat(translatingIndicators()).isEmpty();
+        assertThat(botTester.messages()).noneMatch(message -> Messages.TRANSLATING_WORD.equals(message.text()));
     }
 
     // ------------------------------------------------------------------ helpers

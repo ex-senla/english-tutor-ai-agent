@@ -367,6 +367,16 @@ inline-меню остаётся на месте (`InlineMenuPolicy` → инф�
 |---------------------|-----------|
 | `AWAITING_EXERCISE_WORD_SELECTION` + callback `exdone`/`excont` | «⏳ Генерирую упражнение…» |
 | `AWAITING_CUSTOM_TOPIC` + Input | «⏳ Проверяю тему…» |
+| `IN_LESSON` + Input | «⏳ Перевожу…» |
+| `AWAITING_POS` + callback `pos:*` | «⏳ Перевожу…» |
+
+Индикатор — информационное сообщение без клавиатуры (решение Telegram-адаптера
+`EnglishTutorBot.indicatorFor` по паре «состояние до перехода × действие»); стейт-машина об
+индикаторах не знает. Индикатор удаляется при любом исходе обработки апдейта: успех,
+fallback, штатный отказ и исключение перехода — в последнем случае до уведомления
+`UNEXPECTED_ERROR`/повторной отрисовки состояния (`stateMachine.applyAction` в `try/finally`).
+Сбой отправки/удаления индикатора — WARN без прерывания обработки и без `UNEXPECTED_ERROR`
+(issue #134).
 
 ## Активное inline-меню
 

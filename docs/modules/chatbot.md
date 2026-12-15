@@ -470,9 +470,12 @@ Spring-бины; регистрируемые под несколькими кл
 - `EnglishTutorBot` — `TelegramLongPollingBot`: chatId → `ChatService.getOrCreate` → снапшот
   отслеживаемого id активного inline-меню (`activeInlineMenuId`, fail-soft чтение) →
   `UpdateParser` → индикатор «⏳ Генерирую упражнение…» для `AWAITING_EXERCISE_WORD_SELECTION` +
-  callback `exdone`/`excont` и «⏳ Проверяю тему…» для `AWAITING_CUSTOM_TOPIC` + Input
-  (на шаге тематической темы `AWAITING_EXERCISE_THEMATIC_TOPIC` индикатор не отправляется) →
-  `StateMachine.applyAction` → удаление индикатора → `InlineMenuPolicy.plan(trackedBefore,
+  callback `exdone`/`excont`, «⏳ Проверяю тему…» для `AWAITING_CUSTOM_TOPIC` + Input и
+  «⏳ Перевожу…» для `IN_LESSON` + Input и `AWAITING_POS` + callback `pos:*` (issue #134;
+  на шаге тематической темы `AWAITING_EXERCISE_THEMATIC_TOPIC` индикатор не отправляется) →
+  `StateMachine.applyAction` в `try/finally` (удаление индикатора в `finally` шагом 3.1 —
+  выполняется и при исключении перехода, до `handleError`/`sendNotice`/`reRender`, ровно один
+  `DeleteMessage` за апдейт, fail-soft WARN) → `InlineMenuPolicy.plan(trackedBefore,
   oldState != newState, result)` → применение известного до доставки отслеживания к `Chat` →
   `ChatService.save` → `deleteStaleMessages` (удаление `cleanupMessageId` и предыдущего активного
   inline-меню, fail-soft) → скрытие reply-клавиатуры → `deliver` (возвращает id последнего
@@ -645,6 +648,22 @@ Spring-бины; регистрируемые под несколькими кл
 - `BotTesterRuntimeCheckTest`, `OutgoingCallsRecorderTest` — модель reply-клавиатуры и кнопок
   живых inline-меню, runtime-проверка `BotTester` (без Spring).
 
+Индикаторы обработки (issue #134):
+- `EnglishTutorBotIndicatorTest` — таблица `indicatorFor`: `IN_LESSON` + Input и `AWAITING_POS`
+  + callback `pos:*` → «⏳ Перевожу…»; все негативные пары (команды/кнопки/устаревшая
+  `pos:noun` в уроке, `AWAITING_MANUAL_TRANSLATION`, `AWAITING_DEDUP`, `AWAITING_TRANSLATION_CHOICE`,
+  `AWAITING_EXERCISE_REMARK`, `AWAITING_EXERCISE_THEMATIC_TOPIC`) → `null`; неизменность текстов
+  `GENERATING_EXERCISE`/`CHECKING_TOPIC` и `TRANSLATING_WORD = "⏳ Перевожу…"`;
+- `EnglishTutorBotIndicatorPipelineTest` — конвейер индикатора (Mockito + `ListAppender`, без
+  Spring): `send(индикатор) → applyAction → delete(id) → основной ответ/`
+  `UNEXPECTED_ERROR`/`reRender`, ровно одно удаление за апдейт, удаление до `UNEXPECTED_ERROR`
+  при `DomainException`/`IllegalStateException`/`TelegramApiException` из `applyAction`,
+  fail-soft сбоя `send`/`delete` (WARN, без `render`/`UNEXPECTED_ERROR`/ERROR), несуществующий
+  id не удаляется, `null`-ответ `send` поглощается fail-soft;
+- `EnglishTutorBotReplyKeyboardTest` (адаптация 4 тестов без ослабления ассертов: реалистичные
+  `Action.Command`/`Action.Callback` вместо `Input` в сценариях не-индикаторных переходов,
+  для `IN_LESSON → AWAITING_TRANSLATION_CHOICE` ассерт удаления усилен до id индикатора).
+
 In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
 - `BotE2eTestBase` — наследует промежуточную базу `BotEnabledIntegrationTestBase` (а та —
   `PostgresIntegrationTestBase`); реальный бин `EnglishTutorBot` и его коллабораторы,
@@ -652,7 +671,9 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   `TelegramBotsApi`/`TelegramBotInitializer`) задаются `@TestPropertySource`; `@MockitoBean` на
   `BotInitializer`, `WordTranslator`, `ExerciseGenerator`, `CustomTopicValidator`; исходящий порт
   `ResponseSender` перехватывается `@Bean @Primary`-моком nested `@TestConfiguration` при сохранении
-  реального `TelegramResponseSender`; очистка БД — канонический `TestDatabaseCleaner`
+  реального `TelegramResponseSender`; очистка БД — канонический `TestDatabaseCleaner`; хелперы
+  индикатора перевода #134: `translatingIndicators()`, `singleTranslatingIndicator()`,
+  `deletedMessageIds()`, `assertTranslatingIndicatorRemoved()`, `callIndex(Predicate<BotCall>)`
 - `BotTester` — фасад: `TestUpdates` (фабрика Update: текст/команда/reply-кнопка/callback),
   `OutgoingCallsRecorder` (перехват исходящих вызовов в порядке вызова, синтетические `messageId`),
   `BotDbInspector` (JDBC-чтение `chat` и таблиц в обход JPA-кэшей; `chatState` строгий,
@@ -678,7 +699,11 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   подавляются. `BotE2eTestBase` (включая `tester(chatId)`) и `CucumberE2eHooks` получают
   `@Autowired StateMachine` — новых Spring-контекстов нет
 - сценарии: `BotE2eContextTest` (smoke), `RegistrationE2ETest`, `AddStudentE2ETest`,
-  `StartCommandResetE2ETest`, `LessonWordE2ETest`, `ExerciseGenerationE2ETest`,
+  `StartCommandResetE2ETest`, `LessonWordE2ETest` (в т.ч. индикатор «⏳ Перевожу…» на
+  `IN_LESSON` + Input и `AWAITING_POS` + `pos:*`, его удаление до основного ответа и при
+  fallback/отказах — невалидное слово, исчерпанный лимит `TRANSLATE`), `ExerciseGenerationE2ETest`,
+  `BotErrorMappingE2ETest` (доменное/непредвиденное исключение → `UNEXPECTED_ERROR`;
+  индикатор удаляется до `UNEXPECTED_ERROR`, в т.ч. на `pos:*` и неизвестном payload части речи),
   `ActiveLessonRecoveryE2ETest` (восстановление/завершение активного урока, #133),
   `ContextualCommandE2ETest` (контекстный ответ на команду меню, #129: меню ученика, урок,
   `/register`, восстановление через `/start`, тематическая тема, неизвестные команды,
@@ -686,7 +711,10 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   кнопкой/callback-ом, отсутствие reply-клавиатуры на следующих экранах, добавление слова без
   снятия клавиатуры, `/start` из подсостояния — ровно одно снятие, устаревшие inline-кнопки в
   меню ученика и уроке, легаси reply-кнопка в чужом состоянии, `bogus`/неизвестный текст,
-  регистрационные состояния, проверка отсутствия ERROR/`UNEXPECTED_ERROR`)
+  регистрационные состояния, проверка отсутствия ERROR/`UNEXPECTED_ERROR`; #134: индикатор
+  перевода не снимает reply-клавиатуру и не показывается на негативных границах —
+  `/finishlesson`, `🏁 Завершить урок`, ручной перевод, `dedup:*`, `translation:*`/`poschange`,
+  тематическая тема; инвариант #131 для индикатора проверяется в `ActiveInlineMenuE2ETest`)
 
 Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/cucumber/`
 и `src/test/resources/features/`):
