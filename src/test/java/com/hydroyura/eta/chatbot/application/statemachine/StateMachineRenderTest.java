@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
@@ -15,7 +16,8 @@ class StateMachineRenderTest {
     @Test
     void shouldRenderDefaultViewWithoutMutatingChat() {
         var stateMachine = new StateMachine(
-                Map.of(ChatState.ACTIVE, new ActionResult.TextResponse("default-view")));
+                Map.of(ChatState.ACTIVE, new ActionResult.TextResponse("default-view")),
+                (state, command) -> Optional.empty());
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.ACTIVE);

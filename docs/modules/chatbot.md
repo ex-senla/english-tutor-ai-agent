@@ -68,9 +68,20 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 - `inputTransitions`: `ChatState` → `Transition<? super Action.Input>` (свободный текст
   резолвится только состоянием)
 
-`applyAction(Chat, Action)` выбирает таблицу по типу действия. Если переход не найден —
-дефолтный ответ состояния из `defaultResponses`. Сохранение чата выполняет вызывающий код (`EnglishTutorBot`
-после `applyAction`), машина репозиториев не знает.
+`applyAction(Chat, Action)` выбирает таблицу по типу действия. Для `Action.Command` без
+зарегистрированного перехода сначала запрашивается контекстный ответ на команду
+(`UnmatchedCommandResponder`, issue #129), и только если он пуст — `defaultResponses[state]`;
+для `Action.Input`/`Callback`/`Button` без перехода — сразу `defaultResponses[state]`.
+Контекстный ответ не является переходом и в `transitionCount()` не входит. Сохранение чата
+выполняет вызывающий код (`EnglishTutorBot` после `applyAction`), машина репозиториев не знает.
+
+Конструктор — единственный: `StateMachine(Map<ChatState, ActionResult> defaultResponses,
+UnmatchedCommandResponder unmatchedCommandResponder)`; оба аргумента обязательны
+(`Objects.requireNonNull`), production-сборка без фолбэка команд невозможна. Контракт
+`UnmatchedCommandResponder` живёт в `chatbot.domain.action`: `Optional<ActionResult>
+respond(ChatState, Action.Command)`. Он получает состояние, а не `Chat`, поэтому мутировать чат
+не может; `StateMachine` и `StateMachineConfig` не импортируют `chatbot.view` (гард
+`StateMachineViewImportGuardTest`).
 
 Регистрация: `onCommand(state, команда, t)` / `onButton(state, кнопка, t)` /
 `onCallback(state, префикс, t)` / `onInput(state, t)`. Read-only introspection для теста полноты
@@ -152,12 +163,57 @@ defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.ch
 `ChatState` fail-fast и интеграционный тест полноты (`DefaultResponsesCoverageTest`) требуют
 явно добавить запись в карту.
 
+#### Контекстный ответ на команды (issue #129)
+
+Команда нативного Telegram-меню, для которой в текущем состоянии нет перехода, получает не
+дефолт состояния, а контекстный ответ (presentation-бин `view.ContextualCommandResponder`,
+контракт `domain.action.UnmatchedCommandResponder`, инъекция в `StateMachine`):
+
+- текст — `Messages.COMMAND_AVAILABLE_FROM_MAIN_MENU` («Команда %s доступна из главного меню.
+  Отправьте /start, чтобы вернуться в главное меню.»), `%s` — команда в том виде, как её
+  отправил пользователь;
+- исключение `/register` вне `INITIAL`/`AWAITING_REGISTRATION_NAME`/`ACTIVE` — существующий
+  текст `Messages.ALREADY_REGISTERED` («Вы уже зарегистрированы…»); в `ACTIVE` остаётся
+  существующий переход с тем же текстом;
+- `INITIAL` и `AWAITING_REGISTRATION_NAME` — поведение не меняется (подсказка «Отправьте
+  /start» там не показывается);
+- неизвестные команды (`/foo`, `/find@botName`, команды с аргументами) — прежний фолбэк:
+  `defaultResponses[state]` (в `ACTIVE` — `UNKNOWN_COMMAND`);
+- переход важнее фолбэка: если переход зарегистрирован, responder не вызывается (в т.ч. `/help`
+  в `IN_LESSON` = `lessonKeyboard(LESSON_INSTRUCTION)`, совпадающий с дефолтом состояния).
+
+Ответ — всегда `ActionResult.TextResponse(text)` без клавиатуры и без `cleanupMessageId`, то есть
+информационный ответ по R8 активного inline-меню (#131): меню текущего экрана не удаляется,
+`activeInlineMenuId` не меняется, состояние и контекст чата не мутируются, `UNEXPECTED_ERROR` и
+ERROR-логи не появляются (переход не вызывается, порты других модулей не задействованы).
+
+Набор команд меню — единый источник `view.MenuCommands` (11 команд с описаниями в порядке
+`/start`, `/register`, `/help`, `/new`, `/list`, `/find`, `/account`, `/cancel`,
+`/finishlesson`, `/support`, `/admin`): из него строятся и `BotCommands.list()`
+(`SetMyCommands`), и правило `ContextualCommandResponder`; второго списка команд нет.
+
+Видимое изменение поведения — в двух состояниях, чей дефолт несёт клавиатуру: `IN_LESSON`
+(`TextWithReplyKeyboard`) и `AWAITING_EXERCISE_THEMATIC_TOPIC` (`TextWithInlineKeyboard` с
+«⏭ Пропустить»). Раньше необработанная команда была «заменой экрана» (удаление активного
+inline-меню и/или повторная отправка клавиатуры), теперь — информационный текст без клавиатуры:
+reply-клавиатура урока остаётся у клиента (Telegram не скрывает её без явного
+`ReplyKeyboardRemove`, который конвейер отправляет только при смене состояния), а активное
+inline-меню «⏭ Пропустить» не удаляется и его кнопка продолжает работать. Фолбэк
+`Input`/`Callback`/`Button` в этих состояниях не менялся.
+
+Известное ограничение: `/register` в чате без учителя (особенность существующего перехода
+`/start` из `AWAITING_REGISTRATION_NAME` в `ACTIVE`) всё ещё получает «Вы уже зарегистрированы»:
+решение принимается по состоянию, без запроса учителя (как и в `RegisterCmdActiveTransition`).
+Исправление перехода вне scope #129.
+
 ### StateMachineConfig (`application/config`)
 Тонкая точка сборки: `@Bean stateMachine(Map<ChatState, ActionResult> defaultResponses,
-List<TransitionRegistrar> transitionRegistrars)` создаёт `StateMachine` из карты дефолтных
-ответов, вызывает `register(...)` у каждого конфигуратора из списка и после регистрации проверяет
-`isReady()` (при неготовности — `IllegalStateException`). Полноту карты в точке сборки НЕ проверяет
-(она гарантирована при создании бина). Прямых регистраций `on*` и приватных
+UnmatchedCommandResponder unmatchedCommandResponder, List<TransitionRegistrar>
+transitionRegistrars)` создаёт `StateMachine` из карты дефолтных ответов и контракта
+контекстного ответа на команды (#129), вызывает `register(...)` у каждого конфигуратора из
+списка и после регистрации проверяет `isReady()` (при неготовности — `IllegalStateException`).
+Контекстный ответ — не переход и в число переходов не попадает. Полноту карты в точке сборки НЕ
+проверяет (она гарантирована при создании бина). Прямых регистраций `on*` и приватных
 масс-методов в точке сборки нет; список конфигураторов Spring собирает автоматически.
 
 Регистрация переходов разнесена по 11 конфигураторам в пакете `application/config/flow`,
@@ -317,6 +373,12 @@ Spring-бины; регистрируемые под несколькими кл
 - `Callbacks` — префиксы и payload колбэков (`"student"`, `"action"`, `"pos"`, `"level"`,
   `"translation"`, `"own"`, `"onboarding"`, `"lesson"` (`"resume"`/`"finish"`), ...)
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/account"`, `"/cancel"`, ...)
+- `MenuCommands` — единый источник набора команд нативного меню (`MenuCommand(command,
+  description)` + `contains(String)`), issue #129
+- `ContextualCommandResponder` (`@Component`) — правило контекстного ответа на команду меню без
+  перехода (`UnmatchedCommandResponder`): `INITIAL`/`AWAITING_REGISTRATION_NAME` и неизвестные
+  команды → `Optional.empty()`, `/register` → `ALREADY_REGISTERED`, остальные команды меню →
+  `TextResponse(COMMAND_AVAILABLE_FROM_MAIN_MENU.formatted(cmd))`
 - `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений.» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
   `CallbackData.of(...).raw()` (симметрично разбору); при превышении лимита Telegram
@@ -358,7 +420,9 @@ Spring-бины; регистрируемые под несколькими кл
   `truncateText` до лимита Telegram 4096 символов (code-point-aware, без разрыва суррогатной пары);
   caption у `SendDocument` не обрезается (non-goal).
 - `BotCommands` — публичные команды нативного Telegram-меню (включая `/account` «Личный кабинет»);
-  `BotInitializer` регистрирует их через `SetMyCommands` (ошибка — log warn, не ломает стартап)
+  список строится из единого источника `view.MenuCommands` (11 команд с прежними порядком и
+  описаниями, #129); `BotInitializer` регистрирует их через `SetMyCommands` (ошибка — log warn,
+  не ломает стартап)
 - `ResponseSender` — порт исходящих вызовов конвейера: `Message send(SendMessage)`,
   `void send(SendDocument)`, `void edit(EditMessageText)`, `void delete(DeleteMessage)`, каждый
   `throws TelegramApiException`. `EnglishTutorBot` отправляет все ответы конвейера только через порт.
@@ -452,7 +516,12 @@ Spring-бины; регистрируемые под несколькими кл
 `LevelCbAwaitingStudentLevelTransition`, `BackCb`/`LevelCb` из `awaitingstudentlevelchange`,
 `SendMessageConverterTest`, `BotCommandsTest`, `WordViewTest`, `TopicFlowTransitionTest`,
 `StartCmdTransitionTest`, `ActiveLessonSupportTest`, `FinishLessonTransitionTest`,
-`LessonCbTransitionTest`, `MenuViewTest`, `LessonViewTest`.
+`LessonCbTransitionTest`, `MenuViewTest`, `LessonViewTest`, контекстные команды #129:
+`ContextualCommandResponderTest` (правило responder'а), `StateMachineCommandFallbackTest`
+(ветка `Action.Command`, приоритет перехода, NPE, неизменность чата),
+`ContextualCommandMatrixTest` (исчерпывающая матрица 30 состояний × 11 команд, регистрационные
+состояния, неизвестные команды), `BotCommandsMenuSourceTest` (единый источник меню),
+`StateMachineViewImportGuardTest` (импортные границы `application`/`view`).
 
 In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
 - `BotE2eTestBase` — наследует промежуточную базу `BotEnabledIntegrationTestBase` (а та —
@@ -467,7 +536,10 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   `BotDbInspector` (JDBC-чтение `chat` и таблиц в обход JPA-кэшей)
 - сценарии: `BotE2eContextTest` (smoke), `RegistrationE2ETest`, `AddStudentE2ETest`,
   `StartCommandResetE2ETest`, `LessonWordE2ETest`, `ExerciseGenerationE2ETest`,
-  `ActiveLessonRecoveryE2ETest` (восстановление/завершение активного урока, #133)
+  `ActiveLessonRecoveryE2ETest` (восстановление/завершение активного урока, #133),
+  `ContextualCommandE2ETest` (контекстный ответ на команду меню, #129: меню ученика, урок,
+  `/register`, восстановление через `/start`, тематическая тема, неизвестные команды,
+  регистрационные состояния)
 
 Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/cucumber/`
 и `src/test/resources/features/`):
