@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.application.config.flow;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelCmdTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.cancel.CancelRule;
@@ -14,7 +15,6 @@ import com.hydroyura.eta.chatbot.domain.chat.ContextKey;
 import com.hydroyura.eta.chatbot.view.Commands;
 import com.hydroyura.eta.chatbot.view.admin.AdminView;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
-import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -35,6 +35,8 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
 
     private final ActiveMenuSupport activeMenuSupport;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     @Override
     public void register(StateMachine stateMachine) {
         var noCancel = new NoCancelCmdTransition();
@@ -42,7 +44,7 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
         CancelScreenRenderer initialRenderer = chat -> new ActionResult.TextResponse(WELCOME);
         CancelScreenRenderer activeRenderer = activeMenuSupport::render;
         CancelScreenRenderer lessonRenderer = chat -> LessonView.lessonKeyboard(LESSON_INSTRUCTION);
-        CancelScreenRenderer studentOptionsRenderer = chat -> StudentView.optionsFresh(
+        CancelScreenRenderer studentOptionsRenderer = chat -> studentOptionsSupport.optionsFresh(chat,
                 chat.getOrDefault(ContextKey.SELECTED_STUDENT_NAME, String.class, "?"));
         CancelScreenRenderer studentDetailsRenderer = chat -> StudentSupport.studentDetailsFresh(studentQuery, chat);
         CancelScreenRenderer adminRenderer = chat -> AdminView.menu();

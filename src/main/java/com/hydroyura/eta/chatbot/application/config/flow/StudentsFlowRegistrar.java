@@ -6,6 +6,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.NewStudentTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentdelete.BackCbAwaitingStudentDeleteTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentdelete.DeleteConfirmCbAwaitingStudentDeleteTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingstudentlevel.LevelCbAwaitingStudentLevelTransition;
@@ -85,6 +86,8 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
 
     private final GenerateDictionaryPdf generateDictionaryPdf;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     @Override
     public void register(StateMachine stateMachine) {
         var newStudentTransition = new NewStudentTransition();
@@ -96,7 +99,7 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
                 new LevelCbAwaitingStudentLevelTransition(resolver, createStudentWithDictionary, activeMenuSupport));
 
         stateMachine.onCallback(STUDENTS_LIST, Callbacks.STUDENT,
-                new StudentCbStudentsListTransition(resolver, studentQuery));
+                new StudentCbStudentsListTransition(resolver, studentQuery, studentOptionsSupport));
         stateMachine.onCallback(STUDENTS_LIST, Callbacks.BACK, new BackCbStudentsListTransition(activeMenuSupport));
         stateMachine.onCommand(STUDENTS_LIST, Commands.NEW, newStudentTransition);
         stateMachine.onCommand(STUDENTS_LIST, Commands.LIST, listCmdStudentsListTransition);
@@ -109,7 +112,7 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
                         activeLessonSupport));
 
         stateMachine.onCallback(STUDENT_DETAILS, Callbacks.DETAILS,
-                new BackCbStudentDetailsTransition(resolver, studentQuery));
+                new BackCbStudentDetailsTransition(resolver, studentQuery, studentOptionsSupport));
         stateMachine.onCallback(STUDENT_DETAILS, Callbacks.LEVEL_CHANGE, new LevelChangeCbStudentDetailsTransition());
         stateMachine.onCallback(STUDENT_DETAILS, Callbacks.STUDENT_DELETE,
                 new DeleteCbStudentDetailsTransition(findActiveLesson));
@@ -127,7 +130,7 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
         stateMachine.onInput(STUDENT_SEARCH,
                 new InputStudentSearchTransition(resolver, studentQuery, chatbotSearchProperties));
         stateMachine.onCallback(STUDENT_SEARCH, Callbacks.STUDENT,
-                new StudentCbStudentSearchTransition(resolver, studentQuery));
+                new StudentCbStudentSearchTransition(resolver, studentQuery, studentOptionsSupport));
         stateMachine.onCallback(STUDENT_SEARCH, Callbacks.BACK, new BackCbStudentSearchTransition(activeMenuSupport));
 
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PAGE,

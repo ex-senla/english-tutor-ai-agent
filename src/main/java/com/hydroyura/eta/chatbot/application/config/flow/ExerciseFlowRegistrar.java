@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic.InputAwaitingCustomTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.InputAwaitingExerciseThematicTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.SkipCbAwaitingExerciseThematicTopicTransition;
@@ -68,6 +69,8 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
 
     private final LlmRateLimitSupport rateLimitSupport;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     @Override
     public void register(StateMachine stateMachine) {
         stateMachine.onCallback(AWAITING_EXERCISE_TYPE, Callbacks.EXERCISE,
@@ -105,22 +108,24 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
                 new PageCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
-                        generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport));
+                        generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
+                        studentOptionsSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(false, exerciseWordSelectionSupport,
-                        generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport));
+                        generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
+                        studentOptionsSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
                 new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,
-                new SelectionBackCbAwaitingExerciseWordSelectionTransition());
+                new SelectionBackCbAwaitingExerciseWordSelectionTransition(studentOptionsSupport));
 
         var exerciseReview = new ExerciseReviewCbExerciseReviewTransition(
                 new ApproveCbExerciseReviewTransition(publishInteractiveExercise, exerciseWordSelectionSupport,
-                        findExercise, generateExercisePdf),
+                        findExercise, generateExercisePdf, studentOptionsSupport),
                 new RemarkCbExerciseReviewTransition());
         stateMachine.onCallback(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW, exerciseReview);
         stateMachine.onInput(AWAITING_EXERCISE_REMARK,
                 new InputAwaitingExerciseRemarkTransition(generateExercise, exerciseWordSelectionSupport,
-                        findExercise, chatbotExerciseGenerationProperties, rateLimitSupport));
+                        findExercise, chatbotExerciseGenerationProperties, rateLimitSupport, studentOptionsSupport));
     }
 }

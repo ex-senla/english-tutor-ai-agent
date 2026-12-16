@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
+import com.hydroyura.eta.shared.api.DomainException;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.EndLessonCommand;
@@ -19,10 +20,13 @@ import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SESSION_KEYS;
@@ -85,6 +89,55 @@ public class ActiveLessonSupport {
                 .map(summary -> new ActiveLesson(summary.lessonId(), summary.studentId(),
                         namesById.get(summary.studentId())))
                 .toList();
+    }
+
+    /**
+     * Активный урок конкретного ученика среди активных уроков учителя текущего Telegram-чата —
+     * единый критерий «есть активный урок» для подписи кнопки меню ученика и решения «начать или
+     * возобновить» в обработчике {@code action:startlesson} (design D2).
+     */
+    public Optional<ActiveLesson> activeLessonOf(Chat chat, StudentId studentId) {
+        return activeLessons(chat).stream()
+                .filter(lesson -> lesson.studentId().equals(studentId))
+                .findFirst();
+    }
+
+    /**
+     * Есть ли активный урок у выбранного в контексте ученика (design D2, D3). Только чтение: чат и
+     * контекст не меняются, уроки не создаются и не завершаются. Нечитаемый {@code SELECTED_STUDENT_ID}
+     * (нет в контексте, пустой, не-UUID или значение неожиданного типа) и {@link DomainException}
+     * резолвера учителя трактуются как «активного урока нет».
+     */
+    public boolean hasActiveLesson(Chat chat) {
+        var studentId = selectedStudentId(chat);
+        if (studentId.isEmpty()) {
+            return false;
+        }
+        try {
+            return activeLessonOf(chat, studentId.get()).isPresent();
+        } catch (DomainException e) {
+            log.warn("Active lesson lookup failed for chat {}: {}", chat.getId().chatId(), e.getMessage());
+            return false;
+        }
+    }
+
+    private Optional<StudentId> selectedStudentId(Chat chat) {
+        String raw;
+        try {
+            raw = chat.get(SELECTED_STUDENT_ID, String.class);
+        } catch (IllegalStateException e) {
+            log.warn("Chat context key {} has unexpected type, treating as no selected student",
+                    SELECTED_STUDENT_ID.getValue());
+            return Optional.empty();
+        }
+        if (!StringUtils.hasText(raw)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new StudentId(UUID.fromString(raw)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     /**

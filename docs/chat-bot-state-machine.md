@@ -10,7 +10,7 @@
 | `AWAITING_STUDENT_NAME` | Ожидание имени нового ученика |
 | `AWAITING_STUDENT_LEVEL` | Выбор CEFR-уровня нового ученика |
 | `STUDENTS_LIST` | Inline-кнопки со списком учеников |
-| `STUDENT_OPTIONS` | Меню действий для выбранного ученика |
+| `STUDENT_OPTIONS` | Меню действий для выбранного ученика; кнопка запуска урока (`action:startlesson`) подписана «▶ Продолжить урок» при активном уроке выбранного ученика, иначе «▶ Start Lesson» (#153) |
 | `STUDENT_DETAILS` | Карточка ученика |
 | `AWAITING_STUDENT_LEVEL_CHANGE` | Выбор нового CEFR-уровня ученика |
 | `AWAITING_STUDENT_DELETE` | Подтверждение удаления ученика |
@@ -92,9 +92,12 @@ AWAITING_EXERCISE_REMARK
 ## Флоу урока: старт, восстановление и завершение (issue #133)
 
 ```
-STUDENT_OPTIONS
+STUDENT_OPTIONS  (подпись кнопки запуска урока: активный урок выбранного ученика есть →
+                  «▶ Продолжить урок», иначе → «▶ Start Lesson»; критерий — ActiveLessonSupport.activeLessonOf,
+                  тот же, что и у обработчика нажатия; callback всегда action:startlesson, #153)
   └─ action:startlesson → активного урока ученика нет → StartLesson → IN_LESSON («Урок начат для …»)
                            активный урок ученика есть → IN_LESSON того же урока («Урок продолжен для …»)
+                           поведение зависит от фактического состояния уроков, а не от подписи кнопки
 
 Глобально (во всех не-INITIAL состояниях):
   ├─ /finishlesson | 🏁 Завершить урок → выбор цели:

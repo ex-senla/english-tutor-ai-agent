@@ -8,7 +8,6 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.CallbackDis
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLesson;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.view.Callbacks;
@@ -18,10 +17,8 @@ import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonAlreadyExistsException;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.lesson.StartLessonCommand;
-import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.List;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
@@ -92,7 +89,7 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
         var studentId = StudentSupport.selectedStudentId(chat);
         var name = chat.getOrDefault(SELECTED_STUDENT_NAME, String.class, "?");
 
-        var activeLesson = activeLessonOf(chat, studentId);
+        var activeLesson = activeLessonSupport.activeLessonOf(chat, studentId);
         if (activeLesson.isPresent()) {
             log.info("Resuming active lesson {} for student {}", activeLesson.get().lessonId(), studentId);
             return activeLessonSupport.resume(chat, activeLesson.get(), messageId);
@@ -108,18 +105,12 @@ public class ActionCbStudentOptionsTransition implements Transition<Action.Callb
         } catch (ActiveLessonAlreadyExistsException e) {
             log.warn("Lesson start rejected, active lesson already exists for student {}: {}", studentId,
                     e.getMessage());
-            var resumed = activeLessonOf(chat, studentId);
+            var resumed = activeLessonSupport.activeLessonOf(chat, studentId);
             if (resumed.isPresent()) {
                 return activeLessonSupport.resume(chat, resumed.get(), messageId);
             }
             return new ActionResult.TextResponse(LESSON_NOT_AVAILABLE);
         }
-    }
-
-    private Optional<ActiveLesson> activeLessonOf(Chat chat, StudentId studentId) {
-        return activeLessonSupport.activeLessons(chat).stream()
-                .filter(lesson -> lesson.studentId().equals(studentId))
-                .findFirst();
     }
 
     private ActionResult studentsListEdit(Chat chat, int messageId) {

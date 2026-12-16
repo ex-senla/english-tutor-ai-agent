@@ -48,7 +48,7 @@ public final class StudentSupport {
      * показывает «Ученик не найден или удалён» и актуальный список, не засоряя контекст.
      */
     public static ActionResult selectStudentOrNotFound(ChatTeacherResolver resolver, StudentQuery studentQuery,
-            Chat chat, String studentId, int messageId) {
+            StudentOptionsSupport optionsSupport, Chat chat, String studentId, int messageId) {
         var studentIds = resolver.studentIds(chat.getId().chatId());
         var students = studentQuery.findStudentsByIds(studentIds);
 
@@ -64,6 +64,6 @@ public final class StudentSupport {
         chat.put(SELECTED_STUDENT_ID, studentId);
         chat.put(SELECTED_STUDENT_NAME, selected.get().name());
         chat.updateState(ChatState.STUDENT_OPTIONS);
-        return StudentView.options(messageId, selected.get().name());
+        return optionsSupport.options(chat, messageId, selected.get().name());
     }
 }

@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -10,7 +11,6 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseReviewView;
-import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
@@ -48,6 +48,8 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
 
     private final LlmRateLimitSupport rateLimitSupport;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
         if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
@@ -82,7 +84,7 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
             chat.removeAll(EXERCISE_FLOW_KEYS);
             chat.removeAll(WORD_SELECTION_KEYS);
             chat.updateState(ChatState.STUDENT_OPTIONS);
-            return new ActionResult.TextWithInlineKeyboard(message, StudentView.optionsKeyboard());
+            return new ActionResult.TextWithInlineKeyboard(message, studentOptionsSupport.keyboard(chat));
         }
         chat.updateState(ChatState.EXERCISE_REVIEW);
         return ExerciseReviewView.reviewWithMessage(previous, message);

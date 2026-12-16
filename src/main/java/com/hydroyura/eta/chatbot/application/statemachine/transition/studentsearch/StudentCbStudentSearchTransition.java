@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch;
 
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -16,9 +17,11 @@ public class StudentCbStudentSearchTransition implements Transition<Action.Callb
 
     private final StudentQuery studentQuery;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        return StudentSupport.selectStudentOrNotFound(resolver, studentQuery, chat, callback.payload(),
-                callback.messageId());
+        return StudentSupport.selectStudentOrNotFound(resolver, studentQuery, studentOptionsSupport, chat,
+                callback.payload(), callback.messageId());
     }
 }

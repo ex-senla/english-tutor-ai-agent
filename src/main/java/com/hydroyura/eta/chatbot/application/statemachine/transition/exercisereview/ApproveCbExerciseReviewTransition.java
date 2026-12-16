@@ -1,12 +1,12 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview;
 
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
-import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
@@ -41,12 +41,16 @@ public class ApproveCbExerciseReviewTransition implements Transition<Action.Call
 
     private final GenerateExercisePdf generateExercisePdf;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     public ApproveCbExerciseReviewTransition(PublishInteractiveExercise publishInteractiveExercise,
-            ExerciseWordSelectionSupport support, FindExercise findExercise, GenerateExercisePdf generateExercisePdf) {
+            ExerciseWordSelectionSupport support, FindExercise findExercise, GenerateExercisePdf generateExercisePdf,
+            StudentOptionsSupport studentOptionsSupport) {
         this.publishInteractiveExercise = publishInteractiveExercise;
         this.support = support;
         this.findExercise = findExercise;
         this.generateExercisePdf = generateExercisePdf;
+        this.studentOptionsSupport = studentOptionsSupport;
     }
 
     @Override
@@ -76,10 +80,10 @@ public class ApproveCbExerciseReviewTransition implements Transition<Action.Call
                             EXERCISE_PDF_CAPTION),
                     new ActionResult.SendDocument(bundle.answers().fileName(), bundle.answers().content(),
                             EXERCISE_ANSWERS_PDF_CAPTION));
-            return new ActionResult.SendDocuments(documents, publishedText, StudentView.optionsKeyboard());
+            return new ActionResult.SendDocuments(documents, publishedText, studentOptionsSupport.keyboard(chat));
         } catch (PdfRenderException e) {
             log.warn("Exercise PDF generation failed for exercise {}: {}", exerciseId, e.getMessage());
-            return new ActionResult.TextWithInlineKeyboard(publishedText, StudentView.optionsKeyboard());
+            return new ActionResult.TextWithInlineKeyboard(publishedText, studentOptionsSupport.keyboard(chat));
         }
     }
 

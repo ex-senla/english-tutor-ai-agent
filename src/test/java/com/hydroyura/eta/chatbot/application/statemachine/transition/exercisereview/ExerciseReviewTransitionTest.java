@@ -2,6 +2,8 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.exercisere
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsTestFixture;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexerciseremark.InputAwaitingExerciseRemarkTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -9,6 +11,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
@@ -26,10 +29,14 @@ import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
 import com.hydroyura.eta.generator.api.document.ExercisePdfDocument;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import com.hydroyura.eta.generator.api.document.PdfRenderException;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
+import com.hydroyura.eta.student.api.student.StudentId;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -46,6 +53,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ExerciseReviewTransitionTest {
+
+    private static final StudentId STUDENT_ID = new StudentId(
+            UUID.fromString("00000000-0000-0000-0000-000000000001"));
 
     @Test
     void approveShouldPublishAndSendPdfAndResetToStudentOptions() {
@@ -67,10 +77,11 @@ class ExerciseReviewTransitionTest {
                 new ExercisePdfDocument("exercise.pdf", new byte[]{1}),
                 new ExercisePdfDocument("answers.pdf", new byte[]{2})));
 
-        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf)
-                .transit(chat, Action.callback("exreview:approve", 1));
+        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf,
+                optionsSupport(false)).transit(chat, Action.callback("exreview:approve", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
         assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isNull();
         assertThat(chat.getStringSet(WORD_SELECTION)).isNull();
         assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
@@ -82,6 +93,82 @@ class ExerciseReviewTransitionTest {
                 com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExerciseCommand.class);
         verify(publish).execute(captor.capture());
         assertThat(captor.getValue().exerciseId()).isEqualTo(previousId);
+    }
+
+    @Test
+    void approveShouldRenderContinueLessonLabelWhenStudentHasActiveLesson() {
+        var publish = mock(PublishInteractiveExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var generateExercisePdf = mock(GenerateExercisePdf.class);
+
+        when(publish.execute(any())).thenReturn(new PublishedInteractiveExercise(
+                "http://localhost:8080/exercises/tok"));
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWords(any())).thenReturn(List.of());
+        var chat = reviewChat();
+        when(findExercise.findById(any())).thenReturn(Optional.of(exercise()));
+        when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
+                new ExercisePdfDocument("exercise.pdf", new byte[]{1}),
+                new ExercisePdfDocument("answers.pdf", new byte[]{2})));
+
+        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf,
+                optionsSupport(true)).transit(chat, Action.callback("exreview:approve", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
+        assertThat(StudentOptionsTestFixture.lessonButtonCallbackData(result)).isEqualTo("action:startlesson");
+        assertThat(chat.contextView()).containsOnlyKeys(SELECTED_STUDENT_ID.getValue(),
+                SELECTED_STUDENT_NAME.getValue());
+    }
+
+    @Test
+    void approveShouldRenderStartLessonLabelOnPdfError() {
+        var publish = mock(PublishInteractiveExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var generateExercisePdf = mock(GenerateExercisePdf.class);
+
+        when(publish.execute(any())).thenReturn(new PublishedInteractiveExercise(
+                "http://localhost:8080/exercises/tok"));
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWords(any())).thenReturn(List.of());
+        var chat = reviewChat();
+        when(findExercise.findById(any())).thenReturn(Optional.of(exercise()));
+        when(generateExercisePdf.execute(any())).thenThrow(new PdfRenderException("PDF down"));
+
+        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf,
+                optionsSupport(false)).transit(chat, Action.callback("exreview:approve", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+    }
+
+    @Test
+    void approveShouldRenderContinueLessonLabelOnPdfErrorWhenStudentHasActiveLesson() {
+        var publish = mock(PublishInteractiveExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var generateExercisePdf = mock(GenerateExercisePdf.class);
+
+        when(publish.execute(any())).thenReturn(new PublishedInteractiveExercise(
+                "http://localhost:8080/exercises/tok"));
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWords(any())).thenReturn(List.of());
+        var chat = reviewChat();
+        when(findExercise.findById(any())).thenReturn(Optional.of(exercise()));
+        when(generateExercisePdf.execute(any())).thenThrow(new PdfRenderException("PDF down"));
+
+        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf,
+                optionsSupport(true)).transit(chat, Action.callback("exreview:approve", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
     }
 
     @Test
@@ -107,7 +194,7 @@ class ExerciseReviewTransitionTest {
 
         var chat = reviewChat();
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport());
+                allowingSupport(), optionsSupport(false));
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -136,7 +223,7 @@ class ExerciseReviewTransitionTest {
         when(findExercise.findById(previousId)).thenReturn(Optional.of(exercise()));
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport());
+                allowingSupport(), optionsSupport(false));
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -144,6 +231,66 @@ class ExerciseReviewTransitionTest {
         assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isEqualTo(previousId);
         assertThat(result).isInstanceOf(ActionResult.TextMessages.class);
         assertThat(((ActionResult.TextMessages) result).messages().get(0).text()).contains("ошибка генерации");
+    }
+
+    @Test
+    void remarkInputWithoutPreviousReviewShouldRenderStartLessonLabel() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("ошибка генерации");
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        when(generate.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
+        when(findExercise.findById(any())).thenReturn(Optional.empty());
+        var chat = reviewChat();
+
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false));
+
+        var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo("ошибка генерации"));
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+        assertThat(chat.contextView()).containsOnlyKeys(SELECTED_STUDENT_ID.getValue(),
+                SELECTED_STUDENT_NAME.getValue());
+    }
+
+    @Test
+    void remarkInputWithoutPreviousReviewShouldRenderContinueLessonLabelWhenStudentHasActiveLesson() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("ошибка генерации");
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        when(generate.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
+        when(findExercise.findById(any())).thenReturn(Optional.empty());
+        var chat = reviewChat();
+
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(true));
+
+        var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
+        assertThat(chat.contextView()).containsOnlyKeys(SELECTED_STUDENT_ID.getValue(),
+                SELECTED_STUDENT_NAME.getValue());
+    }
+
+    private static StudentOptionsSupport optionsSupport(boolean hasActiveLesson) {
+        var builder = StudentOptionsTestFixture.chat(1L).student(STUDENT_ID, "Anna");
+        if (hasActiveLesson) {
+            builder.activeLesson(STUDENT_ID, LessonId.generate());
+        }
+        return builder.build();
     }
 
     private Chat reviewChat() {

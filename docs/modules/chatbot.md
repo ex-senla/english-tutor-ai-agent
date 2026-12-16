@@ -407,10 +407,13 @@ Spring-бины; регистрируемые под несколькими кл
   цель ищется только среди `activeLessons(chat)`, иначе — `⚠️ Урок уже завершён или недоступен`
   без изменения состояния и контекста; неизвестный sub-action → `USE_BUTTONS_BELOW`. Cleanup —
   `callback.messageId()`.
-- `ActionCbStudentOptionsTransition` (`action:startlesson`): при наличии активного урока ученика в
-  `activeLessons(chat)` — `resume` без вызова `StartLesson`; при гонке
-  `ActiveLessonAlreadyExistsException` — повторный поиск и `resume`, иначе `LESSON_NOT_AVAILABLE`.
-  Урок чужого учителя не возобновляется; подпись `▶ Start Lesson` не меняется.
+- `ActionCbStudentOptionsTransition` (`action:startlesson`): при наличии активного урока ученика
+  (общий критерий `ActiveLessonSupport.activeLessonOf(chat, studentId)`) — `resume` без вызова
+  `StartLesson`; при гонке `ActiveLessonAlreadyExistsException` — повторный поиск и `resume`,
+  иначе `LESSON_NOT_AVAILABLE`. Урок чужого учителя не возобновляется. Подпись кнопки
+  `action:startlesson` в меню ученика динамическая (см. раздел «Динамическая подпись кнопки урока
+  в меню ученика (issue #153)»): «▶ Продолжить урок» при активном уроке выбранного ученика, иначе
+  «▶ Start Lesson»; критерий общий с обработчиком.
 - `ActiveMenuSupport` при каждом рендере передаёт активные уроки в `MenuView`: меню всегда
   `TextWithInlineKeyboard` с двумя рядами быстрых кнопок (#128); пусто → прежний заголовок
   байт-в-байт + быстрые кнопки; есть уроки → `TextWithInlineKeyboard` со строками
@@ -418,6 +421,38 @@ Spring-бины; регистрируемые под несколькими кл
   `lesson:finish:<id>` выше быстрых кнопок, с сохранением `cleanupMessageId`.
 - `StartCmdTransition` (`/start`): удаляет только `WORD_FLOW_KEYS` (незавершённое слово), переводит
   чат в `ACTIVE` и рендерит главное меню учителя чата; урок не завершается и не создаётся.
+
+### Динамическая подпись кнопки урока в меню ученика (issue #153)
+
+- **Единый критерий.** `ActiveLessonSupport.activeLessonOf(chat, studentId)` (перенесён из
+  `ActionCbStudentOptionsTransition.startLesson`) ищет активный урок ученика среди
+  `activeLessons(chat)` (ученики учителя чата, имя найдено); его вызывают и обработчик
+  `action:startlesson`, и определение подписи — «подпись ⇔ действие» гарантировано кодом.
+  `ActiveLessonSupport.hasActiveLesson(chat)` — только чтение контекста: `SELECTED_STUDENT_ID`
+  нет/пустой/не-UUID/значение неожиданного типа → WARN и `false`; `DomainException` резолвера
+  учителя → WARN и `false`; прочие исключения не гасятся. Чат, контекст и уроки не меняются.
+- **Шов рендера `StudentOptionsSupport`** (`application/statemachine/transition`):
+  `options(chat, messageId, name)`, `optionsFresh(chat, name)`, `keyboard(chat)` вызывают
+  `StudentView` с `hasActiveLesson(chat)`. Через шов идут все точки рендера меню ученика:
+  `StudentSupport.selectStudentOrNotFound` (`/list`, `/find`), `BackCbStudentDetailsTransition`,
+  `SelectionBackCbAwaitingExerciseWordSelectionTransition`, `GenerateCbAwaitingExerciseWordSelectionTransition`
+  (лимит LLM и ошибка генерации), `ApproveCbExerciseReviewTransition` (с PDF и ошибка PDF),
+  `InputAwaitingExerciseRemarkTransition` (ревью недоступно), `CancelFlowRegistrar` (`/cancel` из
+  состояний упражнений).
+- **View.** `StudentView.optionsKeyboard(boolean)`, `options(int, String, boolean)`,
+  `optionsFresh(String, boolean)`; беспараметрических вариантов нет. Первая кнопка — `lessonButton(boolean)`
+  (`Buttons.CONTINUE_LESSON` = «▶ Продолжить урок», U+25B6 без VS16 / `Buttons.START_LESSON`), callback
+  всегда `action:startlesson`; остальные 4 ряда и их порядок не изменились. Экран итога
+  `LessonView.finishMenuWithKeyBoard` не меняется (остаётся «▶ Start Lesson» и 4 кнопки).
+- **Устаревшие кнопки.** Поведение нажатия зависит от фактического состояния (D7): старая
+  «▶ Start Lesson» при идущем уроке возобновляет его, старая «▶ Продолжить урок» после завершения
+  создаёт новый урок либо даёт `LESSON_NOT_AVAILABLE`.
+- **Эталоны и производительность.** Переходов 236 (без изменений); `ScreenCatalog` — ключи
+  `StudentView#optionsKeyboard(boolean)`, `options(int,String,boolean)`, `optionsFresh(String,boolean)`
+  (фабрик 69); один рендер меню ученика — 4 SQL-запроса (teacher по chatId, id учеников, активные
+  уроки, имена), без N+1. Тесты: `StudentViewTest`, `ActiveLessonSupportTest`,
+  `StudentOptionsSupportTest`, `ActionCbStudentOptionsTransitionTest`, `StateMachineCancelTest`,
+  `ActiveLessonSupportQueryCountTest`, `DynamicLessonButtonE2ETest`.
 
 ### Быстрые кнопки главного меню (issue #128)
 
@@ -460,7 +495,9 @@ Spring-бины; регистрируемые под несколькими кл
 «…и ещё N», подписи через `ViewUtils.truncateButtonLabel`; ниже — два ряда быстрых кнопок
 `mainmenu:*` (#128); навигация также доступна через нативное Telegram-меню команд),
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
-клавиатуры уровней CEFR, `optionsKeyboard()`, кнопка «🗑 Удалить ученика» в карточке,
+клавиатуры уровней CEFR, `optionsKeyboard(boolean)` / `options(int,String,boolean)` /
+`optionsFresh(String,boolean)` с кнопкой `▶ Продолжить урок` (`Buttons.CONTINUE_LESSON`) при активном
+уроке выбранного ученика или `▶ Start Lesson` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
 `StudentDictionaryView` (меню «Словарь»:
 пагинация, кнопка «↺» только для LEARNED, кнопка «📄 Экспорт в PDF» над «Назад» при непустом
@@ -599,7 +636,7 @@ Spring-бины; регистрируемые под несколькими кл
   кнопки ниже», стикер-подсказка, push-уведомления `BotNotifier`, индикаторы «⏳ …»).
 - **F1:** ответы об ошибке/валидации/LLM-лимите с собственной inline-клавиатурой или со сменой
   состояния считаются заменой экрана (R4): ошибка генерации/лимит → `STUDENT_OPTIONS` с
-  `StudentView.optionsKeyboard()`, лимит/валидация «Своей темы» → `customPrompt` с кнопкой
+  `StudentView.optionsKeyboard(boolean)` (через `StudentOptionsSupport`), лимит/валидация «Своей темы» → `customPrompt` с кнопкой
   отмены, ошибка регенерации → ревью с клавиатурой. R8 действует только для ответов без
   клавиатуры и без смены состояния; иное прочтение нарушило бы R1 (два меню в чате).
 - **Fail-soft (D6):** удаление (шаг `deleteStaleMessages`) — одна попытка на id, `catch (Exception)`
