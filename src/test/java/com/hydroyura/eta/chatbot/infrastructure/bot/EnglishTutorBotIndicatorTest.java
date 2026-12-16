@@ -32,7 +32,7 @@ class EnglishTutorBotIndicatorTest {
     void setUp() {
         bot = new EnglishTutorBot("test-token", "test-bot", mock(ChatService.class), mock(UpdateParser.class),
                 mock(SendMessageConverter.class), mock(StateMachine.class), mock(ResponseSender.class),
-                new BotErrorMapper(), mock(BotHealthMetrics.class));
+                new BotErrorMapper(), mock(BotHealthMetrics.class), mock(CommandMenuSynchronizer.class));
     }
 
     @Test

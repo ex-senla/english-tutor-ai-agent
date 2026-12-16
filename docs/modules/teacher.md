@@ -30,11 +30,19 @@
 | `CompleteOnboarding` | `void execute(TeacherId)` |
 | `CreateStudentWithDictionary` | `StudentId execute(CreateStudentWithDictionaryCommand)` |
 | `FindTeacher` | `findByTelegramChatId(Long) → Optional<TeacherId>`<br>`getStudentIds(Long chatId) → Set<StudentId>` |
-| `TeacherDirectory` | `findById(TeacherId)`, `findAll()`, `findByIds(Set<TeacherId>)`, `findTelegramChatId(TeacherId)`, `getStudentIds(TeacherId)` — лёгкие read-проекции без загрузки коллекций (без N+1) |
+| `TeacherDirectory` | `findById(TeacherId)`, `findAll()`, `findByIds(Set<TeacherId>)`, `findTelegramChatId(TeacherId)`, `findAllTelegramChats()`, `getStudentIds(TeacherId)` — лёгкие read-проекции без загрузки коллекций (без N+1) |
 
 `FindTeacher.getStudentIds(chatId)` и `findByTelegramChatId(chatId)` разрешают `TeacherId` скалярным
 запросом по `teacher_identifier` (без загрузки агрегата `Teacher` с коллекциями); `getStudentIds` затем
 читает ID учеников нативным скаляром по `teacher_student`.
+
+`TeacherDirectory.findAllTelegramChats()` (#148) возвращает `List<TeacherTelegramChat(TeacherId,
+long chatId, boolean admin)>` — все строки `teacher_identifier` с `identifier_type = TELEGRAM`
+одним JPQL-запросом с проекцией `TeacherChatRow(UUID, String, boolean)` и `ORDER BY t.id`
+(без N+1). Контракт: возвращаются только строки с валидным числовым `chatId`; строка с
+нечисловым значением пропускается с WARN-логом (в сообщении только `teacherId`, без значения
+идентификатора), остальные возвращаются, метод не бросает — одна повреждённая строка не отменяет
+старт-сверку меню остальных чатов (design D6).
 
 ### RegisterTeacher
 - Перед созданием преподавателя выполняет пред-чек `TeacherRepository.findByIdentifier(TELEGRAM, chatId)`;
@@ -103,9 +111,13 @@
   `TeacherDataRepository` (`findWithChildren`/`findByIdentifier` — `LEFT JOIN FETCH` коллекций),
   `TeacherJpaMapper` (diff-sync идентификаторов) и `JpaTeacherRepository`.
 - Read-проекции: `findInfoById` (точечная конструкторная проекция `TeacherRow` по PK),
-  `findInfosByIds` (один `IN`-запрос по набору `TeacherId`) и `findIdByIdentifier` (скалярный
-  `teacher_identifier.teacher_id`). `TeacherDirectory.findById` использует точечную проекцию,
-  `TeacherDirectory.findByIds` возвращает `Map<TeacherId, TeacherInfo>` одним `IN`-запросом.
+  `findInfosByIds` (один `IN`-запрос по набору `TeacherId`), `findIdByIdentifier` (скалярный
+  `teacher_identifier.teacher_id`) и `findAllTelegramChats` (один JPQL с join `teacher_identifier`
+  по `TELEGRAM`, проекция `TeacherChatRow`, `ORDER BY t.id`). `TeacherDirectory.findById` использует
+  точечную проекцию, `TeacherDirectory.findByIds` возвращает `Map<TeacherId, TeacherInfo>` одним
+  `IN`-запросом. `JpaTeacherRepository.findAllTelegramChats()` парсит `chatId` построчно
+  (`Long.parseLong` в `try/catch NumberFormatException`): нечисловое значение → WARN с `teacherId`,
+  строка пропускается, метод не бросает.
 
 ## Оптимистическая блокировка и диффинг (issue #71)
 

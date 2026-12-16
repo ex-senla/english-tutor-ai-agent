@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.infrastructure.bot.InlineMenuPolicy.MenuTrackin
 import java.util.List;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.chatbot.view.Commands;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -54,12 +55,14 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
     private final BotHealthMetrics botHealthMetrics;
 
+    private final CommandMenuSynchronizer commandMenuSynchronizer;
+
     public EnglishTutorBot(@Value("${telegram.bot.token}") String botToken,
             @Value("${telegram.bot.username}") String botUsername,
             ChatService chatService, UpdateParser updateParser,
             SendMessageConverter converter, StateMachine stateMachine,
             ResponseSender responseSender, BotErrorMapper botErrorMapper,
-            BotHealthMetrics botHealthMetrics) {
+            BotHealthMetrics botHealthMetrics, CommandMenuSynchronizer commandMenuSynchronizer) {
         super(botToken);
         this.botUsername = botUsername;
         this.chatService = chatService;
@@ -69,6 +72,7 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
         this.responseSender = responseSender;
         this.botErrorMapper = botErrorMapper;
         this.botHealthMetrics = botHealthMetrics;
+        this.commandMenuSynchronizer = commandMenuSynchronizer;
     }
 
     @Override
@@ -168,8 +172,28 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
                 chat.put(ACTIVE_INLINE_MENU_ID, sentMenuId);
                 saveTrackingFailSoft(chat, chatId);
             }
+
+            // 10. синхронизировать нативное меню команд после доставки ответа на /start (fail-soft, #148)
+            syncCommandMenuAfterStart(parsedAction, chatId);
         } catch (Exception e) {
             handleError(e, chat, chatId);
+        }
+    }
+
+    /**
+     * Синхронизирует нативное меню команд для чата после успешной обработки и доставки ответа на
+     * точный {@code /start} (design D7, #148). {@code /start@<bot>} и {@code /start <payload>} не
+     * совпадают с {@link Commands#START} и меню не синхронизируют (принятое ограничение F6).
+     * Сбой синхронизации локален (WARN) и не влияет на уже доставленный ответ.
+     */
+    private void syncCommandMenuAfterStart(Action parsedAction, Long chatId) {
+        if (!(parsedAction instanceof Action.Command command) || !Commands.START.equals(command.command())) {
+            return;
+        }
+        try {
+            commandMenuSynchronizer.syncChat(chatId);
+        } catch (Exception e) {
+            log.warn("chatId={}: failed to sync command menu: {}", chatId, e.getMessage());
         }
     }
 

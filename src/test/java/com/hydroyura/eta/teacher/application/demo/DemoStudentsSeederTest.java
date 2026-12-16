@@ -14,6 +14,7 @@ import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherTelegramChat;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -101,6 +102,11 @@ class DemoStudentsSeederTest {
             @Override
             public Optional<Long> findTelegramChatId(TeacherId id) {
                 return Optional.empty();
+            }
+
+            @Override
+            public List<TeacherTelegramChat> findAllTelegramChats() {
+                return List.of();
             }
 
             @Override

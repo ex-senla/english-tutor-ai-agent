@@ -4,17 +4,21 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherTelegramChat;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import jakarta.persistence.EntityManager;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Repository
 public class JpaTeacherRepository implements TeacherRepository {
 
@@ -95,6 +99,26 @@ public class JpaTeacherRepository implements TeacherRepository {
     public Optional<Long> findTelegramChatId(TeacherId id) {
         return dataRepository.findIdentifierValue(id.value(), IdentifierType.TELEGRAM)
                 .map(TeacherJpaMapper::parseLong);
+    }
+
+    /**
+     * Читает привязанные Telegram-чаты учителей. Строки с некорректным (нечисловым) значением
+     * идентификатора пропускаются с WARN (только {@code teacherId}), остальные возвращаются —
+     * одна повреждённая строка не отменяет старт-сверку меню остальных чатов (design D6, #148).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<TeacherTelegramChat> findAllTelegramChats() {
+        var chats = new ArrayList<TeacherTelegramChat>();
+        for (var row : dataRepository.findAllTelegramChats(IdentifierType.TELEGRAM)) {
+            try {
+                chats.add(new TeacherTelegramChat(new TeacherId(row.teacherId()), Long.parseLong(row.chatId()),
+                        row.admin()));
+            } catch (NumberFormatException e) {
+                log.warn("Skipping teacher {} with non-numeric TELEGRAM identifier", row.teacherId());
+            }
+        }
+        return chats;
     }
 
     @Override

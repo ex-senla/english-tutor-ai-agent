@@ -4,6 +4,7 @@ import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherTelegramChat;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,11 @@ public class TeacherDirectoryService implements TeacherDirectory {
     @Override
     public Optional<Long> findTelegramChatId(TeacherId id) {
         return teacherRepository.findTelegramChatId(id);
+    }
+
+    @Override
+    public List<TeacherTelegramChat> findAllTelegramChats() {
+        return teacherRepository.findAllTelegramChats();
     }
 
     @Override

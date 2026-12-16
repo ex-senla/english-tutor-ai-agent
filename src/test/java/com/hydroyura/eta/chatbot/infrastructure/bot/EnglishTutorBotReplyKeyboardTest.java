@@ -86,7 +86,8 @@ class EnglishTutorBotReplyKeyboardTest {
         chat = Chat.ofDefaults(new ChatId(CHAT_ID));
 
         bot = new EnglishTutorBot("test-token", "test-bot", chatService, updateParser, converter, stateMachine,
-                responseSender, new BotErrorMapper(), mock(BotHealthMetrics.class));
+                responseSender, new BotErrorMapper(), mock(BotHealthMetrics.class), mock(
+                        CommandMenuSynchronizer.class));
 
         when(chatService.getOrCreate(anyLong())).thenReturn(chat);
         when(updateParser.parseUpdate(any())).thenReturn(Optional.of(new Action.Input("hello")));

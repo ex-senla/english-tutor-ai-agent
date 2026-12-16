@@ -124,7 +124,7 @@ class ContextualCommandMatrixTest {
     @BeforeEach
     void setUp() {
         stateMachine = harness.build(defaultResponses);
-        menuCommands = BotCommands.list().stream().map(BotCommand::getCommand).toList();
+        menuCommands = BotCommands.adminList().stream().map(BotCommand::getCommand).toList();
     }
 
     @Test
