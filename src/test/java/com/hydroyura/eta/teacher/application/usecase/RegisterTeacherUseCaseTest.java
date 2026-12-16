@@ -7,6 +7,7 @@ import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
 import com.hydroyura.eta.teacher.api.teacher.TeacherAlreadyExistsException;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherTelegramChat;
 import com.hydroyura.eta.teacher.application.event.TeacherRegisteredEvent;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
@@ -161,6 +162,15 @@ class RegisterTeacherUseCaseTest {
         public Optional<Long> findTelegramChatId(TeacherId id) {
             return Optional.ofNullable(store.get(id))
                     .map(t -> (Long) t.getIdentifiers().get(IdentifierType.TELEGRAM));
+        }
+
+        @Override
+        public List<TeacherTelegramChat> findAllTelegramChats() {
+            return store.values().stream()
+                    .filter(t -> t.getIdentifiers().get(IdentifierType.TELEGRAM) instanceof Long)
+                    .map(t -> new TeacherTelegramChat(t.getId(),
+                            (Long) t.getIdentifiers().get(IdentifierType.TELEGRAM), t.isAdmin()))
+                    .toList();
         }
 
         @Override

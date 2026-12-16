@@ -3,6 +3,7 @@ package com.hydroyura.eta.teacher.application.usecase;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import com.hydroyura.eta.teacher.api.teacher.TeacherTelegramChat;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,24 @@ class TeacherDirectoryServiceTest {
         when(repository.findTelegramChatId(id)).thenReturn(Optional.of(777L));
 
         assertThat(service.findTelegramChatId(id)).contains(777L);
+    }
+
+    @Test
+    void shouldFindAllTelegramChats() {
+        var id = TeacherId.generate();
+        var chat = new TeacherTelegramChat(id, 777L, true);
+        when(repository.findAllTelegramChats()).thenReturn(List.of(chat));
+
+        assertThat(service.findAllTelegramChats()).containsExactly(chat);
+        verify(repository).findAllTelegramChats();
+    }
+
+    @Test
+    void shouldReturnEmptyTelegramChatsWhenRepositoryEmpty() {
+        when(repository.findAllTelegramChats()).thenReturn(List.of());
+
+        assertThat(service.findAllTelegramChats()).isEmpty();
+        verify(repository).findAllTelegramChats();
     }
 
     @Test

@@ -55,6 +55,27 @@ class TeacherDirectoryQueryCountTest extends PostgresIntegrationTestBase {
     }
 
     @Test
+    void shouldUseConstantQueriesForFindAllTelegramChats() {
+        seedTeacher(1500L, 1);
+        seedTeacher(1501L, 1);
+
+        clearSession();
+        var smallWindow = measureWindow(() -> teacherDirectory.findAllTelegramChats());
+
+        for (long i = 1510L; i < 1510L + 20; i++) {
+            seedTeacher(i, 1);
+        }
+        clearSession();
+        var largeWindow = measureWindow(() -> teacherDirectory.findAllTelegramChats());
+
+        assertThat(largeWindow.prepare()).isEqualTo(smallWindow.prepare());
+        assertThat(largeWindow.queryExecution()).isEqualTo(smallWindow.queryExecution());
+        assertThat(smallWindow.prepare()).isLessThanOrEqualTo(2);
+        assertThat(smallWindow.lazyFetches()).isZero();
+        assertThat(largeWindow.lazyFetches()).isZero();
+    }
+
+    @Test
     void shouldUseScalarQueryForGetStudentIds() {
         var teacher = seedTeacher(800L, 5);
 

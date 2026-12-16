@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.infrastructure.bot.BotInitializer;
+import com.hydroyura.eta.chatbot.infrastructure.bot.CommandMenuSender;
 import com.hydroyura.eta.chatbot.infrastructure.bot.EnglishTutorBot;
 import com.hydroyura.eta.chatbot.infrastructure.bot.ResponseSender;
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotDbInspector;
@@ -42,6 +43,9 @@ public class CucumberE2eHooks {
     private ResponseSender responseSender;
 
     @Autowired
+    private CommandMenuSender commandMenuSender;
+
+    @Autowired
     private WordTranslator wordTranslator;
 
     @Autowired
@@ -70,7 +74,8 @@ public class CucumberE2eHooks {
         assertSingleApplicationContext();
         E2eContextWitness.record(applicationContext);
 
-        Mockito.reset(botInitializer, responseSender, wordTranslator, exerciseGenerator, customTopicValidator);
+        Mockito.reset(botInitializer, responseSender, commandMenuSender, wordTranslator, exerciseGenerator,
+                customTopicValidator);
 
         new TestDatabaseCleaner(transactionManager).clean(jdbcTemplate);
 

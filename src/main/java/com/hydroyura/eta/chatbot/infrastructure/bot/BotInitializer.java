@@ -1,39 +1,38 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot;
 
 import jakarta.annotation.PostConstruct;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.telegram.telegrambots.meta.TelegramBotsApi;
-import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
-import org.telegram.telegrambots.updatesreceivers.DefaultBotSession;
 
-@Slf4j
+/**
+ * Регистрирует бота, отмечает старт сессии в метриках и запускает сверку нативного меню команд
+ * (#148, design D8). Регистрация вынесена за seam {@link BotRegistrar}, чтобы проводка старта
+ * проверялась unit-тестом без сети.
+ */
 @Component
 @ConditionalOnProperty(name = "telegram.bot.enabled", havingValue = "true", matchIfMissing = true)
 public class BotInitializer {
 
     private final EnglishTutorBot bot;
 
+    private final BotRegistrar botRegistrar;
+
     private final BotHealthMetrics botHealthMetrics;
 
-    public BotInitializer(EnglishTutorBot bot, BotHealthMetrics botHealthMetrics) {
+    private final CommandMenuSynchronizer commandMenuSynchronizer;
+
+    public BotInitializer(EnglishTutorBot bot, BotRegistrar botRegistrar, BotHealthMetrics botHealthMetrics,
+            CommandMenuSynchronizer commandMenuSynchronizer) {
         this.bot = bot;
+        this.botRegistrar = botRegistrar;
         this.botHealthMetrics = botHealthMetrics;
+        this.commandMenuSynchronizer = commandMenuSynchronizer;
     }
 
     @PostConstruct
     public void init() throws Exception {
-        var session = new TelegramBotsApi(DefaultBotSession.class).registerBot(bot);
+        var session = botRegistrar.register(bot);
         botHealthMetrics.sessionStarted(session);
-        registerCommandMenu();
-    }
-
-    private void registerCommandMenu() {
-        try {
-            bot.execute(SetMyCommands.builder().commands(BotCommands.list()).build());
-        } catch (Exception e) {
-            log.warn("Failed to register bot command menu: {}", e.getMessage());
-        }
+        commandMenuSynchronizer.syncOnStartup();
     }
 }

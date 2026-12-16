@@ -27,7 +27,8 @@ class BotE2eContextTest extends BotE2eTestBase {
         assertThat(applicationContext.getBeanProvider(org.telegram.telegrambots.starter.TelegramBotInitializer.class)
                 .getIfAvailable()).isNull();
 
-        // app-овый BotInitializer замокан -> @PostConstruct (регистрация бота и SetMyCommands) не выполнялся
+        // app-овый BotInitializer замокан -> @PostConstruct (регистрация бота и сверка меню
+        // через CommandMenuSynchronizer) не выполнялся
         verifyNoInteractions(botInitializer);
     }
 }
