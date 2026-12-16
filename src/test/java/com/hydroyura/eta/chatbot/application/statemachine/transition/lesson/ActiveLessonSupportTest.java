@@ -1,5 +1,9 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.lesson;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
@@ -12,6 +16,7 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.shared.api.DomainException;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.EndLessonCommand;
@@ -25,10 +30,12 @@ import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ADMIN_SELECTED_TEACHER_ID;
@@ -40,9 +47,11 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -180,6 +189,202 @@ class ActiveLessonSupportTest {
             assertThat(inline.keyboard()).hasSize(4);
             assertThat(inline.cleanupMessageId()).isEqualTo(11);
         });
+    }
+
+    @Test
+    void activeLessonOfShouldReturnOnlyRequestedStudentsLesson() {
+        var studentA = StudentId.generate();
+        var studentB = StudentId.generate();
+        var foreign = StudentId.generate();
+        var lessonA = LessonId.generate();
+        var lessonB = LessonId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentA, studentB));
+        when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
+                new ActiveLessonSummary(lessonA, studentA, Instant.parse("2026-01-01T10:00:00Z")),
+                new ActiveLessonSummary(lessonB, studentB, Instant.parse("2026-01-01T10:05:00Z"))));
+        when(studentQuery.findStudentsByIds(any())).thenReturn(List.of(
+                new StudentInfo(studentA, "Анна"), new StudentInfo(studentB, "Борис")));
+        var chat = chat();
+        var contextBefore = chat.contextView();
+
+        var found = support.activeLessonOf(chat, studentA);
+
+        assertThat(found).isPresent();
+        assertThat(found.get().lessonId()).isEqualTo(lessonA);
+        assertThat(found.get().studentId()).isEqualTo(studentA);
+        assertThat(found.get().studentName()).isEqualTo("Анна");
+        assertThat(support.activeLessonOf(chat, foreign)).isEmpty();
+        verify(findActiveLesson, times(2)).findActiveByStudentIds(any());
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+        assertThat(chat.getState()).isEqualTo(ChatState.INITIAL);
+    }
+
+    @Test
+    void hasActiveLessonShouldBeTrueForSelectedStudentWithActiveLesson() {
+        var studentId = seedActiveLesson("Анна");
+        var chat = chat();
+        chat.updateState(ChatState.STUDENT_OPTIONS);
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Анна");
+        var contextBefore = chat.contextView();
+
+        assertThat(support.hasActiveLesson(chat)).isTrue();
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        verify(endLesson, never()).execute(any());
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseWhenNoActiveLessons() {
+        var studentId = StudentId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentId));
+        when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of());
+        var chat = chatWithSelected(studentId);
+        var contextBefore = chat.contextView();
+
+        assertThat(support.hasActiveLesson(chat)).isFalse();
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+        verify(studentQuery, never()).findStudentsByIds(any());
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseWhenOnlyAnotherStudentHasActiveLesson() {
+        var selected = StudentId.generate();
+        var other = StudentId.generate();
+        var lessonOther = LessonId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(selected, other));
+        when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
+                new ActiveLessonSummary(lessonOther, other, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(studentQuery.findStudentsByIds(any())).thenReturn(List.of(
+                new StudentInfo(selected, "Анна"), new StudentInfo(other, "Борис")));
+        var chat = chatWithSelected(selected);
+
+        assertThat(support.hasActiveLesson(chat)).isFalse();
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseWhenTeacherHasNoStudents() {
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of());
+        var chat = chatWithSelected(StudentId.generate());
+
+        assertThat(support.hasActiveLesson(chat)).isFalse();
+        verify(findActiveLesson, never()).findActiveByStudentIds(any());
+    }
+
+    @Test
+    void hasActiveLessonShouldQueryOnlyTeacherStudents() {
+        var teacherStudent = StudentId.generate();
+        var foreignStudent = StudentId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(teacherStudent));
+        when(findActiveLesson.findActiveByStudentIds(Set.of(teacherStudent))).thenReturn(List.of());
+        var chat = chatWithSelected(foreignStudent);
+
+        assertThat(support.hasActiveLesson(chat)).isFalse();
+        verify(findActiveLesson).findActiveByStudentIds(Set.of(teacherStudent));
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseForDeletedSelectedStudent() {
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentId));
+        when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
+                new ActiveLessonSummary(lessonId, studentId, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(studentQuery.findStudentsByIds(any())).thenReturn(List.of());
+
+        assertThat(support.hasActiveLesson(chatWithSelected(studentId))).isFalse();
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseWithoutSelectedStudentIdInContext() {
+        var chat = chat();
+        var contextBefore = chat.contextView();
+
+        assertThat(support.hasActiveLesson(chat)).isFalse();
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+        verify(findTeacher, never()).getStudentIds(any());
+        verify(findActiveLesson, never()).findActiveByStudentIds(any());
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseForBlankOrNonUuidSelectedStudentId() {
+        for (var raw : List.of("", "   ", "not-a-uuid")) {
+            var chat = chat();
+            chat.put(SELECTED_STUDENT_ID, raw);
+
+            assertThat(support.hasActiveLesson(chat)).as("selectedStudentId='%s'", raw).isFalse();
+        }
+        verify(findTeacher, never()).getStudentIds(any());
+        verify(findActiveLesson, never()).findActiveByStudentIds(any());
+    }
+
+    @Test
+    void hasActiveLessonShouldBeFalseAndLogWarnForUnexpectedSelectedStudentIdType() {
+        var chat = chat();
+        chat.restoreContext(Map.of(SELECTED_STUDENT_ID.getValue(), 42));
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        var logger = (Logger) LoggerFactory.getLogger(ActiveLessonSupport.class);
+        logger.addAppender(appender);
+        try {
+            assertThat(support.hasActiveLesson(chat)).isFalse();
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).anySatisfy(event -> {
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getFormattedMessage()).contains(SELECTED_STUDENT_ID.getValue());
+        });
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_ID.getValue(), 42);
+        verify(findTeacher, never()).getStudentIds(any());
+    }
+
+    @Test
+    void hasActiveLessonShouldReturnFalseAndLogWarnOnDomainException() {
+        when(findTeacher.getStudentIds(CHAT_ID)).thenThrow(new DomainException("teacher resolver failure") {
+        });
+        var chat = chatWithSelected(StudentId.generate());
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        var logger = (Logger) LoggerFactory.getLogger(ActiveLessonSupport.class);
+        logger.addAppender(appender);
+        try {
+            assertThat(support.hasActiveLesson(chat)).isFalse();
+        } finally {
+            logger.detachAppender(appender);
+        }
+
+        assertThat(appender.list).anySatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+    }
+
+    @Test
+    void hasActiveLessonShouldPropagateNonDomainException() {
+        when(findTeacher.getStudentIds(CHAT_ID)).thenThrow(new IllegalStateException("db down"));
+        var chat = chatWithSelected(StudentId.generate());
+
+        assertThatThrownBy(() -> support.hasActiveLesson(chat))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("db down");
+    }
+
+    private StudentId seedActiveLesson(String name) {
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        when(findTeacher.getStudentIds(CHAT_ID)).thenReturn(Set.of(studentId));
+        when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
+                new ActiveLessonSummary(lessonId, studentId, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(studentQuery.findStudentsByIds(any())).thenReturn(List.of(new StudentInfo(studentId, name)));
+        return studentId;
+    }
+
+    private Chat chatWithSelected(StudentId studentId) {
+        var chat = chat();
+        chat.updateState(ChatState.STUDENT_OPTIONS);
+        chat.put(SELECTED_STUDENT_ID, studentId.value().toString());
+        chat.put(SELECTED_STUDENT_NAME, "Анна");
+        return chat;
     }
 
     private Chat chat() {

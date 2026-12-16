@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
@@ -11,7 +12,6 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseReviewView;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseWordSelectionView;
-import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
@@ -45,6 +45,8 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
 
     private final LlmRateLimitSupport rateLimitSupport;
 
+    private final StudentOptionsSupport studentOptionsSupport;
+
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         var selected = support.selectedWordIds(chat);
@@ -58,7 +60,8 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
     private ActionResult generate(Chat chat, Set<WordInfoId> wordIds) {
         if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             reset(chat);
-            return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED, StudentView.optionsKeyboard());
+            return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED,
+                    studentOptionsSupport.keyboard(chat));
         }
 
         var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
@@ -79,7 +82,8 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
         } catch (ExerciseGenerationException e) {
             log.warn("Exercise generation failed: {}", e.getMessage());
             reset(chat);
-            return new ActionResult.TextWithInlineKeyboard(properties.getErrorMessage(), StudentView.optionsKeyboard());
+            return new ActionResult.TextWithInlineKeyboard(properties.getErrorMessage(),
+                    studentOptionsSupport.keyboard(chat));
         }
     }
 

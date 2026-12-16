@@ -1,18 +1,25 @@
 package com.hydroyura.eta.chatbot.application.config;
 
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsTestFixture;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
+import com.hydroyura.eta.student.api.student.StudentId;
+import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentDetails;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +59,16 @@ class StateMachineCancelTest {
     private StateMachineTestHarness harness;
 
     private static final UUID STUDENT_UUID = UUID.randomUUID();
+
+    private static final List<ChatState> EXERCISE_CANCEL_STATES = List.of(
+            ChatState.AWAITING_EXERCISE_TYPE,
+            ChatState.AWAITING_EXERCISE_TOPIC,
+            ChatState.AWAITING_CUSTOM_TOPIC,
+            ChatState.AWAITING_EXERCISE_TOPIC_CONFIRM,
+            ChatState.AWAITING_EXERCISE_THEMATIC_TOPIC,
+            ChatState.AWAITING_EXERCISE_WORD_SELECTION,
+            ChatState.EXERCISE_REVIEW,
+            ChatState.AWAITING_EXERCISE_REMARK);
 
     @BeforeEach
     void setUp() {
@@ -253,6 +270,89 @@ class StateMachineCancelTest {
             assertThat(chat.contextView()).doesNotContainKeys(ADMIN_SELECTED_TEACHER_ID.getValue(),
                     ADMIN_SELECTED_TEACHER_NAME.getValue(), SUPPORT_THREAD_ID.getValue());
         }
+    }
+
+    @Test
+    void cancelFromExerciseStatesShouldRenderContinueLessonLabelWhenStudentHasActiveLesson() {
+        stubActiveLessonForSharedStudent();
+        stateMachine = harness.build(Map.of());
+
+        for (var state : EXERCISE_CANCEL_STATES) {
+            var chat = chatWithSharedKeys(state);
+            var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+            assertThat(chat.getState()).as("state for %s", state).isEqualTo(ChatState.STUDENT_OPTIONS);
+            assertThat(textOf(result)).as("text for %s", state).contains(CANCELLED);
+            assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).as("label for %s", state)
+                    .isEqualTo(Buttons.CONTINUE_LESSON);
+            assertThat(StudentOptionsTestFixture.lessonButtonCallbackData(result)).as("callback for %s", state)
+                    .isEqualTo("action:startlesson");
+            assertSharedKeysPreserved(chat);
+        }
+    }
+
+    @Test
+    void cancelFromExerciseStatesShouldRenderStartLessonLabelWithoutActiveLesson() {
+        when(harness.findTeacher.getStudentIds(1L)).thenReturn(Set.of(new StudentId(STUDENT_UUID)));
+        when(harness.findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of());
+        stateMachine = harness.build(Map.of());
+
+        for (var state : EXERCISE_CANCEL_STATES) {
+            var chat = chatWithSharedKeys(state);
+            var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+            assertThat(chat.getState()).as("state for %s", state).isEqualTo(ChatState.STUDENT_OPTIONS);
+            assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).as("label for %s", state)
+                    .isEqualTo(Buttons.START_LESSON);
+        }
+    }
+
+    @Test
+    void cancelFromExerciseShouldRenderStartLessonLabelWithoutSelectedStudentId() {
+        stateMachine = harness.build(Map.of());
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.AWAITING_EXERCISE_TYPE);
+
+        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(textOf(result)).contains(CANCELLED);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+    }
+
+    @Test
+    void cancelFromExerciseShouldRenderStartLessonLabelWithInvalidSelectedStudentId() {
+        stateMachine = harness.build(Map.of());
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.AWAITING_EXERCISE_TYPE);
+        chat.put(SELECTED_STUDENT_ID, "not-a-uuid");
+
+        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+    }
+
+    @Test
+    void cancelFromExerciseShouldRenderStartLessonLabelWithUnexpectedContextType() {
+        stateMachine = harness.build(Map.of());
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.AWAITING_EXERCISE_TYPE);
+        chat.restoreContext(Map.of(SELECTED_STUDENT_ID.getValue(), 42));
+
+        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+        assertThat(chat.contextView()).containsEntry(SELECTED_STUDENT_ID.getValue(), 42);
+    }
+
+    private void stubActiveLessonForSharedStudent() {
+        var studentId = new StudentId(STUDENT_UUID);
+        when(harness.findTeacher.getStudentIds(1L)).thenReturn(Set.of(studentId));
+        when(harness.findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of(
+                new ActiveLessonSummary(LessonId.generate(), studentId, Instant.parse("2026-01-01T10:00:00Z"))));
+        when(harness.studentQuery.findStudentsByIds(any())).thenReturn(List.of(new StudentInfo(studentId, "Anna")));
     }
 
     private Chat chatWithSharedKeys(ChatState state) {

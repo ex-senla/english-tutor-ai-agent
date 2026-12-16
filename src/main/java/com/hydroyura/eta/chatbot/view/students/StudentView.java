@@ -61,10 +61,13 @@ public class StudentView {
         return List.of(new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.BACK, Callbacks.MAIN)));
     }
 
-    public static List<List<ActionResult.InlineButton>> optionsKeyboard() {
+    /**
+     * Клавиатура меню ученика ({@code STUDENT_OPTIONS}): подпись кнопки запуска урока зависит от того,
+     * есть ли у выбранного ученика активный урок (design D1).
+     */
+    public static List<List<ActionResult.InlineButton>> optionsKeyboard(boolean hasActiveLesson) {
         return List.of(
-                List.of(new ActionResult.InlineButton(Buttons.START_LESSON, createCallbackData(Callbacks.ACTION,
-                        Callbacks.START_LESSON))),
+                List.of(lessonButton(hasActiveLesson)),
                 List.of(new ActionResult.InlineButton(Buttons.DETAILS, createCallbackData(Callbacks.ACTION,
                         Callbacks.DETAILS))),
                 List.of(new ActionResult.InlineButton(Buttons.DICTIONARY, createCallbackData(Callbacks.ACTION,
@@ -76,12 +79,19 @@ public class StudentView {
         );
     }
 
-    public static ActionResult options(int messageId, String name) {
-        return new ActionResult.EditMessageText(messageId, "Ученик: " + name, optionsKeyboard());
+    public static ActionResult options(int messageId, String name, boolean hasActiveLesson) {
+        return new ActionResult.EditMessageText(messageId, "Ученик: " + name,
+                optionsKeyboard(hasActiveLesson));
     }
 
-    public static ActionResult optionsFresh(String name) {
-        return new ActionResult.TextWithInlineKeyboard("Ученик: " + name, optionsKeyboard());
+    public static ActionResult optionsFresh(String name, boolean hasActiveLesson) {
+        return new ActionResult.TextWithInlineKeyboard("Ученик: " + name,
+                optionsKeyboard(hasActiveLesson));
+    }
+
+    private static ActionResult.InlineButton lessonButton(boolean hasActiveLesson) {
+        var label = hasActiveLesson ? Buttons.CONTINUE_LESSON : Buttons.START_LESSON;
+        return new ActionResult.InlineButton(label, createCallbackData(Callbacks.ACTION, Callbacks.START_LESSON));
     }
 
     public static ActionResult listEdit(int messageId, List<StudentInfo> students) {

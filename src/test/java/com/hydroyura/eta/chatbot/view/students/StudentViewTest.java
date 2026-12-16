@@ -10,12 +10,77 @@ import com.hydroyura.eta.student.api.student.StudentDetails;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import org.junit.jupiter.api.Test;
-
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StudentViewTest {
+
+    @Test
+    void continueLessonLabelShouldBeExactAndNotReplyButton() {
+        assertThat(Buttons.CONTINUE_LESSON).isEqualTo("\u25B6 Продолжить урок");
+        assertThat(Buttons.CONTINUE_LESSON).doesNotContain("\uFE0F");
+        assertThat(Buttons.CONTINUE_LESSON).isEqualTo(Buttons.CONTINUE_LESSON.strip());
+        assertThat(Buttons.CONTINUE_LESSON.getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
+        assertThat(Buttons.REPLY_BUTTONS).doesNotContain(Buttons.CONTINUE_LESSON);
+        assertThat(Buttons.START_LESSON).isEqualTo("\u25B6 Start Lesson");
+    }
+
+    @Test
+    void optionsKeyboardWithoutActiveLessonShouldKeepFiveRowsAndStartLessonLabel() {
+        var keyboard = StudentView.optionsKeyboard(false);
+
+        assertThat(keyboard).hasSize(5);
+        assertThat(keyboard).containsExactly(
+                List.of(new ActionResult.InlineButton(Buttons.START_LESSON, "action:startlesson")),
+                List.of(new ActionResult.InlineButton(Buttons.DETAILS, "action:details")),
+                List.of(new ActionResult.InlineButton(Buttons.DICTIONARY, "action:dictionary")),
+                List.of(new ActionResult.InlineButton(Buttons.EXERCISE, "action:exercise")),
+                List.of(new ActionResult.InlineButton(Buttons.BACK, "action:back")));
+        assertCallbacksWithinLimit(keyboard);
+    }
+
+    @Test
+    void optionsKeyboardWithActiveLessonShouldOnlyChangeFirstButtonLabel() {
+        var keyboard = StudentView.optionsKeyboard(true);
+        var withoutLesson = StudentView.optionsKeyboard(false);
+
+        assertThat(keyboard).hasSize(5);
+        assertThat(keyboard.get(0)).containsExactly(
+                new ActionResult.InlineButton(Buttons.CONTINUE_LESSON, "action:startlesson"));
+        assertThat(keyboard.subList(1, keyboard.size())).isEqualTo(withoutLesson.subList(1, withoutLesson.size()));
+        assertCallbacksWithinLimit(keyboard);
+    }
+
+    @Test
+    void optionsShouldRenderKeyboardByFlag() {
+        var withLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", true);
+        var withoutLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", false);
+
+        assertThat(withLesson.messageId()).isEqualTo(1);
+        assertThat(withLesson.text()).isEqualTo("Ученик: Анна");
+        assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true));
+        assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false));
+    }
+
+    @Test
+    void optionsFreshShouldRenderKeyboardByFlag() {
+        var withLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", true);
+        var withoutLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", false);
+
+        assertThat(withLesson.text()).isEqualTo("Ученик: Анна");
+        assertThat(withLesson.cleanupMessageId()).isNull();
+        assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true));
+        assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false));
+    }
+
+    private static void assertCallbacksWithinLimit(List<List<ActionResult.InlineButton>> keyboard) {
+        var callbacks = keyboard.stream().flatMap(List::stream).map(ActionResult.InlineButton::callbackData).toList();
+        assertThat(callbacks).allSatisfy(data -> assertThat(data.getBytes(StandardCharsets.UTF_8).length)
+                .isLessThanOrEqualTo(64));
+        assertThat(callbacks).allMatch(data -> data.startsWith(Callbacks.ACTION));
+    }
 
     @Test
     void detailsKeyboardShouldContainDeleteButton() {

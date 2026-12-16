@@ -1,12 +1,12 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.studentdetails;
 
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
-import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +19,8 @@ public class BackCbStudentDetailsTransition implements Transition<Action.Callbac
     private final ChatTeacherResolver resolver;
 
     private final StudentQuery studentQuery;
+
+    private final StudentOptionsSupport studentOptionsSupport;
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
@@ -33,7 +35,7 @@ public class BackCbStudentDetailsTransition implements Transition<Action.Callbac
                 .orElse("?");
 
         chat.put(SELECTED_STUDENT_NAME, name);
-        return StudentView.options(callback.messageId(), name);
+        return studentOptionsSupport.options(chat, callback.messageId(), name);
     }
 
 }

@@ -20,6 +20,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
@@ -151,6 +152,7 @@ public class StateMachineTestHarness {
         var activeLessonSupport = new ActiveLessonSupport(resolver, findActiveLesson, endLesson, studentQuery,
                 findWords);
         var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory, activeLessonSupport);
+        var studentOptionsSupport = new StudentOptionsSupport(activeLessonSupport);
         var adminGuard = new AdminGuard(findTeacher, teacherDirectory);
         var lessonWordSupport = new LessonWordSupport(studentQuery, addWordToDictionary, findActiveLesson,
                 addWordToLesson);
@@ -172,18 +174,18 @@ public class StateMachineTestHarness {
                 new StudentsFlowRegistrar(resolver, studentQuery, createStudentWithDictionary, activeMenuSupport,
                         startLesson, studentDictionarySupport, findActiveLesson, activeLessonSupport, deleteStudent,
                         changeStudentLevel, chatbotSearchProperties, resetWordLearning, findWords,
-                        generateDictionaryPdf),
+                        generateDictionaryPdf, studentOptionsSupport),
                 new LessonFlowRegistrar(checkWord, wordTranslator, llmRateLimitSupport, activeLessonSupport),
                 new WordFlowRegistrar(wordTranslator, lessonWordSupport, llmRateLimitSupport, studentQuery,
                         updateWordInDictionary),
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
                         generateExercise, findExercise, publishInteractiveExercise, generateExercisePdf,
-                        chatbotExerciseGenerationProperties, llmRateLimitSupport),
+                        chatbotExerciseGenerationProperties, llmRateLimitSupport, studentOptionsSupport),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
                         findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier),
-                new CancelFlowRegistrar(studentQuery, activeMenuSupport),
+                new CancelFlowRegistrar(studentQuery, activeMenuSupport, studentOptionsSupport),
                 new StartFlowRegistrar(activeMenuSupport));
 
         return new StateMachineConfig().stateMachine(defaultResponses, new ContextualCommandResponder(),

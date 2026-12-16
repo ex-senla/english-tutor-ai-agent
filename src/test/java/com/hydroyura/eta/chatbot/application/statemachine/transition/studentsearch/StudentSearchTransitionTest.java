@@ -3,12 +3,16 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.studentsea
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsTestFixture;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -108,7 +112,8 @@ class StudentSearchTransitionTest {
         var studentId = StudentId.generate();
         when(findTeacher.getStudentIds(1L)).thenReturn(Set.of(studentId));
         when(studentQuery.findStudentsByIds(Set.of(studentId))).thenReturn(List.of(new StudentInfo(studentId, "Anna")));
-        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery);
+        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery,
+                optionsSupport(studentId));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
@@ -119,6 +124,31 @@ class StudentSearchTransitionTest {
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Anna");
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+    }
+
+    @Test
+    void shouldRenderContinueLessonLabelWhenSelectedStudentHasActiveLesson() {
+        var findTeacher = mock(FindTeacher.class);
+        var studentQuery = mock(StudentQuery.class);
+        var studentId = StudentId.generate();
+        when(findTeacher.getStudentIds(1L)).thenReturn(Set.of(studentId));
+        when(studentQuery.findStudentsByIds(Set.of(studentId))).thenReturn(List.of(new StudentInfo(studentId, "Anna")));
+        var optionsSupport = StudentOptionsTestFixture.chat(1L)
+                .student(studentId, "Anna")
+                .activeLesson(studentId, LessonId.generate())
+                .build();
+        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery, optionsSupport);
+
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.STUDENT_SEARCH);
+
+        var result = transition.transit(chat, Action.callback("student" + ":" + studentId.value().toString(), 42));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
+        assertThat(chat.contextView()).containsOnlyKeys(SELECTED_STUDENT_ID.getValue(),
+                SELECTED_STUDENT_NAME.getValue());
     }
 
     @Test
@@ -145,7 +175,8 @@ class StudentSearchTransitionTest {
         when(findTeacher.getStudentIds(1L)).thenReturn(Set.of(deletedId, aliveId));
         when(studentQuery.findStudentsByIds(Set.of(deletedId, aliveId)))
                 .thenReturn(List.of(new StudentInfo(aliveId, "Bob")));
-        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery);
+        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery,
+                optionsSupport(aliveId));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
@@ -166,7 +197,8 @@ class StudentSearchTransitionTest {
         var unknownId = StudentId.generate();
         when(findTeacher.getStudentIds(1L)).thenReturn(Set.of(aliveId));
         when(studentQuery.findStudentsByIds(Set.of(aliveId))).thenReturn(List.of(new StudentInfo(aliveId, "Bob")));
-        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery);
+        var transition = new StudentCbStudentSearchTransition(resolver(findTeacher), studentQuery,
+                optionsSupport(aliveId));
 
         var chat = Chat.ofDefaults(new ChatId(1L));
         chat.updateState(ChatState.STUDENT_SEARCH);
@@ -177,6 +209,10 @@ class StudentSearchTransitionTest {
         assertThat(chat.contextView()).doesNotContainKeys(SELECTED_STUDENT_ID.getValue(), SELECTED_STUDENT_NAME
                 .getValue());
         assertThat(((ActionResult.EditMessageText) result).text()).isEqualTo(STUDENT_NOT_FOUND_OR_DELETED);
+    }
+
+    private StudentOptionsSupport optionsSupport(StudentId studentId) {
+        return StudentOptionsTestFixture.chat(1L).student(studentId, "Anna").build();
     }
 
     private ChatTeacherResolver resolver(FindTeacher findTeacher) {

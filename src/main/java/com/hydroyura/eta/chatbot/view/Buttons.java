@@ -18,6 +18,8 @@ public final class Buttons {
 
     public static final String START_LESSON = "▶ Start Lesson";
 
+    public static final String CONTINUE_LESSON = "▶ Продолжить урок";
+
     public static final String DETAILS = "📋 Details";
 
     public static final String CHANGE_LEVEL = "🔄 Изменить уровень";
