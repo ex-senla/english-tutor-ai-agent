@@ -11,11 +11,16 @@
 - Доменные операции: `changeLevel(...)`, `markDeleted()` (идемпотентная установка `deleted = true`).
 
 ### Lesson (@Entity, отдельный агрегат)
-- `id` (@Identity), `studentId` (@Association), `name`, `wordInfoIds` (@Association Set<WordId>).
+- `id` (@Identity), `studentId` (@Association), `name`, `wordInfoIds` (@Association, упорядоченный
+  `List<WordInfoId>` в порядке добавления, issue #138).
 - `status`: ACTIVE / ENDED.
 - `startedAt`, `endedAt` (Instant).
 - Статическая фабрика: `Lesson.start(id, studentId, name)`.
-- Методы: `addWord(WordId)`, `end()`.
+- Методы: `addWord(WordInfoId)` (дописывает слово в конец; повторное добавление уже
+  присутствующего слова — идемпотентный no-op с сохранением первой позиции), `end()`,
+  `getWordInfoIds()` (неизменяемый снимок `List.copyOf` в порядке добавления).
+- `Lesson.restore(...)` принимает `List<WordInfoId>`, сохраняет переданный порядок и устраняет
+  дубликаты по первому вхождению.
 - Инварианты: нельзя добавить слово в ENDED, нельзя закончить ENDED.
 - Связан со Student по `studentId` (не хранит ссылку на агрегат Student); управляется
   независимо через собственный `LessonRepository` и отдельные use cases. `@Entity`/`@Version`
@@ -50,7 +55,7 @@ ACTIVE, ENDED
   `LessonRepository.findActiveSummariesByStudentIds` (метод доменного порта возвращает
   api-record `ActiveLessonSummary`).
 - Выборка выполняется одним SQL-запросом (JPQL constructor-проекция `SELECT new …`), без загрузки
-  слов урока (`lesson_word_info` / `JOIN FETCH wordInfoIds`).
+  слов урока (`lesson_word_info` / `JOIN FETCH words`).
 
 Контрактные исключения (наследники `DomainException`) публикуются в api-пакетах:
 `ActiveLessonAlreadyExistsException` (в `student.api.lesson`), `StudentNotFoundException`
@@ -102,22 +107,47 @@ ACTIVE, ENDED
 
 ## Инфраструктура
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `StudentJpa` + `LessonJpa`
-  (`wordInfoIds` — `@ElementCollection` → `lesson_word_info`), `StudentDataRepository` (Spring Data:
+  (`@OneToMany(mappedBy = "lesson", cascade = ALL, orphanRemoval = true)` + `@OrderBy("position ASC")`
+  к `LessonWordJpa` — таблица `lesson_word_info`, PK `(lesson_id, word_info_id)`, неключевая
+  колонка `position INT NOT NULL`, issue #138), `StudentDataRepository` (Spring Data:
   `findByIdAndDeletedFalse`, `findByIdInAndDeletedFalse`, `findByIdInAndDeletedFalseAndNameContainingIgnoreCase`,
   `existsByIdInAndDeletedFalseAndNameIgnoreCase`),
-  `LessonDataRepository` (`JOIN FETCH wordInfoIds`, derived `existsByStudentIdAndStatus`,
-  JPQL-проекция `findActiveSummariesByStudentIds` по набору `student_id` и статусу `ACTIVE` с
-  `ORDER BY startedAt ASC`; внутренний persistence-record `ActiveLessonProjection` маппится в
-  api-record `ActiveLessonSummary` в `JpaLessonRepository` и в домен не протекает), мапперы
-  `StudentJpaMapper`/`LessonJpaMapper` и адаптеры `JpaStudentRepository`/`JpaLessonRepository`.
+  `LessonDataRepository` (`findWithWords`/`findByStudentIdAndStatusWithWords` — `LEFT JOIN FETCH l.words`,
+  derived `existsByStudentIdAndStatus`, JPQL-проекция `findActiveSummariesByStudentIds` по набору
+  `student_id` и статусу `ACTIVE` с `ORDER BY startedAt ASC`; внутренний persistence-record
+  `ActiveLessonProjection` маппится в api-record `ActiveLessonSummary` в `JpaLessonRepository` и в
+  домен не протекает), мапперы `StudentJpaMapper`/`LessonJpaMapper` и адаптеры
+  `JpaStudentRepository`/`JpaLessonRepository`.
+- Слова урока (`LessonWordJpa` + `LessonWordId`, `@EmbeddedId`/`@MapsId`): идентичность строки —
+  пара `(lesson_id, word_info_id)` (PK не меняется, дубль слова отклоняется PRIMARY KEY); порядок
+  хранится в отдельной неключевой колонке `position` (в PK не входит, уникальность на уровне БД
+  намеренно не закреплена). `LessonJpaMapper.toDomain` сортирует строки явно по `position`
+  (не полагаясь на SQL-порядок) и передаёт `List<WordInfoId>` в `Lesson.restore`.
 - `StudentRepository.findById` возвращает только неудалённых (`findByIdAndDeletedFalse`);
   `findByIdIncludingDeleted` — осознанный доступ к удалённому агрегату (идемпотентное удаление,
   round-trip персистентности).
 - Миграция V6: partial unique index `uq_lesson_student_active` на `lesson(student_id) WHERE status='ACTIVE'`.
+- Миграция V13 (`V13__lesson_word_position.sql`, issue #138): `ALTER TABLE lesson_word_info ADD COLUMN
+  position INT` → детерминированный бэкфилл (`ROW_NUMBER() OVER (PARTITION BY lesson_id ORDER BY
+  lower(word_value) ASC NULLS LAST, word_value ASC NULLS LAST, word_info_id ASC) - 1` через
+  `LEFT JOIN word_info`) → `ALTER COLUMN position SET NOT NULL` (без `DEFAULT`). Исходный порядок
+  добавления слов для уроков, начатых до V13, никогда не хранился и не восстанавливается — для
+  них задаётся детерминированный алфавитный порядок (не регрессия); битые ссылки (слово
+  отсутствует в `word_info`) получают позиции в конце по `word_info_id`.
 
 ## Оптимистическая блокировка и диффинг (issue #71)
 
 - `StudentJpa` и `LessonJpa` имеют `@Version version` (V5).
 - Retry (3 × 50 мс) у `ChangeStudentLevelUseCase`, `DeleteStudentUseCase`,
   `AddWordToLessonUseCase`, `EndLessonUseCase` (оркестратор + `@Transactional`-attempt).
-- `LessonJpaMapper.sync` диффит `wordInfoIds` (минимальный diff вместо clear+addAll).
+- `LessonJpaMapper.sync` диффит слова урока порядок-независимо и минимально (без clear+addAll):
+  `removeIf` только отсутствующих в домене, вставка только новых `LessonWordJpa` и выравнивание
+  `position` до `0..n−1` (UPDATE только изменившихся строк; неизменное сохранение — 0 DML по
+  `lesson_word_info`). Перестановка слов меняет только `position` и не конфликтует с PK.
+- `JpaLessonRepository.save` для существующего урока после `mapper.sync` вызывает
+  `entityManager.lock(entity, LockModeType.OPTIMISTIC_FORCE_INCREMENT)` (симметрично
+  `JpaDictionaryRepository`), если скаляры корня не изменились: слова урока — inverse
+  `@OneToMany`, мутация дочерней коллекции не пачкает корень, поэтому версия корня
+  инкрементируется принудительно, чтобы retry-обёртки `AddWordToLesson`/`EndLesson` ловили
+  конфликт конкурентного изменения слов. При изменённых скалярах корня (например, `end()`) версию
+  инкрементирует dirty-checking Hibernate, чтобы она росла ровно на 1 (без двойного инкремента).

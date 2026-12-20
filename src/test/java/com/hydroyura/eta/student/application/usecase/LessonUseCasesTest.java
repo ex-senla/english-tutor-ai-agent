@@ -69,6 +69,35 @@ class LessonUseCasesTest {
     }
 
     @Test
+    void endLessonShouldReturnWordsInAdditionOrder() {
+        var student = Student.create(StudentId.generate(), DictionaryId.generate(), "Иван", CefrLevel.A2);
+        studentRepository.save(student);
+        var lessonId = startLesson.execute(new StartLessonCommand(student.getId(), "Lesson 1"));
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var wordC = WordInfoId.generate();
+        addWordToLesson.execute(new AddWordToLessonCommand(lessonId, wordA));
+        addWordToLesson.execute(new AddWordToLessonCommand(lessonId, wordB));
+        addWordToLesson.execute(new AddWordToLessonCommand(lessonId, wordC));
+
+        var result = endLesson.execute(new EndLessonCommand(lessonId));
+
+        assertThat(result.wordInfoIds()).containsExactly(wordA, wordB, wordC);
+        assertThat(result.wordInfoIds()).isInstanceOf(List.class).isNotInstanceOf(Set.class);
+    }
+
+    @Test
+    void shouldThrowWhenEndingAlreadyEndedLesson() {
+        var student = Student.create(StudentId.generate(), DictionaryId.generate(), "Иван", CefrLevel.A2);
+        studentRepository.save(student);
+        var lessonId = startLesson.execute(new StartLessonCommand(student.getId(), "Lesson 1"));
+        endLesson.execute(new EndLessonCommand(lessonId));
+
+        assertThatThrownBy(() -> endLesson.execute(new EndLessonCommand(lessonId)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void shouldThrowWhenAddingWordToMissingLesson() {
         var lessonId = LessonId.generate();
 

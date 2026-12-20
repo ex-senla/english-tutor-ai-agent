@@ -15,6 +15,7 @@ import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -90,7 +91,7 @@ class JpaLessonRepositoryActiveSummariesIntegrationTest extends PostgresIntegrat
 
     private LessonId seedLesson(StudentId studentId, LessonStatus status, Instant startedAt) {
         var endedAt = status == LessonStatus.ENDED ? startedAt.plusSeconds(60) : null;
-        var lesson = Lesson.restore(LessonId.generate(), studentId, "Lesson", Set.of(WordInfoId.generate()), status,
+        var lesson = Lesson.restore(LessonId.generate(), studentId, "Lesson", List.of(WordInfoId.generate()), status,
                 startedAt, endedAt);
         lessonRepository.save(lesson);
         return lesson.getId();

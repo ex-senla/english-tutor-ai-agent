@@ -12,8 +12,10 @@ import com.hydroyura.eta.student.domain.student.Lesson;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
+import com.hydroyura.eta.testsupport.SqlStatementRecorder;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -70,6 +72,36 @@ class StudentLessonOptimisticLockingIntegrationTest extends PostgresIntegrationT
     }
 
     @Test
+    void shouldIncrementLessonVersionByOneOnEnd() {
+        var lesson = newLesson();
+        lesson.addWord(WordInfoId.generate());
+        lessonRepository.save(lesson);
+
+        var before = version("lesson", lesson.getId().value());
+
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        loaded.end();
+        lessonRepository.save(loaded);
+
+        var after = version("lesson", lesson.getId().value());
+        assertThat(after).isEqualTo(before + 1);
+    }
+
+    @Test
+    void shouldIncrementLessonVersionByOneOnUnchangedSave() {
+        var lesson = newLesson();
+        lessonRepository.save(lesson);
+
+        var before = version("lesson", lesson.getId().value());
+
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        lessonRepository.save(loaded);
+
+        var after = version("lesson", lesson.getId().value());
+        assertThat(after).isEqualTo(before + 1);
+    }
+
+    @Test
     void concurrentLessonWordAddsShouldNotLoseUpdates() throws Exception {
         var lesson = newLesson();
         lessonRepository.save(lesson);
@@ -102,6 +134,10 @@ class StudentLessonOptimisticLockingIntegrationTest extends PostgresIntegrationT
         var wordIds = jdbcTemplate.queryForList(
                 "SELECT word_info_id FROM lesson_word_info WHERE lesson_id = ?", UUID.class, lesson.getId().value());
         assertThat(wordIds).containsExactlyInAnyOrder(wordA.value(), wordB.value());
+        var positions = jdbcTemplate.queryForList(
+                "SELECT position FROM lesson_word_info WHERE lesson_id = ? ORDER BY position",
+                Integer.class, lesson.getId().value());
+        assertThat(positions).containsExactly(0, 1);
     }
 
     @Test
@@ -129,61 +165,251 @@ class StudentLessonOptimisticLockingIntegrationTest extends PostgresIntegrationT
 
     @Test
     void unchangedSaveShouldNotRecreateLessonWords() {
-        var lesson = newLesson();
-        lesson.addWord(WordInfoId.generate());
-        lesson.addWord(WordInfoId.generate());
-        lessonRepository.save(lesson);
-
-        var before = lessonWords(lesson.getId());
-
-        clearStatistics();
-        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
-        loaded.end();
-        lessonRepository.save(loaded);
-
-        assertThat(statistics().getCollectionRecreateCount()).isZero();
-        assertThat(lessonWords(lesson.getId())).containsExactlyInAnyOrderElementsOf(before);
-    }
-
-    @Test
-    void addingWordShouldInsertExactlyOneRow() {
-        var lesson = newLesson();
-        lesson.addWord(WordInfoId.generate());
-        lessonRepository.save(lesson);
-
-        var before = lessonWords(lesson.getId());
-        var newWord = WordInfoId.generate();
-
-        clearStatistics();
-        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
-        loaded.addWord(newWord);
-        lessonRepository.save(loaded);
-
-        assertThat(statistics().getCollectionRecreateCount()).isZero();
-        assertThat(lessonWords(lesson.getId())).hasSize(before.size() + 1).contains(newWord.value());
-    }
-
-    @Test
-    void removingWordShouldDeleteExactlyOneRow() {
         var wordA = WordInfoId.generate();
         var wordB = WordInfoId.generate();
         var lesson = newLesson();
         lesson.addWord(wordA);
         lesson.addWord(wordB);
         lessonRepository.save(lesson);
+        var before = positionsByWord(lesson.getId());
 
+        clearStatistics();
         var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
-        var fewer = Lesson.restore(loaded.getId(), loaded.getStudentId(), loaded.getName(), Set.of(wordA),
-                loaded.getStatus(), loaded.getStartedAt(), loaded.getEndedAt());
-        lessonRepository.save(fewer);
+        SqlStatementRecorder.start();
+        try {
+            loaded.end();
+            lessonRepository.save(loaded);
+        } finally {
+            SqlStatementRecorder.stop();
+        }
 
-        assertThat(lessonWords(lesson.getId())).containsExactly(wordA.value());
+        assertThat(SqlStatementRecorder.dmlOn("lesson_word_info")).isEmpty();
+        assertThat(statistics().getCollectionRecreateCount()).isZero();
+        var after = positionsByWord(lesson.getId());
+        assertThat(after).isEqualTo(before);
+        assertThat(after.keySet()).containsExactly(wordA.value(), wordB.value());
     }
 
-    private List<UUID> lessonWords(LessonId lessonId) {
-        return jdbcTemplate.queryForList(
-                "SELECT word_info_id FROM lesson_word_info WHERE lesson_id = ? ORDER BY word_info_id",
-                UUID.class, lessonId.value());
+    @Test
+    void addingWordShouldInsertExactlyOneRow() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var lesson = newLesson();
+        lesson.addWord(wordA);
+        lesson.addWord(wordB);
+        lessonRepository.save(lesson);
+        var before = positionsByWord(lesson.getId());
+        var newWord = WordInfoId.generate();
+
+        clearStatistics();
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        SqlStatementRecorder.start();
+        try {
+            loaded.addWord(newWord);
+            lessonRepository.save(loaded);
+        } finally {
+            SqlStatementRecorder.stop();
+        }
+
+        var dml = SqlStatementRecorder.dmlOn("lesson_word_info");
+        assertThat(dml).hasSize(1);
+        assertThat(dml.get(0)).startsWith("insert into lesson_word_info");
+        assertThat(statistics().getCollectionRecreateCount()).isZero();
+        var after = positionsByWord(lesson.getId());
+        assertThat(after.keySet()).containsExactly(wordA.value(), wordB.value(), newWord.value());
+        assertThat(after).containsEntry(wordA.value(), 0)
+                .containsEntry(wordB.value(), 1)
+                .containsEntry(newWord.value(), 2);
+        assertThat(before).containsEntry(wordA.value(), 0).containsEntry(wordB.value(), 1);
+
+        clearSession();
+        assertThat(lessonRepository.findById(lesson.getId()).orElseThrow().getWordInfoIds())
+                .containsExactly(wordA, wordB, newWord);
+    }
+
+    @Test
+    void removingWordFromMiddleShouldDeleteExactlyOneRowAndShiftPositions() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var wordC = WordInfoId.generate();
+        var lesson = newLesson();
+        lesson.addWord(wordA);
+        lesson.addWord(wordB);
+        lesson.addWord(wordC);
+        lessonRepository.save(lesson);
+        var before = positionsByWord(lesson.getId());
+
+        clearStatistics();
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        SqlStatementRecorder.start();
+        try {
+            var fewer = Lesson.restore(loaded.getId(), loaded.getStudentId(), loaded.getName(),
+                    List.of(wordA, wordC), loaded.getStatus(), loaded.getStartedAt(), loaded.getEndedAt());
+            lessonRepository.save(fewer);
+        } finally {
+            SqlStatementRecorder.stop();
+        }
+
+        var dml = SqlStatementRecorder.dmlOn("lesson_word_info");
+        var deletes = dml.stream().filter(sql -> sql.startsWith("delete from lesson_word_info")).toList();
+        var inserts = dml.stream().filter(sql -> sql.startsWith("insert into lesson_word_info")).toList();
+        var updates = dml.stream().filter(sql -> sql.startsWith("update lesson_word_info")).toList();
+        assertThat(deletes).hasSize(1);
+        assertThat(inserts).isEmpty();
+        assertThat(updates).hasSize(1);
+        assertThat(updates.get(0)).contains("set position=")
+                .doesNotContain("set word_info_id")
+                .doesNotContain("set lesson_id");
+        assertThat(statistics().getCollectionRecreateCount()).isZero();
+
+        var after = positionsByWord(lesson.getId());
+        assertThat(after.keySet()).containsExactly(wordA.value(), wordC.value());
+        assertThat(after).containsEntry(wordA.value(), 0).containsEntry(wordC.value(), 1);
+        assertThat(before).containsEntry(wordA.value(), 0)
+                .containsEntry(wordB.value(), 1)
+                .containsEntry(wordC.value(), 2);
+
+        clearSession();
+        assertThat(lessonRepository.findById(lesson.getId()).orElseThrow().getWordInfoIds())
+                .containsExactly(wordA, wordC);
+    }
+
+    @Test
+    void reorderingWordsShouldUpdateOnlyPositions() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var lesson = newLesson();
+        lesson.addWord(wordA);
+        lesson.addWord(wordB);
+        lessonRepository.save(lesson);
+        var before = positionsByWord(lesson.getId());
+
+        clearStatistics();
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        SqlStatementRecorder.start();
+        try {
+            var reordered = Lesson.restore(loaded.getId(), loaded.getStudentId(), loaded.getName(),
+                    List.of(wordB, wordA), loaded.getStatus(), loaded.getStartedAt(), loaded.getEndedAt());
+            lessonRepository.save(reordered);
+        } finally {
+            SqlStatementRecorder.stop();
+        }
+
+        var dml = SqlStatementRecorder.dmlOn("lesson_word_info");
+        assertThat(dml).noneMatch(sql -> sql.startsWith("insert into lesson_word_info")
+                || sql.startsWith("delete from lesson_word_info"));
+        assertThat(dml).hasSize(2);
+        assertThat(dml).allMatch(sql -> sql.startsWith("update lesson_word_info")
+                && sql.contains("set position=")
+                && !sql.contains("set word_info_id")
+                && !sql.contains("set lesson_id"));
+        assertThat(statistics().getCollectionRecreateCount()).isZero();
+
+        var after = positionsByWord(lesson.getId());
+        assertThat(after.keySet()).containsExactly(wordB.value(), wordA.value());
+        assertThat(after).containsEntry(wordB.value(), 0).containsEntry(wordA.value(), 1);
+        assertThat(after.keySet()).containsExactlyInAnyOrderElementsOf(before.keySet());
+
+        clearSession();
+        assertThat(lessonRepository.findById(lesson.getId()).orElseThrow().getWordInfoIds())
+                .containsExactly(wordB, wordA);
+    }
+
+    @Test
+    void mixedReorderInsertAndDeleteShouldKeepPositionsAndPrimaryKeys() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var wordC = WordInfoId.generate();
+        var wordD = WordInfoId.generate();
+        var lesson = newLesson();
+        lesson.addWord(wordA);
+        lesson.addWord(wordB);
+        lesson.addWord(wordC);
+        lessonRepository.save(lesson);
+        var before = positionsByWord(lesson.getId());
+
+        clearStatistics();
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        SqlStatementRecorder.start();
+        try {
+            var changed = Lesson.restore(loaded.getId(), loaded.getStudentId(), loaded.getName(),
+                    List.of(wordC, wordA, wordD), loaded.getStatus(), loaded.getStartedAt(), loaded.getEndedAt());
+            lessonRepository.save(changed);
+        } finally {
+            SqlStatementRecorder.stop();
+        }
+
+        var dml = SqlStatementRecorder.dmlOn("lesson_word_info");
+        var deletes = dml.stream().filter(sql -> sql.startsWith("delete from lesson_word_info")).toList();
+        var inserts = dml.stream().filter(sql -> sql.startsWith("insert into lesson_word_info")).toList();
+        var updates = dml.stream().filter(sql -> sql.startsWith("update lesson_word_info")).toList();
+        assertThat(deletes).hasSize(1);
+        assertThat(inserts).hasSize(1);
+        assertThat(updates).hasSize(2);
+        assertThat(updates).allMatch(sql -> sql.contains("set position=")
+                && !sql.contains("set word_info_id")
+                && !sql.contains("set lesson_id"));
+        assertThat(statistics().getCollectionRecreateCount()).isZero();
+
+        var after = positionsByWord(lesson.getId());
+        assertThat(after.keySet()).containsExactly(wordC.value(), wordA.value(), wordD.value());
+        assertThat(after).containsEntry(wordC.value(), 0)
+                .containsEntry(wordA.value(), 1)
+                .containsEntry(wordD.value(), 2);
+        assertThat(after.keySet()).doesNotContain(wordB.value());
+        assertThat(before.keySet()).contains(wordA.value(), wordB.value(), wordC.value());
+
+        clearSession();
+        assertThat(lessonRepository.findById(lesson.getId()).orElseThrow().getWordInfoIds())
+                .containsExactly(wordC, wordA, wordD);
+    }
+
+    @Test
+    void removingTwoWordsAndAddingOneShouldDeleteOnlyRemovedRows() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var wordC = WordInfoId.generate();
+        var wordD = WordInfoId.generate();
+        var lesson = newLesson();
+        lesson.addWord(wordA);
+        lesson.addWord(wordB);
+        lesson.addWord(wordC);
+        lessonRepository.save(lesson);
+
+        clearStatistics();
+        var loaded = lessonRepository.findById(lesson.getId()).orElseThrow();
+        SqlStatementRecorder.start();
+        try {
+            var changed = Lesson.restore(loaded.getId(), loaded.getStudentId(), loaded.getName(),
+                    List.of(wordA, wordD), loaded.getStatus(), loaded.getStartedAt(), loaded.getEndedAt());
+            lessonRepository.save(changed);
+        } finally {
+            SqlStatementRecorder.stop();
+        }
+
+        var dml = SqlStatementRecorder.dmlOn("lesson_word_info");
+        assertThat(dml.stream().filter(sql -> sql.startsWith("delete from lesson_word_info"))).hasSize(2);
+        assertThat(dml.stream().filter(sql -> sql.startsWith("insert into lesson_word_info"))).hasSize(1);
+        assertThat(dml.stream().filter(sql -> sql.startsWith("update lesson_word_info"))).isEmpty();
+
+        var after = positionsByWord(lesson.getId());
+        assertThat(after.keySet()).containsExactly(wordA.value(), wordD.value());
+        assertThat(after).containsEntry(wordA.value(), 0).containsEntry(wordD.value(), 1);
+
+        clearSession();
+        assertThat(lessonRepository.findById(lesson.getId()).orElseThrow().getWordInfoIds())
+                .containsExactly(wordA, wordD);
+    }
+
+    private Map<UUID, Integer> positionsByWord(LessonId lessonId) {
+        var positions = new LinkedHashMap<UUID, Integer>();
+        jdbcTemplate.query(
+                "SELECT word_info_id, position FROM lesson_word_info WHERE lesson_id = ? ORDER BY position",
+                rs -> {
+                    positions.put(rs.getObject("word_info_id", UUID.class), rs.getInt("position"));
+                },
+                lessonId.value());
+        return positions;
     }
 
     private Long version(String table, UUID id) {

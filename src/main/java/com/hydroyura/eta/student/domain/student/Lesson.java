@@ -4,10 +4,9 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.StudentId;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.Association;
 import org.jmolecules.ddd.annotation.Entity;
@@ -26,7 +25,7 @@ public class Lesson {
     private String name;
 
     @Association
-    private Set<WordInfoId> wordInfoIds = new HashSet<>();
+    private List<WordInfoId> wordInfoIds = new ArrayList<>();
 
     private LessonStatus status;
 
@@ -53,14 +52,18 @@ public class Lesson {
 
     /**
      * Восстанавливает {@link Lesson} из персистентного состояния (без генерации ID и меток времени).
+     * Порядок слов сохраняется; дубликаты устраняются с сохранением первого вхождения.
      */
-    public static Lesson restore(LessonId id, StudentId studentId, String name, Set<WordInfoId> wordInfoIds,
+    public static Lesson restore(LessonId id, StudentId studentId, String name, List<WordInfoId> wordInfoIds,
             LessonStatus status, Instant startedAt, Instant endedAt) {
+        var normalized = List.copyOf(wordInfoIds).stream()
+                .distinct()
+                .toList();
         var lesson = new Lesson();
         lesson.id = id;
         lesson.studentId = studentId;
         lesson.name = name;
-        lesson.wordInfoIds = new HashSet<>(wordInfoIds);
+        lesson.wordInfoIds = new ArrayList<>(normalized);
         lesson.status = status;
         lesson.startedAt = startedAt;
         lesson.endedAt = endedAt;
@@ -72,7 +75,9 @@ public class Lesson {
         if (this.status != LessonStatus.ACTIVE) {
             throw new IllegalStateException("Lesson is not active");
         }
-        this.wordInfoIds.add(wordInfoId);
+        if (!wordInfoIds.contains(wordInfoId)) {
+            wordInfoIds.add(wordInfoId);
+        }
     }
 
     public void end() {
@@ -83,7 +88,7 @@ public class Lesson {
         this.endedAt = Instant.now();
     }
 
-    public Set<WordInfoId> getWordInfoIds() {
-        return Collections.unmodifiableSet(wordInfoIds);
+    public List<WordInfoId> getWordInfoIds() {
+        return List.copyOf(wordInfoIds);
     }
 }

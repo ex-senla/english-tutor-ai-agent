@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -164,9 +165,12 @@ public class ActiveLessonSupport {
         var dictionaryId = studentQuery.getDictionaryId(lesson.studentId())
                 .orElseThrow(() -> new IllegalStateException("No dictionary for student " + lesson.studentId()));
 
-        var wordValues = findWords.findByDictionaryId(dictionaryId).stream()
-                .filter(word -> result.wordInfoIds().contains(word.id()))
-                .map(WordProjection::value)
+        var valueById = findWords.findByDictionaryId(dictionaryId).stream()
+                .collect(Collectors.toMap(WordProjection::id, WordProjection::value));
+        var wordValues = result.wordInfoIds().stream()
+                .map(valueById::get)
+                .filter(Objects::nonNull)
+                .distinct()
                 .toList();
 
         var date = DateTimeFormatter.ofPattern("dd.MM.yyyy")

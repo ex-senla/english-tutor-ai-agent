@@ -29,6 +29,7 @@ import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -167,7 +168,7 @@ class ActiveLessonSupportTest {
         chat.put(SUPPORT_THREAD_ID, UUID.randomUUID().toString());
 
         when(endLesson.execute(new EndLessonCommand(lessonId))).thenReturn(
-                new EndLessonResult(startedAt, startedAt.plusSeconds(1800), Set.of(wordId)));
+                new EndLessonResult(startedAt, startedAt.plusSeconds(1800), List.of(wordId)));
         when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
                 new WordProjection(wordId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
@@ -189,6 +190,82 @@ class ActiveLessonSupportTest {
             assertThat(inline.keyboard()).hasSize(4);
             assertThat(inline.cleanupMessageId()).isEqualTo(11);
         });
+    }
+
+    @Test
+    void finishShouldListWordsInLessonOrderNotDictionaryOrder() {
+        var house = WordInfoId.generate();
+        var book = WordInfoId.generate();
+        var dictionary = new LinkedHashSet<WordProjection>();
+        dictionary.add(projection(WordInfoId.generate(), "apple"));
+        dictionary.add(projection(book, "book"));
+        dictionary.add(projection(WordInfoId.generate(), "cat"));
+        dictionary.add(projection(house, "house"));
+
+        assertThat(finishSummary(List.of(house, book), dictionary)).contains("📝 Слова: house, book");
+    }
+
+    @Test
+    void finishShouldKeepNonAlphabeticalAdditionOrder() {
+        var zebra = WordInfoId.generate();
+        var apple = WordInfoId.generate();
+        var book = WordInfoId.generate();
+        var dictionary = new LinkedHashSet<WordProjection>();
+        dictionary.add(projection(apple, "apple"));
+        dictionary.add(projection(book, "book"));
+        dictionary.add(projection(zebra, "zebra"));
+
+        assertThat(finishSummary(List.of(zebra, apple, book), dictionary))
+                .contains("📝 Слова: zebra, apple, book");
+    }
+
+    @Test
+    void finishShouldShowDashForLessonWithoutWords() {
+        assertThat(finishSummary(List.of(), Set.of())).contains("📝 Слова: —");
+    }
+
+    @Test
+    void finishShouldSkipWordMissingFromDictionaryKeepingOrder() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var wordC = WordInfoId.generate();
+        var dictionary = new LinkedHashSet<WordProjection>();
+        dictionary.add(projection(wordC, "c"));
+        dictionary.add(projection(wordA, "a"));
+
+        assertThat(finishSummary(List.of(wordA, wordB, wordC), dictionary))
+                .contains("📝 Слова: a, c");
+    }
+
+    @Test
+    void finishShouldShowDashWhenAllLessonWordsMissingFromDictionary() {
+        assertThat(finishSummary(List.of(WordInfoId.generate(), WordInfoId.generate()), Set.of()))
+                .contains("📝 Слова: —");
+    }
+
+    @Test
+    void finishShouldDeduplicateRepeatedWordsFromResult() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var dictionary = Set.of(projection(wordB, "b"), projection(wordA, "a"));
+
+        assertThat(finishSummary(List.of(wordA, wordB, wordA), dictionary))
+                .contains("📝 Слова: a, b");
+    }
+
+    @Test
+    void finishShouldRenderIdenticalSummaryRegardlessOfDictionaryIterationOrder() {
+        var house = WordInfoId.generate();
+        var book = WordInfoId.generate();
+        var firstOrder = new LinkedHashSet<WordProjection>();
+        firstOrder.add(projection(book, "book"));
+        firstOrder.add(projection(house, "house"));
+        var secondOrder = new LinkedHashSet<WordProjection>();
+        secondOrder.add(projection(house, "house"));
+        secondOrder.add(projection(book, "book"));
+
+        assertThat(finishSummary(List.of(house, book), firstOrder))
+                .isEqualTo(finishSummary(List.of(house, book), secondOrder));
     }
 
     @Test
@@ -367,6 +444,28 @@ class ActiveLessonSupportTest {
         assertThatThrownBy(() -> support.hasActiveLesson(chat))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("db down");
+    }
+
+    private String finishSummary(List<WordInfoId> lessonWords, Set<WordProjection> dictionary) {
+        var studentId = StudentId.generate();
+        var lessonId = LessonId.generate();
+        var dictionaryId = DictionaryId.generate();
+        var startedAt = Instant.parse("2026-12-14T10:00:00Z");
+        var chat = chat();
+        chat.updateState(ChatState.IN_LESSON);
+        when(endLesson.execute(any())).thenReturn(
+                new EndLessonResult(startedAt, startedAt.plusSeconds(1800), lessonWords));
+        when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(dictionary);
+
+        var result = support.finish(chat, new ActiveLesson(lessonId, studentId, "Анна"), null);
+
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        return ((ActionResult.TextWithInlineKeyboard) result).text();
+    }
+
+    private static WordProjection projection(WordInfoId id, String value) {
+        return new WordProjection(id, value, List.of("перевод"), PartOfSpeech.NOUN, WordStatus.NEW);
     }
 
     private StudentId seedActiveLesson(String name) {
