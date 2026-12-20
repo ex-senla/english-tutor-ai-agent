@@ -1,5 +1,6 @@
 package com.hydroyura.eta.student.application.usecase;
 
+import java.util.List;
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -178,7 +179,7 @@ class StudentQueryServiceQueryCountTest extends PostgresIntegrationTestBase {
     private StudentId seedStudentWithDictionary(int wordCount) {
         var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "Dict");
         for (int i = 0; i < wordCount; i++) {
-            dictionary.addWord(WordInfo.restore(WordInfoId.generate(), new Word("word" + i), Set.of("перевод" + i),
+            dictionary.addWord(WordInfo.restore(WordInfoId.generate(), new Word("word" + i), List.of("перевод" + i),
                     PartOfSpeech.NOUN, 2, 0, 0));
         }
         dictionaryRepository.save(dictionary);

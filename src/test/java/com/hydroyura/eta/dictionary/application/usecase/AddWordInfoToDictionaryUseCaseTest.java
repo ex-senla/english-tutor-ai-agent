@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.application.usecase;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -19,7 +20,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +50,7 @@ class AddWordInfoToDictionaryUseCaseTest {
         var dictId = DictionaryId.generate();
         repository.save(new Dictionary(dictId, new HashSet<>(), "My Dictionary"));
 
-        var cmd = new AddWordCommand(dictId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var cmd = new AddWordCommand(dictId, "apple", List.of("яблоко"), PartOfSpeech.NOUN);
         useCase.execute(cmd);
 
         var saved = repository.findById(dictId).orElseThrow();
@@ -60,7 +60,7 @@ class AddWordInfoToDictionaryUseCaseTest {
 
     @Test
     void shouldThrowWhenDictionaryNotFound() {
-        var cmd = new AddWordCommand(DictionaryId.generate(), "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var cmd = new AddWordCommand(DictionaryId.generate(), "apple", List.of("яблоко"), PartOfSpeech.NOUN);
 
         assertThatThrownBy(() -> useCase.execute(cmd))
                 .isInstanceOf(DictionaryNotFoundException.class);
@@ -71,9 +71,9 @@ class AddWordInfoToDictionaryUseCaseTest {
         var dictId = DictionaryId.generate();
         repository.save(new Dictionary(dictId, new HashSet<>(), "My Dictionary"));
 
-        useCase.execute(new AddWordCommand(dictId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN));
+        useCase.execute(new AddWordCommand(dictId, "apple", List.of("яблоко"), PartOfSpeech.NOUN));
 
-        assertThatThrownBy(() -> useCase.execute(new AddWordCommand(dictId, "apple", Set.of("яблочко"),
+        assertThatThrownBy(() -> useCase.execute(new AddWordCommand(dictId, "apple", List.of("яблочко"),
                 PartOfSpeech.NOUN)))
                 .isInstanceOf(WordAlreadyExistsException.class);
     }
@@ -84,7 +84,7 @@ class AddWordInfoToDictionaryUseCaseTest {
         repository.save(new Dictionary(dictId, new HashSet<>(), "My Dictionary"));
 
         assertThatThrownBy(() -> useCase.execute(
-                new AddWordCommand(dictId, "привет", Set.of("hello"), PartOfSpeech.NOUN)))
+                new AddWordCommand(dictId, "привет", List.of("hello"), PartOfSpeech.NOUN)))
                 .isInstanceOf(WordValidationException.class);
     }
 

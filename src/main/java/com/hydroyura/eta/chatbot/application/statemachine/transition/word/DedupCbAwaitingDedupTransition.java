@@ -12,7 +12,7 @@ import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.student.api.student.StudentQuery;
-import java.util.Set;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
@@ -42,7 +42,7 @@ public class DedupCbAwaitingDedupTransition implements Transition<Action.Callbac
         var word = chat.get(WORD_VALUE, String.class);
         var pos = chat.get(WORD_POS, PartOfSpeech.class);
         var translations = chat.getStringList(WORD_TRANSLATIONS);
-        var selected = translations == null ? Set.<String>of() : Set.copyOf(translations);
+        var selected = translations == null ? List.<String>of() : List.copyOf(translations);
 
         var studentId = StudentSupport.selectedStudentId(chat);
         var dictionaryId = studentQuery.getDictionaryId(studentId)

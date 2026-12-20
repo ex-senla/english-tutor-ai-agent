@@ -73,6 +73,18 @@ class TranslationCbAwaitingTranslationChoiceTransitionTest {
     }
 
     @Test
+    void shouldPickSecondSuggestionByIndexInStoredOrder() {
+        var chat = chat();
+        chat.putStringList(WORD_TRANSLATIONS, List.of("плод", "фрукт", "яблоко"));
+
+        transition.transit(chat, Action.callback("translation" + ":" + "1", 42));
+
+        var captor = ArgumentCaptor.forClass(AddWordCommand.class);
+        verify(addWordToDictionary).execute(captor.capture());
+        assertThat(captor.getValue().translations()).containsExactly("фрукт");
+    }
+
+    @Test
     void shouldMoveToManualTranslationOnOwn() {
         var chat = chat();
 

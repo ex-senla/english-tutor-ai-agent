@@ -20,6 +20,7 @@ import io.micrometer.core.instrument.Timer;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -62,6 +63,8 @@ public class SpringAiExerciseGenerator implements ExerciseGenerator {
         var vocabularyBlock = words.isEmpty()
                 ? "Target vocabulary: none (build sentences using only the grammar topic)"
                 : "Target vocabulary (context only, NOT the answer):\n" + words.stream()
+                        .sorted(Comparator.comparing(WordData::value, String.CASE_INSENSITIVE_ORDER)
+                                .thenComparing(WordData::value))
                         .map(w -> "  - " + w.value() + " (" + w.partOfSpeech() + "): " + String.join(", ", w
                                 .translations()))
                         .collect(Collectors.joining("\n"));

@@ -60,6 +60,53 @@ class DedupCbAwaitingDedupTransitionTest {
     }
 
     @Test
+    void updateShouldPreserveTranslationOrderAndShowItInMessage() {
+        var studentQuery = mock(StudentQuery.class);
+        var updateWord = mock(UpdateWordInDictionary.class);
+        when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
+        var chat = chat();
+        chat.putStringList(WORD_TRANSLATIONS, List.of("здание", "дом"));
+
+        var result = new DedupCbAwaitingDedupTransition(studentQuery, updateWord)
+                .transit(chat, Action.callback("dedup:update", 1));
+
+        var captor = ArgumentCaptor.forClass(UpdateWordCommand.class);
+        verify(updateWord).execute(captor.capture());
+        assertThat(captor.getValue().translations()).containsExactly("здание", "дом");
+        assertThat(((ActionResult.TextWithReplyKeyboard) result).text()).contains("здание, дом");
+        assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
+    }
+
+    @Test
+    void updateWithMissingTranslationsKeyShouldUseEmptyList() {
+        var studentQuery = mock(StudentQuery.class);
+        var updateWord = mock(UpdateWordInDictionary.class);
+        when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
+        var chat = chat();
+        chat.remove(WORD_TRANSLATIONS);
+
+        new DedupCbAwaitingDedupTransition(studentQuery, updateWord)
+                .transit(chat, Action.callback("dedup:update", 1));
+
+        var captor = ArgumentCaptor.forClass(UpdateWordCommand.class);
+        verify(updateWord).execute(captor.capture());
+        assertThat(captor.getValue().translations()).isEmpty();
+    }
+
+    @Test
+    void skipShouldNotChangeStoredTranslationOrder() {
+        var studentQuery = mock(StudentQuery.class);
+        var updateWord = mock(UpdateWordInDictionary.class);
+        var chat = chat();
+        chat.putStringList(WORD_TRANSLATIONS, List.of("дом", "здание"));
+
+        new DedupCbAwaitingDedupTransition(studentQuery, updateWord)
+                .transit(chat, Action.callback("dedup:skip", 1));
+
+        assertThat(chat.getStringList(WORD_TRANSLATIONS)).containsExactly("дом", "здание");
+    }
+
+    @Test
     void skipShouldReturnToLessonWithoutUpdate() {
         var studentQuery = mock(StudentQuery.class);
         var updateWord = mock(UpdateWordInDictionary.class);

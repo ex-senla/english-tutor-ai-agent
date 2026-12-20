@@ -1,12 +1,14 @@
 package com.hydroyura.eta;
 
 import com.hydroyura.eta.exercise.api.interactive.InteractiveExerciseNotifier;
+import com.hydroyura.eta.testsupport.SqlStatementRecorder;
 import com.hydroyura.eta.testsupport.TestDatabaseCleaner;
 import com.hydroyura.eta.testsupport.TestcontainersDatasourceInitializer;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,7 +34,8 @@ import org.springframework.transaction.PlatformTransactionManager;
         "spring.ai.openai.base-url=http://localhost:8080",
         "spring.ai.openai.chat.model=test-model",
         "eta.demo-students.enabled=false",
-        "spring.jpa.properties.hibernate.generate_statistics=true"
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.hydroyura.eta.testsupport.SqlStatementRecorder"
 })
 @ContextConfiguration(initializers = TestcontainersDatasourceInitializer.class)
 public abstract class PostgresIntegrationTestBase {
@@ -55,6 +58,11 @@ public abstract class PostgresIntegrationTestBase {
     @BeforeEach
     void cleanDatabase() {
         new TestDatabaseCleaner(transactionManager).clean(jdbcTemplate);
+    }
+
+    @AfterEach
+    void resetSqlStatementRecorder() {
+        SqlStatementRecorder.clear();
     }
 
     protected void clearStatistics() {

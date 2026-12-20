@@ -50,9 +50,9 @@ class GenerateExerciseUseCaseTest {
         var bigId = WordInfoId.generate();
 
         var findWords = new StubFindWords(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
-                new WordProjection(runId, "run", Set.of("бежать"), PartOfSpeech.VERB, WordStatus.IN_PROGRESS),
-                new WordProjection(bigId, "big", Set.of("большой"), PartOfSpeech.ADJECTIVE, WordStatus.LEARNED)));
+                new WordProjection(appleId, "apple", List.of("яблоко", "плод"), PartOfSpeech.NOUN, WordStatus.NEW),
+                new WordProjection(runId, "run", List.of("бежать"), PartOfSpeech.VERB, WordStatus.IN_PROGRESS),
+                new WordProjection(bigId, "big", List.of("большой"), PartOfSpeech.ADJECTIVE, WordStatus.LEARNED)));
 
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();
@@ -65,6 +65,10 @@ class GenerateExerciseUseCaseTest {
 
         assertThat(generator.receivedWords).extracting(WordData::value)
                 .containsExactlyInAnyOrder("apple", "run");
+        assertThat(generator.receivedWords)
+                .filteredOn(word -> word.value().equals("apple"))
+                .singleElement()
+                .satisfies(word -> assertThat(word.translations()).containsExactly("яблоко", "плод"));
         assertThat(repository.saved.getWordInfoIds()).containsExactlyInAnyOrder(appleId, runId);
     }
 
@@ -137,7 +141,7 @@ class GenerateExerciseUseCaseTest {
         var dictId = DictionaryId.generate();
         var appleId = WordInfoId.generate();
         var findWords = new StubFindWords(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+                new WordProjection(appleId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
 
         var generator = new RecordingGenerator(exerciseDraft(List.of()));
         var repository = new StubExerciseRepository();

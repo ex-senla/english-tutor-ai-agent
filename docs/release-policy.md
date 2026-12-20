@@ -55,6 +55,12 @@
   `src/main/resources/db/migration/V11__remove_impersonation_context.sql` (повторный запуск
   безопасен: скрипт обновляет только чаты с legacy-ключом смены учителя или ACTIVE-чаты с
   оставшимися teacher-bound ключами).
+- **Откат через #136 (V12, порядок переводов):** Flyway не перезапускает уже применённую
+  миграцию `V12__word_translation_position.sql`. При откате на образ до #136 старый маппер не
+  пишет колонку `position INT NOT NULL`, поэтому вставка перевода упадёт на ограничении
+  `NOT NULL`. Перед откатом вручную выполнить
+  `ALTER TABLE word_info_translation ALTER COLUMN position DROP NOT NULL;` (или вернуть прежнюю
+  схему без колонки `position`), иначе добавление/обновление переводов слов будет недоступно.
 
 ## 6. Где живут секреты
 

@@ -304,7 +304,7 @@ class FinishLessonTransitionTest {
                     startedAt.plusSeconds(600), Set.of(WORD_ID)));
             when(studentQuery.getDictionaryId(any())).thenReturn(Optional.of(DictionaryId.generate()));
             when(findWords.findByDictionaryId(any())).thenReturn(Set.of(
-                    new WordProjection(WORD_ID, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+                    new WordProjection(WORD_ID, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
             when(findTeacher.getStudentIds(anyLong())).thenReturn(Set.of());
         }
 

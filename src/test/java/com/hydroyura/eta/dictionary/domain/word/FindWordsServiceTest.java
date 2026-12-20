@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.domain.word;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
@@ -34,10 +35,10 @@ class FindWordsServiceTest {
     void shouldMapWordStatusToProjection() {
         var dictId = DictionaryId.generate();
         var words = new HashSet<WordInfo>();
-        words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
+        words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
                 0));
-        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), Set.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
-        words.add(new WordInfo(WordInfoId.generate(), new Word("big"), Set.of("большой"), PartOfSpeech.ADJECTIVE, 10,
+        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
+        words.add(new WordInfo(WordInfoId.generate(), new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10,
                 10, 0));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
@@ -52,10 +53,10 @@ class FindWordsServiceTest {
     void shouldCountStatsByStatus() {
         var dictId = DictionaryId.generate();
         var words = new HashSet<WordInfo>();
-        words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
+        words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
                 0));
-        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), Set.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
-        words.add(new WordInfo(WordInfoId.generate(), new Word("big"), Set.of("большой"), PartOfSpeech.ADJECTIVE, 10,
+        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
+        words.add(new WordInfo(WordInfoId.generate(), new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10,
                 10, 0));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
@@ -75,9 +76,9 @@ class FindWordsServiceTest {
         var bigId = WordInfoId.generate();
 
         var words = new HashSet<WordInfo>();
-        words.add(new WordInfo(appleId, new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN, 10, 0, 0));
-        words.add(new WordInfo(runId, new Word("run"), Set.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
-        words.add(new WordInfo(bigId, new Word("big"), Set.of("большой"), PartOfSpeech.ADJECTIVE, 10, 10, 0));
+        words.add(new WordInfo(appleId, new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0, 0));
+        words.add(new WordInfo(runId, new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
+        words.add(new WordInfo(bigId, new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10, 10, 0));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
         var projections = service.findByDictionaryIdAndWordIds(dictId, Set.of(appleId, bigId));
@@ -90,7 +91,7 @@ class FindWordsServiceTest {
     void shouldReturnEmptyForEmptyWordIds() {
         var dictId = DictionaryId.generate();
         var words = new HashSet<WordInfo>();
-        words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
+        words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
                 0));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 

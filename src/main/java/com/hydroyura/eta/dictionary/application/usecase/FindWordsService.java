@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -28,10 +27,11 @@ public class FindWordsService implements FindWords {
         var dictionary = dictionaryRepository.findById(dictionaryId)
                 .orElseThrow(() -> new DictionaryNotFoundException(dictionaryId));
 
-        return dictionary.getWordInfos().stream()
+        var projections = dictionary.getWordInfos().stream()
                 .map(w -> new WordProjection(w.getId(), w.getWord().value(), w.getTranslations(), w.getPartOfSpeech(), w
                         .getStatus()))
-                .collect(Collectors.toSet());
+                .toList();
+        return Set.copyOf(projections);
     }
 
     @Override
@@ -45,11 +45,12 @@ public class FindWordsService implements FindWords {
             return Set.of();
         }
 
-        return dictionary.getWordInfos().stream()
+        var projections = dictionary.getWordInfos().stream()
                 .filter(w -> wordInfoIds.contains(w.getId()))
                 .map(w -> new WordProjection(w.getId(), w.getWord().value(), w.getTranslations(), w.getPartOfSpeech(), w
                         .getStatus()))
-                .collect(Collectors.toSet());
+                .toList();
+        return Set.copyOf(projections);
     }
 
     @Override

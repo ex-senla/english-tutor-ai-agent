@@ -4,7 +4,7 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import lombok.RequiredArgsConstructor;
-import java.util.Set;
+import java.util.List;
 
 @RequiredArgsConstructor
 public final class WordInfoFactory {
@@ -15,7 +15,7 @@ public final class WordInfoFactory {
 
     public WordInfo create(
             Word word,
-            Set<String> translations,
+            List<String> translations,
             PartOfSpeech partOfSpeech
     ) {
         return create(word, translations, partOfSpeech, defaultTargetRepetitions);
@@ -23,7 +23,7 @@ public final class WordInfoFactory {
 
     public WordInfo create(
             Word word,
-            Set<String> translations,
+            List<String> translations,
             PartOfSpeech partOfSpeech,
             int targetRepetitions
     ) {

@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.domain.dictionary;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.dictionary.WordAlreadyExistsException;
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,7 +36,7 @@ class DictionaryTest {
     }
 
     private WordInfo wordInfo(String value, String translation, PartOfSpeech partOfSpeech) {
-        return wordInfoFactory.create(wordFactory.create(value), Set.of(translation), partOfSpeech);
+        return wordInfoFactory.create(wordFactory.create(value), List.of(translation), partOfSpeech);
     }
 
     @Test
@@ -72,17 +72,30 @@ class DictionaryTest {
         var word = wordInfo("apple", "яблоко", PartOfSpeech.NOUN);
         dictionary.addWord(word);
 
-        dictionary.updateWord("APPLE", Set.of("яблоко", "яблоня"), PartOfSpeech.EXPRESSION);
+        dictionary.updateWord("APPLE", List.of("яблоко", "яблоня"), PartOfSpeech.EXPRESSION);
 
-        assertThat(word.getTranslations()).containsExactlyInAnyOrder("яблоко", "яблоня");
+        assertThat(word.getTranslations()).containsExactly("яблоко", "яблоня");
         assertThat(word.getPartOfSpeech()).isEqualTo(PartOfSpeech.EXPRESSION);
+    }
+
+    @Test
+    void shouldReplaceTranslationsInGivenOrderWithoutChangingCounters() {
+        var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "My Dictionary");
+        var word = wordInfo("apple", "яблоко", PartOfSpeech.NOUN);
+        dictionary.addWord(word);
+        word.incrementRepetition();
+
+        dictionary.updateWord("apple", List.of("здание", "дом"), PartOfSpeech.NOUN);
+
+        assertThat(word.getTranslations()).containsExactly("здание", "дом");
+        assertThat(word.getCurrentRepetitions()).isEqualTo(1);
     }
 
     @Test
     void shouldThrowWhenUpdatingMissingWord() {
         var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "My Dictionary");
 
-        assertThatThrownBy(() -> dictionary.updateWord("apple", Set.of("яблоко"), PartOfSpeech.NOUN))
+        assertThatThrownBy(() -> dictionary.updateWord("apple", List.of("яблоко"), PartOfSpeech.NOUN))
                 .isInstanceOf(WordNotFoundException.class);
     }
 }

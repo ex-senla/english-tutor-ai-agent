@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary;
 
+import java.util.List;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -75,7 +76,7 @@ class StudentDictionaryTransitionTest {
     @Test
     void shouldNavigatePages() {
         var words = IntStream.range(0, 20)
-                .mapToObj(i -> new WordProjection(WordInfoId.generate(), "word" + i, Set.of("перевод"),
+                .mapToObj(i -> new WordProjection(WordInfoId.generate(), "word" + i, List.of("перевод"),
                         PartOfSpeech.NOUN, WordStatus.NEW))
                 .collect(Collectors.toSet());
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(words);
@@ -97,7 +98,7 @@ class StudentDictionaryTransitionTest {
     void shouldResetWordAndReRender() {
         var wordId = WordInfoId.generate();
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(wordId, "big", Set.of("большой"), PartOfSpeech.ADJECTIVE, WordStatus.LEARNED)));
+                new WordProjection(wordId, "big", List.of("большой"), PartOfSpeech.ADJECTIVE, WordStatus.LEARNED)));
 
         var transition = new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, support);
         var chat = chat(ChatState.STUDENT_DICTIONARY);
@@ -113,7 +114,7 @@ class StudentDictionaryTransitionTest {
     void shouldReRenderWithoutMutationWhenResetIsRejected() {
         var wordId = WordInfoId.generate();
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(wordId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+                new WordProjection(wordId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
         doThrow(new DomainException("reset rejected") {
         })
                 .when(resetWordLearning).execute(dictionaryId, wordId);
@@ -220,7 +221,7 @@ class StudentDictionaryTransitionTest {
     }
 
     private static WordProjection word(String value, String translation) {
-        return new WordProjection(WordInfoId.generate(), value, Set.of(translation), PartOfSpeech.NOUN,
+        return new WordProjection(WordInfoId.generate(), value, List.of(translation), PartOfSpeech.NOUN,
                 WordStatus.NEW);
     }
 

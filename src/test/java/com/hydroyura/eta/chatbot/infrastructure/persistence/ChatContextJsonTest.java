@@ -1,5 +1,8 @@
 package com.hydroyura.eta.chatbot.infrastructure.persistence;
 
+import com.hydroyura.eta.chatbot.domain.chat.Chat;
+import com.hydroyura.eta.chatbot.domain.chat.ChatId;
+import com.hydroyura.eta.chatbot.domain.chat.ContextKey;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
@@ -44,6 +47,18 @@ class ChatContextJsonTest {
         assertThat(result.get("exercise-id")).isEqualTo(exerciseId);
         assertThat(result.get("catalog-topic")).isEqualTo(new CatalogTopic("present-simple"));
         assertThat(result.get("custom-topic")).isEqualTo(new CustomTopic("Past Simple"));
+    }
+
+    @Test
+    void shouldPreserveWordTranslationsOrderAcrossChatContextRoundTrip() {
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.putStringList(ContextKey.WORD_TRANSLATIONS, List.of("плод", "фрукт", "яблоко"));
+
+        var restored = Chat.ofDefaults(new ChatId(1L));
+        restored.restoreContext(converter.read(converter.write(chat.contextView())));
+
+        assertThat(restored.getStringList(ContextKey.WORD_TRANSLATIONS))
+                .containsExactly("плод", "фрукт", "яблоко");
     }
 
     @Test

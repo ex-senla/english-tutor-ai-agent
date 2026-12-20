@@ -1,9 +1,8 @@
 package com.hydroyura.eta.dictionary.infrastructure.persistence;
 
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
-import jakarta.persistence.CollectionTable;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -11,10 +10,12 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -50,10 +51,9 @@ public class WordInfoJpa {
     @Column(name = "reset_count", nullable = false)
     int resetCount;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "word_info_translation", joinColumns = @JoinColumn(name = "word_info_id"))
-    @Column(name = "translation", nullable = false)
-    Set<String> translations = new HashSet<>();
+    @OneToMany(mappedBy = "wordInfo", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    List<WordInfoTranslationJpa> translations = new ArrayList<>();
 
     @Override
     public boolean equals(Object o) {

@@ -13,7 +13,7 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Set;
+import java.util.List;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS;
@@ -44,7 +44,7 @@ public class TranslationCbAwaitingTranslationChoiceTransition implements Transit
         }
 
         try {
-            return lessonWordSupport.addWord(chat, word, Set.of(translations.get(index)), pos);
+            return lessonWordSupport.addWord(chat, word, List.of(translations.get(index)), pos);
         } catch (WordValidationException e) {
             chat.updateState(ChatState.IN_LESSON);
             return LessonView.lessonKeyboard(INVALID_INPUT);

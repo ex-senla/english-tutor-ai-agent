@@ -12,7 +12,7 @@ import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -55,10 +55,11 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
         var wordDataList = words.stream()
                 .map(wp -> new WordData(wp.value(), wp.translations(), wp.partOfSpeech().name()))
-                .collect(Collectors.toSet());
+                .toList();
+        var wordDataSet = Set.copyOf(wordDataList);
 
         // LLM-вызов выполнен вне транзакции и вне retry.
-        var draft = generator.generate(command, displayTopic, wordDataList);
+        var draft = generator.generate(command, displayTopic, wordDataSet);
         exercise.setContent(draft.content());
         exercise.setExpectedAnswers(draft.expectedAnswers());
         exercise.setItems(draft.items());

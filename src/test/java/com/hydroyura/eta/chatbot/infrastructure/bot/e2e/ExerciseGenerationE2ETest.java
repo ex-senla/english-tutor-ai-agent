@@ -21,7 +21,6 @@ import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +62,7 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
 
         var dictionaryId = studentQuery.getDictionaryId(new StudentId(UUID.fromString(studentId))).orElseThrow();
         var wordId = addWordToDictionary.execute(
-                new AddWordCommand(dictionaryId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN));
+                new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN));
         wordInfoId = wordId.value().toString();
 
         botTester.reset();

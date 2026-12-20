@@ -50,4 +50,26 @@ class WordViewTest {
         assertThat(keyboard.get(2).get(0).callbackData()).isEqualTo("translation:own");
         assertThat(keyboard.get(3).get(0).callbackData()).isEqualTo("poschange");
     }
+
+    @Test
+    void shouldKeepSuggestionButtonOrderAndIndices() {
+        var result = WordView.wordConfirmation("apple", PartOfSpeech.NOUN,
+                List.of("плод", "фрукт", "яблоко"));
+
+        var keyboard = ((ActionResult.TextWithInlineKeyboard) result).keyboard();
+        assertThat(keyboard.get(0).get(0).text()).isEqualTo("плод");
+        assertThat(keyboard.get(0).get(0).callbackData()).isEqualTo("translation:0");
+        assertThat(keyboard.get(1).get(0).text()).isEqualTo("фрукт");
+        assertThat(keyboard.get(1).get(0).callbackData()).isEqualTo("translation:1");
+        assertThat(keyboard.get(2).get(0).text()).isEqualTo("яблоко");
+        assertThat(keyboard.get(2).get(0).callbackData()).isEqualTo("translation:2");
+    }
+
+    @Test
+    void shouldRenderDedupPromptInGivenTranslationOrder() {
+        var result = WordView.dedupPrompt("house", PartOfSpeech.NOUN, List.of("дом", "здание"));
+
+        var text = ((ActionResult.TextWithInlineKeyboard) result).text();
+        assertThat(text).contains("Переводы: дом, здание");
+    }
 }

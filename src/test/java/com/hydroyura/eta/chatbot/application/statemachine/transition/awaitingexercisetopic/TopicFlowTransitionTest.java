@@ -66,7 +66,7 @@ class TopicFlowTransitionTest {
         var inProgressId = WordInfoId.generate();
         when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(inProgressId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB,
+                new WordProjection(inProgressId, "travel", List.of("путешествовать"), PartOfSpeech.VERB,
                         WordStatus.IN_PROGRESS)));
 
         support = new TopicFlowSupport(studentQuery, findWords,

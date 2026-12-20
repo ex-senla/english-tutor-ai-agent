@@ -187,9 +187,9 @@ final class ScreenCatalog {
                         AWAITING_TRANSLATION_CHOICE,
                         () -> WordView.translationChoice(ScreenFixtures.callback(), "apple",
                                 com.hydroyura.eta.dictionary.api.word.PartOfSpeech.NOUN, List.of("яблоко"))),
-                screen("WordView#dedupPrompt(String,PartOfSpeech,Set)", AWAITING_DEDUP,
+                screen("WordView#dedupPrompt(String,PartOfSpeech,List)", AWAITING_DEDUP,
                         () -> WordView.dedupPrompt("apple",
-                                com.hydroyura.eta.dictionary.api.word.PartOfSpeech.NOUN, Set.of("яблоко"))),
+                                com.hydroyura.eta.dictionary.api.word.PartOfSpeech.NOUN, List.of("яблоко"))),
 
                 // ExerciseView
                 screen("ExerciseView#exerciseTypeEdit(int)", AWAITING_EXERCISE_TYPE,

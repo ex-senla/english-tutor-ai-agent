@@ -62,9 +62,9 @@ final class ScreenFixtures {
 
     static List<WordProjection> pageWords() {
         return List.of(
-                new WordProjection(WordInfoId.generate(), "apple", Set.of("яблоко"), PartOfSpeech.NOUN,
+                new WordProjection(WordInfoId.generate(), "apple", List.of("яблоко"), PartOfSpeech.NOUN,
                         WordStatus.LEARNED),
-                new WordProjection(WordInfoId.generate(), "run", Set.of("бежать"), PartOfSpeech.VERB,
+                new WordProjection(WordInfoId.generate(), "run", List.of("бежать"), PartOfSpeech.VERB,
                         WordStatus.IN_PROGRESS));
     }
 

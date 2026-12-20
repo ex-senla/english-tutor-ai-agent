@@ -17,7 +17,6 @@ import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
 import io.cucumber.java.ru.Тогда;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,7 +51,7 @@ public class ExerciseSteps {
         var dictionaryId = studentQuery.getDictionaryId(new StudentId(UUID.fromString(state.getStudentId())))
                 .orElseThrow();
         var wordInfoId = addWordToDictionary.execute(
-                new AddWordCommand(dictionaryId, word, Set.of(translation), PartOfSpeech.NOUN))
+                new AddWordCommand(dictionaryId, word, List.of(translation), PartOfSpeech.NOUN))
                 .value()
                 .toString();
         state.setWordInfoId(wordInfoId);

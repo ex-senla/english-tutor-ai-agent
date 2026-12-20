@@ -16,7 +16,6 @@ import com.hydroyura.eta.student.api.lesson.AddWordToLessonCommand;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -43,7 +42,7 @@ public class LessonWordSupport {
     /**
      * Добавляет слово в словарь и активный урок, не обрабатывая доменные исключения.
      */
-    public WordInfoId addWordToDictionaryAndLesson(Chat chat, String wordValue, Set<String> translations,
+    public WordInfoId addWordToDictionaryAndLesson(Chat chat, String wordValue, List<String> translations,
             PartOfSpeech pos) {
         var studentId = StudentSupport.selectedStudentId(chat);
         var dictionaryId = studentQuery.getDictionaryId(studentId)
@@ -60,7 +59,7 @@ public class LessonWordSupport {
     /**
      * Добавляет слово и возвращает готовый {@link ActionResult} с обработкой дубликата.
      */
-    public ActionResult addWord(Chat chat, String wordValue, Set<String> translations, PartOfSpeech pos) {
+    public ActionResult addWord(Chat chat, String wordValue, List<String> translations, PartOfSpeech pos) {
         try {
             addWordToDictionaryAndLesson(chat, wordValue, translations, pos);
         } catch (WordAlreadyExistsException e) {

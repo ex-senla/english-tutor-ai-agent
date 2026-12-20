@@ -103,9 +103,11 @@ public class LessonDictionarySteps {
 
         var translationRows = botTester.rows("word_info_translation").stream()
                 .filter(row -> wordInfoId.equals(row.get("word_info_id")))
+                .sorted(java.util.Comparator.comparingInt(
+                        row -> ((Number) row.get("position")).intValue()))
                 .map(row -> row.get("translation").toString())
                 .toList();
-        assertThat(translationRows).containsExactlyInAnyOrder(translations.split(",\\s*"));
+        assertThat(translationRows).containsExactly(translations.split(",\\s*"));
     }
 
     private static com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotCall.EditedMessage lastEdit(

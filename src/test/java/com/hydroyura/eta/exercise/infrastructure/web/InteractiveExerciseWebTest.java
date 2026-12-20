@@ -88,7 +88,7 @@ class InteractiveExerciseWebTest extends PostgresIntegrationTestBase {
     private String publishExercise(String expectedAnswer) {
         var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict"));
         addWordToDictionary.execute(
-                new AddWordCommand(dictionaryId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN));
+                new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN));
 
         var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, Set.of());
