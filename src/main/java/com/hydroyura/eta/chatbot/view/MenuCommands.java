@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Единый источник набора команд нативного Telegram-меню (issue #129): из него строится и список
@@ -24,9 +25,10 @@ public final class MenuCommands {
     }
 
     /**
-     * 11 команд нативного меню в порядке отображения (порядок не менять — #144/#148).
+     * 10 базовых команд нативного меню в порядке отображения (default-scope и меню обычного
+     * учителя; порядок не менять — #144).
      */
-    public static final List<MenuCommand> ALL = List.of(
+    public static final List<MenuCommand> BASE = List.of(
             new MenuCommand(Commands.START, "Начать"),
             new MenuCommand(Commands.REGISTER, "Зарегистрироваться"),
             new MenuCommand(Commands.HELP, "Помощь"),
@@ -36,8 +38,18 @@ public final class MenuCommands {
             new MenuCommand(Commands.ACCOUNT, "Личный кабинет"),
             new MenuCommand(Commands.CANCEL, "Отменить действие"),
             new MenuCommand(Commands.FINISH_LESSON, "Завершить урок"),
-            new MenuCommand(Commands.SUPPORT, "Поддержка"),
-            new MenuCommand(Commands.ADMIN, "Админ-панель"));
+            new MenuCommand(Commands.SUPPORT, "Поддержка"));
+
+    /**
+     * Пункт меню администратора: добавляется последним только в chat-scoped список админа (#148).
+     */
+    public static final MenuCommand ADMIN_ENTRY = new MenuCommand(Commands.ADMIN, "Админ-панель");
+
+    /**
+     * Все 11 команд нативного меню (базовые + {@code /admin} последней).
+     */
+    public static final List<MenuCommand> ALL = Stream.concat(BASE.stream(), Stream.of(ADMIN_ENTRY))
+            .toList();
 
     private static final Set<String> COMMAND_NAMES = ALL.stream()
             .map(MenuCommand::command)

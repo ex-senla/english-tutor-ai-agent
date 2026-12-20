@@ -13,8 +13,29 @@ public final class BotCommands {
     private BotCommands() {
     }
 
-    public static List<BotCommand> list() {
-        return MenuCommands.ALL.stream()
+    /**
+     * Default-scope список (10 команд без {@code /admin}, issue #148).
+     */
+    public static List<BotCommand> defaultList() {
+        return toBotCommands(MenuCommands.BASE);
+    }
+
+    /**
+     * Chat-scoped список администратора (11 команд: базовые + {@code /admin} последней, #148).
+     */
+    public static List<BotCommand> adminList() {
+        return toBotCommands(MenuCommands.ALL);
+    }
+
+    /**
+     * Список команд для роли учителя: {@code true} — админский (11), {@code false} — базовый (10).
+     */
+    public static List<BotCommand> forRole(boolean admin) {
+        return admin ? adminList() : defaultList();
+    }
+
+    private static List<BotCommand> toBotCommands(List<MenuCommands.MenuCommand> commands) {
+        return commands.stream()
                 .map(menuCommand -> command(menuCommand.command(), menuCommand.description()))
                 .toList();
     }

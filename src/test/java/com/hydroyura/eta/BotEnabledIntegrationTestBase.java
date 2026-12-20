@@ -1,6 +1,7 @@
 package com.hydroyura.eta;
 
 import com.hydroyura.eta.chatbot.infrastructure.bot.BotInitializer;
+import com.hydroyura.eta.chatbot.infrastructure.bot.CommandMenuSender;
 import com.hydroyura.eta.chatbot.infrastructure.bot.ResponseSender;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
@@ -48,9 +49,13 @@ public abstract class BotEnabledIntegrationTestBase extends PostgresIntegrationT
     @Autowired
     protected ResponseSender responseSender;
 
+    @Autowired
+    protected CommandMenuSender commandMenuSender;
+
     @BeforeEach
     void resetMocks() {
-        Mockito.reset(botInitializer, wordTranslator, exerciseGenerator, customTopicValidator, responseSender);
+        Mockito.reset(botInitializer, wordTranslator, exerciseGenerator, customTopicValidator, responseSender,
+                commandMenuSender);
     }
 
     @TestConfiguration
@@ -60,6 +65,12 @@ public abstract class BotEnabledIntegrationTestBase extends PostgresIntegrationT
         @Primary
         ResponseSender responseSender() {
             return Mockito.mock(ResponseSender.class, "botE2eResponseSender");
+        }
+
+        @Bean
+        @Primary
+        CommandMenuSender commandMenuSender() {
+            return Mockito.mock(CommandMenuSender.class, "botE2eCommandMenuSender");
         }
     }
 }

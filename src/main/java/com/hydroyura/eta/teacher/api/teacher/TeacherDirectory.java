@@ -22,5 +22,11 @@ public interface TeacherDirectory {
 
     Optional<Long> findTelegramChatId(TeacherId id);
 
+    /**
+     * Все учителя с валидным числовым TELEGRAM-идентификатором и их ролью (#148). Строки с
+     * некорректным (нечисловым) значением пропускаются, метод не бросает.
+     */
+    List<TeacherTelegramChat> findAllTelegramChats();
+
     Set<StudentId> getStudentIds(TeacherId id);
 }

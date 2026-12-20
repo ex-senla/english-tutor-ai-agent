@@ -196,10 +196,13 @@ defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.ch
 `activeInlineMenuId` не меняется, состояние и контекст чата не мутируются, `UNEXPECTED_ERROR` и
 ERROR-логи не появляются (переход не вызывается, порты других модулей не задействованы).
 
-Набор команд меню — единый источник `view.MenuCommands` (11 команд с описаниями в порядке
+Набор команд меню — единый источник `view.MenuCommands`: `BASE` (10 команд с описаниями в порядке
 `/start`, `/register`, `/help`, `/new`, `/list`, `/find`, `/account`, `/cancel`,
-`/finishlesson`, `/support`, `/admin`): из него строятся и `BotCommands.list()`
-(`SetMyCommands`), и правило `ContextualCommandResponder`; второго списка команд нет.
+`/finishlesson`, `/support`), `ADMIN_ENTRY` (`/admin` «Админ-панель») и `ALL = BASE + ADMIN_ENTRY`
+(11 команд). Из него строятся списки `BotCommands.defaultList()` (10, default-scope и меню
+обычного учителя) и `BotCommands.adminList()` (11, chat-scoped меню админа, #148), а правило
+`ContextualCommandResponder` по-прежнему использует `ALL` (`MenuCommands.contains("/admin") ==
+true`); второго списка команд нет.
 
 Видимое изменение поведения — в двух состояниях, чей дефолт несёт клавиатуру: `IN_LESSON`
 (`TextWithReplyKeyboard`) и `AWAITING_EXERCISE_THEMATIC_TOPIC` (`TextWithInlineKeyboard` с
@@ -485,7 +488,8 @@ Spring-бины; регистрируемые под несколькими кл
   чата и без удаления активного меню; в `INITIAL`/`AWAITING_REGISTRATION_NAME` — default-ответ.
 - **Эталоны**: 236 переходов (+1), 39 известных callback-префиксов (+1), 78 пар «состояние ×
   префикс» с переходом (+1), 1092 контекстных пар; ответы `defaultResponses`, `Buttons.REPLY_BUTTONS`
-  (6), `MenuCommands`/`BotCommands` (11 команд), 69 фабрик — без изменений. Тесты: `MenuViewTest`,
+  (6), `MenuCommands`/`BotCommands.adminList()` (11 команд для контекстного правила; default-scope —
+  10 без `/admin`, #148), 69 фабрик — без изменений. Тесты: `MenuViewTest`,
   `MainMenuCbActiveTransitionTest`, `MainMenuQuickButtonsEquivalenceTest`,
   `StateMachineWiringTest#mainMenuCallbacksShouldBeWired`, `MainMenuButtonsE2ETest`.
 
@@ -518,7 +522,7 @@ Spring-бины; регистрируемые под несколькими кл
   `"translation"`, `"own"`, `"onboarding"`, `"lesson"` (`"resume"`/`"finish"`), ...)
 - `Commands` — команды (`"/register"`, `"/new"`, `"/find"`, `"/account"`, `"/cancel"`, ...)
 - `MenuCommands` — единый источник набора команд нативного меню (`MenuCommand(command,
-  description)` + `contains(String)`), issue #129
+  description)`, `BASE` 10 + `ADMIN_ENTRY` + `ALL` 11, `contains(String)`), issue #129/#148
 - `ContextualCommandResponder` (`@Component`) — правило контекстного ответа на команду меню без
   перехода (`UnmatchedCommandResponder`): `INITIAL`/`AWAITING_REGISTRATION_NAME` и неизвестные
   команды → `Optional.empty()`, `/register` → `ALREADY_REGISTERED`, остальные команды меню →
@@ -555,7 +559,8 @@ Spring-бины; регистрируемые под несколькими кл
   `ChatService.save` → `deleteStaleMessages` (удаление `cleanupMessageId` и предыдущего активного
   inline-меню, fail-soft) → скрытие reply-клавиатуры → `deliver` (возвращает id последнего
   отправленного сообщения с непустой inline-клавиатурой) → запись `ACTIVE_INLINE_MENU_ID` и
-  дополнительный fail-soft `save` при новом меню. `SendMessageConverter` → порт `ResponseSender`
+  дополнительный fail-soft `save` при новом меню → (шаг 10, #148) `syncChat(chatId)` для точного
+  `/start`. `SendMessageConverter` → порт `ResponseSender`
   (send/edit/delete). `SendDocuments` отправляется батчем: документы по одному, затем текст с
   inline-клавиатурой. Скрытие reply-клавиатуры (`ReplyKeyboardRemove` + удаление служебного
   сообщения, шаг 7) — одна точка вызова: `ReplyKeyboardPolicy.shouldRemove(old, new)`
@@ -581,15 +586,45 @@ Spring-бины; регистрируемые под несколькими кл
   `truncateText` до лимита Telegram 4096 символов (code-point-aware, без разрыва суррогатной пары);
   caption у `SendDocument` не обрезается (non-goal).
 - `BotCommands` — публичные команды нативного Telegram-меню (включая `/account` «Личный кабинет»);
-  список строится из единого источника `view.MenuCommands` (11 команд с прежними порядком и
-  описаниями, #129); `BotInitializer` регистрирует их через `SetMyCommands` (ошибка — log warn,
-  не ломает стартап)
+  два явных списка из единого источника `view.MenuCommands`: `defaultList()` (10 команд без
+  `/admin`) и `adminList()` (11 команд, `/admin` последней), плюс `forRole(boolean admin)`
+  (#129/#148). Ролевая видимость `/admin`: default-scope при старте — 10 команд без `/admin`;
+  chat-scoped (`BotCommandScopeChat`) список — 11 команд для `teacher.admin = true` и 10 команд
+  для учителя без роли; для чата без учителя вызовов нет (действует default-список).
+- `CommandMenuSender` — отдельный исходящий порт регистрации меню
+  (`void setMyCommands(SetMyCommands) throws TelegramApiException`); продакшн-адаптер
+  `TelegramCommandMenuSender` (`@Component`, `@ConditionalOnProperty(telegram.bot.enabled)`)
+  делегирует в `execute(...)` бота через `ObjectProvider<EnglishTutorBot>` (разрыв цикла).
+  `SetMyCommands` остаётся вне порта `ResponseSender`.
+- `CommandMenuSynchronizer` (`@Component`, `@ConditionalOnProperty(telegram.bot.enabled)`,
+  зависимости `CommandMenuSender`, `FindTeacher`, `TeacherDirectory`) — единая точка сверки меню
+  (#148): `syncDefault()` (scope и `languageCode` не задаются), `syncAllTeacherChats()` (по одному
+  chat-scoped вызову на чат из `TeacherDirectory.findAllTelegramChats()`, сбой одного чата не
+  останавливает остальные), `syncOnStartup()` = `syncDefault()` затем `syncAllTeacherChats()`,
+  `syncChat(long)` — после `/start` (нет учителя → вызова нет). Fail-soft: любой сбой Telegram API
+  или чтения БД → WARN, наружу не бросается, `UNEXPECTED_ERROR`/ERROR-логов нет.
+- `BotRegistrar` / `TelegramBotRegistrar` — seam регистрации бота (`BotSession register(LongPollingBot)`):
+  `TelegramBotRegistrar` (`@Component`, `@ConditionalOnProperty(telegram.bot.enabled)`) лениво
+  создаёт `TelegramBotsApi(DefaultBotSession.class)` внутри `register`; `BotInitializer` принимает
+  `BotRegistrar` и `CommandMenuSynchronizer` и в `@PostConstruct init()` выполняет `register(bot)` →
+  `botHealthMetrics.sessionStarted(session)` → `commandMenuSynchronizer.syncOnStartup()` (при ошибке
+  регистрации сверка не выполняется).
+- Хук `/start` в `EnglishTutorBot`: после доставки ответа (шаг 10) для точного `Action.Command` с
+  `Commands.START` вызывается `commandMenuSynchronizer.syncChat(chatId)` (не более одного вызова на
+  `/start`, fail-soft). Принятое ограничение: `/start@<bot>` и `/start <payload>` не совпадают с
+  `Commands.START` и меню не синхронизируют (маршрутизация стейт-машины у них прежняя); меню
+  обновится при следующем точном `/start` или рестарте. На прочих апдейтах вызовов меню нет.
+  Роль `teacher.admin` меняется только SQL-ом: промоушен/демоушен видны на ближайшем `/start`
+  (или при старте по сверке); клиент Telegram может применить новый список с задержкой.
+  Строки учителей с нечисловым `TELEGRAM`-идентификатором пропускаются с WARN в
+  `JpaTeacherRepository.findAllTelegramChats()` и не отменяют сверку остальных чатов.
 - `ResponseSender` — порт исходящих вызовов конвейера: `Message send(SendMessage)`,
   `void send(SendDocument)`, `void edit(EditMessageText)`, `void delete(DeleteMessage)`, каждый
   `throws TelegramApiException`. `EnglishTutorBot` отправляет все ответы конвейера только через порт.
   Продакшн-адаптер `TelegramResponseSender` (`@Component`, `@ConditionalOnProperty(telegram.bot.enabled)`)
   хранит `DefaultAbsSender` (бот через `@Lazy` — разрыв цикла бот↔порт↔бот) и делегирует в `execute(...)`
-  без изменения семантики; `SetMyCommands` в `BotInitializer` остаётся вне порта
+  без изменения семантики; `SetMyCommands` остаётся вне порта `ResponseSender` (отдельный порт
+  `CommandMenuSender`)
 
 ### Активное inline-меню (issues #131/#135/#139)
 
@@ -688,6 +723,21 @@ Spring-бины; регистрируемые под несколькими кл
 состояния, неизвестные команды), `BotCommandsMenuSourceTest` (единый источник меню),
 `StateMachineViewImportGuardTest` (импортные границы `application`/`view`).
 
+Ролевая видимость `/admin` (issue #148):
+- `BotCommandsTest` / `BotCommandsMenuSourceTest` — `defaultList()` (10, без `/admin`) и
+  `adminList()` (11, `/admin` последней), `forRole`, `MenuCommands.BASE`/`ADMIN_ENTRY`/`ALL`,
+  `contains("/admin") == true`;
+- `CommandMenuSynchronizerTest` — default-scope форма (scope не chat, `languageCode == null`),
+  chat-scope админа/не-админа, старт и `/start`, изоляция сбоя одного чата, fail-soft WARN без ERROR;
+- `TelegramCommandMenuSenderTest` / `BotInitializerTest` — адаптер (делегирование и проброс
+  `TelegramApiException`) и проводка старта `register → sessionStarted → syncOnStartup` (seam
+  `BotRegistrar`);
+- `EnglishTutorBotCommandMenuSyncTest` — хук `/start` после доставки ответа, отсутствие вызовов на
+  прочих апдейтах, `/start@<bot>`/`/start <payload>` не синхронизируют;
+- `AdminMenuVisibilityE2ETest` (in-process E2E, без нового контекста) — промоушен/демоушен,
+  `INITIAL` без учителя, ошибка API, старт-сверка через `syncOnStartup()` на реальной БД
+  (включая битый `TELEGRAM`-идентификатор).
+
 Активные кнопки и reply-клавиатура (issue #151):
 - `LessonStatesTest` (`domain/chat`) — ровно 5 состояний урока, неизменяемость, `null` → `false`;
 - `ReplyKeyboardPolicyTest` — матрица 32×32 пар `(old, new)` против литерального эталона (5
@@ -744,9 +794,11 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   `PostgresIntegrationTestBase`); реальный бин `EnglishTutorBot` и его коллабораторы,
   `telegram.bot.enabled=true` и `telegrambots.enabled=false` (нет стартерных
   `TelegramBotsApi`/`TelegramBotInitializer`) задаются `@TestPropertySource`; `@MockitoBean` на
-  `BotInitializer`, `WordTranslator`, `ExerciseGenerator`, `CustomTopicValidator`; исходящий порт
-  `ResponseSender` перехватывается `@Bean @Primary`-моком nested `@TestConfiguration` при сохранении
-  реального `TelegramResponseSender`; очистка БД — канонический `TestDatabaseCleaner`; хелперы
+  `BotInitializer`, `WordTranslator`, `ExerciseGenerator`, `CustomTopicValidator`; исходящие порты
+  `ResponseSender` и `CommandMenuSender` перехватываются `@Bean @Primary`-моками nested
+  `@TestConfiguration` при сохранении реальных `TelegramResponseSender` и
+  `TelegramCommandMenuSender`; мок `CommandMenuSender` сбрасывается в `resetMocks` и
+  `CucumberE2eHooks` (изоляция от порядка тестов); очистка БД — канонический `TestDatabaseCleaner`; хелперы
   индикатора перевода #134: `translatingIndicators()`, `singleTranslatingIndicator()`,
   `deletedMessageIds()`, `assertTranslatingIndicatorRemoved()`, `callIndex(Predicate<BotCall>)`
 - `BotTester` — фасад: `TestUpdates` (фабрика Update: текст/команда/reply-кнопка/callback),
@@ -800,7 +852,8 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   делит Spring-контекст bot-e2e с JUnit E2E-классами в одном surefire-JVM
 - `BotE2eCucumberTest` — `@Suite` + `@IncludeEngines("cucumber")` + `@SelectClasspathResource("features")`,
   glue `chatbot/infrastructure/bot/e2e/cucumber`, отчёты JSON+HTML в `target/cucumber-reports/`
-- `CucumberScenarioState` (singleton) + `CucumberE2eHooks` (`@Before`: `Mockito.reset` пяти моков →
+- `CucumberScenarioState` (singleton) + `CucumberE2eHooks` (`@Before`: `Mockito.reset` шести моков
+  (включая `CommandMenuSender`) →
   очистка таблиц через `TestDatabaseCleaner` → свежий `OutgoingCallsRecorder`/`BotTester` с chatId `777L`,
   ассерт непересоздания контекста + кросс-движковый `E2eContextWitness.record`)
 - 4 русских `.feature`-сценария (AC-1…AC-5): регистрация, добавление ученика, урок + слово,

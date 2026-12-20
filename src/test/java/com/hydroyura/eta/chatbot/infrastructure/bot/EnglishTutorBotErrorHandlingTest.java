@@ -64,7 +64,8 @@ class EnglishTutorBotErrorHandlingTest {
         stateMachine = mock(StateMachine.class);
 
         bot = new EnglishTutorBot("test-token", "test-bot", chatService, updateParser, converter, stateMachine,
-                responseSender, new BotErrorMapper(), mock(BotHealthMetrics.class));
+                responseSender, new BotErrorMapper(), mock(BotHealthMetrics.class), mock(
+                        CommandMenuSynchronizer.class));
 
         when(chatService.getOrCreate(anyLong())).thenReturn(Chat.ofDefaults(new ChatId(CHAT_ID)));
         when(updateParser.parseUpdate(any())).thenReturn(Optional.of(new Action.Input("ignored")));

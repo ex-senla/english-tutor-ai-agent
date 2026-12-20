@@ -70,6 +70,16 @@ interface TeacherDataRepository extends JpaRepository<TeacherJpa, UUID> {
             @Param("teacherId") UUID teacherId,
             @Param("type") IdentifierType type);
 
+    @Query("""
+            SELECT new com.hydroyura.eta.teacher.infrastructure.persistence.TeacherChatRow(
+                t.id, i.identifierValue, t.admin)
+            FROM TeacherJpa t
+            JOIN t.identifiers i
+            WHERE i.id.identifierType = :type
+            ORDER BY t.id
+            """)
+    List<TeacherChatRow> findAllTelegramChats(@Param("type") IdentifierType type);
+
     @Query(value = """
             SELECT ts.student_id FROM teacher_student ts WHERE ts.teacher_id = :teacherId
             """, nativeQuery = true)
