@@ -113,7 +113,8 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
 
         stateMachine.onCallback(STUDENT_DETAILS, Callbacks.DETAILS,
                 new BackCbStudentDetailsTransition(resolver, studentQuery, studentOptionsSupport));
-        stateMachine.onCallback(STUDENT_DETAILS, Callbacks.LEVEL_CHANGE, new LevelChangeCbStudentDetailsTransition());
+        stateMachine.onCallback(STUDENT_DETAILS, Callbacks.LEVEL_CHANGE,
+                new LevelChangeCbStudentDetailsTransition(studentQuery));
         stateMachine.onCallback(STUDENT_DETAILS, Callbacks.STUDENT_DELETE,
                 new DeleteCbStudentDetailsTransition(findActiveLesson));
 

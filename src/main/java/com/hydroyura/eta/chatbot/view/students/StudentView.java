@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static com.hydroyura.eta.chatbot.view.Messages.NO_STUDENTS;
 import static com.hydroyura.eta.chatbot.view.Messages.SEARCH_NOTHING_FOUND;
@@ -171,22 +172,40 @@ public class StudentView {
         return keyboard;
     }
 
+    /**
+     * Клавиатура выбора уровня при создании ученика ({@code AWAITING_STUDENT_LEVEL}): текущего уровня
+     * ещё нет, маркер не ставится (design D4, D7).
+     */
     public static List<List<ActionResult.InlineButton>> levelKeyboard() {
-        return List.of(
-                List.of(levelButton(CefrLevel.A1), levelButton(CefrLevel.A2), levelButton(CefrLevel.B1)),
-                List.of(levelButton(CefrLevel.B2), levelButton(CefrLevel.C1), levelButton(CefrLevel.C2))
-        );
+        return levelKeyboard(Optional.empty());
     }
 
-    public static List<List<ActionResult.InlineButton>> levelKeyboardWithBack() {
-        var keyboard = new ArrayList<List<ActionResult.InlineButton>>(levelKeyboard());
+    /**
+     * Клавиатура смены уровня ({@code AWAITING_STUDENT_LEVEL_CHANGE}): кнопка текущего уровня ученика
+     * помечается префиксом {@link Buttons#CURRENT_LEVEL_MARK}, остальные подписи — коды уровней;
+     * callback-данные и состав клавиатуры не меняются (issue #130, design D1, D3, D4).
+     */
+    public static List<List<ActionResult.InlineButton>> levelKeyboardWithBack(Optional<CefrLevel> current) {
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>(levelKeyboard(current));
         keyboard.add(List.of(new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.BACK,
                 Callbacks.MAIN))));
         return keyboard;
     }
 
-    private static ActionResult.InlineButton levelButton(CefrLevel level) {
-        return new ActionResult.InlineButton(level.code(), createCallbackData(Callbacks.LEVEL, level.code()));
+    private static List<List<ActionResult.InlineButton>> levelKeyboard(Optional<CefrLevel> current) {
+        return List.of(
+                List.of(levelButton(CefrLevel.A1, current), levelButton(CefrLevel.A2, current),
+                        levelButton(CefrLevel.B1, current)),
+                List.of(levelButton(CefrLevel.B2, current), levelButton(CefrLevel.C1, current),
+                        levelButton(CefrLevel.C2, current))
+        );
+    }
+
+    private static ActionResult.InlineButton levelButton(CefrLevel level, Optional<CefrLevel> current) {
+        var label = current.filter(level::equals).isPresent()
+                ? Buttons.CURRENT_LEVEL_MARK + level.code()
+                : level.code();
+        return new ActionResult.InlineButton(label, createCallbackData(Callbacks.LEVEL, level.code()));
     }
 
 }
