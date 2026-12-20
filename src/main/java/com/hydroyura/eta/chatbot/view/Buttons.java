@@ -88,6 +88,12 @@ public final class Buttons {
 
     public static final String BACK_TO_STUDENT = "🔙 Назад";
 
+    /**
+     * Префикс-маркер кнопки текущего уровня CEFR на экране смены уровня (issue #130, design D1):
+     * U+2713 и один пробел, без вариационного селектора U+FE0F. В {@link #REPLY_BUTTONS} не входит.
+     */
+    public static final String CURRENT_LEVEL_MARK = "\u2713 ";
+
     public static final String ACCOUNT = "👤 Личный кабинет";
 
     public static final String HELP = "📖 Справка";

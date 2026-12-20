@@ -165,7 +165,8 @@ read-only (имперсонация удалена в #149). Устаревши�
 Пакеты по состояниям (`active/`, `initial/`, `studentslist/`, `studentsearch/`, `cancel/`,
 `awaitingtranslationchoice/`, `awaitingmanualtranslation/`, `studentdictionary/`,
 `awaitingexercisewordselection/`, ...). В корне пакета — общие артефакты: `TransitionKey`,
-`StudentSupport` (работа с выбранным учеником в контексте), `NewStudentTransition` и
+`StudentSupport` (работа с выбранным учеником в контексте; терпимое чтение текущего уровня
+`currentLevel(studentQuery, chat)` для маркера на экране смены уровня — #130), `NewStudentTransition` и
 `StudentListTransition` (регистрируются под несколькими ключами).
 
 Флоу слова переиспользует `transition/word/LessonWordSupport` — общий код добавления слова в
@@ -512,7 +513,9 @@ Spring-бины; регистрируемые под несколькими кл
 «…и ещё N», подписи через `ViewUtils.truncateButtonLabel`; ниже — два ряда быстрых кнопок
 `mainmenu:*` (#128); навигация также доступна через нативное Telegram-меню команд),
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
-клавиатуры уровней CEFR, `optionsKeyboard(boolean)` / `options(int,String,boolean)` /
+клавиатуры уровней CEFR: смена уровня `levelKeyboardWithBack(Optional<CefrLevel>)` помечает текущий
+уровень ученика префиксом «✓ » (`Buttons.CURRENT_LEVEL_MARK`, #130), `levelKeyboard()` (создание
+ученика) — без маркера, `optionsKeyboard(boolean)` / `options(int,String,boolean)` /
 `optionsFresh(String,boolean)` с кнопкой `▶ Продолжить урок` (`Buttons.CONTINUE_LESSON`) при активном
 уроке выбранного ученика или `▶ Start Lesson` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),

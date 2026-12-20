@@ -30,7 +30,7 @@ public class LevelCbAwaitingStudentLevelChangeTransition implements Transition<A
         if (level.isEmpty()) {
             log.warn("Invalid level payload '{}'", callback.payload());
             return new ActionResult.EditMessageText(callback.messageId(), USE_BUTTONS_BELOW,
-                    StudentView.levelKeyboardWithBack());
+                    StudentView.levelKeyboardWithBack(StudentSupport.currentLevel(studentQuery, chat)));
         }
 
         var studentId = StudentSupport.selectedStudentId(chat);

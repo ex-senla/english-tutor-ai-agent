@@ -10,12 +10,137 @@ import com.hydroyura.eta.student.api.student.StudentDetails;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StudentViewTest {
+
+    private static final String BACK_CALLBACK = Callbacks.BACK + ":" + Callbacks.MAIN;
+
+    @Test
+    void currentLevelMarkShouldBeExactAndNotReplyButton() {
+        assertThat(Buttons.CURRENT_LEVEL_MARK).isEqualTo("\u2713 ");
+        assertThat(Buttons.CURRENT_LEVEL_MARK).doesNotContain("\uFE0F");
+        assertThat(Buttons.CURRENT_LEVEL_MARK.getBytes(StandardCharsets.UTF_8)).hasSize(4);
+        assertThat(Buttons.CURRENT_LEVEL_MARK).isEqualTo(Buttons.CURRENT_LEVEL_MARK.strip() + " ");
+        assertThat(Buttons.REPLY_BUTTONS).doesNotContain(Buttons.CURRENT_LEVEL_MARK).hasSize(6);
+    }
+
+    @Test
+    void levelKeyboardWithBackShouldMarkCurrentLevelForB1() {
+        var keyboard = StudentView.levelKeyboardWithBack(Optional.of(CefrLevel.B1));
+
+        assertThat(labels(keyboard)).containsExactly("A1", "A2", "\u2713 B1", "B2", "C1", "C2", Buttons.BACK);
+        assertThat(callbackData(keyboard)).containsExactly("level:A1", "level:A2", "level:B1", "level:B2",
+                "level:C1", "level:C2", BACK_CALLBACK);
+    }
+
+    @ParameterizedTest
+    @EnumSource(CefrLevel.class)
+    void levelKeyboardWithBackShouldMarkExactlyCurrentLevelButton(CefrLevel current) {
+        var keyboard = StudentView.levelKeyboardWithBack(Optional.of(current));
+
+        assertThat(keyboard).extracting(List::size).containsExactly(3, 3, 1);
+        var buttons = keyboard.stream().limit(2).flatMap(List::stream).toList();
+        assertThat(buttons).hasSize(6);
+        assertThat(buttons).filteredOn(button -> button.text().contains("\u2713")).hasSize(1);
+        assertThat(buttons).allSatisfy(button -> {
+            var code = button.callbackData().substring(Callbacks.LEVEL.length() + 1);
+            assertThat(button.text()).isEqualTo(code.equals(current.code())
+                    ? Buttons.CURRENT_LEVEL_MARK + code
+                    : code);
+        });
+        assertThat(buttons.get(current.ordinal()).text()).isEqualTo(Buttons.CURRENT_LEVEL_MARK + current.code());
+        assertThat(buttons.get(current.ordinal()).callbackData()).isEqualTo("level:" + current.code());
+    }
+
+    @Test
+    void levelKeyboardWithBackWithoutCurrentLevelShouldHaveNoMarker() {
+        var keyboard = StudentView.levelKeyboardWithBack(Optional.empty());
+
+        assertThat(labels(keyboard)).containsExactly("A1", "A2", "B1", "B2", "C1", "C2", Buttons.BACK);
+        assertThat(labels(keyboard)).noneMatch(label -> label.contains("\u2713"));
+        assertThat(callbackData(keyboard)).containsExactly("level:A1", "level:A2", "level:B1", "level:B2",
+                "level:C1", "level:C2", BACK_CALLBACK);
+        assertThat(keyboard).extracting(List::size).containsExactly(3, 3, 1);
+    }
+
+    @Test
+    void levelKeyboardForNewStudentShouldStayWithoutMarker() {
+        var keyboard = StudentView.levelKeyboard();
+
+        assertThat(keyboard).extracting(List::size).containsExactly(3, 3);
+        assertThat(labels(keyboard)).containsExactly("A1", "A2", "B1", "B2", "C1", "C2");
+        assertThat(callbackData(keyboard)).containsExactly("level:A1", "level:A2", "level:B1", "level:B2",
+                "level:C1", "level:C2");
+        assertThat(keyboard).isEqualTo(StudentView.levelKeyboard().subList(0, 2));
+    }
+
+    @ParameterizedTest
+    @EnumSource(CefrLevel.class)
+    void levelKeyboardWithBackLabelsShouldFitTelegramLimits(CefrLevel current) {
+        var keyboard = StudentView.levelKeyboardWithBack(Optional.of(current));
+
+        assertThat(labels(keyboard)).allSatisfy(label -> {
+            assertThat(label.getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
+            assertThat(label).doesNotContain("\uFE0F");
+            assertThat(label).isEqualTo(label.strip());
+            assertThat(label).doesNotContain("\u2713\u2713");
+        });
+        assertThat(labels(keyboard)).filteredOn(label -> label.contains("\u2713"))
+                .allSatisfy(label -> assertThat(label).startsWith("\u2713 ").doesNotStartWith("\u2713  "));
+    }
+
+    @Test
+    void levelKeyboardWithBackShouldBeDeterministicAndSideEffectFree() {
+        var current = Optional.of(CefrLevel.C2);
+
+        var first = StudentView.levelKeyboardWithBack(current);
+        var second = StudentView.levelKeyboardWithBack(current);
+
+        assertThat(first).isEqualTo(second);
+        assertThat(current).contains(CefrLevel.C2);
+        assertThat(StudentView.levelKeyboardWithBack(Optional.empty()))
+                .isEqualTo(StudentView.levelKeyboardWithBack(Optional.empty()));
+    }
+
+    @Test
+    void levelKeyboardsShouldExposeOnlyParameterizedWithBackFactory() throws Exception {
+        var withBackMethods = java.util.Arrays.stream(StudentView.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("levelKeyboardWithBack") && !method.isSynthetic())
+                .toList();
+
+        assertThat(withBackMethods).hasSize(1);
+        assertThat(withBackMethods.get(0).getParameterTypes()).containsExactly(Optional.class);
+        assertThat(Modifier.isPublic(withBackMethods.get(0).getModifiers())).isTrue();
+        var levelKeyboardOptional = java.util.Arrays.stream(StudentView.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("levelKeyboard")
+                        && method.getParameterCount() == 1)
+                .toList();
+        assertThat(levelKeyboardOptional).hasSize(1);
+        assertThat(Modifier.isPublic(levelKeyboardOptional.get(0).getModifiers())).isFalse();
+        assertThat(StudentView.class.getDeclaredMethod("levelKeyboard")).isNotNull();
+    }
+
+    private static List<String> labels(List<List<ActionResult.InlineButton>> keyboard) {
+        return keyboard.stream()
+                .flatMap(List::stream)
+                .map(ActionResult.InlineButton::text)
+                .toList();
+    }
+
+    private static List<String> callbackData(List<List<ActionResult.InlineButton>> keyboard) {
+        return keyboard.stream()
+                .flatMap(List::stream)
+                .map(ActionResult.InlineButton::callbackData)
+                .toList();
+    }
 
     @Test
     void continueLessonLabelShouldBeExactAndNotReplyButton() {

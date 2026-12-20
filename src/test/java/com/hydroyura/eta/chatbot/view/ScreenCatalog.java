@@ -14,9 +14,11 @@ import com.hydroyura.eta.chatbot.view.students.StudentDictionaryView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.chatbot.view.support.SupportView;
 import com.hydroyura.eta.chatbot.view.word.WordView;
+import com.hydroyura.eta.student.api.student.CefrLevel;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -156,8 +158,8 @@ final class ScreenCatalog {
                 screen("StudentView#deleteConfirmation(int,String)", AWAITING_STUDENT_DELETE,
                         () -> StudentView.deleteConfirmation(1, "Анна")),
                 screen("StudentView#levelKeyboard()", AWAITING_STUDENT_LEVEL, StudentView::levelKeyboard),
-                screen("StudentView#levelKeyboardWithBack()", AWAITING_STUDENT_LEVEL_CHANGE,
-                        StudentView::levelKeyboardWithBack),
+                screen("StudentView#levelKeyboardWithBack(Optional)", AWAITING_STUDENT_LEVEL_CHANGE,
+                        () -> StudentView.levelKeyboardWithBack(Optional.of(CefrLevel.B1))),
 
                 // LessonView
                 screen("LessonView#lessonKeyboard(String)", LESSON_STATES,
