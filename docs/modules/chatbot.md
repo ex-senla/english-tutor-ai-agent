@@ -410,7 +410,12 @@ Spring-бины; регистрируемые под несколькими кл
   ADMIN_SESSION_KEYS`, затем `selectedStudentId`/`selectedStudentName`/`activeLessonId`, состояние
   `IN_LESSON`, ответ «Урок продолжен для …» с клавиатурой урока) и `finish(chat, lesson,
   cleanupMessageId)` (`EndLesson`, сводка LES-06, `STUDENT_OPTIONS` завершённого ученика, та же
-  очистка ключей). Очистка контекста происходит только при фактическом `resume`/`finish`: ответы
+  очистка ключей). Сводка `finish` перечисляет слова урока в порядке добавления из
+  `EndLessonResult.wordInfoIds()` (issue #138): карта `id → value` из
+  `FindWords.findByDictionaryId` используется только для поиска, порядок обхода словаря не влияет на
+  вывод, слова урока, отсутствующие в словаре ученика, отбрасываются с сохранением порядка
+  остальных, дубликаты устраняются `.distinct()`; формат `LessonView.finishMenuWithKeyBoard` не
+  меняется. Очистка контекста происходит только при фактическом `resume`/`finish`: ответы
   `NO_ACTIVE_LESSON`, `LESSON_NOT_AVAILABLE` и экран выбора контекст и состояние не трогают.
 - `FinishLessonTransition implements Transition<Action>` (команда `/finishlesson` и кнопка
   `🏁 Завершить урок` во всех 31 не-`INITIAL` состоянии) выбирает цель по правилам: в состояниях

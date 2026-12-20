@@ -61,6 +61,12 @@
   `NOT NULL`. Перед откатом вручную выполнить
   `ALTER TABLE word_info_translation ALTER COLUMN position DROP NOT NULL;` (или вернуть прежнюю
   схему без колонки `position`), иначе добавление/обновление переводов слов будет недоступно.
+- **Откат через #138 (V13, порядок слов урока):** Flyway не перезапускает уже применённую
+  миграцию `V13__lesson_word_position.sql`. При откате на образ до #138 старый маппер
+  (`@ElementCollection Set<UUID>`) не пишет колонку `position INT NOT NULL`, поэтому вставка слова
+  в урок упадёт на ограничении `NOT NULL`. Перед откатом вручную выполнить
+  `ALTER TABLE lesson_word_info ALTER COLUMN position DROP NOT NULL;` (или вернуть прежнюю схему
+  без колонки `position`), иначе добавление слов в урок будет недоступно.
 
 ## 6. Где живут секреты
 

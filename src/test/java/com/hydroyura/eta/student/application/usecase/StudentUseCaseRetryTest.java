@@ -10,7 +10,7 @@ import com.hydroyura.eta.student.api.student.ChangeStudentLevelCommand;
 import com.hydroyura.eta.student.api.student.DeleteStudentCommand;
 import com.hydroyura.eta.student.api.student.StudentId;
 import java.time.Instant;
-import java.util.Set;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
 
@@ -140,7 +140,7 @@ class StudentUseCaseRetryTest {
     void endLessonShouldRecoverAfterOptimisticLockConflict() {
         var attempt = mock(EndLessonAttempt.class);
         var cmd = new EndLessonCommand(lessonId);
-        var result = new EndLessonResult(Instant.now(), Instant.now(), Set.of());
+        var result = new EndLessonResult(Instant.now(), Instant.now(), List.of());
         when(attempt.execute(cmd))
                 .thenThrow(new OptimisticLockingFailureException("conflict"))
                 .thenReturn(result);

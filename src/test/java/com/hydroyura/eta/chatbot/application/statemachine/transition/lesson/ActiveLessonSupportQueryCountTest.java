@@ -8,6 +8,13 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
+import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
+import com.hydroyura.eta.dictionary.domain.word.Word;
+import com.hydroyura.eta.dictionary.domain.word.WordInfo;
+import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
@@ -16,14 +23,17 @@ import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.LessonStatus;
 import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
+import com.hydroyura.eta.testsupport.SqlStatementRecorder;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -52,6 +62,12 @@ class ActiveLessonSupportQueryCountTest extends PostgresIntegrationTestBase {
 
     @Autowired
     private LessonRepository lessonRepository;
+
+    @Autowired
+    private FindActiveLesson findActiveLesson;
+
+    @Autowired
+    private DictionaryRepository dictionaryRepository;
 
     @Test
     void hasActiveLessonShouldUseConstantQueriesForDifferentStudentAndLessonCounts() {
@@ -142,6 +158,86 @@ class ActiveLessonSupportQueryCountTest extends PostgresIntegrationTestBase {
         }
     }
 
+    @Test
+    void finishShouldUseConstantQueriesForDifferentLessonWordCounts() {
+        var small = seedLessonWithDictionaryAndWords(1001L, 1);
+        var large = seedLessonWithDictionaryAndWords(1002L, 10);
+
+        clearSession();
+        var smallWindow = measureWindow(() -> activeLessonSupport.finish(chat(1001L, small.studentId()),
+                new ActiveLesson(small.lessonId(), small.studentId(), "Student"), null));
+        clearSession();
+        var largeWindow = measureWindow(() -> activeLessonSupport.finish(chat(1002L, large.studentId()),
+                new ActiveLesson(large.lessonId(), large.studentId(), "Student"), null));
+
+        assertThat(largeWindow.prepare()).isEqualTo(smallWindow.prepare());
+        assertThat(largeWindow.queryExecution()).isEqualTo(smallWindow.queryExecution());
+        // EndLesson (find + save + update), getDictionaryId, findByDictionaryId
+        assertThat(smallWindow.prepare()).isLessThanOrEqualTo(6);
+        assertThat(smallWindow.lazyFetches()).isZero();
+        assertThat(largeWindow.lazyFetches()).isZero();
+    }
+
+    @Test
+    void findActiveByStudentIdsShouldNotReadLessonWords() {
+        var small = seedActiveLessonStudents(1101L, 2, 1);
+        var large = seedActiveLessonStudents(1102L, 2, 20);
+
+        clearSession();
+        SqlStatementRecorder.start();
+        var smallWindow = measureWindow(() -> assertThat(findActiveLesson.findActiveByStudentIds(small)).hasSize(2));
+        SqlStatementRecorder.stop();
+        var smallStatements = SqlStatementRecorder.statements();
+
+        clearSession();
+        SqlStatementRecorder.start();
+        var largeWindow = measureWindow(() -> assertThat(findActiveLesson.findActiveByStudentIds(large)).hasSize(2));
+        SqlStatementRecorder.stop();
+        var largeStatements = SqlStatementRecorder.statements();
+
+        assertThat(smallWindow.prepare()).isEqualTo(1);
+        assertThat(largeWindow.prepare()).isEqualTo(smallWindow.prepare());
+        assertThat(largeWindow.queryExecution()).isEqualTo(smallWindow.queryExecution());
+        assertThat(smallWindow.lazyFetches()).isZero();
+        assertThat(largeWindow.lazyFetches()).isZero();
+        assertThat(smallStatements).noneMatch(ActiveLessonSupportQueryCountTest::mentionsLessonWords);
+        assertThat(largeStatements).noneMatch(ActiveLessonSupportQueryCountTest::mentionsLessonWords);
+    }
+
+    private static boolean mentionsLessonWords(String sql) {
+        return sql.toLowerCase(Locale.ROOT).contains("lesson_word_info");
+    }
+
+    private LessonFixture seedLessonWithDictionaryAndWords(long chatId, int wordCount) {
+        var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "Dict" + chatId);
+        var wordIds = new ArrayList<WordInfoId>();
+        for (int i = 0; i < wordCount; i++) {
+            var wordId = WordInfoId.generate();
+            wordIds.add(wordId);
+            dictionary.addWord(WordInfo.restore(wordId, new Word("word" + i),
+                    List.of("перевод" + i), PartOfSpeech.NOUN, 2, 0, 0));
+        }
+        dictionaryRepository.save(dictionary);
+        var student = Student.create(StudentId.generate(), dictionary.getId(), "Student" + chatId, CefrLevel.A2);
+        studentRepository.save(student);
+        var lesson = Lesson.restore(LessonId.generate(), student.getId(), "Lesson", wordIds,
+                LessonStatus.ACTIVE, Instant.parse("2026-01-01T10:00:00Z"), null);
+        lessonRepository.save(lesson);
+        return new LessonFixture(student.getId(), lesson.getId());
+    }
+
+    private LinkedHashSet<StudentId> seedActiveLessonStudents(long chatId, int studentCount, int wordCount) {
+        var studentIds = new LinkedHashSet<StudentId>();
+        for (int i = 0; i < studentCount; i++) {
+            var fixture = seedLessonWithDictionaryAndWords(chatId * 100 + i, wordCount);
+            studentIds.add(fixture.studentId());
+        }
+        return studentIds;
+    }
+
+    private record LessonFixture(StudentId studentId, LessonId lessonId) {
+    }
+
     private List<StudentId> seedTeacher(long chatId, int studentCount, int activeLessonCount) {
         var teacher = Teacher.create(TeacherId.generate(), "Teacher" + chatId);
         teacher.getIdentifiers().put(IdentifierType.TELEGRAM, chatId);
@@ -156,7 +252,7 @@ class ActiveLessonSupportQueryCountTest extends PostgresIntegrationTestBase {
 
         var base = Instant.parse("2026-01-01T10:00:00Z");
         for (var i = 0; i < Math.min(activeLessonCount, studentIds.size()); i++) {
-            var lesson = Lesson.restore(LessonId.generate(), studentIds.get(i), "Lesson", Set.of(),
+            var lesson = Lesson.restore(LessonId.generate(), studentIds.get(i), "Lesson", List.of(),
                     LessonStatus.ACTIVE, base.plusSeconds(i), null);
             lessonRepository.save(lesson);
         }
@@ -170,7 +266,7 @@ class ActiveLessonSupportQueryCountTest extends PostgresIntegrationTestBase {
         studentRepository.save(student);
         teacher.addStudent(student.getId());
         teacherRepository.save(teacher);
-        lessonRepository.save(Lesson.restore(LessonId.generate(), student.getId(), "Lesson", Set.of(),
+        lessonRepository.save(Lesson.restore(LessonId.generate(), student.getId(), "Lesson", List.of(),
                 LessonStatus.ACTIVE, Instant.parse("2026-01-01T10:00:00Z"), null));
         student.markDeleted();
         studentRepository.save(student);

@@ -1,21 +1,20 @@
 package com.hydroyura.eta.student.infrastructure.persistence;
 
 import com.hydroyura.eta.student.domain.student.LessonStatus;
-import jakarta.persistence.CollectionTable;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -51,10 +50,9 @@ public class LessonJpa {
     @Column(name = "version", nullable = false)
     long version;
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "lesson_word_info", joinColumns = @JoinColumn(name = "lesson_id"))
-    @Column(name = "word_info_id", nullable = false)
-    Set<UUID> wordInfoIds = new HashSet<>();
+    @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    List<LessonWordJpa> words = new ArrayList<>();
 
     @Override
     public boolean equals(Object o) {

@@ -13,17 +13,17 @@ interface LessonDataRepository extends JpaRepository<LessonJpa, UUID> {
 
     @Query("""
             SELECT l FROM LessonJpa l
-            LEFT JOIN FETCH l.wordInfoIds
+            LEFT JOIN FETCH l.words
             WHERE l.id = :id
             """)
-    Optional<LessonJpa> findWithWordInfoIds(@Param("id") UUID id);
+    Optional<LessonJpa> findWithWords(@Param("id") UUID id);
 
     @Query("""
             SELECT l FROM LessonJpa l
-            LEFT JOIN FETCH l.wordInfoIds
+            LEFT JOIN FETCH l.words
             WHERE l.studentId = :studentId AND l.status = :status
             """)
-    Optional<LessonJpa> findByStudentIdAndStatusWithWordInfoIds(
+    Optional<LessonJpa> findByStudentIdAndStatusWithWords(
             @Param("studentId") UUID studentId,
             @Param("status") LessonStatus status);
 

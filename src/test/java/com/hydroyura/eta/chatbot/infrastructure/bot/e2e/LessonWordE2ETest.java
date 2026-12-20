@@ -105,6 +105,33 @@ class LessonWordE2ETest extends BotE2eTestBase {
     }
 
     @Test
+    void shouldListLessonWordsInAdditionOrderInFinishSummary() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("house"))
+                .thenReturn(new WordPosTranslations(PartOfSpeech.NOUN, List.of("дом")));
+        botTester.text("house");
+        botTester.callback("translation:0");
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+
+        when(wordTranslator.suggestPosAndTranslations("book"))
+                .thenReturn(new WordPosTranslations(PartOfSpeech.NOUN, List.of("книга")));
+        botTester.text("book");
+        botTester.callback("translation:0");
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        botTester.button(Buttons.FINISH_LESSON);
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(botTester.lastMessage().text()).contains("📝 Слова: house, book");
+        var lessonWordRows = botTester.rows("lesson_word_info").stream()
+                .sorted(Comparator.comparingInt(row -> ((Number) row.get("position")).intValue()))
+                .toList();
+        assertThat(lessonWordRows).extracting(row -> ((Number) row.get("position")).intValue())
+                .containsExactly(0, 1);
+        assertThat(lessonWordRows).extracting(row -> wordValueById(row.get("word_info_id")))
+                .containsExactly("house", "book");
+    }
+
+    @Test
     void shouldUseStoredSuggestionIndexAfterChatReload() {
         reachInLesson();
         when(wordTranslator.suggestPosAndTranslations("apple"))
@@ -390,6 +417,14 @@ class LessonWordE2ETest extends BotE2eTestBase {
                 .sorted(Comparator.comparingInt((Map<String, Object> row) -> ((Number) row.get("position")).intValue()))
                 .map(row -> ((Number) row.get("position")).intValue())
                 .toList();
+    }
+
+    private String wordValueById(Object wordId) {
+        return botTester.rows("word_info").stream()
+                .filter(row -> row.get("id").equals(wordId))
+                .map(row -> row.get("word_value").toString())
+                .findFirst()
+                .orElseThrow();
     }
 
     private Object wordInfoId(String wordValue) {
