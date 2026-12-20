@@ -1,5 +1,7 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.chatbot.view.Buttons;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ENTER_YOUR_NAME;
@@ -7,6 +9,10 @@ import static com.hydroyura.eta.chatbot.view.Messages.ONBOARDING_REVIEW;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RegistrationE2ETest extends BotE2eTestBase {
+
+    private static final String MENU_TITLE = "Главное меню";
+
+    private static final String ONBOARDING_MESSAGE = ONBOARDING_REVIEW + "\n\n" + MENU_TITLE;
 
     @Test
     void shouldRegisterTeacher() {
@@ -21,7 +27,12 @@ class RegistrationE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var last = botTester.lastMessage();
         assertThat(last.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(last.text()).contains("Главное меню");
+        assertThat(last.text()).isEqualTo(ONBOARDING_MESSAGE);
+        assertThat(last.inlineButtons()).containsExactly(
+                List.of(new BotButton(Buttons.LIST_STUDENT, "mainmenu:list"),
+                        new BotButton(Buttons.NEW_STUDENT, "mainmenu:new")),
+                List.of(new BotButton(Buttons.FIND_STUDENT, "mainmenu:find"),
+                        new BotButton(Buttons.ACCOUNT, "mainmenu:account")));
         assertThat(last.replyButtons()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(last.messageId());
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", last.messageId());
@@ -52,14 +63,16 @@ class RegistrationE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         assertThat(botTester.messagesExcludingReplyKeyboardRemoval()).hasSize(1);
         var message = botTester.lastMessage();
-        assertThat(message.text()).contains(ONBOARDING_REVIEW).contains("Главное меню");
+        assertThat(message.text()).isEqualTo(ONBOARDING_MESSAGE);
         assertThat(message.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(message.inlineButtons()).hasSize(2);
         assertThat(message.replyButtons()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(message.messageId());
 
         var teachers = botTester.rows("teacher");
         assertThat(teachers).hasSize(1);
         assertThat(teachers.get(0).get("onboarding_completed")).isEqualTo(true);
+        assertThat(botTester.rows("teacher_identifier")).hasSize(1);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.view.account;
 
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
 
@@ -25,9 +26,9 @@ public final class AccountView {
 
     private static List<List<ActionResult.InlineButton>> profileKeyboard() {
         return List.of(
-                List.of(button("💬 Поддержка", Callbacks.SUPPORT)),
+                List.of(button(Buttons.SUPPORT, Callbacks.SUPPORT)),
                 List.of(button("💳 Подписки", Callbacks.SUBSCRIPTIONS)),
-                List.of(button("📖 Справка", Callbacks.ONBOARDING)),
+                List.of(button(Buttons.HELP, Callbacks.ONBOARDING)),
                 List.of(button("🔙 Назад", Callbacks.BACK)));
     }
 

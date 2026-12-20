@@ -143,9 +143,22 @@ read-only (имперсонация удалена в #149). Устаревши�
 сообщение — онбординг-обзор (`Messages.ONBOARDING_REVIEW`) + главное меню без reply-клавиатуры
 (`ActiveMenuSupport.renderWithMessage` → `MenuView.activeMenuWithMessage` → `TextWithInlineKeyboard`
 с двумя рядами быстрых кнопок).
-Повторный просмотр обзора — из личного кабинета: кнопка «📖 Справка» (payload `onboarding` →
-`account:onboarding`) роутится `AccountCbTransition` в `OnboardingCbAccountTransition`
+Повторный просмотр обзора — из личного кабинета: кнопка «📖 Справка» (`Buttons.HELP`, payload
+`onboarding` → `account:onboarding`) роутится `AccountCbTransition` в `OnboardingCbAccountTransition`
 (`TextResponse`, состояние `ACCOUNT` и БД не меняются).
+
+Содержание обзора (#127): приветствие и назначение → строка «С чего начать» (первое действие —
+добавить ученика: кнопка «➕ Новый студент» или `/new`) → «Как устроена работа» — пять
+пронумерованных этапов флоу в порядке «Ученик → Урок → Слова → Словарь → Упражнение», каждый с
+реальным действием/кнопкой/командой (в этапе «Упражнение» — интерактивная ссылка ученику и PDF для
+ученика и с ответами) → навигация (команды меню Telegram ☰; в «👤 Личный кабинет» — «📖 Справка»
+и «💬 Поддержка»). Один и тот же текст используется после регистрации и в «📖 Справка» (design D1);
+подписи этих двух кнопок личного кабинета вынесены в `Buttons.HELP`/`Buttons.SUPPORT` (значения
+посимвольно прежние, в `REPLY_BUTTONS` не входят). Текст — русский plain text (бот не задаёт
+`parse_mode`), ≤ 1200 символов, без разметки, `/addword` и подписок. Конвенция гарда: подписи
+кнопок в тексте оформляются ёлочками «…» и совпадают посимвольно с константами `Buttons`, а каждая
+команда `/…` входит в `MenuCommands.ALL`. Дрейф от UX ловит `OnboardingMessageTest` (гард команд и
+подписей, порядок пяти этапов, маркеры, длина, негативный self-check).
 
 Именование: `<Что><Триггер><Состояние>Transition`, триггеры: `Cmd` / `Inp` / `Cb` / `Btn`.
 Например `NewCmdActiveTransition`, `StudentListTransition`, `PosCbAwaitingPosTransition`.

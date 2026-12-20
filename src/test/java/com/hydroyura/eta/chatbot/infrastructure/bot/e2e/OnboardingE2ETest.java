@@ -24,14 +24,17 @@ class OnboardingE2ETest extends BotE2eTestBase {
                 .flatMap(List::stream)
                 .toList();
         assertThat(profileButtons)
-                .anyMatch(button -> button.label().equals("📖 Справка")
+                .anyMatch(button -> button.label().equals(Buttons.HELP)
                         && button.callbackData().equals("account:onboarding"));
 
         botTester.reset();
         botTester.callback("account:onboarding");
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
-        assertThat(botTester.lastMessage().text()).contains(ONBOARDING_REVIEW);
+        var reviewMessage = botTester.lastMessage();
+        assertThat(reviewMessage.text()).isEqualTo(ONBOARDING_REVIEW);
+        assertThat(reviewMessage.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(reviewMessage.replyButtons()).isEmpty();
         assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
     }
 
@@ -63,7 +66,7 @@ class OnboardingE2ETest extends BotE2eTestBase {
         botTester.callback("account:onboarding");
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
-        assertThat(botTester.lastMessage().text()).contains(ONBOARDING_REVIEW);
+        assertThat(botTester.lastMessage().text()).isEqualTo(ONBOARDING_REVIEW);
         assertThat(onboardingCompletedFor(teacherBId)).isEqualTo(onboardingBefore);
         assertThat(onboardingCompletedFor(teacherId(CHAT_ID))).isEqualTo(true);
     }

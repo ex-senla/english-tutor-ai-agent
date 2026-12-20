@@ -90,6 +90,10 @@ public final class Buttons {
 
     public static final String ACCOUNT = "👤 Личный кабинет";
 
+    public static final String HELP = "📖 Справка";
+
+    public static final String SUPPORT = "💬 Поддержка";
+
     public static final String ADMIN_PANEL = "🛡 Админка";
 
     public static final Set<String> REPLY_BUTTONS = Set.of(NEW_STUDENT, LIST_STUDENT, FIND_STUDENT, FINISH_LESSON,
