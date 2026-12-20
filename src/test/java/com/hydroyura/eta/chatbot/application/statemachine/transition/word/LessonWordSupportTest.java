@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.word;
 
+import java.util.List;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
@@ -17,7 +18,6 @@ import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -66,10 +66,12 @@ class LessonWordSupportTest {
         when(addWordToDictionary.execute(any())).thenReturn(wordId);
         var chat = chat();
 
-        var result = support.addWord(chat, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var result = support.addWord(chat, "apple", List.of("яблоко", "плод"), PartOfSpeech.NOUN);
 
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(result).isInstanceOf(ActionResult.TextWithReplyKeyboard.class);
+        assertThat(((ActionResult.TextWithReplyKeyboard) result).text())
+                .contains("Переводы: яблоко, плод");
 
         var captor = ArgumentCaptor.forClass(AddWordToLessonCommand.class);
         verify(addWordToLesson).execute(captor.capture());
@@ -82,18 +84,22 @@ class LessonWordSupportTest {
         when(addWordToDictionary.execute(any())).thenThrow(new WordAlreadyExistsException("apple"));
         var chat = chat();
 
-        var result = support.addWord(chat, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var result = support.addWord(chat, "apple", List.of("дом", "здание"), PartOfSpeech.NOUN);
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_DEDUP);
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
-        assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).contains("уже есть в словаре");
+        assertThat(((ActionResult.TextWithInlineKeyboard) result).text())
+                .contains("уже есть в словаре")
+                .contains("Переводы: дом, здание");
+        assertThat(chat.getStringList(com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS))
+                .containsExactly("дом", "здание");
     }
 
     @Test
     void shouldPropagateValidationExceptionFromRawAdd() {
         when(addWordToDictionary.execute(any())).thenThrow(new WordValidationException("apple"));
 
-        assertThatThrownBy(() -> support.addWordToDictionaryAndLesson(chat(), "apple", Set.of("dog"),
+        assertThatThrownBy(() -> support.addWordToDictionaryAndLesson(chat(), "apple", List.of("dog"),
                 PartOfSpeech.NOUN)).isInstanceOf(WordValidationException.class);
     }
 

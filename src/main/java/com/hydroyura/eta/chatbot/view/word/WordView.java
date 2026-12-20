@@ -9,7 +9,6 @@ import com.hydroyura.eta.dictionary.api.word.WordStatus;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import static com.hydroyura.eta.chatbot.view.Messages.INVALID_INPUT;
 import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
@@ -142,7 +141,7 @@ public class WordView {
     /**
      * Экран выбора действия при дубликате слова: обновить переводы или пропустить.
      */
-    public static ActionResult dedupPrompt(String word, PartOfSpeech pos, Set<String> translations) {
+    public static ActionResult dedupPrompt(String word, PartOfSpeech pos, List<String> translations) {
         return new ActionResult.TextWithInlineKeyboard(
                 WORD_DEDUP_PROMPT.formatted(word, posLabel(pos), String.join(", ", translations)),
                 dedupKeyboard());

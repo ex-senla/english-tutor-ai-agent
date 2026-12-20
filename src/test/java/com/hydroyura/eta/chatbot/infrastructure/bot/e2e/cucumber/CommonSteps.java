@@ -17,7 +17,6 @@ import io.cucumber.java.ru.Когда;
 import io.cucumber.java.ru.Тогда;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -153,7 +152,7 @@ public class CommonSteps {
                 .map(String::trim)
                 .filter(word -> !word.isBlank())
                 .forEach(word -> addWordToDictionary.execute(
-                        new AddWordCommand(dictionaryId, word, Set.of("перевод"), PartOfSpeech.NOUN)));
+                        new AddWordCommand(dictionaryId, word, List.of("перевод"), PartOfSpeech.NOUN)));
     }
 
     @И("переводчик не смог подсказать переводы для слова {string}")

@@ -11,7 +11,6 @@ import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
-import java.util.stream.Collectors;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
@@ -29,7 +28,8 @@ public class InputAwaitingManualTranslationTransition implements Transition<Acti
         var translations = Arrays.stream(input.text().split("\\s*,\\s*"))
                 .map(String::trim)
                 .filter(s -> !s.isBlank())
-                .collect(Collectors.toSet());
+                .distinct()
+                .toList();
 
         if (translations.isEmpty()) {
             return WordView.notValidTranslations();

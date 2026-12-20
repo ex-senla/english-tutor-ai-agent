@@ -102,9 +102,10 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
                 "INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,"
                         + " current_repetitions, reset_count) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 wordInfoId, dictionaryId, value, pos, target, current, 0);
-        for (var translation : translations) {
-            jdbcTemplate.update("INSERT INTO word_info_translation (word_info_id, translation) VALUES (?, ?)",
-                    wordInfoId, translation);
+        for (int position = 0; position < translations.length; position++) {
+            jdbcTemplate.update(
+                    "INSERT INTO word_info_translation (word_info_id, translation, position) VALUES (?, ?, ?)",
+                    wordInfoId, translations[position], position);
         }
     }
 

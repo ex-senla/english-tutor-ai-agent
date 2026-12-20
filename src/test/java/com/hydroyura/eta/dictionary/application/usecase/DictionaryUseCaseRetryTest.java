@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.application.usecase;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -25,7 +26,7 @@ class DictionaryUseCaseRetryTest {
     @Test
     void addWordShouldRecoverAfterOptimisticLockConflict() {
         var attempt = mock(AddWordToDictionaryAttempt.class);
-        var cmd = new AddWordCommand(dictionaryId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var cmd = new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN);
         when(attempt.execute(cmd))
                 .thenThrow(new OptimisticLockingFailureException("conflict"))
                 .thenReturn(wordInfoId);
@@ -39,7 +40,7 @@ class DictionaryUseCaseRetryTest {
     @Test
     void addWordShouldRethrowWhenAttemptsExhausted() {
         var attempt = mock(AddWordToDictionaryAttempt.class);
-        var cmd = new AddWordCommand(dictionaryId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var cmd = new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN);
         var failure = new OptimisticLockingFailureException("conflict");
         when(attempt.execute(cmd)).thenThrow(failure);
 
@@ -51,7 +52,7 @@ class DictionaryUseCaseRetryTest {
     @Test
     void addWordShouldNotRetryNonOptimisticFailure() {
         var attempt = mock(AddWordToDictionaryAttempt.class);
-        var cmd = new AddWordCommand(dictionaryId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN);
+        var cmd = new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN);
         when(attempt.execute(cmd)).thenThrow(new IllegalArgumentException("bad"));
 
         assertThatThrownBy(() -> new AddWordToDictionaryUseCase(attempt).execute(cmd))

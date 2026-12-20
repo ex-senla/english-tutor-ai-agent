@@ -170,8 +170,8 @@ class ActiveLessonSupportTest {
                 new EndLessonResult(startedAt, startedAt.plusSeconds(1800), Set.of(wordId)));
         when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(wordId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
-                new WordProjection(WordInfoId.generate(), "other", Set.of("другой"), PartOfSpeech.NOUN,
+                new WordProjection(wordId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
+                new WordProjection(WordInfoId.generate(), "other", List.of("другой"), PartOfSpeech.NOUN,
                         WordStatus.NEW)));
 
         var result = support.finish(chat, new ActiveLesson(lessonId, studentId, "Анна"), 11);

@@ -24,7 +24,6 @@ import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -1282,7 +1281,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .value().toString();
         var dictionaryId = studentQuery.getDictionaryId(new StudentId(UUID.fromString(seededStudentId))).orElseThrow();
         seededWordInfoId = addWordToDictionary.execute(
-                new AddWordCommand(dictionaryId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN))
+                new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN))
                 .value().toString();
         botTester.reset();
     }
@@ -1349,8 +1348,9 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                     "INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,"
                             + " current_repetitions, reset_count) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     wordInfoId, dictionaryId, "w" + i, "NOUN", 3, 0, 0);
-            jdbcTemplate.update("INSERT INTO word_info_translation (word_info_id, translation) VALUES (?, ?)",
-                    wordInfoId, "перевод " + i);
+            jdbcTemplate.update(
+                    "INSERT INTO word_info_translation (word_info_id, translation, position) VALUES (?, ?, ?)",
+                    wordInfoId, "перевод " + i, 0);
         }
     }
 

@@ -21,8 +21,8 @@ class ExerciseWordSelectionViewTest {
         var unselectedId = WordInfoId.generate();
 
         var words = List.of(
-                new WordProjection(selectedId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
-                new WordProjection(unselectedId, "run", Set.of("бежать"), PartOfSpeech.VERB, WordStatus.IN_PROGRESS));
+                new WordProjection(selectedId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW),
+                new WordProjection(unselectedId, "run", List.of("бежать"), PartOfSpeech.VERB, WordStatus.IN_PROGRESS));
 
         var result = ExerciseWordSelectionView.selection(1, words, 0, 1,
                 Set.of(selectedId.value().toString()), ExerciseWordSelectionView.FILTER_ALL);
@@ -58,7 +58,7 @@ class ExerciseWordSelectionViewTest {
 
     @Test
     void shouldKeepWordButtonLabelWithinTelegramLimit() {
-        var longWord = new WordProjection(WordInfoId.generate(), "a".repeat(50), Set.of("перевод"),
+        var longWord = new WordProjection(WordInfoId.generate(), "a".repeat(50), List.of("перевод"),
                 PartOfSpeech.NOUN, WordStatus.LEARNED);
 
         var result = ExerciseWordSelectionView.selection(1, List.of(longWord), 0, 1, Set.of(),

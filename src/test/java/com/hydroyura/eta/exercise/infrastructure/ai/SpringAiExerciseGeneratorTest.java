@@ -14,6 +14,7 @@ import com.hydroyura.eta.shared.api.LlmUsage;
 import com.hydroyura.eta.shared.infrastructure.metrics.LlmUsageRecorder;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -201,6 +202,54 @@ class SpringAiExerciseGeneratorTest {
                 .isInstanceOf(ExerciseGenerationException.class)
                 .hasMessageContaining("MULTIPLE_CHOICE")
                 .hasMessageContaining("Present Simple");
+    }
+
+    @Test
+    void shouldRenderTranslationsInStoredOrderInVocabularyBlock() {
+        stubResponse(new AiExerciseResponse(List.of(
+                new AiExerciseItem("I read a ___ yesterday.", List.of(), "book"))));
+
+        generator.generate(command(), DISPLAY_TOPIC,
+                Set.of(new WordData("book", List.of("книга", "том"), "NOUN")));
+
+        var captor = ArgumentCaptor.forClass(String.class);
+        verify(requestSpec).user(captor.capture());
+        assertThat(captor.getValue()).contains("book (NOUN): книга, том");
+    }
+
+    @Test
+    void shouldProduceDeterministicVocabularyBlockRegardlessOfIterationOrder() {
+        var first = new LinkedHashSet<WordData>();
+        first.add(new WordData("cherry", List.of("вишня"), "NOUN"));
+        first.add(new WordData("apple", List.of("яблоко"), "NOUN"));
+        first.add(new WordData("banana", List.of("банан"), "NOUN"));
+        var second = new LinkedHashSet<WordData>();
+        second.add(new WordData("banana", List.of("банан"), "NOUN"));
+        second.add(new WordData("cherry", List.of("вишня"), "NOUN"));
+        second.add(new WordData("apple", List.of("яблоко"), "NOUN"));
+
+        var userMessage = captureUserMessagesFor(first, second);
+
+        assertThat(userMessage.get(0)).isEqualTo(userMessage.get(1));
+        var message = userMessage.get(0);
+        assertThat(message.indexOf("  - apple")).isLessThan(message.indexOf("  - banana"));
+        assertThat(message.indexOf("  - banana")).isLessThan(message.indexOf("  - cherry"));
+    }
+
+    @Test
+    void shouldBreakTieOnExactValueWhenWordsDifferOnlyByCase() {
+        var first = new LinkedHashSet<WordData>();
+        first.add(new WordData("book", List.of("книга"), "NOUN"));
+        first.add(new WordData("Book", List.of("книга"), "NOUN"));
+        var second = new LinkedHashSet<WordData>();
+        second.add(new WordData("Book", List.of("книга"), "NOUN"));
+        second.add(new WordData("book", List.of("книга"), "NOUN"));
+
+        var userMessage = captureUserMessagesFor(first, second);
+
+        assertThat(userMessage.get(0)).isEqualTo(userMessage.get(1));
+        var message = userMessage.get(0);
+        assertThat(message.indexOf("  - Book (NOUN)")).isLessThan(message.indexOf("  - book (NOUN)"));
     }
 
     @Test
@@ -427,7 +476,18 @@ class SpringAiExerciseGeneratorTest {
                 "Travel", DictionaryId.generate(), "B1", Set.of());
     }
 
+    private List<String> captureUserMessagesFor(Set<WordData> first, Set<WordData> second) {
+        stubResponse(new AiExerciseResponse(List.of(
+                new AiExerciseItem("Last summer, I ___ to the mountains.", List.of(), "travelled"))));
+        generator.generate(command(), DISPLAY_TOPIC, first);
+        generator.generate(command(), DISPLAY_TOPIC, second);
+
+        var captor = ArgumentCaptor.forClass(String.class);
+        verify(requestSpec, org.mockito.Mockito.times(2)).user(captor.capture());
+        return captor.getAllValues();
+    }
+
     private Set<WordData> words() {
-        return Set.of(new WordData("travel", Set.of("путешествовать"), "VERB"));
+        return Set.of(new WordData("travel", List.of("путешествовать"), "VERB"));
     }
 }

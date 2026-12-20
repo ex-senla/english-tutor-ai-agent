@@ -57,7 +57,7 @@ class InteractiveExerciseIntegrationTest extends PostgresIntegrationTestBase {
     void shouldRunFullPublishOpenSubmitRoundTrip() {
         var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict"));
         var travelId = addWordToDictionary.execute(
-                new AddWordCommand(dictionaryId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB));
+                new AddWordCommand(dictionaryId, "travel", List.of("путешествовать"), PartOfSpeech.VERB));
 
         var exercise = exercise(dictionaryId, travelId);
         exerciseRepository.save(exercise);
@@ -98,7 +98,7 @@ class InteractiveExerciseIntegrationTest extends PostgresIntegrationTestBase {
     void shouldNotIncrementProgressWhenFinalAnswerIsWrong() {
         var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict"));
         var travelId = addWordToDictionary.execute(
-                new AddWordCommand(dictionaryId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB));
+                new AddWordCommand(dictionaryId, "travel", List.of("путешествовать"), PartOfSpeech.VERB));
 
         var exercise = exercise(dictionaryId, travelId);
         exerciseRepository.save(exercise);

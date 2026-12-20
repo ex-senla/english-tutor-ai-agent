@@ -1,10 +1,10 @@
 package com.hydroyura.eta.dictionary.domain.word;
 
+import java.util.ArrayList;
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,12 +31,12 @@ class WordInfoTest {
     }
 
     private WordInfo validWordInfo() {
-        return factory.create(new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN);
+        return factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN);
     }
 
     private WordInfo restoredWordInfo(Integer targetRepetitions, Integer currentRepetitions,
             Integer resetCount) {
-        return WordInfo.restore(generate(), new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN,
+        return WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
                 targetRepetitions, currentRepetitions, resetCount);
     }
 
@@ -144,6 +144,8 @@ class WordInfoTest {
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> word.getTranslations().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> word.getTranslations().set(0, "груша"))
+                .isInstanceOf(UnsupportedOperationException.class);
         assertThat(word.getTranslations()).containsExactly("яблоко");
     }
 
@@ -156,12 +158,14 @@ class WordInfoTest {
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> word.getTranslations().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> word.getTranslations().set(0, "груша"))
+                .isInstanceOf(UnsupportedOperationException.class);
         assertThat(word.getTranslations()).containsExactly("яблоко");
     }
 
     @Test
     void shouldNotReflectMutationOfSourceTranslationsAfterFactoryCreation() {
-        var translations = new HashSet<>(Set.of("яблоко"));
+        var translations = new ArrayList<>(List.of("яблоко"));
         var word = factory.create(new Word("apple"), translations, PartOfSpeech.NOUN);
         translations.add("груша");
         assertThat(word.getTranslations()).containsExactly("яблоко");
@@ -169,11 +173,124 @@ class WordInfoTest {
 
     @Test
     void shouldNotReflectMutationOfSourceTranslationsAfterRestore() {
-        var translations = new HashSet<>(Set.of("яблоко"));
+        var translations = new ArrayList<>(List.of("яблоко"));
         var word = WordInfo.restore(generate(), new Word("apple"), translations, PartOfSpeech.NOUN,
                 10, 0, 0);
         translations.add("груша");
         assertThat(word.getTranslations()).containsExactly("яблоко");
+    }
+
+    @Test
+    void shouldPreserveOrderFromFactory() {
+        var word = factory.create(new Word("book"), List.of("книга", "том"), PartOfSpeech.NOUN);
+
+        assertThat(word.getTranslations()).containsExactly("книга", "том");
+    }
+
+    @Test
+    void shouldPreserveOrderFromRestore() {
+        var word = WordInfo.restore(generate(), new Word("book"), List.of("книга", "том"),
+                PartOfSpeech.NOUN, 10, 0, 0);
+
+        assertThat(word.getTranslations()).containsExactly("книга", "том");
+    }
+
+    @Test
+    void shouldPreserveOrderOnUpdateTranslations() {
+        var word = validWordInfo();
+
+        word.updateTranslations(List.of("дом", "здание"));
+
+        assertThat(word.getTranslations()).containsExactly("дом", "здание");
+    }
+
+    @Test
+    void shouldNotReflectMutationOfSourceListOnUpdateTranslations() {
+        var word = validWordInfo();
+        var source = new ArrayList<>(List.of("дом", "здание"));
+
+        word.updateTranslations(source);
+        source.clear();
+        source.add("улица");
+
+        assertThat(word.getTranslations()).containsExactly("дом", "здание");
+    }
+
+    @Test
+    void shouldDeduplicateKeepingFirstOccurrenceOnCreate() {
+        var word = factory.create(new Word("dog"), List.of("собака", "пёс", "собака"), PartOfSpeech.NOUN);
+        assertThat(word.getTranslations()).containsExactly("собака", "пёс");
+
+        var restored = WordInfo.restore(generate(), new Word("book"), List.of("книга", "том", "книга"),
+                PartOfSpeech.NOUN, 10, 0, 0);
+        assertThat(restored.getTranslations()).containsExactly("книга", "том");
+    }
+
+    @Test
+    void shouldDeduplicateKeepingFirstOccurrenceOnUpdateTranslations() {
+        var word = validWordInfo();
+
+        word.updateTranslations(List.of("дом", "дом", "здание"));
+
+        assertThat(word.getTranslations()).containsExactly("дом", "здание");
+    }
+
+    @Test
+    void shouldPreserveCaseAndTreatDifferentCaseAsDifferentTranslations() {
+        var word = factory.create(new Word("book"), List.of("Книга", "том"), PartOfSpeech.NOUN);
+        assertThat(word.getTranslations()).containsExactly("Книга", "том");
+
+        var twoCases = factory.create(new Word("book"), List.of("Книга", "книга"), PartOfSpeech.NOUN);
+        assertThat(twoCases.getTranslations()).containsExactly("Книга", "книга");
+    }
+
+    @Test
+    void shouldPreserveLongTranslationListOrder() {
+        var translations = List.of("один", "два", "три", "четыре", "пять", "шесть",
+                "семь", "восемь", "девять", "десять");
+
+        var word = WordInfo.restore(generate(), new Word("ten"), translations, PartOfSpeech.NOUN, 10, 0, 0);
+
+        assertThat(word.getTranslations()).containsExactlyElementsOf(translations);
+    }
+
+    @Test
+    void shouldRejectNullTranslationsOnCreateAndRestore() {
+        assertThatThrownBy(() -> factory.create(new Word("apple"), null, PartOfSpeech.NOUN))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), null,
+                PartOfSpeech.NOUN, 10, 0, 0))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldRejectNullElementInTranslations() {
+        var withNull = new ArrayList<String>();
+        withNull.add("яблоко");
+        withNull.add(null);
+
+        assertThatThrownBy(() -> factory.create(new Word("apple"), withNull, PartOfSpeech.NOUN))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), withNull,
+                PartOfSpeech.NOUN, 10, 0, 0))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldRejectNullOnUpdateTranslationsWithoutMutation() {
+        var word = validWordInfo();
+
+        assertThatThrownBy(() -> word.updateTranslations(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThat(word.getTranslations()).containsExactly("яблоко");
+    }
+
+    @Test
+    void shouldAcceptEmptyTranslationsOnRestoreButFailValidation() {
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of(), PartOfSpeech.NOUN, 10, 0, 0);
+
+        assertThat(word.getTranslations()).isEmpty();
+        assertThat(specs.validForCreation().isSatisfiedBy(word)).isFalse();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.application.usecase;
 
+import java.util.List;
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
@@ -10,7 +11,6 @@ import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import java.util.HashSet;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -62,7 +62,7 @@ class FindWordsQueryCountTest extends PostgresIntegrationTestBase {
         var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "Dict");
         for (int i = 0; i < wordCount; i++) {
             dictionary.addWord(WordInfo.restore(WordInfoId.generate(), new Word("word" + i),
-                    Set.of("перевод" + i, "перевод-" + i), PartOfSpeech.NOUN, 2, 0, 0));
+                    List.of("перевод" + i, "перевод-" + i), PartOfSpeech.NOUN, 2, 0, 0));
         }
         dictionaryRepository.save(dictionary);
         return dictionary.getId();

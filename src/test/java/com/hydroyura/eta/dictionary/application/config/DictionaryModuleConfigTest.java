@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.application.config;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
@@ -21,7 +22,6 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.HashSet;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -100,7 +100,7 @@ class DictionaryModuleConfigTest {
     @Test
     void factoryShouldCreateWord() {
         var word = wordFactory.create("hello");
-        var wordInfo = wordInfoFactory.create(word, Set.of("привет"), PartOfSpeech.NOUN);
+        var wordInfo = wordInfoFactory.create(word, List.of("привет"), PartOfSpeech.NOUN);
 
         assertThat(wordInfo).isNotNull();
         assertThat(wordInfo.getWord().value()).isEqualTo("hello");
@@ -112,7 +112,7 @@ class DictionaryModuleConfigTest {
         var dictId = DictionaryId.generate();
         dictionaryRepository.save(new Dictionary(dictId, new HashSet<>(), "Test"));
 
-        addWordToDictionary.execute(new AddWordCommand(dictId, "hello", Set.of("привет"), PartOfSpeech.NOUN));
+        addWordToDictionary.execute(new AddWordCommand(dictId, "hello", List.of("привет"), PartOfSpeech.NOUN));
 
         var dict = dictionaryRepository.findById(dictId).orElseThrow();
         assertThat(dict.getWordInfos()).hasSize(1);

@@ -66,7 +66,7 @@ class ActionCbStudentOptionsTransitionTest {
         var dictionaryId = DictionaryId.generate();
         when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(WordInfoId.generate(), "apple", Set.of("яблоко"), PartOfSpeech.NOUN,
+                new WordProjection(WordInfoId.generate(), "apple", List.of("яблоко"), PartOfSpeech.NOUN,
                         WordStatus.NEW)));
 
         var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,

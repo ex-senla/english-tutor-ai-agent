@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.application.usecase;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
@@ -67,7 +68,7 @@ class IncrementWordRepetitionsUseCaseTest {
                 /* minTranslations */ 1,
                 /* maxTargetRepetitions */ 100);
         var factory = new WordInfoFactory(specs, /* defaultTargetRepetitions */ 10);
-        var wordInfo = factory.create(new Word(value), Set.of("перевод"), PartOfSpeech.NOUN);
+        var wordInfo = factory.create(new Word(value), List.of("перевод"), PartOfSpeech.NOUN);
         for (var i = 0; i < currentRepetitions; i++) {
             wordInfo.incrementRepetition();
         }

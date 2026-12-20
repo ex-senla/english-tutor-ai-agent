@@ -1,11 +1,11 @@
 package com.hydroyura.eta.dictionary.api.word;
 
-import java.util.Set;
+import java.util.List;
 
 public record WordProjection(
         WordInfoId id,
         String value,
-        Set<String> translations,
+        List<String> translations,
         PartOfSpeech partOfSpeech,
         WordStatus status
 ) {

@@ -1,11 +1,11 @@
 package com.hydroyura.eta.dictionary.domain.word;
 
+import java.util.List;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordValidationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,7 +28,7 @@ class WordInfoFactoryTest {
 
     @Test
     void shouldCreateValidWordInfo() {
-        var wordInfo = factory.create(new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN);
+        var wordInfo = factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN);
 
         assertThat(wordInfo.getId()).isNotNull();
         assertThat(wordInfo.getWord().value()).isEqualTo("apple");
@@ -41,7 +41,7 @@ class WordInfoFactoryTest {
 
     @Test
     void shouldCreateWordInfoWithCustomTargetRepetitions() {
-        var wordInfo = factory.create(new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN, 20);
+        var wordInfo = factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 20);
 
         assertThat(wordInfo.getTargetRepetitions()).isEqualTo(20);
         assertThat(wordInfo.getResetCount()).isEqualTo(0);
@@ -49,25 +49,25 @@ class WordInfoFactoryTest {
 
     @Test
     void shouldRejectEmptyTranslations() {
-        assertThatThrownBy(() -> factory.create(new Word("apple"), Set.of(), PartOfSpeech.NOUN))
+        assertThatThrownBy(() -> factory.create(new Word("apple"), List.of(), PartOfSpeech.NOUN))
                 .isInstanceOf(WordValidationException.class);
     }
 
     @Test
     void shouldRejectEnglishTranslation() {
-        assertThatThrownBy(() -> factory.create(new Word("apple"), Set.of("hello"), PartOfSpeech.NOUN))
+        assertThatThrownBy(() -> factory.create(new Word("apple"), List.of("hello"), PartOfSpeech.NOUN))
                 .isInstanceOf(WordValidationException.class);
     }
 
     @Test
     void shouldRejectNullPartOfSpeech() {
-        assertThatThrownBy(() -> factory.create(new Word("apple"), Set.of("яблоко"), null))
+        assertThatThrownBy(() -> factory.create(new Word("apple"), List.of("яблоко"), null))
                 .isInstanceOf(WordValidationException.class);
     }
 
     @Test
     void shouldRejectTargetRepetitionsExceedingMax() {
-        assertThatThrownBy(() -> factory.create(new Word("apple"), Set.of("яблоко"), PartOfSpeech.NOUN, 200))
+        assertThatThrownBy(() -> factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 200))
                 .isInstanceOf(WordValidationException.class);
     }
 }

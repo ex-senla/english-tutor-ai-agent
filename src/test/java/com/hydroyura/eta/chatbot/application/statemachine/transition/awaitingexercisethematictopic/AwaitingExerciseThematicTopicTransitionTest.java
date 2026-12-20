@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic;
 
+import java.util.List;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic.TopicFlowSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
@@ -54,7 +55,7 @@ class AwaitingExerciseThematicTopicTransitionTest {
 
         when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(inProgressId, "travel", Set.of("путешествовать"), PartOfSpeech.VERB,
+                new WordProjection(inProgressId, "travel", List.of("путешествовать"), PartOfSpeech.VERB,
                         WordStatus.IN_PROGRESS)));
 
         support = new TopicFlowSupport(studentQuery, findWords,

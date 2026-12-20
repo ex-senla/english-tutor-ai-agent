@@ -19,9 +19,9 @@ class StudentDictionaryViewTest {
         var learnedId = WordInfoId.generate();
         var newId = WordInfoId.generate();
         var pageWords = List.of(
-                new WordProjection(learnedId, "big", java.util.Set.of("большой"), PartOfSpeech.ADJECTIVE,
+                new WordProjection(learnedId, "big", java.util.List.of("большой"), PartOfSpeech.ADJECTIVE,
                         WordStatus.LEARNED),
-                new WordProjection(newId, "apple", java.util.Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW));
+                new WordProjection(newId, "apple", java.util.List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW));
 
         var result = StudentDictionaryView.dictionary(1, pageWords, 0, 1);
 
@@ -37,8 +37,19 @@ class StudentDictionaryViewTest {
     }
 
     @Test
+    void shouldRenderTranslationsInStoredOrder() {
+        var word = new WordProjection(WordInfoId.generate(), "house", List.of("дом", "здание"),
+                PartOfSpeech.NOUN, WordStatus.NEW);
+
+        var result = StudentDictionaryView.dictionary(1, List.of(word), 0, 1);
+
+        var text = ((ActionResult.EditMessageText) result).text();
+        assertThat(text).contains("house — дом, здание (📛 Noun, 🆕)");
+    }
+
+    @Test
     void shouldKeepResetButtonLabelWithinTelegramLimit() {
-        var word = new WordProjection(WordInfoId.generate(), "a".repeat(50), java.util.Set.of("перевод"),
+        var word = new WordProjection(WordInfoId.generate(), "a".repeat(50), java.util.List.of("перевод"),
                 PartOfSpeech.NOUN, WordStatus.LEARNED);
 
         var result = StudentDictionaryView.dictionary(1, List.of(word), 0, 1);
@@ -53,7 +64,7 @@ class StudentDictionaryViewTest {
 
     @Test
     void shouldRenderNavigationWithBoundaries() {
-        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.Set.of("яблоко"),
+        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.List.of("яблоко"),
                 PartOfSpeech.NOUN, WordStatus.NEW);
 
         var firstPage = StudentDictionaryView.dictionary(1, List.of(word), 0, 3);
@@ -74,7 +85,7 @@ class StudentDictionaryViewTest {
 
     @Test
     void shouldRenderExportButtonOnEveryPage() {
-        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.Set.of("яблоко"),
+        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.List.of("яблоко"),
                 PartOfSpeech.NOUN, WordStatus.NEW);
 
         var firstPage = StudentDictionaryView.dictionary(1, List.of(word), 0, 3);
@@ -95,7 +106,7 @@ class StudentDictionaryViewTest {
 
     @Test
     void shouldPlaceExportButtonAboveBackButton() {
-        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.Set.of("яблоко"),
+        var word = new WordProjection(WordInfoId.generate(), "apple", java.util.List.of("яблоко"),
                 PartOfSpeech.NOUN, WordStatus.NEW);
 
         var result = StudentDictionaryView.dictionary(1, List.of(word), 0, 1);

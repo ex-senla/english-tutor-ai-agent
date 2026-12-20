@@ -4,8 +4,8 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
+import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.Entity;
 import org.jmolecules.ddd.annotation.Identity;
@@ -19,7 +19,7 @@ public final class WordInfo {
 
     private final Word word;
 
-    private Set<String> translations;
+    private List<String> translations;
 
     private PartOfSpeech partOfSpeech;
 
@@ -29,12 +29,12 @@ public final class WordInfo {
 
     private Integer resetCount;
 
-    WordInfo(WordInfoId id, Word word, Set<String> translations,
+    WordInfo(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
             Integer resetCount) {
         this.id = id;
         this.word = word;
-        this.translations = Set.copyOf(translations);
+        this.translations = normalizeTranslations(translations);
         this.partOfSpeech = partOfSpeech;
         this.targetRepetitions = targetRepetitions;
         this.currentRepetitions = currentRepetitions;
@@ -44,7 +44,7 @@ public final class WordInfo {
     /**
      * Восстанавливает {@link WordInfo} из персистентного состояния (без генерации ID и валидации).
      */
-    public static WordInfo restore(WordInfoId id, Word word, Set<String> translations,
+    public static WordInfo restore(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
             Integer resetCount) {
         return new WordInfo(id, word, translations, partOfSpeech, targetRepetitions,
@@ -71,10 +71,10 @@ public final class WordInfo {
 
     /**
      * Заменяет переводы существующего слова (обновление при повторном вводе дубля).
+     * Порядок сохраняется, дубликаты устраняются по первому вхождению.
      */
-    public void updateTranslations(Set<String> translations) {
-        Objects.requireNonNull(translations, "Translations must not be null");
-        this.translations = Set.copyOf(translations);
+    public void updateTranslations(List<String> translations) {
+        this.translations = normalizeTranslations(translations);
     }
 
     public void incrementRepetition() {
@@ -87,5 +87,15 @@ public final class WordInfo {
         }
         this.currentRepetitions = 0;
         this.resetCount += 1;
+    }
+
+    /**
+     * Защитная копия упорядоченного списка переводов: порядок сохраняется, дубликаты
+     * устраняются по первому вхождению, {@code null}-список и {@code null}-элементы
+     * отвергаются {@link List#copyOf(java.util.Collection)}.
+     */
+    private static List<String> normalizeTranslations(List<String> translations) {
+        Objects.requireNonNull(translations, "Translations must not be null");
+        return List.copyOf(translations.stream().distinct().toList());
     }
 }

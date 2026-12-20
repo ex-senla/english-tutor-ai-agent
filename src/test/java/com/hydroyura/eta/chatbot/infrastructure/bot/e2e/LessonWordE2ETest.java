@@ -8,7 +8,9 @@ import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordPosTranslations;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,6 +83,71 @@ class LessonWordE2ETest extends BotE2eTestBase {
         assertThat(botTester.count("lesson_word_info")).isEqualTo(1);
         assertThat(botTester.rows("word_info").get(0).get("word_value")).isEqualTo("apple");
         assertThat(botTester.rows("word_info_translation").get(0).get("translation")).isEqualTo("яблоко");
+    }
+
+    @Test
+    void shouldPersistManualTranslationOrderLes03() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("house")).thenReturn(new WordPosTranslations(null, List.of()));
+        when(wordTranslator.translate(any())).thenReturn(List.of());
+        botTester.text("house");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        botTester.callback("pos:noun");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_MANUAL_TRANSLATION");
+
+        botTester.text("книга, том");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        var confirmation = botTester.lastMessage();
+        assertThat(confirmation.text()).contains("Переводы: книга, том");
+        assertThat(orderedTranslations("house")).containsExactly("книга", "том");
+        assertThat(orderedPositions("house")).containsExactly(0, 1);
+    }
+
+    @Test
+    void shouldUseStoredSuggestionIndexAfterChatReload() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("apple"))
+                .thenReturn(new WordPosTranslations(PartOfSpeech.NOUN, List.of("плод", "фрукт", "яблоко")));
+        botTester.text("apple");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
+        var context = botTester.chatContextDecoded();
+        assertThat(context.get("wordTranslations")).isEqualTo(List.of("плод", "фрукт", "яблоко"));
+        botTester.reset();
+
+        botTester.callback("translation:1");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(botTester.count("word_info_translation")).isEqualTo(1);
+        assertThat(botTester.rows("word_info_translation").get(0).get("translation")).isEqualTo("фрукт");
+    }
+
+    @Test
+    void shouldKeepManualTranslationOrderOnDuplicateUpdate() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("house")).thenReturn(new WordPosTranslations(null, List.of()));
+        when(wordTranslator.translate(any())).thenReturn(List.of());
+        botTester.text("house");
+        botTester.callback("pos:noun");
+        botTester.text("дом");
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(orderedTranslations("house")).containsExactly("дом");
+
+        botTester.reset();
+        botTester.text("house");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
+        botTester.callback("pos:noun");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_MANUAL_TRANSLATION");
+        botTester.text("здание, дом");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_DEDUP");
+        assertThat(botTester.lastMessage().text()).contains("Переводы: здание, дом");
+
+        botTester.callback("dedup:update");
+
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(botTester.lastMessage().text()).contains("здание, дом");
+        assertThat(orderedTranslations("house")).containsExactly("здание", "дом");
+        assertThat(orderedPositions("house")).containsExactly(0, 1);
     }
 
     @Test
@@ -305,6 +372,32 @@ class LessonWordE2ETest extends BotE2eTestBase {
                 .containsExactly("pos:noun", "pos:verb", "pos:adjective", "pos:expression");
         verify(wordTranslator, never()).translate(any());
         assertTranslatingIndicatorRemoved();
+    }
+
+    private List<String> orderedTranslations(String wordValue) {
+        var wordId = wordInfoId(wordValue);
+        return botTester.rows("word_info_translation").stream()
+                .filter(row -> wordId.equals(row.get("word_info_id")))
+                .sorted(Comparator.comparingInt((Map<String, Object> row) -> ((Number) row.get("position")).intValue()))
+                .map(row -> row.get("translation").toString())
+                .toList();
+    }
+
+    private List<Integer> orderedPositions(String wordValue) {
+        var wordId = wordInfoId(wordValue);
+        return botTester.rows("word_info_translation").stream()
+                .filter(row -> wordId.equals(row.get("word_info_id")))
+                .sorted(Comparator.comparingInt((Map<String, Object> row) -> ((Number) row.get("position")).intValue()))
+                .map(row -> ((Number) row.get("position")).intValue())
+                .toList();
+    }
+
+    private Object wordInfoId(String wordValue) {
+        return botTester.rows("word_info").stream()
+                .filter(row -> wordValue.equals(row.get("word_value")))
+                .map(row -> row.get("id"))
+                .findFirst()
+                .orElseThrow();
     }
 
     private void register() {

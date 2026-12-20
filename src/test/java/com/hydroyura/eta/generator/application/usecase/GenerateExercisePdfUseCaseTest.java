@@ -124,6 +124,20 @@ class GenerateExercisePdfUseCaseTest {
     }
 
     @Test
+    void shouldListUsedWordTranslationsInStoredOrder() {
+        useCase.execute(command(exercise("I read a book ___"),
+                List.of(new WordProjection(WordInfoId.generate(), "book", List.of("книга", "том"),
+                        PartOfSpeech.NOUN, WordStatus.NEW))));
+
+        var model = renderer.modelFor("answers");
+        var usedWords = (List<UsedWordView>) model.get("usedWords");
+
+        assertThat(usedWords).hasSize(1);
+        assertThat(usedWords.get(0).getValue()).isEqualTo("book");
+        assertThat(usedWords.get(0).getTranslations()).isEqualTo("книга, том");
+    }
+
+    @Test
     void shouldMatchVocabularyCaseInsensitive() {
         useCase.execute(command(exercise("We Travel home ___"), List.of(word("travel", "путешествовать"))));
 
@@ -307,7 +321,7 @@ class GenerateExercisePdfUseCaseTest {
     }
 
     private WordProjection word(String value, String translation) {
-        return new WordProjection(WordInfoId.generate(), value, java.util.Set.of(translation), PartOfSpeech.VERB,
+        return new WordProjection(WordInfoId.generate(), value, java.util.List.of(translation), PartOfSpeech.VERB,
                 WordStatus.IN_PROGRESS);
     }
 

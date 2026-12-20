@@ -18,7 +18,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 public class GenerateDictionaryPdfUseCase implements GenerateDictionaryPdf {
 
@@ -94,9 +93,7 @@ public class GenerateDictionaryPdfUseCase implements GenerateDictionaryPdf {
     }
 
     private static String translations(WordProjection word) {
-        return word.translations().stream()
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(Collectors.joining(", "));
+        return String.join(", ", word.translations());
     }
 
     private static String statusLabel(WordStatus status) {

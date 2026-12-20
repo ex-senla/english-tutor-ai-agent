@@ -87,7 +87,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
     void shouldToggleWordSelection() {
         var appleId = WordInfoId.generate();
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+                new WordProjection(appleId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
 
         var transition = new WordToggleCbAwaitingExerciseWordSelectionTransition(support);
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
@@ -103,7 +103,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
     void shouldChangeFilterAndResetPage() {
         var appleId = WordInfoId.generate();
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+                new WordProjection(appleId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
 
         var transition = new FilterCbAwaitingExerciseWordSelectionTransition(support);
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
@@ -119,7 +119,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
     @Test
     void shouldChangePage() {
         var words = IntStream.range(0, 10)
-                .mapToObj(i -> new WordProjection(WordInfoId.generate(), "word" + i, Set.of("перевод"),
+                .mapToObj(i -> new WordProjection(WordInfoId.generate(), "word" + i, List.of("перевод"),
                         PartOfSpeech.NOUN, WordStatus.IN_PROGRESS))
                 .collect(Collectors.toSet());
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(words);
@@ -157,7 +157,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var appleId = WordInfoId.generate();
         when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
         when(findWords.findByDictionaryIdAndWordIds(dictionaryId, Set.of(appleId))).thenReturn(Set.of(
-                new WordProjection(appleId, "apple", Set.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+                new WordProjection(appleId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
         var generated = exercise();
         when(generateExercise.execute(any())).thenReturn(generated);
 

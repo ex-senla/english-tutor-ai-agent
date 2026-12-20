@@ -5,7 +5,10 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
 import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
-import java.util.Set;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -57,16 +60,43 @@ final class DictionaryJpaMapper {
         jpa.targetRepetitions = word.getTargetRepetitions();
         jpa.currentRepetitions = word.getCurrentRepetitions();
         jpa.resetCount = word.getResetCount();
-        jpa.getTranslations().removeIf(translation -> !word.getTranslations().contains(translation));
-        jpa.getTranslations().addAll(word.getTranslations());
+        syncTranslations(jpa, word.getTranslations());
+    }
+
+    // Порядок-независимый diff: сравнение по значению перевода, а не по индексу в коллекции.
+    // PK-колонки (word_info_id, translation) не мутируются, поэтому перестановка — это только
+    // UPDATE неключевой колонки position.
+    private void syncTranslations(WordInfoJpa jpa, List<String> desired) {
+        jpa.getTranslations().removeIf(translation -> !desired.contains(translation.getTranslation()));
+
+        Map<String, WordInfoTranslationJpa> byTranslation = new LinkedHashMap<>();
+        for (var translation : jpa.getTranslations()) {
+            byTranslation.put(translation.getTranslation(), translation);
+        }
+
+        for (int i = 0; i < desired.size(); i++) {
+            var translation = byTranslation.get(desired.get(i));
+            if (translation == null) {
+                translation = new WordInfoTranslationJpa(jpa, desired.get(i), i);
+                jpa.getTranslations().add(translation);
+                byTranslation.put(desired.get(i), translation);
+            }
+            if (translation.getPosition() != i) {
+                translation.setPosition(i);
+            }
+        }
     }
 
     private WordInfo toDomain(WordInfoJpa entity) {
         var word = new Word(entity.getWordValue());
+        var translations = entity.getTranslations().stream()
+                .sorted(Comparator.comparingInt(WordInfoTranslationJpa::getPosition))
+                .map(WordInfoTranslationJpa::getTranslation)
+                .toList();
         return WordInfo.restore(
                 new WordInfoId(entity.getId()),
                 word,
-                Set.copyOf(entity.getTranslations()),
+                translations,
                 entity.getPartOfSpeech(),
                 entity.getTargetRepetitions(),
                 entity.getCurrentRepetitions(),

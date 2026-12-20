@@ -1,7 +1,9 @@
 package com.hydroyura.eta.dictionary.domain.word;
 
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
-import java.util.Set;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,12 +26,12 @@ class WordInfoSpecificationsTest {
                 /* maxTargetRepetitions */ 100);
     }
 
-    private WordInfo wordInfo(Set<String> translations, PartOfSpeech partOfSpeech, int target, int current) {
+    private WordInfo wordInfo(List<String> translations, PartOfSpeech partOfSpeech, int target, int current) {
         return new WordInfo(generate(), new Word("apple"), translations, partOfSpeech, target, current, 0);
     }
 
     private WordInfo validWordInfo() {
-        return wordInfo(Set.of("яблоко"), PartOfSpeech.NOUN, 10, 0);
+        return wordInfo(List.of("яблоко"), PartOfSpeech.NOUN, 10, 0);
     }
 
     @Test
@@ -46,55 +48,100 @@ class WordInfoSpecificationsTest {
 
     @Test
     void shouldRejectEmptyTranslations() {
-        var wordInfo = wordInfo(Set.of(), PartOfSpeech.NOUN, 10, 0);
+        var wordInfo = wordInfo(List.of(), PartOfSpeech.NOUN, 10, 0);
         assertThat(specs.translationsNotEmpty().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldRejectEnglishTranslation() {
-        var wordInfo = wordInfo(Set.of("hello"), PartOfSpeech.NOUN, 10, 0);
+        var wordInfo = wordInfo(List.of("hello"), PartOfSpeech.NOUN, 10, 0);
         assertThat(specs.translationsMatchPattern().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldAcceptTranslationWithHyphen() {
-        var wordInfo = new WordInfo(generate(), new Word("half"), Set.of("пол-"), PartOfSpeech.NOUN, 10, 0, 0);
+        var wordInfo = new WordInfo(generate(), new Word("half"), List.of("пол-"), PartOfSpeech.NOUN, 10, 0, 0);
         assertThat(specs.translationsMatchPattern().isSatisfiedBy(wordInfo)).isTrue();
     }
 
     @Test
     void shouldRejectBlankTranslation() {
-        var wordInfo = wordInfo(Set.of("  "), PartOfSpeech.NOUN, 10, 0);
+        var wordInfo = wordInfo(List.of("  "), PartOfSpeech.NOUN, 10, 0);
         assertThat(specs.eachTranslationNotBlank().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldRejectTooLongTranslation() {
-        var wordInfo = wordInfo(Set.of("я".repeat(101)), PartOfSpeech.NOUN, 10, 0);
+        var wordInfo = wordInfo(List.of("я".repeat(101)), PartOfSpeech.NOUN, 10, 0);
         assertThat(specs.eachTranslationLengthInRange().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldRejectMissingPartOfSpeech() {
-        var wordInfo = wordInfo(Set.of("яблоко"), null, 10, 0);
+        var wordInfo = wordInfo(List.of("яблоко"), null, 10, 0);
         assertThat(specs.partOfSpeechNotNull().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldRejectTargetRepetitionsExceedingMax() {
-        var wordInfo = wordInfo(Set.of("яблоко"), PartOfSpeech.NOUN, 200, 0);
+        var wordInfo = wordInfo(List.of("яблоко"), PartOfSpeech.NOUN, 200, 0);
         assertThat(specs.targetRepetitionsNotExceedingMax().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldRejectZeroTargetRepetitions() {
-        var wordInfo = wordInfo(Set.of("яблоко"), PartOfSpeech.NOUN, 0, 0);
+        var wordInfo = wordInfo(List.of("яблоко"), PartOfSpeech.NOUN, 0, 0);
         assertThat(specs.targetRepetitionsPositive().isSatisfiedBy(wordInfo)).isFalse();
     }
 
     @Test
     void shouldRejectNegativeCurrentRepetitions() {
-        var wordInfo = wordInfo(Set.of("яблоко"), PartOfSpeech.NOUN, 10, -1);
+        var wordInfo = wordInfo(List.of("яблоко"), PartOfSpeech.NOUN, 10, -1);
         assertThat(specs.currentRepetitionsNotNegative().isSatisfiedBy(wordInfo)).isFalse();
+    }
+
+    @Test
+    void shouldRejectInvalidTranslationRegardlessOfPositionInList() {
+        assertThat(specs.validForCreation().isSatisfiedBy(
+                wordInfo(List.of("dog", "яблоко"), PartOfSpeech.NOUN, 10, 0))).isFalse();
+        assertThat(specs.validForCreation().isSatisfiedBy(
+                wordInfo(List.of("яблоко", "dog"), PartOfSpeech.NOUN, 10, 0))).isFalse();
+    }
+
+    @Test
+    void shouldAcceptValidTranslationsInAnyOrder() {
+        assertThat(specs.validForCreation().isSatisfiedBy(
+                wordInfo(List.of("яблоко", "фрукт"), PartOfSpeech.NOUN, 10, 0))).isTrue();
+        assertThat(specs.validForCreation().isSatisfiedBy(
+                wordInfo(List.of("фрукт", "яблоко"), PartOfSpeech.NOUN, 10, 0))).isTrue();
+    }
+
+    @Test
+    void constructorShouldExposeUnmodifiableOrderedList() {
+        var word = new WordInfo(generate(), new Word("apple"), List.of("яблоко", "фрукт"),
+                PartOfSpeech.NOUN, 10, 0, 0);
+
+        assertThat(word.getTranslations()).containsExactly("яблоко", "фрукт");
+        assertThatThrownBy(() -> word.getTranslations().set(0, "груша"))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> word.getTranslations().add("груша"))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void shouldRejectEmptyAndSingleTranslationByMinCount() {
+        assertThat(specs.hasMinTranslations().isSatisfiedBy(wordInfo(List.of(), PartOfSpeech.NOUN, 10, 0)))
+                .isFalse();
+        assertThat(specs.validForCreation().isSatisfiedBy(
+                wordInfo(List.of(), PartOfSpeech.NOUN, 10, 0))).isFalse();
+        assertThat(specs.validForCreation().isSatisfiedBy(
+                wordInfo(List.of("книга"), PartOfSpeech.NOUN, 10, 0))).isTrue();
+    }
+
+    @Test
+    void shouldNotDeclareSeparateTranslationsNotNullPredicate() {
+        assertThat(Arrays.stream(WordInfoSpecifications.class.getMethods())
+                .map(Method::getName))
+                .doesNotContain("translationsNotNull");
     }
 }

@@ -11,6 +11,7 @@ import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.util.List;
 import java.util.Set;
 
 @Getter
@@ -37,7 +38,7 @@ public final class Dictionary {
      * Обновляет переводы и часть речи существующего слова (без учёта регистра),
      * не меняя статистику повторений.
      */
-    public void updateWord(String wordValue, Set<String> translations, PartOfSpeech partOfSpeech) {
+    public void updateWord(String wordValue, List<String> translations, PartOfSpeech partOfSpeech) {
         var existing = wordInfos.stream()
                 .filter(w -> w.getWord().value().equalsIgnoreCase(wordValue))
                 .findFirst()
