@@ -138,7 +138,7 @@ public final class TopicSelectionView {
             keyboard.add(List.of(backButton(parentSlug)));
         }
 
-        addPagination(keyboard, page, totalPages);
+        ViewUtils.appendPaginationRow(keyboard, page, totalPages, Callbacks.TOPIC_PAGE);
         return keyboard;
     }
 
@@ -151,27 +151,12 @@ public final class TopicSelectionView {
                     createCallbackData(Callbacks.TOPIC, result.slug()))));
         }
         keyboard.add(List.of(searchBackButton(backSlug)));
-        addPagination(keyboard, page, totalPages);
+        ViewUtils.appendPaginationRow(keyboard, page, totalPages, Callbacks.TOPIC_PAGE);
         return keyboard;
     }
 
     private static List<List<ActionResult.InlineButton>> searchPromptKeyboard(String backSlug) {
         return List.of(List.of(searchBackButton(backSlug)));
-    }
-
-    private static void addPagination(List<List<ActionResult.InlineButton>> keyboard, int page, int totalPages) {
-        var navigation = new ArrayList<ActionResult.InlineButton>();
-        if (ViewUtils.hasPrev(page)) {
-            navigation.add(new ActionResult.InlineButton(Buttons.PREV,
-                    createCallbackData(Callbacks.TOPIC_PAGE, Callbacks.PREV)));
-        }
-        if (ViewUtils.hasNext(page, totalPages)) {
-            navigation.add(new ActionResult.InlineButton(Buttons.NEXT,
-                    createCallbackData(Callbacks.TOPIC_PAGE, Callbacks.NEXT)));
-        }
-        if (!navigation.isEmpty()) {
-            keyboard.add(navigation);
-        }
     }
 
     private static ActionResult.InlineButton backButton(String backSlug) {

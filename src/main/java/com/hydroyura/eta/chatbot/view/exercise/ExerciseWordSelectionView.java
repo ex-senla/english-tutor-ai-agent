@@ -30,13 +30,13 @@ public final class ExerciseWordSelectionView {
 
     public static ActionResult selection(int messageId, List<WordProjection> pageWords, int page, int totalPages,
             Set<String> selectedIds, String filter) {
-        return new ActionResult.EditMessageText(messageId, WORD_SELECTION_PROMPT,
+        return new ActionResult.EditMessageText(messageId, selectionText(page, totalPages),
                 selectionKeyboard(pageWords, page, totalPages, selectedIds, filter));
     }
 
     public static ActionResult selectionFresh(List<WordProjection> pageWords, int page, int totalPages,
             Set<String> selectedIds, String filter) {
-        return new ActionResult.TextWithInlineKeyboard(WORD_SELECTION_PROMPT,
+        return new ActionResult.TextWithInlineKeyboard(selectionText(page, totalPages),
                 selectionKeyboard(pageWords, page, totalPages, selectedIds, filter));
     }
 
@@ -73,6 +73,11 @@ public final class ExerciseWordSelectionView {
         };
     }
 
+    private static String selectionText(int page, int totalPages) {
+        var indicator = ViewUtils.pageIndicator(page, totalPages);
+        return indicator.isEmpty() ? WORD_SELECTION_PROMPT : WORD_SELECTION_PROMPT + "\n" + indicator;
+    }
+
     private static List<List<ActionResult.InlineButton>> selectionKeyboard(List<WordProjection> pageWords, int page,
             int totalPages, Set<String> selectedIds, String filter) {
         var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
@@ -86,24 +91,13 @@ public final class ExerciseWordSelectionView {
                     createCallbackData(Callbacks.EXERCISE_WORD, word.id().value().toString()))));
         }
 
+        ViewUtils.appendPaginationRow(keyboard, page, totalPages, Callbacks.EXERCISE_WORD_PAGE);
+
         keyboard.add(List.of(
                 filterButton("🔄 In progress", FILTER_IN_PROGRESS, Callbacks.WORD_FILTER_IN_PROGRESS, filter),
                 filterButton("🆕 New", FILTER_NEW, Callbacks.WORD_FILTER_NEW, filter),
                 filterButton("✅ Learned", FILTER_LEARNED, Callbacks.WORD_FILTER_LEARNED, filter),
                 filterButton("📋 All", FILTER_ALL, Callbacks.WORD_FILTER_ALL, filter)));
-
-        var navigation = new ArrayList<ActionResult.InlineButton>();
-        if (ViewUtils.hasPrev(page)) {
-            navigation.add(new ActionResult.InlineButton(Buttons.PREV,
-                    createCallbackData(Callbacks.EXERCISE_WORD_PAGE, Callbacks.PREV)));
-        }
-        if (ViewUtils.hasNext(page, totalPages)) {
-            navigation.add(new ActionResult.InlineButton(Buttons.NEXT,
-                    createCallbackData(Callbacks.EXERCISE_WORD_PAGE, Callbacks.NEXT)));
-        }
-        if (!navigation.isEmpty()) {
-            keyboard.add(navigation);
-        }
 
         keyboard.add(List.of(new ActionResult.InlineButton(Buttons.DONE,
                 createCallbackData(Callbacks.EXERCISE_WORD_DONE))));

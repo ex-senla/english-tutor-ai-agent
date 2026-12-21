@@ -128,11 +128,38 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var chat = chatWithSelection(Set.of());
         chat.put(WORD_FILTER, "ALL");
 
-        transition.transit(chat, Action.callback("expg" + ":" + "next", 1));
+        var next = transition.transit(chat, Action.callback("expg" + ":" + "next", 1));
         assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(1);
+        assertThat(((ActionResult.EditMessageText) next).text()).endsWith("Страница 2/2");
+        assertThat(paginationTexts(next)).containsExactly(Buttons.PREV);
 
-        transition.transit(chat, Action.callback("expg" + ":" + "prev", 1));
+        var prev = transition.transit(chat, Action.callback("expg" + ":" + "prev", 1));
         assertThat(chat.get(SELECTION_PAGE, Integer.class)).isEqualTo(0);
+        assertThat(((ActionResult.EditMessageText) prev).text()).endsWith("Страница 1/2");
+        assertThat(paginationTexts(prev)).containsExactly(Buttons.NEXT);
+    }
+
+    @Test
+    void shouldClampOutOfRangePageInIndicator() {
+        var words = IntStream.range(0, 10)
+                .mapToObj(i -> new WordProjection(WordInfoId.generate(), "word" + i, List.of("перевод"),
+                        PartOfSpeech.NOUN, WordStatus.IN_PROGRESS))
+                .collect(Collectors.toSet());
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(words);
+        var chat = chatWithSelection(Set.of());
+        chat.put(SELECTION_PAGE, 5);
+
+        var result = support.render(chat, 1);
+
+        assertThat(((ActionResult.EditMessageText) result).text()).endsWith("Страница 2/2");
+    }
+
+    private static List<String> paginationTexts(ActionResult result) {
+        return ((ActionResult.EditMessageText) result).keyboard().stream()
+                .flatMap(List::stream)
+                .filter(button -> button.callbackData().startsWith("expg:"))
+                .map(ActionResult.InlineButton::text)
+                .toList();
     }
 
     @Test

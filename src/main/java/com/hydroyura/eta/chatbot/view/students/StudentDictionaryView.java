@@ -20,9 +20,11 @@ public final class StudentDictionaryView {
     }
 
     public static ActionResult dictionary(int messageId, List<WordProjection> pageWords, int page, int totalPages) {
-        var text = pageWords.stream()
+        var list = pageWords.stream()
                 .map(StudentDictionaryView::formatWord)
                 .collect(Collectors.joining("\n"));
+        var indicator = ViewUtils.pageIndicator(page, totalPages);
+        var text = indicator.isEmpty() ? list : indicator + "\n" + list;
 
         var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
         for (var word : pageWords) {
@@ -33,18 +35,7 @@ public final class StudentDictionaryView {
             }
         }
 
-        var navigation = new ArrayList<ActionResult.InlineButton>();
-        if (ViewUtils.hasPrev(page)) {
-            navigation.add(new ActionResult.InlineButton(Buttons.PREV,
-                    createCallbackData(Callbacks.WORD_DICTIONARY_PAGE, Callbacks.PREV)));
-        }
-        if (ViewUtils.hasNext(page, totalPages)) {
-            navigation.add(new ActionResult.InlineButton(Buttons.NEXT,
-                    createCallbackData(Callbacks.WORD_DICTIONARY_PAGE, Callbacks.NEXT)));
-        }
-        if (!navigation.isEmpty()) {
-            keyboard.add(navigation);
-        }
+        ViewUtils.appendPaginationRow(keyboard, page, totalPages, Callbacks.WORD_DICTIONARY_PAGE);
 
         keyboard.add(List.of(new ActionResult.InlineButton(Buttons.EXPORT_PDF,
                 createCallbackData(Callbacks.WORD_DICTIONARY_PDF))));

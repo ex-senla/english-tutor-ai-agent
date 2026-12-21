@@ -542,8 +542,9 @@ Spring-бины; регистрируемые под несколькими кл
 уроке выбранного ученика или `▶ Start Lesson` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
 `StudentDictionaryView` (меню «Словарь»:
-пагинация, кнопка «↺» только для LEARNED, кнопка «📄 Экспорт в PDF» над «Назад» при непустом
-словаре), `WordView` (`posMenu` из четырёх кнопок,
+при `totalPages > 1` первой строкой текста — индикатор «Страница N/M» (`ViewUtils.pageIndicator`),
+пагинация (ряд «◀/▶» через `ViewUtils.appendPaginationRow`), кнопка «↺» только для LEARNED, кнопка
+«📄 Экспорт в PDF» над «Назад» при непустом словаре; порядок: «↺» → «◀/▶» → «Экспорт» → «Назад»), `WordView` (`posMenu` из четырёх кнопок,
 `wordConfirmation`, `translationChoice`, `manualTranslationPrompt`, `posLabel`, `statusLabel`,
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
 `LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения с опциональным
@@ -551,8 +552,10 @@ Spring-бины; регистрируемые под несколькими кл
 `ExerciseView` (выбор типа), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
 `searchPrompt`/`searchPromptFresh` с кнопкой «🔙 Назад к списку тем», результаты/пустой результат,
 «✍️ Своя тема», подтверждение, шаг тематической темы с кнопкой «⏭ Пропустить»),
-`ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/·,
-фильтр по статусу, пагинация, «Готово», предупреждение при пустом выборе).
+`ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/·;
+порядок клавиатуры «слова → ряд «◀/▶» (`expg`) → фильтры по статусу → «Готово» → «Назад»»; при
+`totalPages > 1` под приглашением строка «Страница N/M» — одинаково в `selection` и `selectionFresh`;
+предупреждение при пустом выборе).
 
 Словари констант — единый источник для рендера и парсинга:
 - `Buttons` — тексты кнопок + `REPLY_BUTTONS` (множество reply-кнопок для `UpdateParser`)
@@ -575,6 +578,12 @@ Spring-бины; регистрируемые под несколькими кл
   callback data (64 байта UTF-8) логирует WARN (fail-soft, payload не усекается)
 - `util/ViewUtils.truncateButtonLabel(...)` — транкирование подписи inline-кнопки до 64 байт
   UTF-8 с «…»; `pageCount/hasPrev/hasNext/pageSlice` — хелперы пагинации
+- `util/ViewUtils.appendPaginationRow(keyboard, page, totalPages, callbackPrefix)` — единая сборка
+  ряда «◀/▶» (`<prefix>:prev|next`, ряд добавляется только если непустой; `void`, чтобы не считаться
+  фабрикой экрана в `ScreenButtonHandlerGuardTest`); используется `ExerciseWordSelectionView`,
+  `StudentDictionaryView`, `TopicSelectionView`. `util/ViewUtils.pageIndicator(page, totalPages)` —
+  строка «Страница N/M» (`Messages.PAGE_INDICATOR`, N 1-based) при `totalPages > 1`, иначе `""`
+  (#143, #145)
 
 ## Application Layer
 
