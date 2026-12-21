@@ -461,7 +461,8 @@ Spring-бины; регистрируемые под несколькими кл
   `SelectionBackCbAwaitingExerciseWordSelectionTransition`, `GenerateCbAwaitingExerciseWordSelectionTransition`
   (лимит LLM и ошибка генерации), `ApproveCbExerciseReviewTransition` (с PDF и ошибка PDF),
   `InputAwaitingExerciseRemarkTransition` (ревью недоступно), `CancelFlowRegistrar` (`/cancel` из
-  состояний упражнений).
+  состояний упражнений и словаря), `BackCbStudentDictionaryTransition` («🔙 Назад» из словаря,
+  #146).
 - **View.** `StudentView.optionsKeyboard(boolean)`, `options(int, String, boolean)`,
   `optionsFresh(String, boolean)`; беспараметрических вариантов нет. Первая кнопка — `lessonButton(boolean)`
   (`Buttons.CONTINUE_LESSON` = «▶ Продолжить урок», U+25B6 без VS16 / `Buttons.START_LESSON`), callback
@@ -476,6 +477,19 @@ Spring-бины; регистрируемые под несколькими кл
   уроки, имена), без N+1. Тесты: `StudentViewTest`, `ActiveLessonSupportTest`,
   `StudentOptionsSupportTest`, `ActionCbStudentOptionsTransitionTest`, `StateMachineCancelTest`,
   `ActiveLessonSupportQueryCountTest`, `DynamicLessonButtonE2ETest`.
+
+### Навигация «Назад» из словаря (issue #146)
+
+Словарь открывается только из `STUDENT_OPTIONS` (`action:dictionary`), поэтому «🔙 Назад» (`wdback`)
+и `/cancel` в `STUDENT_DICTIONARY` возвращают в меню ученика `STUDENT_OPTIONS`, а не в карточку
+`STUDENT_DETAILS`. `BackCbStudentDictionaryTransition` зависит только от `StudentOptionsSupport`: берёт
+имя из `SELECTED_STUDENT_NAME` (fallback «?»), ставит `STUDENT_OPTIONS` и возвращает `EditMessageText`
+с тем же `messageId` через `StudentOptionsSupport.options` (подпись кнопки урока — как в остальных точках
+рендера меню). Контекст не мутируется (`DICTIONARY_PAGE` перезаписывается при следующем
+`action:dictionary` → `0`). `/cancel`: `CancelRule(STUDENT_OPTIONS, {DICTIONARY_PAGE})` + `optionsFresh`.
+Кнопки `wdpg`/`wdpdf`/`wdreset` не меняются. Тесты: `StudentDictionaryTransitionTest`,
+`StateMachineCancelTest`, `DictionaryPdfExportE2ETest`, `DynamicLessonButtonE2ETest`,
+`ActiveInlineMenuE2ETest`.
 
 ### Быстрые кнопки главного меню (issue #128)
 

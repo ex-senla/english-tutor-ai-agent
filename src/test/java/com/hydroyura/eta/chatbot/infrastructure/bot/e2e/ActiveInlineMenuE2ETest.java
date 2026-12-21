@@ -719,6 +719,15 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(lastEdit().messageId()).isEqualTo(menuId);
         assertThat(lastEdit().text()).contains("w9");
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menuId);
+
+        botTester.reset();
+        botTester.callback("wdback");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(botTester.deletes()).isEmpty();
+        assertThat(lastEdit().messageId()).isEqualTo(menuId);
+        assertThat(lastEdit().text()).isEqualTo("Ученик: Пётр");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(menuId);
     }
 
     @Test

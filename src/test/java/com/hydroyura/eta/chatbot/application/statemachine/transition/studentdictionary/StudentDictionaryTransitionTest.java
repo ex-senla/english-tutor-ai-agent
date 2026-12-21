@@ -2,14 +2,16 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.studentdic
 
 import java.util.List;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsTestFixture;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
-import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -21,8 +23,8 @@ import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdfCommand;
 import com.hydroyura.eta.generator.api.document.PdfDocument;
 import com.hydroyura.eta.generator.api.document.PdfRenderException;
 import com.hydroyura.eta.shared.api.DomainException;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
-import com.hydroyura.eta.student.api.student.StudentDetails;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.Optional;
@@ -33,6 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_LESSON_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
@@ -42,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class StudentDictionaryTransitionTest {
@@ -129,17 +133,75 @@ class StudentDictionaryTransitionTest {
     }
 
     @Test
-    void shouldGoBackToStudentDetails() {
-        when(studentQuery.findStudentDetails(studentId)).thenReturn(Optional.of(
-                new StudentDetails("Anna", new DictionaryStats(1, 1, 0, 0), false, CefrLevel.B1)));
+    void shouldGoBackToStudentOptions() {
+        var transition = new BackCbStudentDictionaryTransition(optionsSupport(false));
+        var chat = chat(ChatState.STUDENT_DICTIONARY);
+        chat.put(DICTIONARY_PAGE, 3);
 
-        var transition = new BackCbStudentDictionaryTransition(studentQuery);
+        var result = transition.transit(chat, Action.callback("wdback", 7));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
+            assertThat(edit.messageId()).isEqualTo(7);
+            assertThat(edit.text()).isEqualTo("Ученик: Anna");
+        });
+        var labels = StudentOptionsTestFixture.keyboardOf(result).stream()
+                .flatMap(List::stream)
+                .map(ActionResult.InlineButton::text)
+                .toList();
+        assertThat(labels).contains(Buttons.DETAILS, Buttons.DICTIONARY, Buttons.EXERCISE)
+                .doesNotContain("Изменить уровень", "Удалить ученика");
+        assertThat(StudentOptionsTestFixture.lessonButtonCallbackData(result)).isEqualTo("action:startlesson");
+        assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
+        assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Anna");
+        assertThat(chat.contextView()).containsOnlyKeys(SELECTED_STUDENT_ID.getValue(),
+                SELECTED_STUDENT_NAME.getValue(), DICTIONARY_PAGE.getValue());
+        verifyNoInteractions(findWords, resetWordLearning);
+    }
+
+    @Test
+    void shouldRenderStartLessonLabelOnBackWithoutActiveLesson() {
+        var transition = new BackCbStudentDictionaryTransition(optionsSupport(false));
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
         var result = transition.transit(chat, Action.callback("wdback", 1));
 
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DETAILS);
-        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
+    }
+
+    @Test
+    void shouldRenderContinueLessonLabelOnBackWithActiveLesson() {
+        var transition = new BackCbStudentDictionaryTransition(optionsSupport(true));
+        var chat = chat(ChatState.STUDENT_DICTIONARY);
+        chat.put(ACTIVE_LESSON_ID, "lesson");
+
+        var result = transition.transit(chat, Action.callback("wdback", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
+        assertThat(StudentOptionsTestFixture.lessonButtonCallbackData(result)).isEqualTo("action:startlesson");
+        assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo("lesson");
+    }
+
+    @Test
+    void shouldRenderUnknownNameOnBackWithoutSelectedStudentName() {
+        var transition = new BackCbStudentDictionaryTransition(optionsSupport(false));
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.updateState(ChatState.STUDENT_DICTIONARY);
+
+        var result = transition.transit(chat, Action.callback("wdback", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class,
+                edit -> assertThat(edit.text()).isEqualTo("Ученик: ?"));
+    }
+
+    private StudentOptionsSupport optionsSupport(boolean activeLesson) {
+        var builder = StudentOptionsTestFixture.chat(1L).student(studentId, "Anna");
+        if (activeLesson) {
+            builder.activeLesson(studentId, LessonId.generate());
+        }
+        return builder.build();
     }
 
     @Test

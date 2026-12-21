@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
 import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Messages;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -41,7 +42,84 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(lastEdit(botTester).text()).contains("apple");
 
         botTester.callback("wdback");
-        assertThat(botTester.chatState()).isEqualTo("STUDENT_DETAILS");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+    }
+
+    @Test
+    void backShouldReturnToStudentMenuInSameMessageAndAllowReopeningDictionary() {
+        register();
+        addStudentViaMainMenu("Пётр", "B1");
+        seedWords(dictionaryId());
+        var studentId = studentId();
+
+        openDictionary();
+        botTester.callback("wdpg:next");
+        int menuId = botTester.liveInlineMenuId();
+        botTester.reset();
+
+        botTester.callback("wdback");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        var menu = lastEdit(botTester);
+        assertThat(menu.messageId()).isEqualTo(menuId);
+        assertThat(menu.text()).isEqualTo("Ученик: Пётр");
+        assertThat(flattenLabels(menu.buttons())).contains(Buttons.START_LESSON, Buttons.DETAILS, Buttons.DICTIONARY,
+                Buttons.EXERCISE).doesNotContain("Изменить уровень", "Удалить ученика");
+        assertThat(botTester.deletes()).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(menuId);
+        assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId);
+        assertThat(botTester.chatContextDecoded().get("selectedStudentName")).isEqualTo("Пётр");
+
+        botTester.callback("action:dictionary");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
+        assertThat(botTester.chatContextDecoded().get("dictionaryPage")).hasToString("0");
+        assertThat(lastEdit(botTester).text()).contains("apple").doesNotContain("w9");
+    }
+
+    @Test
+    void backFromEmptyDictionaryShouldReturnToStudentMenu() {
+        register();
+        addStudentViaMainMenu("Пётр", "B1");
+        openDictionary();
+
+        botTester.callback("wdback");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(lastEdit(botTester).text()).isEqualTo("Ученик: Пётр");
+    }
+
+    @Test
+    void cancelInDictionaryShouldReturnToStudentMenu() {
+        register();
+        addStudentViaMainMenu("Пётр", "B1");
+        seedWords(dictionaryId());
+        var studentId = studentId();
+        openDictionary();
+        botTester.callback("wdpg:next");
+
+        botTester.command("/cancel");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        var screen = botTester.lastMessage();
+        assertThat(screen.text()).contains(Messages.CANCELLED).contains("Ученик: Пётр");
+        assertThat(flattenLabels(screen.inlineButtons())).contains(Buttons.DETAILS, Buttons.DICTIONARY,
+                Buttons.EXERCISE).doesNotContain("Изменить уровень");
+        assertThat(botTester.chatContextDecoded()).doesNotContainKey("dictionaryPage");
+        assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId);
+    }
+
+    @Test
+    void resetShouldKeepDictionaryState() {
+        register();
+        addStudentViaMainMenu("Пётр", "B1");
+        seedWords(dictionaryId());
+        var wordId = jdbcTemplate.queryForObject("SELECT id FROM word_info WHERE word_value = 'big'", UUID.class);
+        openDictionary();
+
+        botTester.callback("wdreset:" + wordId);
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
     }
 
     @Test

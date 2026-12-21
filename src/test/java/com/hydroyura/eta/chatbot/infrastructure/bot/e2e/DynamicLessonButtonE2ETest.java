@@ -191,6 +191,36 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
     }
 
     @Test
+    void dictionaryBackShouldShowDynamicLabel() {
+        register(УЧИТЕЛЬ);
+        addStudent(АННА, "B1");
+
+        openStudentMenu(АННА);
+        botTester.callback("action:dictionary");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
+        botTester.callback("wdback");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(firstButton(lastScreen()).label()).isEqualTo(Buttons.START_LESSON);
+
+        startLessonFor(АННА);
+        var lessonId = singleLessonId();
+
+        openStudentMenu(АННА);
+        botTester.callback("action:dictionary");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
+        botTester.callback("wdback");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(firstButton(lastScreen()).label()).isEqualTo(Buttons.CONTINUE_LESSON);
+        assertThat(firstButton(lastScreen()).callbackData()).isEqualTo(START_LESSON_CALLBACK);
+        assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId(АННА));
+        assertThat(botTester.count("lesson")).isEqualTo(1);
+        assertThat(lessonStatus(lessonId)).isEqualTo("ACTIVE");
+        assertThat(botTester.messages())
+                .noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
+    }
+
+    @Test
     void finishScreenShouldShowStartLessonEvenWhenAnotherStudentHasActiveLesson() {
         register(УЧИТЕЛЬ);
         addStudent(АННА, "B1");

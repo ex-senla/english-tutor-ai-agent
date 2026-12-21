@@ -28,7 +28,7 @@
 | `AWAITING_EXERCISE_WORD_SELECTION` | Шаг выбора слов для упражнения |
 | `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание») |
 | `AWAITING_EXERCISE_REMARK` | Ввод замечания для регенерации упражнения |
-| `STUDENT_DICTIONARY` | Меню «Словарь» ученика |
+| `STUDENT_DICTIONARY` | Меню «Словарь» ученика (открывается из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS`) |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
 | `SUPPORT` | Режим поддержки: текст уходит в диалог учителя с поддержкой |
 | `ADMIN_MENU` | Админ-панель: пункты «Учителя» и «Обращения» |
@@ -208,7 +208,7 @@ AWAITING_DEDUP
 | `AWAITING_EXERCISE_WORD_SELECTION` | `STUDENT_OPTIONS` | `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `EXERCISE_REVIEW` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `AWAITING_EXERCISE_REMARK` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
-| `STUDENT_DICTIONARY` | `STUDENT_DETAILS` | `dictionaryPage` |
+| `STUDENT_DICTIONARY` | `STUDENT_OPTIONS` | `dictionaryPage` |
 | `ACCOUNT` | `ACTIVE` | — |
 | `SUPPORT` | `ACTIVE` | `supportThreadId` |
 | `ADMIN_TEACHERS` | `ADMIN_MENU` | `adminSelectedTeacherId`, `adminSelectedTeacherName`, `supportThreadId` |
@@ -242,7 +242,7 @@ no-op: «Нет активного действия для отмены», со�
 | `dedup` | `update`/`skip` | дубль слова: «обновить переводы» / «пропустить» |
 | `lesson` | `resume:<lessonId>`/`finish:<lessonId>` | возобновление/завершение активного урока из любого не-`INITIAL` состояния |
 | `mainmenu` | `list`/`new`/`find`/`account` | быстрые кнопки главного меню (#128): эквивалентны командам `/list`, `/new`, `/find`, `/account` |
-| `wdpg`/`wdreset`/`wdback` | — | словарь |
+| `wdpg`/`wdreset`/`wdback` | — | словарь; `wdback` («🔙 Назад») → `STUDENT_OPTIONS` (меню ученика, #146) |
 | `account` | `support`/`subs`/`onboarding`/`back` | действия личного кабинета (в т.ч. повторный просмотр онбординг-справки) |
 | `support` | `back` | выход из режима поддержки |
 | `adm` | `teachers`/`threads`/`teacher:<id>`/`thread:<id>`/`back:<target>` | навигация админ-панели (устаревший `adm:imp:<id>` не обрабатывается — запасной ответ состояния) |
