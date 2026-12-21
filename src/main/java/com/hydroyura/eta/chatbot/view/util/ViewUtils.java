@@ -1,6 +1,10 @@
 package com.hydroyura.eta.chatbot.view.util;
 
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.action.CallbackData;
+import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.chatbot.view.Messages;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +79,32 @@ public final class ViewUtils {
 
     public static boolean hasNext(int page, int pageCount) {
         return page >= 0 && page + 1 < pageCount;
+    }
+
+    /**
+     * Добавляет в конец клавиатуры ряд «◀/▶» (callback-данные {@code <prefix>:prev|next}); ряд не
+     * добавляется, если кнопок нет. Возвращает {@code void}, а не клавиатуру: {@code ScreenButtonHandlerGuardTest}
+     * считает фабрикой экрана любой метод view-слоя с возвратом {@code List<List<InlineButton>>}.
+     */
+    public static void appendPaginationRow(List<List<ActionResult.InlineButton>> keyboard, int page,
+            int totalPages, String callbackPrefix) {
+        var navigation = new ArrayList<ActionResult.InlineButton>();
+        if (hasPrev(page)) {
+            navigation.add(new ActionResult.InlineButton(Buttons.PREV,
+                    createCallbackData(callbackPrefix, Callbacks.PREV)));
+        }
+        if (hasNext(page, totalPages)) {
+            navigation.add(new ActionResult.InlineButton(Buttons.NEXT,
+                    createCallbackData(callbackPrefix, Callbacks.NEXT)));
+        }
+        if (!navigation.isEmpty()) {
+            keyboard.add(navigation);
+        }
+    }
+
+    /** «Страница N/M» (N 1-based) при {@code totalPages > 1}, иначе пустая строка. */
+    public static String pageIndicator(int page, int totalPages) {
+        return totalPages > 1 ? Messages.PAGE_INDICATOR.formatted(page + 1, totalPages) : "";
     }
 
     public static <T> List<T> pageSlice(List<T> items, int page, int pageSize) {

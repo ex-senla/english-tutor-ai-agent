@@ -33,13 +33,14 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(document.content()).isNotEmpty();
         assertThat(new String(document.content(), 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
+        assertThat(dictionaryEdit.text()).startsWith("Страница 1/2\n");
 
         botTester.callback("wdpg:next");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
-        assertThat(lastEdit(botTester).text()).contains("w9");
+        assertThat(lastEdit(botTester).text()).startsWith("Страница 2/2\n").contains("w9");
 
         botTester.callback("wdpg:prev");
-        assertThat(lastEdit(botTester).text()).contains("apple");
+        assertThat(lastEdit(botTester).text()).startsWith("Страница 1/2\n").contains("apple");
 
         botTester.callback("wdback");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");

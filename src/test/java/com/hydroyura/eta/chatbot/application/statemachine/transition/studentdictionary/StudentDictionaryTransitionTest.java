@@ -88,14 +88,17 @@ class StudentDictionaryTransitionTest {
         var transition = new PageCbStudentDictionaryTransition(support);
         var chat = chat(ChatState.STUDENT_DICTIONARY);
 
-        transition.transit(chat, Action.callback("wdpg" + ":" + "next", 1));
+        var next = transition.transit(chat, Action.callback("wdpg" + ":" + "next", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(1);
+        assertThat(((ActionResult.EditMessageText) next).text()).startsWith("Страница 2/3\n");
 
-        transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
+        var prev = transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
+        assertThat(((ActionResult.EditMessageText) prev).text()).startsWith("Страница 1/3\n");
 
-        transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
+        var prevAgain = transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
+        assertThat(((ActionResult.EditMessageText) prevAgain).text()).startsWith("Страница 1/3\n");
     }
 
     @Test

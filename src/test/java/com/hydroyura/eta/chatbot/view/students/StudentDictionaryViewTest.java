@@ -115,6 +115,58 @@ class StudentDictionaryViewTest {
         assertThat(texts.indexOf("📄 Экспорт в PDF")).isEqualTo(texts.indexOf("🔙 Назад") - 1);
     }
 
+    @Test
+    void shouldPutPageIndicatorOnFirstLineWhenSeveralPages() {
+        var word = new WordProjection(WordInfoId.generate(), "apple", List.of("яблоко"), PartOfSpeech.NOUN,
+                WordStatus.NEW);
+
+        var first = (ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, List.of(word), 0, 3);
+        var last = (ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, List.of(word), 2, 3);
+
+        assertThat(first.text().lines().findFirst()).contains("Страница 1/3");
+        assertThat(first.text()).isEqualTo("Страница 1/3\napple — яблоко (📛 Noun, 🆕)");
+        assertThat(last.text().lines().findFirst()).contains("Страница 3/3");
+    }
+
+    @Test
+    void shouldNotShowPageIndicatorForSinglePage() {
+        var word = new WordProjection(WordInfoId.generate(), "apple", List.of("яблоко"), PartOfSpeech.NOUN,
+                WordStatus.NEW);
+
+        var text = ((ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, List.of(word), 0, 1)).text();
+
+        assertThat(text).doesNotContain("Страница").doesNotStartWith("\n").startsWith("apple");
+    }
+
+    @Test
+    void shouldPlacePaginationRowBetweenResetAndExportButtons() {
+        var learned = new WordProjection(WordInfoId.generate(), "big", List.of("большой"), PartOfSpeech.ADJECTIVE,
+                WordStatus.LEARNED);
+
+        var result = StudentDictionaryView.dictionary(1, List.of(learned), 1, 3);
+
+        var keyboard = ((ActionResult.EditMessageText) result).keyboard();
+        assertThat(keyboard).hasSize(4);
+        assertThat(keyboard.get(0).get(0).text()).startsWith("↺");
+        assertThat(keyboard.get(1)).extracting(ActionResult.InlineButton::callbackData)
+                .containsExactly("wdpg:prev", "wdpg:next");
+        assertThat(keyboard.get(2).get(0).text()).isEqualTo("📄 Экспорт в PDF");
+        assertThat(keyboard.get(3).get(0).text()).isEqualTo("🔙 Назад");
+    }
+
+    @Test
+    void shouldKeepFullPageTextWithinTelegramLimit() {
+        var words = java.util.stream.IntStream.range(0, 8)
+                .mapToObj(i -> new WordProjection(WordInfoId.generate(), "w".repeat(50),
+                        List.of("а".repeat(100), "б".repeat(100), "в".repeat(100)), PartOfSpeech.NOUN,
+                        WordStatus.NEW))
+                .toList();
+
+        var text = ((ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, words, 0, 2)).text();
+
+        assertThat(text.length()).isLessThanOrEqualTo(4096);
+    }
+
     private static String exportCallback(ActionResult result) {
         var edit = (ActionResult.EditMessageText) result;
         return edit.keyboard().stream()

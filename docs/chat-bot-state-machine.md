@@ -74,7 +74,7 @@ AWAITING_EXERCISE_THEMATIC_TOPIC
   └─ /cancel → STUDENT_OPTIONS
 
 AWAITING_EXERCISE_WORD_SELECTION
-  ├─ exword:<wordId> → toggle выбора слова; exfilter:<filter> → фильтр по статусу; expg:prev|next → пагинация
+  ├─ exword:<wordId> → toggle выбора слова; exfilter:<filter> → фильтр по статусу; expg:prev|next → пагинация (ряд «◀/▶» под списком слов, над фильтрами; в тексте «Страница N/M» при ≥2 страниц)
   ├─ exdone/excont → генерация упражнения (GenerateExercise) → EXERCISE_REVIEW
   ├─ exselback/exback → возврат (к тематике / к опциям ученика)
   └─ /cancel → STUDENT_OPTIONS

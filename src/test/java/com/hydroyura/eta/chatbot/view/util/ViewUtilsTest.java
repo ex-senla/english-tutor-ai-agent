@@ -4,7 +4,11 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -134,5 +138,82 @@ class ViewUtilsTest {
         assertThat(overLimit.getBytes(StandardCharsets.UTF_8).length).isEqualTo(66);
         assertThat(appender.list).anyMatch(event -> event.getLevel() == Level.WARN
                 && event.getFormattedMessage().contains("Callback payload too long"));
+    }
+
+    @Test
+    void shouldAppendOnlyNextOnFirstPage() {
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
+
+        ViewUtils.appendPaginationRow(keyboard, 0, 3, "expg");
+
+        assertThat(keyboard).containsExactly(List.of(new ActionResult.InlineButton(Buttons.NEXT, "expg:next")));
+    }
+
+    @Test
+    void shouldAppendPrevThenNextOnMiddlePage() {
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
+
+        ViewUtils.appendPaginationRow(keyboard, 1, 3, "wdpg");
+
+        assertThat(keyboard).containsExactly(List.of(
+                new ActionResult.InlineButton(Buttons.PREV, "wdpg:prev"),
+                new ActionResult.InlineButton(Buttons.NEXT, "wdpg:next")));
+    }
+
+    @Test
+    void shouldAppendOnlyPrevOnLastPage() {
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
+
+        ViewUtils.appendPaginationRow(keyboard, 2, 3, "topicpg");
+
+        assertThat(keyboard).containsExactly(List.of(new ActionResult.InlineButton(Buttons.PREV, "topicpg:prev")));
+    }
+
+    @Test
+    void shouldAppendPaginationRowLastKeepingExistingRows() {
+        var existing = List.of(new ActionResult.InlineButton("x", "x:1"));
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
+        keyboard.add(existing);
+
+        ViewUtils.appendPaginationRow(keyboard, 0, 2, "expg");
+
+        assertThat(keyboard).hasSize(2);
+        assertThat(keyboard.get(0)).isSameAs(existing);
+        assertThat(keyboard.get(1)).containsExactly(new ActionResult.InlineButton(Buttons.NEXT, "expg:next"));
+    }
+
+    @Test
+    void shouldNotAppendPaginationRowForZeroOrSinglePage() {
+        var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
+
+        ViewUtils.appendPaginationRow(keyboard, 0, 1, "expg");
+        ViewUtils.appendPaginationRow(keyboard, 0, 0, "expg");
+
+        assertThat(keyboard).isEmpty();
+        assertThat(appender.list).noneMatch(event -> event.getLevel() == Level.WARN);
+    }
+
+    @Test
+    void shouldFollowHasPrevHasNextForOutOfRangePages() {
+        var negative = new ArrayList<List<ActionResult.InlineButton>>();
+        ViewUtils.appendPaginationRow(negative, -1, 3, "expg");
+        assertThat(negative).isEmpty();
+
+        var beyond = new ArrayList<List<ActionResult.InlineButton>>();
+        ViewUtils.appendPaginationRow(beyond, 5, 3, "expg");
+        assertThat(beyond).containsExactly(List.of(new ActionResult.InlineButton(Buttons.PREV, "expg:prev")));
+    }
+
+    @Test
+    void shouldFormatPageIndicatorOneBased() {
+        assertThat(ViewUtils.pageIndicator(0, 2)).isEqualTo("Страница 1/2");
+        assertThat(ViewUtils.pageIndicator(1, 2)).isEqualTo("Страница 2/2");
+        assertThat(ViewUtils.pageIndicator(2, 3)).isEqualTo("Страница 3/3");
+    }
+
+    @Test
+    void shouldReturnEmptyIndicatorForZeroOrSinglePage() {
+        assertThat(ViewUtils.pageIndicator(0, 1)).isEmpty();
+        assertThat(ViewUtils.pageIndicator(0, 0)).isEmpty();
     }
 }

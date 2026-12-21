@@ -215,6 +215,8 @@ public final class Messages {
 
     public static final String WORD_SELECTION_PROMPT = "Выберите слова для упражнения:";
 
+    public static final String PAGE_INDICATOR = "Страница %d/%d";
+
     public static final String WORD_SELECTION_EMPTY_WARNING =
             "⚠️ Вы не выбрали ни одного слова. Упражнение будет сгенерировано только по теме, без слов из словаря.";
 
