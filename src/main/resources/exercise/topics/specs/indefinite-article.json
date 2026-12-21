@@ -1,0 +1,94 @@
+{
+  "slug": "indefinite-article",
+  "description": "Choosing a or an before a singular countable noun according to the first sound of the next word, and knowing when a/an is used (first mention, jobs, descriptions, frequency and price) and when it is not.",
+  "learningObjectives": [
+    "Choose a before consonant sounds and an before vowel sounds (a book, an apple, an hour, a university).",
+    "Use a/an with singular countable nouns for first mention and for jobs and descriptions (She is a doctor).",
+    "Recognise that a/an is not used with plural or uncountable nouns (I like books; I need some water).",
+    "Use a/an in common expressions of frequency and price (twice a day, two pounds a kilo)."
+  ],
+  "grammarRules": [
+    "Use a before a word that starts with a consonant sound and an before a vowel sound; the rule depends on sound, not spelling (an hour, an umbrella, a university, a European city).",
+    "A/an means one and is used only with singular countable nouns (a pen, an egg); there is no plural form (not a pens).",
+    "Use a/an when something is mentioned for the first time (I saw a dog; the dog was big) and to say what someone or something is (He is an engineer).",
+    "With an adjective before the noun, the choice depends on the adjective's first sound (an old house, a big house).",
+    "Do not use a/an with uncountable nouns or plurals; use some or no article instead (some water, books).",
+    "Use a/an in expressions meaning per (twice a week, 50 kilometres an hour) and in exclamations (What a nice day!)."
+  ],
+  "examples": [
+    {
+      "text": "She has a brother and an older sister.",
+      "note": "a before a consonant sound, an before a vowel sound"
+    },
+    {
+      "text": "He is an engineer.",
+      "note": "job with an"
+    },
+    {
+      "text": "I need an umbrella.",
+      "note": "an before a vowel sound"
+    },
+    {
+      "text": "Wait an hour, please.",
+      "note": "silent h, so an"
+    },
+    {
+      "text": "It is a university with a good reputation.",
+      "note": "a before the sound /j/"
+    },
+    {
+      "text": "I eat three meals a day.",
+      "note": "frequency expression"
+    },
+    {
+      "text": "What a beautiful city!",
+      "note": "exclamation"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I have a apple.",
+      "correct": "I have an apple.",
+      "explanation": "An is used before a vowel sound."
+    },
+    {
+      "incorrect": "She is teacher.",
+      "correct": "She is a teacher.",
+      "explanation": "A singular job noun needs a/an."
+    },
+    {
+      "incorrect": "He waited for a hour.",
+      "correct": "He waited for an hour.",
+      "explanation": "The h in hour is silent, so the word starts with a vowel sound."
+    },
+    {
+      "incorrect": "I bought an new car.",
+      "correct": "I bought a new car.",
+      "explanation": "The adjective new starts with a consonant sound, so a is used."
+    },
+    {
+      "incorrect": "She gave me an advice.",
+      "correct": "She gave me some advice.",
+      "explanation": "Advice is uncountable, so a/an cannot be used."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Singular countable nouns, with and without an adjective before them.",
+      "Jobs, descriptions, first mention, frequency and price expressions.",
+      "Words where spelling and sound differ (hour, honest, university, European, one-way)."
+    ],
+    "forbidden": [
+      "The definite article the and the zero article as the tested form.",
+      "Some, any and other quantifiers as the tested form.",
+      "Plural and uncountable nouns after a/an."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:the|this|that|these|those|some|any|no|my|your|his|her|its|our|their|each|every|another|one)(?:\\s.*)?$"
+    ]
+  },
+  "levelScope": {
+    "A1": "A and an with common singular nouns and the vowel/consonant sound rule; jobs and first mention.",
+    "A2": "Adds a/an before adjectives, sound-based exceptions (hour, university), frequency and price expressions, and exclamations with What a."
+  }
+}

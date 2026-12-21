@@ -1,0 +1,6 @@
+[
+  {"slug": "grammar", "parentSlug": null, "name": "Grammar", "nameRu": null, "sortOrder": 1},
+  {"slug": "basics", "parentSlug": "grammar", "name": "Basics", "nameRu": null, "sortOrder": 1},
+  {"slug": "existing-topic", "parentSlug": "basics", "name": "Existing Topic", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "brand-new-topic", "parentSlug": "basics", "name": "Brand New Topic", "nameRu": null, "sortOrder": 2, "cefrLevels": ["A2", "B1"], "accessTier": "PREMIUM", "published": true, "enabled": true}
+]

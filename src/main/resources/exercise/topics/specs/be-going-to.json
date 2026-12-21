@@ -1,0 +1,95 @@
+{
+  "slug": "be-going-to",
+  "description": "Plans and intentions already decided, and predictions based on present evidence, expressed with am/is/are going to + base verb.",
+  "learningObjectives": [
+    "Form affirmative, negative (am not / isn't / aren't going to) and question forms (Is she going to ...? What are you going to do?) with the correct form of be.",
+    "Use be going to for plans and intentions made before the moment of speaking (We are going to move next month).",
+    "Use be going to for predictions based on present evidence (Look at those clouds - it is going to rain).",
+    "Recognise future time markers (tomorrow, next week, this summer, soon) and distinguish plans from spontaneous decisions made with will."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + am/is/are + going to + base verb (I am going to study; she is going to study).",
+    "Negative: am/is/are + not + going to + base verb (isn't, aren't); question: Am/Is/Are + subject + going to + base verb?; wh-words come first.",
+    "To is part of the structure and is followed by the base verb, never by -ing or -s (She is going to play, not She is going to playing).",
+    "Plans and intentions: the decision was made before speaking (I'm going to buy a new phone this weekend).",
+    "Predictions with evidence: something we can see or know now shows what will happen (Be careful! You are going to fall).",
+    "With the verb go, English usually prefers the Present Continuous (I'm going to Paris), so the structure going to go is avoided.",
+    "In speech going to is often reduced to gonna; written exercises use the full form."
+  ],
+  "examples": [
+    {
+      "text": "I am going to visit my grandparents on Saturday.",
+      "note": "plan"
+    },
+    {
+      "text": "She is not going to take the exam this year.",
+      "note": "negative"
+    },
+    {
+      "text": "Are you going to watch the match tonight?",
+      "note": "question"
+    },
+    {
+      "text": "Look at the sky! It is going to rain.",
+      "note": "prediction from evidence"
+    },
+    {
+      "text": "What are they going to cook for dinner?",
+      "note": "wh-question"
+    },
+    {
+      "text": "We aren't going to buy a car.",
+      "note": "negative with aren't"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She going to travel next week.",
+      "correct": "She is going to travel next week.",
+      "explanation": "The auxiliary be is required."
+    },
+    {
+      "incorrect": "He is going to plays tennis.",
+      "correct": "He is going to play tennis.",
+      "explanation": "After going to the verb is in the base form."
+    },
+    {
+      "incorrect": "I am go to visit her.",
+      "correct": "I am going to visit her.",
+      "explanation": "The structure needs going, not the base form go."
+    },
+    {
+      "incorrect": "They are going to buying a house.",
+      "correct": "They are going to buy a house.",
+      "explanation": "After to use the base verb, not -ing."
+    },
+    {
+      "incorrect": "Do you going to come?",
+      "correct": "Are you going to come?",
+      "explanation": "Questions use be, not do."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Plans and intentions with an action verb; predictions with present evidence; all persons; affirmative, negative and question forms.",
+      "Future time markers (tomorrow, tonight, next week, this summer, soon).",
+      "Everyday contexts: holidays, weekend plans, school, shopping, weather."
+    ],
+    "forbidden": [
+      "Will, shall and spontaneous decisions as the tested form.",
+      "Present Continuous for arrangements and Present Simple for timetables as the tested form.",
+      "The informal gonna and the structure going to go.",
+      "Was/were going to (future in the past) as the tested form."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:will|won't|shall|would|wouldn't|can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|does|don't|doesn't|did|didn't|has|hasn't|haven't|had|hadn't)(?:\\s.*)?$",
+      "(?i)^(?:was|were|wasn't|weren't)(?:\\s.*)?$",
+      "(?i)^(?:am|is|are|isn't|aren't)\\s+(?!(?:going|sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|interesting|boring|exciting|amazing|tiring|relaxing|surprising|frightening|annoying|confusing|disappointing|shocking|worrying|challenging|rewarding|promising|charming|stunning|terrifying|embarrassing)$)\\w+ing$",
+      "(?i)^(?:gonna|(?:(?:am|is|are|isn't|aren't)\\s+)?going\\s+to\\s+go)$"
+    ]
+  },
+  "levelScope": {
+    "A2": "Affirmative, negative and question forms with common verbs; plans for tomorrow, the weekend and next week.",
+    "B1": "Adds predictions with present evidence, wh-questions, and contrast with will for spontaneous decisions (the contrast itself is not tested)."
+  }
+}

@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.domain.action.CallbackData;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
+import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -23,19 +24,20 @@ class TopicSelectionViewTest {
     private static final String OLD_BACK = "🔙 Назад";
 
     private static final TopicView TENSES_AND_ASPECTS = new TopicView("tenses-and-aspects", "Tenses and Aspects",
-            null, true);
+            null, false, null, List.of());
 
-    private static final TopicView PRESENT = new TopicView("present", "Present", null, true);
+    private static final TopicView PRESENT = new TopicView("present", "Present", null, false, null, List.of());
 
-    private static final TopicView PAST = new TopicView("past", "Past", null, true);
+    private static final TopicView PAST = new TopicView("past", "Past", null, false, null, List.of());
 
-    private static final TopicView PRESENT_SIMPLE = new TopicView("present-simple", "Present Simple", null, false);
+    private static final TopicView PRESENT_SIMPLE = new TopicView("present-simple", "Present Simple", null, true,
+            AccessTier.FREE, List.of("A1", "A2", "B1"));
 
     private static final TopicView PRESENT_CONTINUOUS = new TopicView("present-continuous", "Present Continuous",
-            null, false);
+            null, true, AccessTier.PREMIUM, List.of("A1", "A2"));
 
     @Test
-    void rootSectionShouldShowBackToRootAndChooseCurrentTopic() {
+    void rootSectionShouldShowBackToRootWithoutChooseSectionButton() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1,
                 "tenses-and-aspects", null);
 
@@ -44,16 +46,15 @@ class TopicSelectionViewTest {
         assertThat(edit.messageId()).isEqualTo(1);
         assertThat(edit.text()).isEqualTo("Tenses and Aspects — выберите подтему");
 
-        assertThat(edit.keyboard()).hasSize(5);
+        assertThat(edit.keyboard()).hasSize(4);
         assertThat(rowTexts(edit.keyboard().get(0))).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC);
         assertThat(edit.keyboard().get(1)).containsExactly(
-                new ActionResult.InlineButton(Buttons.TOPIC_CHOOSE, "topic:tenses-and-aspects"));
-        assertThat(edit.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton("Present", "topicnav:present"));
-        assertThat(edit.keyboard().get(3)).containsExactly(
+        assertThat(edit.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton("Past", "topicnav:past"));
-        assertThat(edit.keyboard().get(4)).containsExactly(
+        assertThat(edit.keyboard().get(3)).containsExactly(
                 new ActionResult.InlineButton(Buttons.TOPIC_BACK, "topicnav:"));
+        assertThat(allButtons(edit)).noneMatch(button -> button.callbackData().equals("topic:tenses-and-aspects"));
 
         assertThat(backButtons(edit)).hasSize(1);
     }
@@ -68,9 +69,9 @@ class TopicSelectionViewTest {
         assertThat(backButtons(edit)).containsExactly(
                 new ActionResult.InlineButton(Buttons.TOPIC_BACK, "topicnav:tenses-and-aspects"));
         assertThat(allButtons(edit)).contains(
-                new ActionResult.InlineButton(Buttons.TOPIC_CHOOSE, "topic:present"),
                 new ActionResult.InlineButton("Present Simple", "topic:present-simple"),
                 new ActionResult.InlineButton("Present Continuous", "topic:present-continuous"));
+        assertThat(allButtons(edit)).noneMatch(button -> button.callbackData().equals("topic:present"));
     }
 
     @Test
@@ -80,7 +81,7 @@ class TopicSelectionViewTest {
 
         var edit = (ActionResult.EditMessageText) result;
 
-        assertThat(buttonTexts(edit)).doesNotContain(Buttons.TOPIC_BACK, Buttons.TOPIC_CHOOSE);
+        assertThat(buttonTexts(edit)).doesNotContain(Buttons.TOPIC_BACK);
         assertThat(edit.keyboard()).hasSize(2);
         assertThat(rowTexts(edit.keyboard().get(0))).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC);
         assertThat(edit.keyboard().get(1)).containsExactly(
@@ -94,10 +95,10 @@ class TopicSelectionViewTest {
 
         var edit = (ActionResult.EditMessageText) result;
 
-        assertThat(edit.keyboard()).hasSize(5);
-        assertThat(edit.keyboard().get(3)).containsExactly(
+        assertThat(edit.keyboard()).hasSize(4);
+        assertThat(edit.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton(Buttons.TOPIC_BACK, "topicnav:"));
-        assertThat(edit.keyboard().get(4)).containsExactly(
+        assertThat(edit.keyboard().get(3)).containsExactly(
                 new ActionResult.InlineButton(Buttons.NEXT, "topicpg:next"));
         assertThat(backButtons(edit)).hasSize(1);
     }
@@ -109,16 +110,16 @@ class TopicSelectionViewTest {
 
         var edit = (ActionResult.EditMessageText) result;
 
-        assertThat(edit.keyboard()).hasSize(5);
-        assertThat(edit.keyboard().get(3)).containsExactly(
+        assertThat(edit.keyboard()).hasSize(4);
+        assertThat(edit.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton(Buttons.TOPIC_BACK, "topicnav:"));
-        assertThat(edit.keyboard().get(4)).containsExactly(
+        assertThat(edit.keyboard().get(3)).containsExactly(
                 new ActionResult.InlineButton(Buttons.PREV, "topicpg:prev"));
         assertThat(backButtons(edit)).hasSize(1);
     }
 
     @Test
-    void leafNodeShouldShowBackToParentAndChoose() {
+    void leafNodeShouldShowBackToParentWithoutChooseButton() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects › Present › Present Simple — выберите подтему",
                 List.of(), 0, 0, "present-simple", "present");
 
@@ -126,10 +127,9 @@ class TopicSelectionViewTest {
 
         assertThat(backButtons(edit)).containsExactly(
                 new ActionResult.InlineButton(Buttons.TOPIC_BACK, "topicnav:present"));
-        assertThat(allButtons(edit)).contains(
-                new ActionResult.InlineButton(Buttons.TOPIC_CHOOSE, "topic:present-simple"));
+        assertThat(allButtons(edit)).noneMatch(button -> button.callbackData().startsWith("topic:"));
         assertThat(rowTexts(edit.keyboard().get(0))).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC);
-        assertThat(edit.keyboard()).hasSize(3);
+        assertThat(edit.keyboard()).hasSize(2);
     }
 
     @Test
@@ -140,8 +140,7 @@ class TopicSelectionViewTest {
 
         assertThat(backButtons(edit)).containsExactly(
                 new ActionResult.InlineButton(Buttons.TOPIC_BACK, "topicnav:"));
-        assertThat(allButtons(edit)).contains(
-                new ActionResult.InlineButton(Buttons.TOPIC_CHOOSE, "topic:unknown-slug"));
+        assertThat(allButtons(edit)).noneMatch(button -> button.callbackData().startsWith("topic:"));
     }
 
     @Test

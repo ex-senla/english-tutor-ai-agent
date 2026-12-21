@@ -30,6 +30,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.exerciserev
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ExerciseReviewCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RemarkCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
@@ -71,6 +72,8 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
 
     private final StudentOptionsSupport studentOptionsSupport;
 
+    private final ExerciseTopics exerciseTopics;
+
     @Override
     public void register(StateMachine stateMachine) {
         stateMachine.onCallback(AWAITING_EXERCISE_TYPE, Callbacks.EXERCISE,
@@ -109,11 +112,11 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
                         generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
-                        studentOptionsSupport));
+                        studentOptionsSupport, exerciseTopics));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(false, exerciseWordSelectionSupport,
                         generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
-                        studentOptionsSupport));
+                        studentOptionsSupport, exerciseTopics));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
                 new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,
@@ -126,6 +129,7 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW, exerciseReview);
         stateMachine.onInput(AWAITING_EXERCISE_REMARK,
                 new InputAwaitingExerciseRemarkTransition(generateExercise, exerciseWordSelectionSupport,
-                        findExercise, chatbotExerciseGenerationProperties, rateLimitSupport, studentOptionsSupport));
+                        findExercise, chatbotExerciseGenerationProperties, rateLimitSupport, studentOptionsSupport,
+                        exerciseTopics));
     }
 }

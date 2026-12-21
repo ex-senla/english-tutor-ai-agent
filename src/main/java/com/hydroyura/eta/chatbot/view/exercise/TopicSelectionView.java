@@ -122,13 +122,8 @@ public final class TopicSelectionView {
                 new ActionResult.InlineButton(Buttons.SEARCH, createCallbackData(Callbacks.TOPIC_SEARCH)),
                 new ActionResult.InlineButton(Buttons.SELF_TOPIC, createCallbackData(Callbacks.TOPIC_SELF))));
 
-        if (currentSlug != null) {
-            keyboard.add(List.of(new ActionResult.InlineButton(Buttons.TOPIC_CHOOSE,
-                    createCallbackData(Callbacks.TOPIC, currentSlug))));
-        }
-
         for (var node : nodes) {
-            var prefix = node.hasActiveChildren() ? Callbacks.TOPIC_NAV : Callbacks.TOPIC;
+            var prefix = node.leaf() ? Callbacks.TOPIC : Callbacks.TOPIC_NAV;
             keyboard.add(List.of(new ActionResult.InlineButton(
                     ViewUtils.truncateButtonLabel(node.name()),
                     createCallbackData(prefix, node.slug()))));

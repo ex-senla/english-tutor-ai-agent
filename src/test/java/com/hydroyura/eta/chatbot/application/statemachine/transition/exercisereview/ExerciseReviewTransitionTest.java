@@ -12,6 +12,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
@@ -23,6 +24,9 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
+import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.exercise.api.interactive.PublishedInteractiveExercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
@@ -38,6 +42,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
@@ -50,6 +56,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ExerciseReviewTransitionTest {
@@ -194,7 +201,7 @@ class ExerciseReviewTransitionTest {
 
         var chat = reviewChat();
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false));
+                allowingSupport(), optionsSupport(false), topics());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -223,7 +230,7 @@ class ExerciseReviewTransitionTest {
         when(findExercise.findById(previousId)).thenReturn(Optional.of(exercise()));
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false));
+                allowingSupport(), optionsSupport(false), topics());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -248,7 +255,7 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false));
+                allowingSupport(), optionsSupport(false), topics());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -275,7 +282,7 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(true));
+                allowingSupport(), optionsSupport(true), topics());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -283,6 +290,65 @@ class ExerciseReviewTransitionTest {
         assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
         assertThat(chat.contextView()).containsOnlyKeys(SELECTED_STUDENT_ID.getValue(),
                 SELECTED_STUDENT_NAME.getValue());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"modal-ability",
+            "tenses-and-aspects",
+            "no-such-topic"})
+    void remarkInputShouldShowTopicUnavailableBeforeRateLimitWhenSavedTopicIsHiddenSectionOrUnknown(String slug) {
+        var generate = mock(GenerateExercise.class);
+        var findExercise = mock(FindExercise.class);
+        var rateLimit = mock(LlmRateLimitSupport.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("ошибка генерации");
+        var chat = reviewChat();
+        chat.put(EXERCISE_TOPIC, new CatalogTopic(slug));
+
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, mock(ExerciseWordSelectionSupport.class),
+                findExercise, properties, rateLimit, optionsSupport(false), topics());
+
+        var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_UNAVAILABLE));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TOPIC.getValue(), EXERCISE_ID.getValue());
+        verifyNoInteractions(rateLimit, generate);
+    }
+
+    @Test
+    void remarkInputShouldShowTopicUnavailableInsteadOfErrorMessageWhenUseCaseRejectsTopic() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("ошибка генерации");
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        when(generate.execute(any())).thenThrow(new TopicUnavailableException("present-simple"));
+        var chat = reviewChat();
+
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false), topics());
+
+        var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_UNAVAILABLE));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TOPIC.getValue(), EXERCISE_ID.getValue());
+    }
+
+    private static ExerciseTopics topics() {
+        return TopicsHolder.CATALOG;
+    }
+
+    private static final class TopicsHolder {
+
+        private static final GrammarTopicCatalog CATALOG =
+                new GrammarTopicCatalog("/exercise/topics/grammar-topics.json");
     }
 
     private static StudentOptionsSupport optionsSupport(boolean hasActiveLesson) {

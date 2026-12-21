@@ -1,0 +1,13 @@
+[
+  {"slug": "vis-root", "parentSlug": null, "name": "Visible Root", "nameRu": null, "sortOrder": 1},
+  {"slug": "vis-section", "parentSlug": "vis-root", "name": "Visible Section", "nameRu": null, "sortOrder": 1},
+  {"slug": "leaf-visible", "parentSlug": "vis-section", "name": "Leaf Visible", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1", "A2"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "leaf-draft-a", "parentSlug": "vis-section", "name": "Leaf Draft A", "nameRu": null, "sortOrder": 2, "cefrLevels": ["A1"], "accessTier": "PREMIUM", "published": false, "enabled": false},
+  {"slug": "hidden-section", "parentSlug": "vis-root", "name": "Hidden Section", "nameRu": null, "sortOrder": 2},
+  {"slug": "leaf-published-only", "parentSlug": "hidden-section", "name": "Leaf Published Only", "nameRu": null, "sortOrder": 1, "cefrLevels": ["B1"], "accessTier": "PREMIUM", "published": true, "enabled": false},
+  {"slug": "leaf-enabled-only", "parentSlug": "hidden-section", "name": "Leaf Enabled Only", "nameRu": null, "sortOrder": 2, "cefrLevels": ["B1"], "accessTier": "PREMIUM", "published": false, "enabled": true},
+  {"slug": "leaf-draft-b", "parentSlug": "hidden-section", "name": "Leaf Draft B", "nameRu": null, "sortOrder": 3, "cefrLevels": ["B1"], "accessTier": "PREMIUM", "published": false, "enabled": false},
+  {"slug": "hidden-root", "parentSlug": null, "name": "Hidden Root", "nameRu": null, "sortOrder": 2},
+  {"slug": "hidden-sub", "parentSlug": "hidden-root", "name": "Hidden Sub", "nameRu": null, "sortOrder": 1},
+  {"slug": "leaf-draft-c", "parentSlug": "hidden-sub", "name": "Leaf Draft C", "nameRu": null, "sortOrder": 1, "cefrLevels": ["C1"], "accessTier": "PREMIUM", "published": false, "enabled": false}
+]

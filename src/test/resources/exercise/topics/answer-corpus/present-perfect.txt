@@ -1,0 +1,51 @@
+# Корпус ответов для answerMustNotMatch темы 'present-perfect'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ has
++ have
++ haven't
++ hasn't
++ has been
++ had
++ has had
++ have had
++ has been boring
++ have been interesting
++ have gone
++ has finished
++ have seen
++ been
++ gone
++ done
++ seen
++ written
++ wasted
++ canned
++ wanted
++ asked
++ arrived
++ for
++ since
++ ever
++ never
++ already
++ yet
++ just
++ has lived
++ has sung
++ have rung
++ has brought
++ has fed
++ has needed
+- was
+- were
+- did
+- didn't
+- do
+- will go
+- is going
+- had gone
+- has been working
+- have been waiting
+- can
+- does

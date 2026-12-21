@@ -1,0 +1,96 @@
+{
+  "slug": "present-continuous",
+  "description": "Actions happening now or around now and temporary situations, expressed with am/is/are + verb-ing.",
+  "learningObjectives": [
+    "Form affirmative sentences with am/is/are + verb-ing, including the spelling changes (making, running, lying).",
+    "Form negatives (am not, isn't, aren't) and questions (Is she working? What are you doing?) and give short answers.",
+    "Choose Present Continuous for actions happening at the moment of speaking and for temporary situations, and recognise time markers (now, at the moment, today, these days).",
+    "Describe what people are doing in a picture, a room or a street."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + am/is/are + verb-ing (I am reading, she is reading, they are reading).",
+    "Spelling of -ing: drop a silent -e (make - making); double a final consonant after a stressed short vowel (run - running, sit - sitting); -ie becomes -ying (lie - lying); otherwise just add -ing (play - playing).",
+    "Negative: am/is/are + not + verb-ing (isn't, aren't); question: am/is/are + subject + verb-ing? (Is he sleeping?), with wh-words before the auxiliary.",
+    "Use it for actions in progress now (She is cooking dinner now) and for temporary situations around now (He is staying with his uncle this week).",
+    "Typical time markers: now, right now, at the moment, today, this week, these days; Look! and Listen! signal an action in progress.",
+    "Stative verbs (know, like, want, need, understand, love) are normally not used in the continuous form (not I am knowing)."
+  ],
+  "examples": [
+    {
+      "text": "The children are playing in the garden now.",
+      "note": "action in progress"
+    },
+    {
+      "text": "I am not watching TV at the moment.",
+      "note": "negative"
+    },
+    {
+      "text": "Is she reading a book?",
+      "note": "question"
+    },
+    {
+      "text": "What are you doing?",
+      "note": "wh-question"
+    },
+    {
+      "text": "Look! It is raining.",
+      "note": "signal word"
+    },
+    {
+      "text": "He is running to the bus stop.",
+      "note": "doubled consonant"
+    },
+    {
+      "text": "My sister is staying with us this week.",
+      "note": "temporary situation (A2)"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She working now.",
+      "correct": "She is working now.",
+      "explanation": "The auxiliary be is required."
+    },
+    {
+      "incorrect": "He is play football.",
+      "correct": "He is playing football.",
+      "explanation": "The main verb needs -ing."
+    },
+    {
+      "incorrect": "They are runing.",
+      "correct": "They are running.",
+      "explanation": "Double the final consonant after a stressed short vowel."
+    },
+    {
+      "incorrect": "I am knowing the answer.",
+      "correct": "I know the answer.",
+      "explanation": "Stative verbs are not used in the continuous form."
+    },
+    {
+      "incorrect": "Do you reading?",
+      "correct": "Are you reading?",
+      "explanation": "Questions use be, not do."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Action verbs (read, cook, play, wait, run, write, talk) in affirmative, negative and question forms with all persons.",
+      "Time markers now, at the moment, today, this week and prompts such as Look! and Listen!",
+      "Short descriptions of what people are doing in a scene."
+    ],
+    "forbidden": [
+      "Present Simple habits and routines as the tested form.",
+      "Present Continuous for future arrangements and with always (annoyance) as the tested form.",
+      "Stative verbs (know, like, want, believe) in the continuous form.",
+      "Past Continuous, Present Perfect Continuous and modal forms as the tested form."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:was|were|wasn't|weren't|did|didn't|do|does|don't|doesn't|will|won't|would|wouldn't|shall|can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|had|hadn't)(?:\\s.*)?$",
+      "(?i)^(?:have|has|haven't|hasn't)(?:\\s.*)?$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Affirmative, negative and question forms with very common action verbs; actions happening now; simple -ing spelling (reading, making).",
+    "A2": "Adds spelling changes (running, lying), wh-questions, short answers and temporary situations (this week, these days)."
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "slug": "present-simple",
+  "description": "Habits, routines, permanent situations, general truths and timetabled events, expressed with the base form of an ordinary verb (plus -s/-es for he/she/it).",
+  "learningObjectives": [
+    "Form affirmative sentences with the correct verb ending: base form for I/you/we/they, -s/-es/-ies for he/she/it.",
+    "Form negative sentences with do not / does not (don't / doesn't) + base verb.",
+    "Form questions with Do / Does + subject + base verb, and give short answers (Yes, she does. / No, I don't.).",
+    "Choose Present Simple for habits, routines, facts and permanent situations and recognise typical time markers (every day, usually, on Mondays)."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + base verb; with he/she/it the verb takes -s (works, plays).",
+    "Spelling of the third-person form: add -es after -s, -sh, -ch, -x, -o (watches, goes); consonant + y becomes -ies (studies); vowel + y takes -s (plays); have becomes has.",
+    "Negative: do/does + not + base verb. After does/doesn't the main verb never takes -s (She doesn't work, not She doesn't works).",
+    "Question: Do/Does + subject + base verb? The auxiliary carries the third-person -s, not the main verb (Does he speak English?).",
+    "Use for habits and routines, permanent states, general truths and (from B1) scheduled events (The train leaves at 7.45).",
+    "Frequency adverbs (always, usually, often, sometimes, never) go before the main verb: She usually walks to work."
+  ],
+  "examples": [
+    {
+      "text": "I drink coffee every morning.",
+      "note": "habit, base form"
+    },
+    {
+      "text": "She works in a hospital.",
+      "note": "third person -s, permanent situation"
+    },
+    {
+      "text": "They don't play football on Sundays.",
+      "note": "negative with don't"
+    },
+    {
+      "text": "Does he speak English?",
+      "note": "question with Does"
+    },
+    {
+      "text": "My brother studies at a university in Leeds.",
+      "note": "consonant + y becomes -ies"
+    },
+    {
+      "text": "Water boils at 100 degrees.",
+      "note": "general truth"
+    },
+    {
+      "text": "The train leaves at 7.45 every day.",
+      "note": "timetable (B1)"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "He work in a bank.",
+      "correct": "He works in a bank.",
+      "explanation": "The third-person singular verb needs -s/-es."
+    },
+    {
+      "incorrect": "She doesn't works here.",
+      "correct": "She doesn't work here.",
+      "explanation": "After does/doesn't the main verb stays in the base form."
+    },
+    {
+      "incorrect": "You like tea?",
+      "correct": "Do you like tea?",
+      "explanation": "Present Simple questions need the auxiliary do/does."
+    },
+    {
+      "incorrect": "Does she likes pizza?",
+      "correct": "Does she like pizza?",
+      "explanation": "The auxiliary Does already carries the -s."
+    },
+    {
+      "incorrect": "He studys every night.",
+      "correct": "He studies every night.",
+      "explanation": "Consonant + y becomes -ies."
+    },
+    {
+      "incorrect": "They goes to school by bus.",
+      "correct": "They go to school by bus.",
+      "explanation": "-s/-es only with he/she/it."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Ordinary action and state verbs (work, live, like, play, study, have, go, watch, need, want).",
+      "Affirmative, negative (do/does + not) and question forms, with all persons.",
+      "Frequency adverbs and routine time expressions (every day, on Sundays, at weekends, usually)."
+    ],
+    "forbidden": [
+      "The verb be and have got as the tested form (they are separate topics).",
+      "Modal verbs, Present Continuous, Present Perfect, past and future forms as the tested form.",
+      "Stative-verb contrasts with the continuous aspect and timetable/future uses below level B1."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:am|is|are|was|were|isn't|aren't|wasn't|weren't|will|won't|would|wouldn't|shall|can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|did|didn't|had|hadn't)(?:\\s.*)?$",
+      "(?i)^(?!(?:sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|sling|wring|ping|ding|zing)$)\\w+ing$",
+      "(?i)^(?:have|has)\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Affirmative, negative and question forms with very common verbs; simple daily routines; third-person -s.",
+    "A2": "Adds frequency adverbs, -es/-ies spelling, have/has, short answers, questions about routines and preferences.",
+    "B1": "Adds general truths, schedules and timetables, and contrast with habits vs. temporary actions (without testing Present Continuous itself)."
+  }
+}

@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
@@ -42,7 +43,7 @@ class SpringAiTopicValidatorTest {
         meterRegistry = new SimpleMeterRegistry();
         llmUsageRecorder = mock(LlmUsageRecorder.class);
         validator = new SpringAiTopicValidator(chatClient,
-                new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json"), meterRegistry,
+                new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json"), meterRegistry,
                 llmUsageRecorder);
     }
 
@@ -56,6 +57,24 @@ class SpringAiTopicValidatorTest {
         assertThat(result.get().valid()).isTrue();
         assertThat(result.get().canonicalName()).isEqualTo("Past Simple");
         assertThat(result.get().matchedCatalogTopic()).isEqualTo("past-simple");
+    }
+
+    @Test
+    void shouldListOnlyVisibleLeavesInUserMessage() {
+        stubResponse(new AiTopicValidationResponse(true, "Past Simple", "past-simple", null));
+
+        validator.validate("past simple");
+
+        var userMessage = ArgumentCaptor.forClass(String.class);
+        verify(requestSpec).user(userMessage.capture());
+        var lines = userMessage.getValue().lines().toList();
+        assertThat(lines).contains(
+                "present-simple — Present Simple", "present-continuous — Present Continuous",
+                "past-simple — Past Simple");
+        assertThat(userMessage.getValue())
+                .as("sections and hidden drafts must not be offered for matching")
+                .doesNotContain("tenses-and-aspects —", "present — ", "past — ")
+                .doesNotContain("future-simple —", "past-perfect-continuous —");
     }
 
     @Test

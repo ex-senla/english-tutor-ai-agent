@@ -1,0 +1,43 @@
+# 42 активных идентификатора v1: <slug>|<leaf|section>|<ожидаемый путь в каталоге v2>
+parts-of-speech|section|Parts of Speech
+nouns|section|Parts of Speech › Nouns
+countable-uncountable-nouns|leaf|Parts of Speech › Nouns › Countable and uncountable nouns
+singular-plural-nouns|leaf|Parts of Speech › Nouns › Singular and plural nouns
+adjectives|section|Parts of Speech › Adjectives
+comparative-adjectives|leaf|Parts of Speech › Adjectives › Comparative adjectives
+superlative-adjectives|leaf|Parts of Speech › Adjectives › Superlative adjectives
+adverbs|section|Parts of Speech › Adverbs
+adverbs-of-frequency|leaf|Parts of Speech › Adverbs › Adverbs of frequency
+prepositions|section|Parts of Speech › Prepositions
+prepositions-of-time|leaf|Parts of Speech › Prepositions › Prepositions of time (at, in, on)
+tenses-and-aspects|section|Tenses and Aspects
+present|section|Tenses and Aspects › Present
+present-simple|leaf|Tenses and Aspects › Present › Present Simple
+present-continuous|leaf|Tenses and Aspects › Present › Present Continuous
+present-perfect|leaf|Tenses and Aspects › Present › Present Perfect Simple
+past|section|Tenses and Aspects › Past
+past-simple|leaf|Tenses and Aspects › Past › Past Simple
+future|section|Tenses and Aspects › Future
+future-simple|leaf|Tenses and Aspects › Future › Future Simple (will / shall)
+other-ways-of-expressing-the-future|section|Tenses and Aspects › Other ways of expressing the future
+be-going-to|leaf|Tenses and Aspects › Other ways of expressing the future › Be going to
+verb-forms-and-structures|section|Verb Forms and Structures
+modal-verbs|section|Verb Forms and Structures › Modal verbs
+modal-ability|leaf|Verb Forms and Structures › Modal verbs › Ability: can, could, be able to
+modal-obligation|leaf|Verb Forms and Structures › Modal verbs › Obligation: must, have to, don't have to
+modal-advice|leaf|Verb Forms and Structures › Modal verbs › Advice: should, ought to
+articles-and-determiners|section|Determiners and Articles
+articles|section|Determiners and Articles › Articles
+indefinite-article|leaf|Determiners and Articles › Articles › Indefinite article (a / an)
+definite-article|leaf|Determiners and Articles › Articles › Definite article (the)
+quantifiers|section|Determiners and Articles › Quantifiers
+some-any|leaf|Determiners and Articles › Quantifiers › Some and any
+much-many|leaf|Determiners and Articles › Quantifiers › Much, many, a lot of
+sentence-structure|section|Sentence Structure
+questions|section|Sentence Structure › Questions
+yes-no-questions|leaf|Sentence Structure › Questions › Yes/No questions
+wh-questions|leaf|Sentence Structure › Questions › Wh-questions
+conditional-sentences|section|Conditionals and Unreal Situations
+zero-conditional|leaf|Conditionals and Unreal Situations › Conditionals › Zero conditional
+first-conditional|leaf|Conditionals and Unreal Situations › Conditionals › First conditional
+second-conditional|leaf|Conditionals and Unreal Situations › Conditionals › Second conditional

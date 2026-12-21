@@ -1,0 +1,42 @@
+# Корпус ответов для answerMustNotMatch темы 'comparative-adjectives'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ bigger
++ taller
++ smaller
++ older
++ better
++ worse
++ more expensive
++ more interesting
++ more clever
++ less crowded
++ easier
++ happier
++ hotter
++ nicer
++ lazier
++ thinner
++ thicker
++ healthier
++ farther
++ further
++ cleverer
++ than
++ more
++ less
++ more honest
++ more modest
++ nearer
+- the biggest
+- the most expensive
+- as tall as
+- most
+- least
+- tallest
+- biggest
+- best
+- more bigger
+- more better
+- the tallest
+- as

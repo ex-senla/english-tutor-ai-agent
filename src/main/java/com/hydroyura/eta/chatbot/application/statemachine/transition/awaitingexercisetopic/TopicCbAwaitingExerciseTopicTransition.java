@@ -13,6 +13,6 @@ public class TopicCbAwaitingExerciseTopicTransition implements Transition<Action
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        return support.selectCatalogTopic(chat, callback.payload());
+        return support.selectCatalogTopic(chat, callback.payload(), callback.messageId());
     }
 }

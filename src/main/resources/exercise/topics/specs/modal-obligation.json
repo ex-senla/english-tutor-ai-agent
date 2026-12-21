@@ -1,0 +1,92 @@
+{
+  "slug": "modal-obligation",
+  "description": "Expressing obligation, prohibition and lack of necessity with must, mustn't, have to / has to and don't have to / doesn't have to.",
+  "learningObjectives": [
+    "Use must and have to / has to for rules and strong obligation in affirmative sentences, and do/does + have to in questions (Do you have to wear a uniform?).",
+    "Use mustn't for prohibition and don't/doesn't have to for lack of necessity, and explain the difference in meaning.",
+    "Form negatives and questions correctly: must + base verb without to; do/does + have to + base verb.",
+    "Talk about past obligation with had to and didn't have to."
+  ],
+  "grammarRules": [
+    "Must + base verb (no to, no -s): You must wear a seat belt. It expresses a strong obligation, often from the speaker or from a written rule.",
+    "Have to + base verb (has to with he/she/it) expresses an obligation that comes from outside rules or circumstances: She has to get up at six.",
+    "Questions and negatives of have to use do/does/did: Do you have to work on Saturdays? She doesn't have to come.",
+    "Mustn't means that something is forbidden (You mustn't park here); don't/doesn't have to means that it is not necessary (You don't have to pay).",
+    "Must has no past form: for the past use had to / didn't have to (I had to wait for an hour).",
+    "Must is followed directly by the base verb: You must go, not You must to go."
+  ],
+  "examples": [
+    {
+      "text": "You must wear a helmet when you ride a bike.",
+      "note": "strong obligation, rule"
+    },
+    {
+      "text": "She has to get up at six every morning.",
+      "note": "external obligation with has to"
+    },
+    {
+      "text": "Do we have to bring our own food?",
+      "note": "question with do + have to"
+    },
+    {
+      "text": "You mustn't use your phone in the exam.",
+      "note": "prohibition"
+    },
+    {
+      "text": "He doesn't have to pay for the ticket.",
+      "note": "no obligation"
+    },
+    {
+      "text": "I had to stay at home yesterday.",
+      "note": "past obligation (B1)"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "You must to go now.",
+      "correct": "You must go now.",
+      "explanation": "After must the base verb is used without to."
+    },
+    {
+      "incorrect": "She must goes home.",
+      "correct": "She must go home.",
+      "explanation": "Must is never followed by a verb with -s."
+    },
+    {
+      "incorrect": "You mustn't pay; it is free.",
+      "correct": "You don't have to pay; it is free.",
+      "explanation": "Mustn't means forbidden; don't have to means not necessary."
+    },
+    {
+      "incorrect": "Does she has to work?",
+      "correct": "Does she have to work?",
+      "explanation": "After does the main verb stays in the base form."
+    },
+    {
+      "incorrect": "He has to goes early.",
+      "correct": "He has to go early.",
+      "explanation": "After to use the base verb."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Rules and routines at school, at work, in public places, at home and when travelling.",
+      "Affirmative sentences, negatives (mustn't, don't have to) and questions with do/does/did + have to.",
+      "Past obligation with had to and didn't have to (B1)."
+    ],
+    "forbidden": [
+      "Should, ought to, had better and other advice forms as the tested form.",
+      "Can, could, may and be allowed to (permission) as the tested form.",
+      "Must for logical deduction (He must be at home) as the tested form."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:can|can't|cannot|could|couldn't|should|shouldn't|ought|oughtn't|may|might|would|wouldn't|will|won't|shall)(?:\\s.*)?$",
+      "(?i)^(?:had\\s+better|(?:am|is|are|was|were)\\s+(?:supposed|allowed|able)\\s+to)(?:\\s.*)?$",
+      "(?i)^must\\s+(?:have|be)\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
+    ]
+  },
+  "levelScope": {
+    "A2": "Must and mustn't for simple rules; have to / has to; do/does + have to in questions and negatives; present time only.",
+    "B1": "Adds the contrast between don't have to and mustn't, had to / didn't have to for the past, and obligation in more varied contexts."
+  }
+}

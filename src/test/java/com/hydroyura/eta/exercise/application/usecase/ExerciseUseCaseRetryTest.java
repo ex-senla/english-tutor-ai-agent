@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 class ExerciseUseCaseRetryTest {
 
     private static final GrammarTopicCatalog CATALOG = new GrammarTopicCatalog(
-            "/exercise/topics/test-grammar-topics.json");
+            "/exercise/topics/v2/standard/grammar-topics.json");
 
     @Test
     void checkShouldRecoverAfterOptimisticLockConflict() {

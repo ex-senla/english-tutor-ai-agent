@@ -1,0 +1,38 @@
+# Корпус ответов для answerMustNotMatch темы 'be-going-to'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ am going to
++ is going to
++ are going to
++ isn't going to
++ aren't going to
++ am not going to
++ is not going to
++ is going
++ are going
++ going to
++ going
++ am
++ is
++ are
++ isn't
++ is going to visit
++ visit
++ do
++ have
++ buy
++ bring
++ sing
++ go
+- will go
+- won't
+- will
+- was going to
+- were going to
+- is working
+- are playing
+- gonna
+- is going to go
+- does
+- has gone
+- can

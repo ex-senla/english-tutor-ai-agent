@@ -7,6 +7,8 @@ import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -25,7 +27,7 @@ class ValidateCustomTopicUseCaseTest {
     void setUp() {
         validator = mock(CustomTopicValidator.class);
         useCase = new ValidateCustomTopicUseCase(validator,
-                new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json"));
+                new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json"));
     }
 
     @Test
@@ -69,6 +71,22 @@ class ValidateCustomTopicUseCaseTest {
         var result = useCase.validate(new ValidateCustomTopicCommand("past simple"));
 
         assertThat(result.validated()).isTrue();
+        assertThat(result.matchedSlug()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"present",
+            "tenses-and-aspects",
+            "future-simple",
+            "past-perfect-continuous"})
+    void shouldNullifyMatchedSlugThatIsSectionOrHiddenDraft(String slug) {
+        when(validator.validate(anyString())).thenReturn(Optional.of(
+                new TopicValidationVerdict(true, "Present", slug, null)));
+
+        var result = useCase.validate(new ValidateCustomTopicCommand("present"));
+
+        assertThat(result.validated()).isTrue();
+        assertThat(result.canonicalName()).isEqualTo("Present");
         assertThat(result.matchedSlug()).isNull();
     }
 

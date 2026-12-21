@@ -1,0 +1,92 @@
+{
+  "slug": "comparative-adjectives",
+  "description": "Comparing two people, things or groups with adjectives: short adjectives take -er (taller, bigger, happier), longer ones take more (more expensive), a few are irregular (better, worse), and than introduces the second item.",
+  "learningObjectives": [
+    "Form the comparative of short adjectives with -er, including spelling changes (big - bigger, happy - happier, nice - nicer).",
+    "Form the comparative of longer adjectives with more/less and use the irregular comparatives (good - better, bad - worse, far - farther/further).",
+    "Compare two things with than (Tom is taller than Ben) and ask comparison questions (Which is cheaper?).",
+    "Avoid double comparatives (more bigger) and choose between -er and more by the length of the adjective."
+  ],
+  "grammarRules": [
+    "One-syllable adjectives add -er (tall - taller, old - older); adjectives ending in -e add -r (nice - nicer).",
+    "One-syllable adjectives with one vowel + one consonant double the consonant (big - bigger, hot - hotter); consonant + y becomes -ier (happy - happier, easy - easier).",
+    "Adjectives of three or more syllables and most two-syllable adjectives not ending in -y use more (more expensive, more careful, more interesting); less expresses the opposite meaning.",
+    "Irregular comparatives: good - better, bad - worse, far - farther/further, little - less, much/many - more.",
+    "Than links the two things compared (This bag is cheaper than that one); than is used only after a comparative.",
+    "Never combine -er and more in one adjective (not more bigger); use the comparative, not the superlative, when two things are compared."
+  ],
+  "examples": [
+    {
+      "text": "My brother is taller than me.",
+      "note": "-er comparative with than"
+    },
+    {
+      "text": "This phone is more expensive than that one.",
+      "note": "more + long adjective"
+    },
+    {
+      "text": "Today is hotter than yesterday.",
+      "note": "doubled consonant"
+    },
+    {
+      "text": "She is happier now than last year.",
+      "note": "consonant + y becomes -ier"
+    },
+    {
+      "text": "This film is better than the book.",
+      "note": "irregular comparative"
+    },
+    {
+      "text": "Which is cheaper, the red bag or the blue one?",
+      "note": "question"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She is more tall than her sister.",
+      "correct": "She is taller than her sister.",
+      "explanation": "Short adjectives take -er, not more."
+    },
+    {
+      "incorrect": "This book is more interesting that that one.",
+      "correct": "This book is more interesting than that one.",
+      "explanation": "Use than, not that, to introduce the second item."
+    },
+    {
+      "incorrect": "He is more bigger than me.",
+      "correct": "He is bigger than me.",
+      "explanation": "Never use more and -er together."
+    },
+    {
+      "incorrect": "My car is gooder than yours.",
+      "correct": "My car is better than yours.",
+      "explanation": "Good has an irregular comparative."
+    },
+    {
+      "incorrect": "This exercise is more easy than the last one.",
+      "correct": "This exercise is easier than the last one.",
+      "explanation": "Two-syllable adjectives ending in -y take -ier."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Common adjectives (big, small, tall, old, young, cheap, expensive, fast, slow, easy, good, bad, interesting) describing people, places and things.",
+      "Comparisons between two items using than, with -er, more and irregular forms.",
+      "Questions with Which is ...er? and (from A2) a bit, much and a lot before a comparative."
+    ],
+    "forbidden": [
+      "Superlatives (the biggest, the most expensive) as the tested form.",
+      "As ... as comparisons and the comparison of adverbs as the tested form.",
+      "The more ..., the more ... structure."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:the\\s.*|(?:most|least|as)(?:\\s.*)?)$",
+      "(?i)^(?:more|most)\\s+(?:bigger|taller|smaller|older|younger|faster|slower|better|worse|easier|happier|cheaper|longer|shorter|hotter|colder|stronger|nicer|funnier|heavier|lighter)$",
+      "(?i)^(?!(?:west|rest|test|nest|vest|pest|zest|quest|guest|chest|crest|forest|honest|modest|interest|request|contest|protest|suggest|invest|arrest)$)\\w+est$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Short adjectives with -er (taller, bigger, older) and than; the most common irregular forms (better, worse) in very simple sentences.",
+    "A2": "Adds spelling rules (happier, nicer), more + long adjectives, less, questions with Which, and modifiers such as a bit and much before a comparative."
+  }
+}

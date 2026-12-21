@@ -3,10 +3,10 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
@@ -43,8 +43,8 @@ public class GenerateExerciseUseCase implements GenerateExercise {
     public ExerciseDto execute(GenerateExerciseCommand command) {
         Objects.requireNonNull(command, "command must not be null");
 
-        if (command.topic() instanceof CatalogTopic catalog && !topicCatalog.exists(catalog.slug())) {
-            throw new ExerciseGenerationException("Unknown catalog topic: " + catalog.slug());
+        if (command.topic() instanceof CatalogTopic catalog && topicCatalog.findSelectable(catalog.slug()).isEmpty()) {
+            throw new TopicUnavailableException(catalog.slug());
         }
 
         var words = findWords.findByDictionaryIdAndWordIds(command.dictionaryId(), command.wordIds());

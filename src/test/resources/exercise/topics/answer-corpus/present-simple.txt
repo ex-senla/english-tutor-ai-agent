@@ -1,0 +1,51 @@
+# Корпус ответов для answerMustNotMatch темы 'present-simple'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ sing
++ bring
++ ring
++ sling
++ wring
++ ping
++ ding
++ zing
++ swing
++ wing
++ sting
++ cling
++ fling
++ spring
++ string
++ brings
++ sings
++ goes
++ studies
++ watches
++ works
++ plays
++ lives
++ has
++ have
++ go
++ doesn't
++ does not
++ don't
++ do not
++ Does
++ Do
++ doesn't like
+- was
+- were
+- will go
+- is going
+- has gone
+- am
+- isn't
+- can swim
+- did
+- have been
+- have eaten
+- had
+- won't
+- going
+- working

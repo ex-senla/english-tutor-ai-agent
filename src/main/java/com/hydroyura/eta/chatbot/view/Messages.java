@@ -19,6 +19,8 @@ public final class Messages {
     public static final String TOPIC_SEARCH = "🔍 Поиск по темам\n\nВведите фрагмент названия "
             + "грамматической темы (например, present). Поиск выполняется по всем темам каталога.";
 
+    public static final String TOPIC_UNAVAILABLE = "Эта тема больше недоступна. Выберите другую тему из списка.";
+
     public static final String TOPIC_SEARCH_RESULTS = "Найдено:";
 
     public static final String TOPIC_SELF_INPUT = "✍️ Введите свою грамматическую тему (до 100 символов):";

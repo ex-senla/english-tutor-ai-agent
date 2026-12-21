@@ -1,0 +1,40 @@
+# Корпус ответов для answerMustNotMatch темы 'second-conditional'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ were
++ was
++ had
++ went
++ knew
++ would
++ wouldn't
++ would go
++ would be
++ would have
++ would have a
++ didn't
++ did
++ could
++ couldn't
++ might
++ be
++ have
++ do
++ buy
++ would feed
++ won
++ would need
++ would bring
++ would sing
+- will
+- won't
+- is
+- are
+- am
+- will go
+- would have gone
+- had gone
+- would have been
+- can
+- could have been
+- had been

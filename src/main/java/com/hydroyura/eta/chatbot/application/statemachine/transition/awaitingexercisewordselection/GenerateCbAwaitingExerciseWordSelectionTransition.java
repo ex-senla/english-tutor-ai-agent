@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseTopicAvailability;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
@@ -16,9 +17,11 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +50,8 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
 
     private final StudentOptionsSupport studentOptionsSupport;
 
+    private final ExerciseTopics exerciseTopics;
+
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
         var selected = support.selectedWordIds(chat);
@@ -58,13 +63,16 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
     }
 
     private ActionResult generate(Chat chat, Set<WordInfoId> wordIds) {
+        var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
+        if (!ExerciseTopicAvailability.isAvailable(exerciseTopics, topic)) {
+            return ExerciseTopicAvailability.rejectUnavailable(chat, studentOptionsSupport);
+        }
         if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             reset(chat);
             return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED,
                     studentOptionsSupport.keyboard(chat));
         }
 
-        var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
         var thematicTopic = chat.get(EXERCISE_THEMATIC_TOPIC, String.class);
         var exerciseType = chat.get(EXERCISE_TYPE, ExerciseType.class);
 
@@ -79,6 +87,9 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
             chat.put(EXERCISE_ID, exercise.id());
             chat.updateState(ChatState.EXERCISE_REVIEW);
             return ExerciseReviewView.review(exercise);
+        } catch (TopicUnavailableException e) {
+            log.warn("Exercise generation rejected, topic is unavailable: {}", e.getMessage());
+            return ExerciseTopicAvailability.rejectUnavailable(chat, studentOptionsSupport);
         } catch (ExerciseGenerationException e) {
             log.warn("Exercise generation failed: {}", e.getMessage());
             reset(chat);
