@@ -141,6 +141,6 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_RESET,
                 new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, studentDictionarySupport));
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_BACK,
-                new BackCbStudentDictionaryTransition(studentQuery));
+                new BackCbStudentDictionaryTransition(studentOptionsSupport));
     }
 }

@@ -35,6 +35,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.DICTIONARY_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.PENDING_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
@@ -100,7 +101,7 @@ class StateMachineCancelTest {
                 new Case(ChatState.AWAITING_EXERCISE_WORD_SELECTION, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.EXERCISE_REVIEW, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_REMARK, ChatState.STUDENT_OPTIONS),
-                new Case(ChatState.STUDENT_DICTIONARY, ChatState.STUDENT_DETAILS),
+                new Case(ChatState.STUDENT_DICTIONARY, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.ACCOUNT, ChatState.ACTIVE),
                 new Case(ChatState.SUPPORT, ChatState.ACTIVE),
                 new Case(ChatState.ADMIN_TEACHERS, ChatState.ADMIN_MENU),
@@ -125,13 +126,49 @@ class StateMachineCancelTest {
     void cancelFromDictionaryShouldClearDictionaryPage() {
         var chat = chatWithSharedKeys(ChatState.STUDENT_DICTIONARY);
         chat.put(DICTIONARY_PAGE, 2);
+        chat.put(PENDING_STUDENT_NAME, "Pending");
 
         var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
 
-        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DETAILS);
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.contextView()).doesNotContainKey(DICTIONARY_PAGE.getValue());
+        assertThat(chat.contextView()).containsEntry(PENDING_STUDENT_NAME.getValue(), "Pending");
         assertSharedKeysPreserved(chat);
         assertThat(textOf(result)).contains(CANCELLED);
+        assertThat(textOf(result)).contains("Ученик: Anna");
+        assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
+        var labels = StudentOptionsTestFixture.keyboardOf(result).stream()
+                .flatMap(List::stream)
+                .map(ActionResult.InlineButton::text)
+                .toList();
+        assertThat(labels).contains(Buttons.DETAILS, Buttons.DICTIONARY, Buttons.EXERCISE)
+                .doesNotContain("Изменить уровень", "Удалить ученика");
+    }
+
+    @Test
+    void cancelFromDictionaryShouldRenderContinueLessonLabelWhenStudentHasActiveLesson() {
+        stubActiveLessonForSharedStudent();
+        stateMachine = harness.build(Map.of());
+        var chat = chatWithSharedKeys(ChatState.STUDENT_DICTIONARY);
+
+        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
+        assertThat(StudentOptionsTestFixture.lessonButtonCallbackData(result)).isEqualTo("action:startlesson");
+    }
+
+    @Test
+    void cancelFromDictionaryShouldRenderStartLessonLabelWithoutActiveLesson() {
+        when(harness.findTeacher.getStudentIds(1L)).thenReturn(Set.of(new StudentId(STUDENT_UUID)));
+        when(harness.findActiveLesson.findActiveByStudentIds(any())).thenReturn(List.of());
+        stateMachine = harness.build(Map.of());
+        var chat = chatWithSharedKeys(ChatState.STUDENT_DICTIONARY);
+
+        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
     }
 
     @Test
