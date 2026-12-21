@@ -28,8 +28,8 @@ class ContextualCommandResponderTest {
     private static final String TEMPLATE =
             "Команда %s доступна из главного меню. Отправьте /start, чтобы вернуться в главное меню.";
 
-    private static final List<String> MENU = List.of("/start", "/register", "/help", "/new", "/list", "/find",
-            "/account", "/cancel", "/finishlesson", "/support", "/admin");
+    private static final List<String> MENU = List.of("/start", "/cancel", "/register", "/help", "/new", "/list",
+            "/find", "/account", "/finishlesson", "/support", "/admin");
 
     private static final List<String> UNKNOWN_COMMANDS = Arrays.asList("/foo", "/find@bot", "/find x", null);
 

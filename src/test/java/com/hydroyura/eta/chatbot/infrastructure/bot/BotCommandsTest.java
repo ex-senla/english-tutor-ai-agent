@@ -27,13 +27,13 @@ class BotCommandsTest {
                 .extracting(BotCommand::getCommand, BotCommand::getDescription)
                 .containsExactly(
                         tuple("/start", "Начать"),
+                        tuple("/cancel", "Отменить действие"),
                         tuple("/register", "Зарегистрироваться"),
                         tuple("/help", "Помощь"),
                         tuple("/new", "Новый ученик"),
                         tuple("/list", "Список учеников"),
                         tuple("/find", "Найти ученика"),
                         tuple("/account", "Личный кабинет"),
-                        tuple("/cancel", "Отменить действие"),
                         tuple("/finishlesson", "Завершить урок"),
                         tuple("/support", "Поддержка"));
     }

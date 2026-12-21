@@ -93,6 +93,8 @@ class AdminMenuVisibilityE2ETest extends BotE2eTestBase {
         var command = captor.getValue();
         assertThat(isChatScope(command, CHAT_ID.toString())).isTrue();
         assertThat(commands(command)).hasSize(11);
+        assertThat(commands(command).get(0)).isEqualTo("/start");
+        assertThat(commands(command).get(1)).isEqualTo("/cancel");
         assertThat(commands(command).get(10)).isEqualTo("/admin");
         assertThat(command.getCommands().get(10).getDescription()).isEqualTo("Админ-панель");
 
@@ -229,6 +231,8 @@ class AdminMenuVisibilityE2ETest extends BotE2eTestBase {
         var adminCalls = chatCalls.stream().filter(command -> isChatScope(command, "791")).toList();
         assertThat(adminCalls).hasSize(1);
         assertThat(commands(adminCalls.get(0))).hasSize(11);
+        assertThat(commands(adminCalls.get(0)).get(0)).isEqualTo("/start");
+        assertThat(commands(adminCalls.get(0)).get(1)).isEqualTo("/cancel");
         assertThat(commands(adminCalls.get(0)).get(10)).isEqualTo("/admin");
 
         var regularCalls = chatCalls.stream().filter(command -> isChatScope(command, "792")).toList();

@@ -211,8 +211,9 @@ defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.ch
 ERROR-логи не появляются (переход не вызывается, порты других модулей не задействованы).
 
 Набор команд меню — единый источник `view.MenuCommands`: `BASE` (10 команд с описаниями в порядке
-`/start`, `/register`, `/help`, `/new`, `/list`, `/find`, `/account`, `/cancel`,
-`/finishlesson`, `/support`), `ADMIN_ENTRY` (`/admin` «Админ-панель») и `ALL = BASE + ADMIN_ENTRY`
+`/start`, `/cancel`, `/register`, `/help`, `/new`, `/list`, `/find`, `/account`,
+`/finishlesson`, `/support`; `/cancel` намеренно вторая, сразу после `/start` — #144; порядок
+задаётся только в `BASE`), `ADMIN_ENTRY` (`/admin` «Админ-панель») и `ALL = BASE + ADMIN_ENTRY`
 (11 команд). Из него строятся списки `BotCommands.defaultList()` (10, default-scope и меню
 обычного учителя) и `BotCommands.adminList()` (11, chat-scoped меню админа, #148), а правило
 `ContextualCommandResponder` по-прежнему использует `ALL` (`MenuCommands.contains("/admin") ==
@@ -747,7 +748,8 @@ Spring-бины; регистрируемые под несколькими кл
 Ролевая видимость `/admin` (issue #148):
 - `BotCommandsTest` / `BotCommandsMenuSourceTest` — `defaultList()` (10, без `/admin`) и
   `adminList()` (11, `/admin` последней), `forRole`, `MenuCommands.BASE`/`ADMIN_ENTRY`/`ALL`,
-  `contains("/admin") == true`;
+  `contains("/admin") == true`; порядок #144: `/start` = индекс 0, `/cancel` = индекс 1 (во всех
+  списках), `/cancel` встречается ровно один раз;
 - `CommandMenuSynchronizerTest` — default-scope форма (scope не chat, `languageCode == null`),
   chat-scope админа/не-админа, старт и `/start`, изоляция сбоя одного чата, fail-soft WARN без ERROR;
 - `TelegramCommandMenuSenderTest` / `BotInitializerTest` — адаптер (делегирование и проброс
