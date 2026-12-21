@@ -25,13 +25,13 @@ class BotCommandsMenuSourceTest {
                 .extracting(BotCommand::getCommand, BotCommand::getDescription)
                 .containsExactly(
                         tuple("/start", "Начать"),
+                        tuple("/cancel", "Отменить действие"),
                         tuple("/register", "Зарегистрироваться"),
                         tuple("/help", "Помощь"),
                         tuple("/new", "Новый ученик"),
                         tuple("/list", "Список учеников"),
                         tuple("/find", "Найти ученика"),
                         tuple("/account", "Личный кабинет"),
-                        tuple("/cancel", "Отменить действие"),
                         tuple("/finishlesson", "Завершить урок"),
                         tuple("/support", "Поддержка"));
         assertThat(commands).extracting(BotCommand::getCommand).doesNotContain("/admin");
@@ -46,16 +46,38 @@ class BotCommandsMenuSourceTest {
                 .extracting(BotCommand::getCommand, BotCommand::getDescription)
                 .containsExactly(
                         tuple("/start", "Начать"),
+                        tuple("/cancel", "Отменить действие"),
                         tuple("/register", "Зарегистрироваться"),
                         tuple("/help", "Помощь"),
                         tuple("/new", "Новый ученик"),
                         tuple("/list", "Список учеников"),
                         tuple("/find", "Найти ученика"),
                         tuple("/account", "Личный кабинет"),
-                        tuple("/cancel", "Отменить действие"),
                         tuple("/finishlesson", "Завершить урок"),
                         tuple("/support", "Поддержка"),
                         tuple("/admin", "Админ-панель"));
+    }
+
+    @Test
+    void shouldPutStartFirstAndCancelSecondInEveryList() {
+        assertThat(MenuCommands.BASE.get(0).command()).isEqualTo("/start");
+        assertThat(MenuCommands.BASE.get(1).command()).isEqualTo("/cancel");
+        assertThat(BotCommands.defaultList().get(0).getCommand()).isEqualTo("/start");
+        assertThat(BotCommands.defaultList().get(1).getCommand()).isEqualTo("/cancel");
+        assertThat(BotCommands.adminList().get(0).getCommand()).isEqualTo("/start");
+        assertThat(BotCommands.adminList().get(1).getCommand()).isEqualTo("/cancel");
+    }
+
+    @Test
+    void shouldContainCancelExactlyOnceAndKeepRelativeOrderOfOtherCommands() {
+        var baseCommands = MenuCommands.BASE.stream().map(MenuCommands.MenuCommand::command).toList();
+        var allCommands = MenuCommands.ALL.stream().map(MenuCommands.MenuCommand::command).toList();
+
+        assertThat(baseCommands).doesNotHaveDuplicates().filteredOn("/cancel"::equals).hasSize(1);
+        assertThat(allCommands).doesNotHaveDuplicates().filteredOn("/cancel"::equals).hasSize(1);
+        assertThat(baseCommands.stream().filter(command -> !"/cancel".equals(command)).toList())
+                .containsExactly("/start", "/register", "/help", "/new", "/list", "/find", "/account",
+                        "/finishlesson", "/support");
     }
 
     @Test

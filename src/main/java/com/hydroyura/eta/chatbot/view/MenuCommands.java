@@ -26,17 +26,18 @@ public final class MenuCommands {
 
     /**
      * 10 базовых команд нативного меню в порядке отображения (default-scope и меню обычного
-     * учителя; порядок не менять — #144).
+     * учителя). {@code /cancel} намеренно вторая, сразу после {@code /start} (#144); порядок
+     * команд меню задаётся только здесь.
      */
     public static final List<MenuCommand> BASE = List.of(
             new MenuCommand(Commands.START, "Начать"),
+            new MenuCommand(Commands.CANCEL, "Отменить действие"),
             new MenuCommand(Commands.REGISTER, "Зарегистрироваться"),
             new MenuCommand(Commands.HELP, "Помощь"),
             new MenuCommand(Commands.NEW, "Новый ученик"),
             new MenuCommand(Commands.LIST, "Список учеников"),
             new MenuCommand(Commands.FIND, "Найти ученика"),
             new MenuCommand(Commands.ACCOUNT, "Личный кабинет"),
-            new MenuCommand(Commands.CANCEL, "Отменить действие"),
             new MenuCommand(Commands.FINISH_LESSON, "Завершить урок"),
             new MenuCommand(Commands.SUPPORT, "Поддержка"));
 

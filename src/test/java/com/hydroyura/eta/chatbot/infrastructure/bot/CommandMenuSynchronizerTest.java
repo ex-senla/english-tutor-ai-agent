@@ -80,8 +80,8 @@ class CommandMenuSynchronizerTest {
         assertThat(scope instanceof BotCommandScopeChat).isFalse();
         assertThat(command.getLanguageCode()).isNull();
         assertThat(commands(command)).hasSize(10).doesNotContain("/admin");
-        assertThat(commands(command)).containsExactly("/start", "/register", "/help", "/new", "/list", "/find",
-                "/account", "/cancel", "/finishlesson", "/support");
+        assertThat(commands(command)).containsExactly("/start", "/cancel", "/register", "/help", "/new", "/list",
+                "/find", "/account", "/finishlesson", "/support");
     }
 
     @Test
@@ -130,6 +130,9 @@ class CommandMenuSynchronizerTest {
                 .containsExactly("111", "222", "333");
         assertThat(sent).extracting(command -> commands(command).size())
                 .containsExactly(11, 10, 11);
+        assertThat(sent.get(0).getCommands().get(1).getCommand()).isEqualTo("/cancel");
+        assertThat(sent.get(1).getCommands().get(1).getCommand()).isEqualTo("/cancel");
+        assertThat(sent.get(2).getCommands().get(1).getCommand()).isEqualTo("/cancel");
         assertThat(sent.get(0).getCommands().get(10).getCommand()).isEqualTo("/admin");
         assertThat(commands(sent.get(1))).doesNotContain("/admin");
         assertThat(sent.get(2).getCommands().get(10).getCommand()).isEqualTo("/admin");
