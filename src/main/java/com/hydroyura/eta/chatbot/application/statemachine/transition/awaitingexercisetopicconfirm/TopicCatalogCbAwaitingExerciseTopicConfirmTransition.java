@@ -7,9 +7,6 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import lombok.RequiredArgsConstructor;
 
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_CANONICAL_NAME;
-import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_MATCHED_SLUG;
-
 /**
  * «📚 Использовать тему каталога» — использует найденную тему каталога вместо введённого текста.
  */
@@ -20,8 +17,6 @@ public class TopicCatalogCbAwaitingExerciseTopicConfirmTransition implements Tra
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        chat.remove(TOPIC_CANONICAL_NAME);
-        chat.remove(TOPIC_MATCHED_SLUG);
-        return support.selectCatalogTopic(chat, callback.payload());
+        return support.selectCatalogTopic(chat, callback.payload(), callback.messageId());
     }
 }

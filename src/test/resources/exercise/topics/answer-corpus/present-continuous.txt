@@ -1,0 +1,36 @@
+# Корпус ответов для answerMustNotMatch темы 'present-continuous'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ is working
++ are playing
++ am reading
++ is
++ are
++ am
++ isn't
++ aren't
++ is not
++ are not watching
++ isn't raining
++ having
++ doing
++ wasting
++ canceling
++ dancing
++ sitting
++ running
++ lying
++ working
++ writing
+- was working
+- were playing
+- did
+- do
+- does
+- will work
+- has been working
+- have gone
+- had gone
+- can swim
+- haven't
+- don't

@@ -1,0 +1,92 @@
+{
+  "slug": "countable-uncountable-nouns",
+  "description": "Whether a noun can be counted (apple - apples) or not (water, advice), and how this decides articles, plurals, verb agreement and quantity words such as much, many, a lot of, a few and a little.",
+  "learningObjectives": [
+    "Classify common nouns as countable or uncountable and form regular and common irregular plurals of countable nouns.",
+    "Choose a/an, some, any, much, many, a lot of, a few and a little correctly with countable and uncountable nouns.",
+    "Ask and answer questions with How much ...? and How many ...?",
+    "Use singular verb forms with uncountable nouns (The water is cold) and recognise common uncountable nouns (advice, information, news, furniture, homework)."
+  ],
+  "grammarRules": [
+    "Countable nouns have singular and plural forms and can be counted (one apple, three apples); in the singular they take a/an.",
+    "Uncountable nouns have no plural and no a/an (water, milk, rice, money, advice, information, news, furniture); they take a singular verb.",
+    "Many, a few and few go with plural countable nouns; much, a little and little go with uncountable nouns; some, any and a lot of go with both.",
+    "Some is used in affirmative sentences and offers; any in negatives and questions (I don't have any milk).",
+    "Use How many + plural countable noun and How much + uncountable noun in questions.",
+    "Uncountable nouns can be counted with a unit word (a glass of water, a piece of advice, a slice of bread)."
+  ],
+  "examples": [
+    {
+      "text": "I need some milk and a few apples.",
+      "note": "uncountable and countable nouns with quantity words"
+    },
+    {
+      "text": "There isn't any water in the bottle.",
+      "note": "any with an uncountable noun in a negative"
+    },
+    {
+      "text": "How many chairs are there in the room?",
+      "note": "question with a countable noun"
+    },
+    {
+      "text": "How much money do you have?",
+      "note": "question with an uncountable noun"
+    },
+    {
+      "text": "She gave me a piece of advice.",
+      "note": "unit word with an uncountable noun"
+    },
+    {
+      "text": "The information is useful.",
+      "note": "singular verb with an uncountable noun"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I need an advice.",
+      "correct": "I need some advice.",
+      "explanation": "Advice is uncountable: no a/an and no plural."
+    },
+    {
+      "incorrect": "How many water do you drink?",
+      "correct": "How much water do you drink?",
+      "explanation": "Water is uncountable, so use much."
+    },
+    {
+      "incorrect": "The furnitures are new.",
+      "correct": "The furniture is new.",
+      "explanation": "Uncountable nouns have no plural form and take a singular verb."
+    },
+    {
+      "incorrect": "There are much people here.",
+      "correct": "There are many people here.",
+      "explanation": "People is a plural countable noun, so use many."
+    },
+    {
+      "incorrect": "I have a few money.",
+      "correct": "I have a little money.",
+      "explanation": "Money is uncountable, so use a little."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Common food, drink, household, school and city nouns, both countable and uncountable.",
+      "Quantity words some, any, much, many, a lot of, a few, a little and a/an.",
+      "Questions with How much / How many and sentences with There is / There are."
+    ],
+    "forbidden": [
+      "The definite article the and the demonstratives this, that, these, those as the tested form.",
+      "Possessive determiners and the quantifiers each, every, all, both, either, neither, enough and too as the tested form.",
+      "Nouns with different countable and uncountable meanings (paper, glass, hair, time)."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:the|this|that|these|those|my|your|his|her|its|our|their|each|every|either|neither|both|all|enough|too)(?:\\s.*)?$",
+      "(?i)^(?:advices|informations|furnitures|equipments|homeworks|luggages|newses|knowledges)$",
+      "(?i)^an?\\s+(?:advice|information|news|furniture|equipment|homework|luggage|knowledge|money|rice|traffic|weather)$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Common countable nouns with a/an and regular plurals; simple uncountable nouns (water, milk, bread); some and any; How many and How much.",
+    "A2": "Adds much, many, a lot of, a few and a little, unit words (a piece of, a glass of) and uncountable nouns such as advice, information and furniture."
+  }
+}

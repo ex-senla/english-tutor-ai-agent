@@ -1,0 +1,10 @@
+[
+  {"slug": "tenses-and-aspects", "parentSlug": null, "name": "Tenses and Aspects", "nameRu": "Времена и аспекты", "sortOrder": 1},
+  {"slug": "present", "parentSlug": "tenses-and-aspects", "name": "Present", "nameRu": "Настоящее время", "sortOrder": 1},
+  {"slug": "present-simple", "parentSlug": "present", "name": "Present Simple", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1", "A2", "B1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "present-continuous", "parentSlug": "present", "name": "Present Continuous", "nameRu": null, "sortOrder": 2, "cefrLevels": ["A1", "A2"], "accessTier": "PREMIUM", "published": true, "enabled": true},
+  {"slug": "past", "parentSlug": "tenses-and-aspects", "name": "Past", "nameRu": "Прошедшее время", "sortOrder": 2},
+  {"slug": "past-simple", "parentSlug": "past", "name": "Past Simple", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "past-perfect-continuous", "parentSlug": "past", "name": "Past Perfect Continuous", "nameRu": null, "sortOrder": 2, "cefrLevels": ["B2"], "accessTier": "PREMIUM", "published": false, "enabled": false},
+  {"slug": "future-simple", "parentSlug": "tenses-and-aspects", "name": "Future Simple", "nameRu": null, "sortOrder": 3, "cefrLevels": ["A2", "B1"], "accessTier": "PREMIUM", "published": false, "enabled": false}
+]

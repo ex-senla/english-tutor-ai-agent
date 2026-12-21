@@ -48,8 +48,6 @@ public final class Buttons {
 
     public static final String SELF_TOPIC = "✍️ Своя тема";
 
-    public static final String TOPIC_CHOOSE = "✔️ Выбрать эту тему";
-
     public static final String TOPIC_CONFIRM_USE = "✓ Использовать";
 
     public static final String TOPIC_CONFIRM_REENTER = "✍️ Ввести заново";

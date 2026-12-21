@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseTopicAvailability;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
@@ -14,10 +15,12 @@ import com.hydroyura.eta.chatbot.view.exercise.ExerciseReviewView;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,13 +53,18 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
 
     private final StudentOptionsSupport studentOptionsSupport;
 
+    private final ExerciseTopics exerciseTopics;
+
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
+        var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
+        if (!ExerciseTopicAvailability.isAvailable(exerciseTopics, topic)) {
+            return ExerciseTopicAvailability.rejectUnavailable(chat, studentOptionsSupport);
+        }
         if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             return previousReviewWithMessage(chat, LLM_RATE_LIMIT_EXCEEDED);
         }
 
-        var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
         var thematicTopic = chat.get(EXERCISE_THEMATIC_TOPIC, String.class);
         var exerciseType = chat.get(EXERCISE_TYPE, ExerciseType.class);
         var dictionaryId = support.dictionaryId(chat);
@@ -71,6 +79,9 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
             chat.put(EXERCISE_ID, exercise.id());
             chat.updateState(ChatState.EXERCISE_REVIEW);
             return ExerciseReviewView.review(exercise);
+        } catch (TopicUnavailableException e) {
+            log.warn("Exercise regeneration rejected, topic is unavailable: {}", e.getMessage());
+            return ExerciseTopicAvailability.rejectUnavailable(chat, studentOptionsSupport);
         } catch (ExerciseGenerationException e) {
             log.warn("Exercise regeneration failed: {}", e.getMessage());
             return previousReviewWithMessage(chat, properties.getErrorMessage());

@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * LLM-валидация свободного ввода «Своей темы»: детерминированные пре-проверки,
- * один LLM-вызов, верификация совпадения с активным каталогом (анти-галлюцинации)
+ * один LLM-вызов, верификация совпадения с видимым листом каталога (анти-галлюцинации)
  * и fail-open при сбое адаптера.
  */
 @Slf4j
@@ -59,8 +59,9 @@ public class ValidateCustomTopicUseCase implements ValidateCustomTopic {
                 : v.canonicalName().trim();
 
         var matchedSlug = v.matchedCatalogTopic();
-        if (matchedSlug != null && !matchedSlug.isBlank() && !catalog.exists(matchedSlug)) {
-            log.warn("LLM returned non-active/non-existent catalog topic '{}', ignoring it", matchedSlug);
+        if (matchedSlug != null && !matchedSlug.isBlank() && catalog.findSelectable(matchedSlug).isEmpty()) {
+            log.warn("LLM returned non-selectable (hidden/draft/section/unknown) catalog topic '{}', ignoring it",
+                    matchedSlug);
             matchedSlug = null;
         }
 

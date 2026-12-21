@@ -81,7 +81,7 @@ public class SpringAiTopicValidator implements CustomTopicValidator {
     }
 
     private String buildUserMessage(String rawTopic) {
-        var active = catalog.activeTopics().stream()
+        var active = catalog.visibleLeaves().stream()
                 .map(topic -> topic.slug() + " — " + topic.name())
                 .collect(Collectors.joining("\n"));
         return "Raw topic: " + rawTopic

@@ -62,7 +62,7 @@ class CustomTopicFlowTest {
 
         validateCustomTopic = mock(ValidateCustomTopic.class);
         support = new TopicFlowSupport(studentQuery, findWords,
-                new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json"),
+                new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json"),
                 new ChatbotPaginationProperties(),
                 new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
     }

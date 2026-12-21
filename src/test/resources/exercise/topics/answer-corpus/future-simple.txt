@@ -1,0 +1,48 @@
+# Корпус ответов для answerMustNotMatch темы 'future-simple'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ will
++ won't
++ will not
++ shall
++ will go
++ will be
++ will be exciting
++ will be interesting
++ will have
++ will come
++ will help
++ go
++ be
++ have
++ do
++ come
++ help
++ wash
++ arrive
++ answer
++ isolate
++ hope
++ dance
++ hasten
++ dismiss
++ will bring
++ will sing
++ will need
++ will feed
++ bring
++ sing
++ need
++ feed
+- am going to
+- is going to
+- are going to
+- going to
+- gonna
+- was
+- were
+- has
+- does
+- will be working
+- will have finished
+- won't be waiting

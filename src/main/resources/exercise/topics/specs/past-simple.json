@@ -1,0 +1,95 @@
+{
+  "slug": "past-simple",
+  "description": "Completed actions and states in the past, expressed with the past form of an ordinary verb: -ed for regular verbs, a special form for irregular verbs, and did/didn't with the base verb in questions and negatives.",
+  "learningObjectives": [
+    "Form affirmative sentences with regular verbs (-ed, including the spelling changes in stopped, studied, danced) and with common irregular verbs (went, saw, had, bought).",
+    "Form negatives with did not / didn't + base verb and questions with Did + subject + base verb, and give short answers (Yes, I did. / No, she didn't.).",
+    "Choose Past Simple for finished actions with a stated or understood past time (yesterday, last week, in 2019, two days ago).",
+    "Tell a short sequence of finished events in the correct order (First we ..., then we ...)."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + past form; the form is the same for all persons (I worked, she worked, they worked).",
+    "Regular verbs add -ed (worked) or -d after -e (liked); consonant + y becomes -ied (studied); a single vowel + single consonant in a stressed final syllable doubles the consonant (stopped, planned).",
+    "Irregular verbs have their own past forms that must be learned (go - went, see - saw, have - had, buy - bought, take - took, eat - ate).",
+    "Negative: did not (didn't) + base verb for all persons; after didn't the main verb never takes -ed (She didn't watch TV, not She didn't watched TV).",
+    "Question: Did + subject + base verb? The auxiliary Did already marks the past (Did you see him?).",
+    "Typical time markers: yesterday, last night/week/year, in 2019, two days ago, when I was a child."
+  ],
+  "examples": [
+    {
+      "text": "I visited my grandmother last weekend.",
+      "note": "regular verb, finished time"
+    },
+    {
+      "text": "She went to the market yesterday.",
+      "note": "irregular verb"
+    },
+    {
+      "text": "We didn't see the film.",
+      "note": "negative with didn't"
+    },
+    {
+      "text": "Did they enjoy the party?",
+      "note": "question with Did"
+    },
+    {
+      "text": "He studied hard and passed the exam.",
+      "note": "consonant + y becomes -ied"
+    },
+    {
+      "text": "They stopped at a small cafe and ate lunch.",
+      "note": "doubled consonant, irregular verb, sequence of events"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She goed to school by bus.",
+      "correct": "She went to school by bus.",
+      "explanation": "Irregular verbs do not take -ed."
+    },
+    {
+      "incorrect": "I didn't went to work.",
+      "correct": "I didn't go to work.",
+      "explanation": "After didn't the main verb is in the base form."
+    },
+    {
+      "incorrect": "Did you saw him?",
+      "correct": "Did you see him?",
+      "explanation": "After Did the main verb is in the base form."
+    },
+    {
+      "incorrect": "He studyed all night.",
+      "correct": "He studied all night.",
+      "explanation": "Consonant + y becomes -ied."
+    },
+    {
+      "incorrect": "We stoped the car.",
+      "correct": "We stopped the car.",
+      "explanation": "Double the final consonant after a stressed short vowel."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Ordinary action and state verbs, regular and irregular (work, visit, play, go, see, have, buy, take).",
+      "Affirmative, negative (did not / didn't + base verb) and question forms with all persons.",
+      "Finished-time expressions (yesterday, last week, in 2019, ago)."
+    ],
+    "forbidden": [
+      "The verb be (was / were) as the tested form - it is a separate topic.",
+      "Present Perfect, Past Continuous, Past Perfect, modal and future forms as the tested form.",
+      "Used to and would for past habits as the tested form."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:am|is|are|isn't|aren't|was|were|wasn't|weren't|does|don't|doesn't|will|won't|would|wouldn't|shall|can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|has|hasn't|haven't)(?:\\s.*)?$",
+      "(?i)^(?:do|have)\\s+not(?:\\s.*)?$",
+      "(?i)^(?!(?:sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|sling|wring|ping|ding|zing)$)\\w+ing$",
+      "(?i)^(?:have|has|had)\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$",
+      "(?i)^used\\s+to(?:\\s.*)?$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Affirmative sentences with very common regular and irregular verbs (went, had, saw, played); did + base verb in simple negatives and questions; time markers yesterday and last week.",
+    "A2": "Adds spelling rules (studied, stopped), a wider set of irregular verbs, short answers and wh-questions in the past (What did you do?).",
+    "B1": "Adds narration of events in sequence and past time clauses with when; Past Continuous and Present Perfect are not tested."
+  }
+}

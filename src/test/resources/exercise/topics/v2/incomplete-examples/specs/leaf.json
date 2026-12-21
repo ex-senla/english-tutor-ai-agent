@@ -1,0 +1,47 @@
+{
+  "slug": "leaf",
+  "description": "Fixture description for leaf.",
+  "learningObjectives": [
+    "Objective one.",
+    "Objective two."
+  ],
+  "grammarRules": [
+    "Rule one.",
+    "Rule two.",
+    "Rule three."
+  ],
+  "examples": [
+    {
+      "text": "1."
+    },
+    {
+      "text": "2."
+    },
+    {
+      "text": "3."
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "Wrong 1.",
+      "correct": "Right 1.",
+      "explanation": "Because 1."
+    },
+    {
+      "incorrect": "Wrong 2.",
+      "correct": "Right 2.",
+      "explanation": "Because 2."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Allowed construction."
+    ],
+    "forbidden": [
+      "Forbidden construction."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:foreign)(?:\\s.*)?$"
+    ]
+  }
+}

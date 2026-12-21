@@ -1152,11 +1152,15 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         var results = botTester.lastMessage();
         assertThat(results.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(results.text()).isEqualTo("Найдено:");
+        // каталог v2: поиск возвращает только листья (разделы вроде «Present» не ищутся)
         assertThat(flattenLabels(results.inlineButtons()))
-                .contains("Tenses and Aspects › Present", "Tenses and Aspects › Present › Present Simple",
-                        "Tenses and Aspects › Present › Present Continuous");
+                .contains("Tenses and Aspects › Present › Present Simple",
+                        "Tenses and Aspects › Present › Present Continuous",
+                        "Tenses and Aspects › Present › Present Perfect Simple")
+                .doesNotContain("Tenses and Aspects › Present");
         assertThat(flattenCallbacks(results.inlineButtons()))
-                .contains("topic:present-simple", "topicnav:present");
+                .contains("topic:present-simple", "topic:present-continuous", "topic:present-perfect")
+                .doesNotContain("topic:present", "topicnav:present-simple");
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
                 .containsExactly(promptId);
         int resultsId = results.messageId();
@@ -1184,6 +1188,66 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .containsEntry("topicPage", 0)
                 .containsEntry("topicNode", "present");
         assertThat(botTester.liveInlineMenuIds()).containsExactly(resultsId);
+    }
+
+    @Test
+    void topicTreeShouldShowOnlyVisibleRootsAndPublishedLeavesOfCatalogV2() {
+        String studentId = registerAndAddStudent(АННА);
+        botTester.reset();
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:fillintheblank");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+
+        // каталог v2: из 9 корней видны только 5 (остальные содержат лишь заготовки)
+        var root = lastEdit();
+        assertThat(flattenLabels(root.buttons())).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC,
+                "Tenses and Aspects", "Parts of Speech", "Determiners and Articles",
+                "Verb Forms and Structures", "Conditionals and Unreal Situations");
+        assertThat(flattenCallbacks(root.buttons())).containsExactly("topicsearch", "topicself",
+                "topicnav:tenses-and-aspects", "topicnav:parts-of-speech", "topicnav:articles-and-determiners",
+                "topicnav:verb-forms-and-structures", "topicnav:conditional-sentences");
+
+        botTester.reset();
+        botTester.callback("topicnav:present");
+
+        // только опубликованные листья (12 → 3 в разделе Present), без кнопки «выбрать раздел»
+        var node = lastEdit();
+        assertThat(flattenCallbacks(node.buttons())).containsExactly("topicsearch", "topicself",
+                "topic:present-simple", "topic:present-continuous", "topic:present-perfect",
+                "topicnav:tenses-and-aspects");
+        assertThat(flattenLabels(node.buttons())).noneMatch(label -> label.contains("Выбрать"));
+    }
+
+    @Test
+    void staleSectionAndHiddenTopicButtonsShouldNavigateOrReportUnavailableWithoutChangingState() {
+        String studentId = registerAndAddStudent(АННА);
+        botTester.reset();
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:fillintheblank");
+        int menuId = botTester.liveInlineMenuId();
+
+        // кнопка «✔️ Выбрать эту тему» из старого сообщения: topic:<раздел> → навигация внутрь раздела
+        botTester.reset();
+        botTester.callback("topic:present");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        assertThat(botTester.chatContextDecoded()).containsEntry("topicNode", "present")
+                .doesNotContainKey("exerciseTopic");
+        assertThat(lastEdit().text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
+
+        // тема, скрытая после обновления каталога (в v1 была активна): «тема недоступна», состояние/контекст прежние
+        var contextBefore = botTester.chatContextDecoded();
+        botTester.reset();
+        botTester.callback("topic:definite-article");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        assertThat(botTester.lastMessage().text()).isEqualTo(Messages.TOPIC_UNAVAILABLE);
+        assertThat(botTester.chatContextDecoded()).isEqualTo(contextBefore);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(menuId);
     }
 
     @Test

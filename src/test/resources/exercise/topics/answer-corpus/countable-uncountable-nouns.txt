@@ -1,0 +1,47 @@
+# Корпус ответов для answerMustNotMatch темы 'countable-uncountable-nouns'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ a
++ an
++ some
++ any
++ much
++ many
++ a lot of
++ few
++ little
++ a few
++ a little
++ how much
++ how many
++ is
++ are
++ a piece of
++ a glass of
++ advice
++ information
++ news
++ furniture
++ equipment
++ luggage
++ apples
++ tooth
++ theory
++ allowance
++ everything
++ tomorrow
++ toothpaste
+- the
+- these
+- this
+- those
+- all
+- enough
+- too much
+- advices
+- furnitures
+- informations
+- an advice
+- a furniture
+- every
+- both

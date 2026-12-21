@@ -1,0 +1,94 @@
+{
+  "slug": "second-conditional",
+  "description": "Unreal, imaginary or unlikely present and future situations and their imagined results: if + Past Simple in the condition, would + base verb in the result.",
+  "learningObjectives": [
+    "Form second conditional sentences with if + Past Simple and would/wouldn't + base verb, in both clause orders.",
+    "Use the second conditional for imaginary or unlikely situations, for hypothetical advice (If I were you, I would ...) and for polite suggestions.",
+    "Use the set phrase If I were you for advice, recognise that informal speech often uses was, and avoid would in the if-clause.",
+    "Ask and answer questions about imaginary situations (What would you do if you won the lottery?)."
+  ],
+  "grammarRules": [
+    "Structure: If + Past Simple, would + base verb (If I had a car, I would drive to work).",
+    "The past form in the if-clause refers to the present or future, not to the past: it marks the situation as unreal or unlikely.",
+    "Were is the standard form after if in careful English (If I were you ... If she were here ...); informal speech often uses was, so exercises test were only in the set phrase If I were you.",
+    "Would does not appear in the if-clause: If I knew is correct, If I would know is wrong.",
+    "The if-clause can come second, without a comma: I would travel more if I had more time.",
+    "Could and might can replace would for ability or possibility (If I had time, I could learn Spanish).",
+    "Compare: the first conditional is for real or likely situations (If it rains, ...), the second conditional for unreal or unlikely ones (If it rained, ...)."
+  ],
+  "examples": [
+    {
+      "text": "If I won the lottery, I would buy a house by the sea.",
+      "note": "imagined situation"
+    },
+    {
+      "text": "She would travel more if she had more free time.",
+      "note": "if-clause second"
+    },
+    {
+      "text": "If I were you, I would apologise.",
+      "note": "were + advice"
+    },
+    {
+      "text": "What would you do if you lost your passport abroad?",
+      "note": "wh-question"
+    },
+    {
+      "text": "If we didn't have homework, we would go to the cinema.",
+      "note": "negative if-clause"
+    },
+    {
+      "text": "If he knew the answer, he wouldn't ask.",
+      "note": "wouldn't in the main clause"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "If I would have a car, I would drive to work.",
+      "correct": "If I had a car, I would drive to work.",
+      "explanation": "Would is not used in the if-clause."
+    },
+    {
+      "incorrect": "If I have a million dollars, I would travel.",
+      "correct": "If I had a million dollars, I would travel.",
+      "explanation": "An unreal situation needs the past form in the if-clause."
+    },
+    {
+      "incorrect": "If I would be you, I would call him.",
+      "correct": "If I were you, I would call him.",
+      "explanation": "Use were in the if-clause."
+    },
+    {
+      "incorrect": "If she knew, she will tell us.",
+      "correct": "If she knew, she would tell us.",
+      "explanation": "The main clause needs would."
+    },
+    {
+      "incorrect": "If I was you, I would stay.",
+      "correct": "If I were you, I would stay.",
+      "explanation": "Advice with the set phrase needs were: If I were you."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Unreal or unlikely present and future situations, hypothetical advice and imagined results; both clause orders.",
+      "Past forms of regular and irregular verbs, were in the set phrase If I were you, would/wouldn't/could/might in the main clause.",
+      "Everyday and imaginative contexts: money, travel, jobs, free time, advice."
+    ],
+    "forbidden": [
+      "Will, can and Present Simple in the if-clause as the tested form.",
+      "Items testing the was/were alternation (If she was/were here): were is the only tested be-form and only in the set phrase If I were you.",
+      "Had + past participle and would have + past participle (third conditional) as the tested form.",
+      "Mixed conditionals, wish and if only, and inverted forms (Were I ...) as the tested form."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:am|is|are|isn't|aren't|will|won't|shall|can|can't|cannot|has|hasn't|haven't)(?:\\s.*)?$",
+      "(?i)^(?:would|could|might)\\s+have\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$",
+      "(?i)^had\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
+    ]
+  },
+  "levelScope": {
+    "B1": "If + Past Simple with common verbs, would/wouldn't in the main clause, If I were you for advice, and simple imagined situations.",
+    "B2": "Adds could/might in the main clause, questions and negatives in both clauses, and contrast with the first conditional."
+  }
+}

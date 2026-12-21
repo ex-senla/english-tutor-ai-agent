@@ -1,0 +1,7 @@
+[
+  {"slug": "root", "parentSlug": null, "name": "Root", "nameRu": null, "sortOrder": 1},
+  {"slug": "one", "parentSlug": "root", "name": "One", "nameRu": null, "sortOrder": 1},
+  {"slug": "two", "parentSlug": "root", "name": "Two", "nameRu": null, "sortOrder": 2},
+  {"slug": "first-leaf", "parentSlug": "one", "name": "Present Simple", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1"], "accessTier": "FREE", "published": false, "enabled": false},
+  {"slug": "second-leaf", "parentSlug": "two", "name": "present  SIMPLE!", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1"], "accessTier": "FREE", "published": false, "enabled": false}
+]

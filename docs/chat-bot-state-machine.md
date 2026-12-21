@@ -44,8 +44,10 @@ AWAITING_EXERCISE_TYPE
   └─ exercise:<type> → AWAITING_EXERCISE_TOPIC (дерево каталога)
         ├─ topicnav:<slug> → дерево (спуск/назад)
         ├─ topicnav: (пустой payload) → корневой список тем («Назад» из корневого раздела)
-        ├─ topic:<slug> → сохранить CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
-        ├─ topicsearch → экран «🔍 Поиск по темам» с кнопкой «🔙 Назад к списку тем» (→ topicnav:[<node>]); пустой ввод → тот же экран новым сообщением; непустой ввод → поиск по всему активному каталогу
+        ├─ topic:<slug> (лист) → сохранить CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
+        ├─ topic:<раздел> (устаревшая кнопка «Выбрать эту тему») → навигация в раздел, состояние то же
+        ├─ topic:<скрытая/неизвестная тема> → «Эта тема больше недоступна…» (TextResponse), состояние и контекст не меняются
+        ├─ topicsearch → экран «🔍 Поиск по темам» с кнопкой «🔙 Назад к списку тем» (→ topicnav:[<node>]); пустой ввод → тот же экран новым сообщением; непустой ввод → поиск по листьям всего видимого каталога
         ├─ topicself → AWAITING_CUSTOM_TOPIC
         ├─ topicpg:prev|next → пагинация дерева/поиска
         └─ /cancel → STUDENT_OPTIONS
@@ -62,7 +64,8 @@ AWAITING_CUSTOM_TOPIC
 
 AWAITING_EXERCISE_TOPIC_CONFIRM
   ├─ topicconfirm:use → CustomTopic(canonicalName) → AWAITING_EXERCISE_THEMATIC_TOPIC
-  ├─ topiccatalog:<slug> → CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
+  ├─ topiccatalog:<slug> (видимый лист) → CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
+  ├─ topiccatalog:<скрытая/неизвестная тема> → «Эта тема больше недоступна…», состояние и контекст не меняются
   ├─ topicconfirm:reenter → AWAITING_CUSTOM_TOPIC
   ├─ topicconfirm:back → AWAITING_EXERCISE_TOPIC
   └─ /cancel → STUDENT_OPTIONS
@@ -76,6 +79,7 @@ AWAITING_EXERCISE_THEMATIC_TOPIC
 AWAITING_EXERCISE_WORD_SELECTION
   ├─ exword:<wordId> → toggle выбора слова; exfilter:<filter> → фильтр по статусу; expg:prev|next → пагинация (ряд «◀/▶» под списком слов, над фильтрами; в тексте «Страница N/M» при ≥2 страниц)
   ├─ exdone/excont → генерация упражнения (GenerateExercise) → EXERCISE_REVIEW
+  │     └─ сохранённая тема стала недоступной (скрыта после обновления каталога) → «Эта тема больше недоступна…» → STUDENT_OPTIONS, квота `generate` не списана
   ├─ exselback/exback → возврат (к тематике / к опциям ученика)
   └─ /cancel → STUDENT_OPTIONS
 
@@ -86,6 +90,7 @@ EXERCISE_REVIEW
 
 AWAITING_EXERCISE_REMARK
   ├─ ввод текста → регенерация с учётом замечания (GenerateExercise) → EXERCISE_REVIEW
+  │     └─ сохранённая тема стала недоступной → «Эта тема больше недоступна…» → STUDENT_OPTIONS, квота не списана
   └─ /cancel → STUDENT_OPTIONS
 ```
 

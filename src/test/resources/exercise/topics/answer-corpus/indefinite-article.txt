@@ -1,0 +1,22 @@
+# Корпус ответов для answerMustNotMatch темы 'indefinite-article'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ a
++ an
++ A
++ An
++ a university
++ an hour
++ an umbrella
++ a European
++ an honest
++ a
+- the
+- some
+- any
+- this
+- my
+- another
+- one
+- no
+- every

@@ -1,0 +1,53 @@
+# Корпус ответов для answerMustNotMatch темы 'past-simple'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ went
++ saw
++ had
++ did
++ didn't
++ did not
++ Did
++ worked
++ studied
++ stopped
++ bought
++ wanted
++ visited
++ ate
++ took
++ sang
++ rang
++ swung
++ used
++ didn't go
++ did not play
++ didn't have
++ do
++ have
++ go
++ sing
++ bring
++ ring
++ sling
++ wring
++ ping
++ ding
++ zing
++ swing
++ wing
++ fed
++ led
+- was
+- were
+- will go
+- is going
+- has gone
+- had been
+- have eaten
+- going
+- used to
+- doesn't
+- does
+- do not
+- has

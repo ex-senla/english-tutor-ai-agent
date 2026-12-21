@@ -12,6 +12,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -27,6 +28,9 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
+import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
@@ -39,6 +43,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_ID;
@@ -167,7 +173,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var generateExercise = mock(GenerateExercise.class);
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport);
+                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of());
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
@@ -189,7 +195,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenReturn(generated);
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport);
+                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -217,7 +223,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenReturn(exercise());
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport);
+                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -279,7 +285,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                properties, allowingSupport(), optionsSupport);
+                properties, allowingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of(appleId.value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -308,7 +314,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                properties, allowingSupport(), optionsSupport);
+                properties, allowingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -334,7 +340,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
         when(generateExercise.execute(any())).thenThrow(new ExerciseGenerationException("AI down"));
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                properties, allowingSupport(), optionsSupport);
+                properties, allowingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -358,7 +364,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 .build();
 
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                properties, allowingSupport(), activeOptions);
+                properties, allowingSupport(), activeOptions, topics());
         var chat = chatWithSelection(Set.of());
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -375,7 +381,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
     void shouldResetFlowAndSkipLlmWhenRateLimitExceeded() {
         var generateExercise = mock(GenerateExercise.class);
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                new ChatbotExerciseGenerationProperties(), rejectingSupport(), optionsSupport);
+                new ChatbotExerciseGenerationProperties(), rejectingSupport(), optionsSupport, topics());
         var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
         chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
@@ -400,7 +406,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 .activeLesson(studentId, LessonId.generate())
                 .build();
         var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
-                new ChatbotExerciseGenerationProperties(), rejectingSupport(), activeOptions);
+                new ChatbotExerciseGenerationProperties(), rejectingSupport(), activeOptions, topics());
         var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
@@ -409,6 +415,79 @@ class AwaitingExerciseWordSelectionTransitionTest {
         assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);
         assertThat(StudentOptionsTestFixture.lessonButtonCallbackData(result)).isEqualTo("action:startlesson");
         verifyNoInteractions(generateExercise);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"modal-ability",
+            "tenses-and-aspects",
+            "no-such-topic"})
+    void shouldShowTopicUnavailableBeforeRateLimitWhenSavedTopicIsHiddenSectionOrUnknown(String slug) {
+        var generateExercise = mock(GenerateExercise.class);
+        var rateLimit = mock(LlmRateLimitSupport.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("Генерация не удалась");
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                properties, rateLimit, optionsSupport, topics());
+        var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic(slug));
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_UNAVAILABLE));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+                WORD_SELECTION.getValue());
+        verifyNoInteractions(rateLimit, generateExercise);
+    }
+
+    @Test
+    void shouldShowTopicUnavailableInsteadOfErrorMessageWhenUseCaseRejectsTopic() {
+        var generateExercise = mock(GenerateExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("Генерация не удалась");
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(generateExercise.execute(any())).thenThrow(new TopicUnavailableException("present-simple"));
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                properties, allowingSupport(), optionsSupport, topics());
+        var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_UNAVAILABLE));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue());
+    }
+
+    @Test
+    void shouldGenerateForCustomTopicWithoutCatalogCheck() {
+        var generateExercise = mock(GenerateExercise.class);
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(generateExercise.execute(any())).thenReturn(exercise());
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport, topics());
+        var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CustomTopic("Gerunds after prepositions"));
+
+        transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        verify(generateExercise).execute(any());
+    }
+
+    private static ExerciseTopics topics() {
+        return TopicsHolder.CATALOG;
+    }
+
+    private static final class TopicsHolder {
+
+        private static final GrammarTopicCatalog CATALOG =
+                new GrammarTopicCatalog("/exercise/topics/grammar-topics.json");
     }
 
     private static LlmRateLimitSupport allowingSupport() {

@@ -9,13 +9,18 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Контракт промпт-фрагментов бесплатных тем: фрагмент не переопределяет плейсхолдеры и
- * JSON-формат базового промпта и остаётся единым для обоих типов упражнения, а также
- * содержит курируемый методический материал (формы, паттерны, примеры, ошибки).
+ * Контракт курируемых промпт-фрагментов: фрагмент не переопределяет плейсхолдеры и JSON-формат
+ * базового промпта и остаётся единым для обоих типов упражнения, а также содержит курируемый
+ * методический материал (формы, паттерны, примеры, ошибки).
+ *
+ * <p>Тест остаётся на 5 курируемых фрагментах v1 (все входят в 12 опубликованных тем каталога v2;
+ * из них FREE — только {@code present-simple} и {@code past-simple}). Фрагменты остальных 7
+ * опубликованных PREMIUM-тем шаблонные и содержат «fill-in-the-blank»/«multiple» — контракт на них
+ * не распространяется. Тест и все 12 фрагментов удаляются в PR-3 серии #166 (задача 3.7).</p>
  */
 class FreeTopicPromptContractTest {
 
-    private static final Set<String> FREE_SLUGS = Set.of(
+    private static final Set<String> CURATED_SLUGS = Set.of(
             "present-simple", "past-simple", "present-continuous", "present-perfect", "future-simple");
 
     private static final Map<String, Set<String>> FORM_MARKERS = Map.of(
@@ -35,7 +40,7 @@ class FreeTopicPromptContractTest {
 
     @Test
     void shouldKeepPromptContractForFreeTopicFragments() {
-        for (var slug : FREE_SLUGS) {
+        for (var slug : CURATED_SLUGS) {
             var fragment = loadFragment(slug);
             assertThat(fragment).as("fragment for %s must not be blank", slug).isNotBlank();
             var lower = fragment.toLowerCase();
@@ -58,7 +63,7 @@ class FreeTopicPromptContractTest {
 
     @Test
     void shouldContainCuratedMaterialInFreeTopicFragments() {
-        for (var slug : FREE_SLUGS) {
+        for (var slug : CURATED_SLUGS) {
             var fragment = loadFragment(slug);
             assertThat(fragment).as("fragment for %s must not be blank", slug).isNotBlank();
             var lower = fragment.toLowerCase();

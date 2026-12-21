@@ -6,6 +6,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,6 +61,18 @@ class MetricsAwareGenerateExerciseTest {
                 .hasMessage("boom");
 
         assertThat(counter("fill_in_the_blank", "error")).isEqualTo(1);
+        assertThat(counter("fill_in_the_blank", "success")).isZero();
+    }
+
+    @Test
+    void shouldCountUnavailableTopicAsSeparateOutcomeNotAsError() {
+        when(delegate.execute(any())).thenThrow(new TopicUnavailableException("future-simple"));
+
+        assertThatThrownBy(() -> decorator.execute(command(ExerciseType.FILL_IN_THE_BLANK)))
+                .isInstanceOf(TopicUnavailableException.class);
+
+        assertThat(counter("fill_in_the_blank", "topic_unavailable")).isEqualTo(1);
+        assertThat(counter("fill_in_the_blank", "error")).isZero();
         assertThat(counter("fill_in_the_blank", "success")).isZero();
     }
 

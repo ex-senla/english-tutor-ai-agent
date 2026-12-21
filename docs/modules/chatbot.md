@@ -372,10 +372,25 @@ Spring-бины; регистрируемые под несколькими кл
   совпадает с экраном входа в дерево тем (`enterTopicSelection`). Формат `topicnav:` — тот же,
   что у кнопки возврата экрана поиска при отсутствующем `TOPIC_NODE` (единый `navButton`,
   issue #141; подписи кнопок различаются).
-- Порядок рядов клавиатуры: «🔍 Поиск» + «✍️ Своя тема» → «✔️ Выбрать эту тему» (только при
-  заданном `TOPIC_NODE`) → кнопки узлов текущей страницы → «🔙 Назад» (только при заданном
-  `TOPIC_NODE`) → пагинация (если страниц больше одной). Новых callback-префиксов, ключей
-  контекста и состояний нет.
+- Порядок рядов клавиатуры: «🔍 Поиск» + «✍️ Своя тема» → кнопки узлов текущей страницы →
+  «🔙 Назад» (только при заданном `TOPIC_NODE`) → пагинация (если страниц больше одной). Новых
+  callback-префиксов, ключей контекста и состояний нет.
+- **Каталог v2 (issue #166, PR-1).** Кнопка «✔️ Выбрать эту тему» удалена: раздел нельзя выбрать как
+  тему. Префикс кнопки узла определяет `TopicView.leaf`: лист — `topic:<slug>`, раздел — `topicnav:<slug>`.
+  В дереве, поиске и списке тем для LLM-валидации «своей темы» участвуют только видимые узлы
+  (`published ∧ enabled`); поиск возвращает только листья.
+- `TopicFlowSupport.selectCatalogTopic(chat, slug, messageId)` (вызывается из `Callbacks.TOPIC` и
+  `Callbacks.TOPIC_CATALOG`) резолвит `exerciseTopics.find(slug)`: пусто (скрытая тема, черновик,
+  неизвестный slug) → `TextResponse(Messages.TOPIC_UNAVAILABLE)`, состояние и контекст чата **не
+  меняются**, `EXERCISE_TOPIC` не записывается; раздел (устаревшая кнопка `topic:<раздел>` из старого
+  сообщения) → навигация внутрь раздела; лист → шаг тематики. Количество переходов `StateMachine`
+  не меняется.
+- **Устаревший `EXERCISE_TOPIC`.** `GenerateCbAwaitingExerciseWordSelectionTransition` и
+  `InputAwaitingExerciseRemarkTransition` до `rateLimitSupport.allowed` проверяют сохранённую тему
+  (`ExerciseTopicAvailability`) и перехватывают `TopicUnavailableException` раньше
+  `ExerciseGenerationException`: пользователь видит `Messages.TOPIC_UNAVAILABLE` («Эта тема больше
+  недоступна. Выберите другую тему из списка.»), чат сбрасывается в `STUDENT_OPTIONS`, квота `generate`
+  не списывается.
 
 ### Экран поиска темы (issue #141)
 

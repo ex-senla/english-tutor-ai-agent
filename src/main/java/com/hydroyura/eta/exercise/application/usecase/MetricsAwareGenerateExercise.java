@@ -3,6 +3,7 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Locale;
@@ -14,7 +15,9 @@ import java.util.Objects;
  *
  * <p>Оборачивает use case, поэтому одна попытка генерации (включая внутренние retry
  * персистенции) инкрементирует счётчик ровно один раз; исход {@code error} покрывает и
- * LLM-сбои, и сбои персистенции. Исключение пробрасывается без изменения контракта.</p>
+ * LLM-сбои, и сбои персистенции. Отказ из-за недоступной (скрытой) темы — бизнес-отказ, а не
+ * сбой генерации: он считается отдельным исходом {@code topic_unavailable} и не искажает долю
+ * {@code error}. Исключение пробрасывается без изменения контракта.</p>
  */
 public class MetricsAwareGenerateExercise implements GenerateExercise {
 
@@ -27,6 +30,8 @@ public class MetricsAwareGenerateExercise implements GenerateExercise {
     private static final String OUTCOME_SUCCESS = "success";
 
     private static final String OUTCOME_ERROR = "error";
+
+    private static final String OUTCOME_TOPIC_UNAVAILABLE = "topic_unavailable";
 
     private final GenerateExercise delegate;
 
@@ -46,6 +51,9 @@ public class MetricsAwareGenerateExercise implements GenerateExercise {
             var result = delegate.execute(command);
             counter(type, OUTCOME_SUCCESS).increment();
             return result;
+        } catch (TopicUnavailableException e) {
+            counter(type, OUTCOME_TOPIC_UNAVAILABLE).increment();
+            throw e;
         } catch (RuntimeException e) {
             counter(type, OUTCOME_ERROR).increment();
             throw e;

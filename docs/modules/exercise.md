@@ -13,38 +13,36 @@
 - Статическая фабрика: `Exercise.create(id, type, topic, thematicTopic, wordInfoIds)`
   (`topic` — `ExerciseTopic`, не презентационная строка).
 
-### Каталог грамматических тем
-- `domain.topic.GrammarTopic` — value object узла каталога (`slug`, `parentSlug`, `name`,
-  `nameRu`, `description`, `sortOrder`, `active`, `paid`), без фреймворков.
-- `application.topic.GrammarTopicCatalog` — загружает машиночитаемый ресурс
-  `exercise/topics/grammar-topics.json` при старте (fail-fast: дубликат slug, битый
-  `parentSlug`, цикл → `IllegalStateException`) и предоставляет запросы по активному
-  v1-подмножеству (`isActive = true`): корни, дети, поиск по англ. названию (case-insensitive),
-  путь от корня, наличие активных детей, `displayTopic(ExerciseTopic)`.
+### Каталог грамматических тем (v2, issue #166)
+- `domain.topic.GrammarNode` — `sealed` узел каталога: `GrammarSection` (раздел, только навигация) и
+  `GrammarTopic` (лист-тема: `cefrLevels`, `accessTier`, `published`, `enabled`; видим при
+  `published ∧ enabled`). `CefrLevel` (A1…C2, порядок, `parse`, `clamp`) и `TopicSpecification`
+  (методическая спецификация: цели, правила, примеры, типичные ошибки, ограничения генерации,
+  `levelScope`) — без фреймворков.
+- `AccessTier` (`FREE` | `PREMIUM`) — в `exercise.api.exercise`; paywall не реализован (PR-2 серии #166),
+  tier пока только данные и поле `TopicView.accessTier`.
+- `application.topic.GrammarTopicCatalog` — загружает индекс `exercise/topics/grammar-topics.json` и
+  спецификации `exercise/topics/specs/<slug>.json` при старте (fail-fast: дубликат slug, битый
+  родитель, цикл, tier у раздела, лист без CEFR, `enabled` без полной спецификации, неякорный regex,
+  дубль названия листа и др. → `IllegalStateException`). Запросы `ExerciseTopics` отдают только
+  **видимые** узлы: лист при `published ∧ enabled`, раздел — если в поддереве есть видимый лист; поиск —
+  только по листьям. Дополнительно: `findSelectable(slug)` (лист `published ∧ enabled`, иначе пусто),
+  `topicSpec(slug)`, `visibleLeaves()` (список тем для LLM-валидации «своей темы»), `allNodes()`.
+  `path(slug)`/`displayTopic(ExerciseTopic)` строятся по **полному** каталогу (включая черновики), чтобы
+  упражнения по снятым с публикации темам отображались названием, а не slug'ом.
 - `config.properties.ExerciseTopicsProperties` — `eta.exercise.topics.path` (default
-  `/exercise/topics/grammar-topics.json`).
+  `/exercise/topics/grammar-topics.json`); каталог спецификаций выводится из пути (`specs/` рядом).
 
-### Состав и платность каталога (v1)
-- Активный состав v1 финален: ровно 42 темы; остальные 220 узлов — неактивный справочник
-  (резерв расширения), недоступный для выбора и поиска. Полный перечень 42 активных slug'ов:
-  `parts-of-speech`, `nouns`, `countable-uncountable-nouns`, `singular-plural-nouns`,
-  `adjectives`, `comparative-adjectives`, `superlative-adjectives`, `adverbs`,
-  `adverbs-of-frequency`, `prepositions`, `prepositions-of-time`, `tenses-and-aspects`,
-  `present`, `present-simple`, `present-continuous`, `present-perfect`, `past`, `past-simple`,
-  `future`, `future-simple`, `other-ways-of-expressing-the-future`, `be-going-to`,
-  `verb-forms-and-structures`, `modal-verbs`, `modal-ability`, `modal-obligation`,
-  `modal-advice`, `articles-and-determiners`, `articles`, `indefinite-article`,
-  `definite-article`, `quantifiers`, `some-any`, `much-many`, `sentence-structure`,
-  `questions`, `yes-no-questions`, `wh-questions`, `conditional-sentences`,
-  `zero-conditional`, `first-conditional`, `second-conditional`.
-- Платность в v1 — только данные, без рантайм-эффекта: 5 бесплатных тем
-  (`present-simple`, `past-simple`, `present-continuous`, `present-perfect`, `future-simple`)
-  и 37 платных активных; признак `paid` не фильтрует выбор, поиск и генерацию. Неактивные
-  узлы справочника — `paid = false`.
-- Состав и разметка пинятся автотестом `ActiveTopicCatalogTest` (plain unit, без
-  Spring-контекста); контракт промпт-фрагментов бесплатных тем — `FreeTopicPromptContractTest`.
-  Обоснование решения по «актуальным примерам» (MCP vs курируемые фрагменты) — в
-  `docs/topic-examples-mcp-evaluation.md`.
+### Состав и доступ каталога
+- 9 корней, 38 подразделов, 157 тем; опубликованы 12 тем: 2 FREE (`present-simple`, `past-simple`) и
+  10 PREMIUM; 145 тем — заготовки (`published=false`, `enabled=false`). Идентификаторы 42 активных тем
+  v1 сохранены; 12 из 24 листьев v1 сняты с публикации (остались в дереве черновиками).
+- Таксономия, иерархия, формат индекса и спецификации, перечни FREE/PREMIUM, инструкция «как добавить
+  тему» и операторский запрос — в `docs/grammar-topics-catalog.md`. Состав закреплён автотестом
+  `GrammarCatalogContentTest` (plain unit, без Spring-контекста); контракт 5 курируемых
+  промпт-фрагментов — `FreeTopicPromptContractTest`; число фрагментов в `topics/prompts/` (ровно 12) —
+  `PromptFragmentsResourcesTest`. Обоснование решения по «актуальным примерам» (MCP vs курируемые
+  фрагменты) — в `docs/topic-examples-mcp-evaluation.md`.
 
 ### API (публичные интерфейсы)
 
@@ -52,7 +50,7 @@
 |-----------|-------|
 | `GenerateExercise` | `ExerciseDto execute(GenerateExerciseCommand)` |
 | `CheckExercise` | `CheckExerciseResult execute(CheckExerciseCommand)` |
-| `ExerciseTopics` | read-порт каталога для chatbot: `roots()`, `children(slug)`, `search(query)`, `exists(slug)`, `find(slug)`, `parent(slug)`, `path(slug)`, `displayTopic(ExerciseTopic)` |
+| `ExerciseTopics` | read-порт каталога для chatbot (только видимые узлы): `roots()`, `children(slug)`, `search(query)` (только листья), `exists(slug)`, `find(slug)`, `parent(slug)`, `path(slug)`, `displayTopic(ExerciseTopic)` |
 | `ValidateCustomTopic` | `TopicValidationResult validate(ValidateCustomTopicCommand)` |
 
 ### Контракт темы
@@ -63,14 +61,19 @@
 - `ExerciseDto` содержит `topic: ExerciseTopic` (не строку) и nullable-поле `thematicTopic`
   (тематическая тема), которое восстанавливается и при проверке ответа (`CheckExercise`).
   Отображаемое имя темы резолвится потребителем через `ExerciseTopics.displayTopic(...)`.
-- `TopicView(slug, name, nameRu, hasActiveChildren)` — read-проекция для chatbot.
+- `TopicView(slug, name, nameRu, leaf, accessTier, cefrLevels)` — read-проекция узла для chatbot
+  (`leaf` определяет callback-префикс: тема — `topic`, раздел — `topicnav`; у раздела `accessTier = null`).
+- `TopicUnavailableException extends ExerciseGenerationException` — тема недоступна ни одному плану
+  (раздел, черновик, `enabled=false`, неизвестный slug).
 
 ## Use Cases (Application)
 
 ### GenerateExerciseUseCase
-- Fail-fast guard ДО LLM-вызова и write-единицы: `CatalogTopic` со slug, отсутствующим или
-  неактивным в каталоге (`!topicCatalog.exists(slug)`) → `ExerciseGenerationException`
-  («Unknown catalog topic: <slug>»). Для `CustomTopic` проверка каталога не выполняется.
+- Fail-fast guard ДО поиска слов, LLM-вызова и write-единицы: `CatalogTopic` со slug вне
+  `GrammarTopicCatalog.findSelectable` (раздел, черновик, `enabled=false`, `published ∧ ¬enabled`,
+  неизвестный) → `TopicUnavailableException`. Для `CustomTopic` проверка каталога не выполняется.
+  Chatbot перехватывает `TopicUnavailableException` раньше общей `ExerciseGenerationException` и показывает
+  «тема недоступна» без списания квоты.
 - Слова для генерации берутся строго по `command.wordIds()` через
   `FindWords.findByDictionaryIdAndWordIds` (не весь словарь).
 - Отображаемая тема строится ровно один раз через `GrammarTopicCatalog.displayTopic(command.topic())`
@@ -96,8 +99,8 @@
 ### ValidateCustomTopicUseCase
 - Валидация свободного ввода «✍️ Своя тема»: детерминированные пре-проверки (trim, пусто,
   длина > 100 → `validated=true, valid=false`, LLM не вызывается), один вызов порта
-  `CustomTopicValidator`, верификация `matchedCatalogTopic` по активному каталогу
-  (несуществующий slug → `null` + WARN), fail-open при сбое LLM
+  `CustomTopicValidator`, верификация `matchedCatalogTopic` по видимым листьям каталога
+  (раздел, черновик или несуществующий slug → `null` + WARN), fail-open при сбое LLM
   (`validated=false, valid=true, canonicalName=trimmed(raw)`).
 
 ## Зависимости
@@ -118,15 +121,16 @@
   (исходная причина AI — в `cause`), ничего не сохраняя.
 - `SpringAiTopicValidator` (`infrastructure.ai`, `@Component`) — адаптер порта
   `CustomTopicValidator`; промпт `exercise/prompts/topic-validation-system.txt`,
-  user-сообщение со списком активных тем каталога (slug + name), структурированный вердикт
+  user-сообщение со списком видимых листьев каталога (slug + name), структурированный вердикт
   `AiTopicValidationResponse{valid, canonicalName, matchedCatalogTopic, reason}`.
 - Учёт токенов/стоимости (#96): оба адаптера (`SpringAiExerciseGenerator`,
   `SpringAiTopicValidator`) используют `.call().responseEntity(...)` вместо `.entity(...)`
   (один вызов LLM, та же подготовка промпта), извлекают usage/model из
   `ChatResponseMetadata` и пишут их через `shared :: llm` (`LlmUsageRecorder`); метрики
   `eta.llm.call`/`eta.llm.call.errors` (#95) не трогаются.
-- Ресурсы: `exercise/topics/grammar-topics.json` (каталог), `exercise/topics/prompts/<slug>.txt`
-  (фрагменты промптов), `exercise/prompts/*-system.txt` (базовые промпты типов упражнения).
+- Ресурсы: `exercise/topics/grammar-topics.json` (индекс каталога), `exercise/topics/specs/<slug>.json`
+  (спецификации тем), `exercise/topics/prompts/<slug>.txt` (12 фрагментов промптов опубликованных тем —
+  до PR-3 серии #166), `exercise/prompts/*-system.txt` (базовые промпты типов упражнения).
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `ExerciseJpa` (`expectedAnswers`/`items` —
   jsonb через `@JdbcTypeCode(SqlTypes.JSON)` + Jackson в `ExerciseJpaMapper`, `wordInfoIds` —
   `@ElementCollection` → `exercise_word_info`), `ExerciseDataRepository` (`JOIN FETCH wordInfoIds`) и
@@ -134,12 +138,12 @@
   (`catalog`/`custom`, enum `TopicKind` + `TopicKindConverter`, V7) + значение в `topic`
   (slug или канонический текст). Легаси display-строки загружаются как `CustomTopic`.
   Запись сгенерированного упражнения + инкременты повторений — атомарно в
-  retry write-единице `PersistGeneratedExerciseAttempt` (LLM-вызов вне транзакции).
+  retry write-единице `PersistGeneratedExercise` (LLM-вызов вне транзакции).
 
 ## Оптимистическая блокировка и диффинг (issue #71)
 
 - `ExerciseJpa` имеет `@Version version` (V5).
 - Retry (3 × 50 мс) у `CheckExerciseUseCase` (оркестратор + `CheckExerciseAttempt`) и
-  `GenerateExerciseUseCase` вокруг write-единицы `PersistGeneratedExerciseAttempt`
+  `GenerateExerciseUseCase` вокруг write-единицы `PersistGeneratedExercise`
   (`save(exercise)` + инкременты; LLM-вызов остаётся вне транзакции и вне retry).
 - `ExerciseJpaMapper.sync` диффит `wordInfoIds` (минимальный diff вместо clear+addAll).

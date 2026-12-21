@@ -1,0 +1,93 @@
+{
+  "slug": "future-simple",
+  "description": "Spontaneous decisions, predictions, promises, offers and facts about the future, expressed with will (and shall in offers and suggestions) + base verb.",
+  "learningObjectives": [
+    "Form affirmative sentences, negatives (will not / won't) and questions (Will you help me?) with will + base verb, and give short answers (Yes, I will. / No, I won't.).",
+    "Use will for spontaneous decisions, promises, offers and predictions based on opinion (I think it will rain).",
+    "Recognise future time expressions (tomorrow, next week, soon, in two days) and signal words such as think, hope, expect and probably.",
+    "Use shall with I and we in offers and suggestions (Shall I open the window?)."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + will + base verb; will is the same for all persons and is often contracted ('ll): I'll call you.",
+    "Negative: will not = won't + base verb; question: Will + subject + base verb? Wh-words go before will.",
+    "After will the verb has no -s and no to (She will come, not She will comes or She will to come).",
+    "Use will for decisions made at the moment of speaking (The phone is ringing - I'll answer it), for promises, offers, and for predictions based on opinion or experience.",
+    "Shall is used with I and we in offers and suggestions (Shall we go?); in everyday modern English will is the default.",
+    "Plans already decided and predictions based on present evidence use be going to, which is a separate topic."
+  ],
+  "examples": [
+    {
+      "text": "I'll carry your bag.",
+      "note": "spontaneous offer"
+    },
+    {
+      "text": "It will probably rain tomorrow.",
+      "note": "prediction with probably"
+    },
+    {
+      "text": "She won't be late.",
+      "note": "negative with won't"
+    },
+    {
+      "text": "Will you help me with this exercise?",
+      "note": "question"
+    },
+    {
+      "text": "I promise I will call you tonight.",
+      "note": "promise"
+    },
+    {
+      "text": "Shall we have lunch together?",
+      "note": "suggestion with shall"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She will comes tomorrow.",
+      "correct": "She will come tomorrow.",
+      "explanation": "After will the verb stays in the base form."
+    },
+    {
+      "incorrect": "I will to help you.",
+      "correct": "I will help you.",
+      "explanation": "There is no to after will."
+    },
+    {
+      "incorrect": "He wills go to the party.",
+      "correct": "He will go to the party.",
+      "explanation": "Will has no -s form."
+    },
+    {
+      "incorrect": "I think it rains tomorrow.",
+      "correct": "I think it will rain tomorrow.",
+      "explanation": "Predictions about the future use will."
+    },
+    {
+      "incorrect": "Look at those clouds! It will rain.",
+      "correct": "Look at those clouds! It is going to rain.",
+      "explanation": "A prediction based on clear present evidence is normally expressed with be going to."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Spontaneous decisions, offers, promises and predictions with will and won't; shall in offers and suggestions with I and we.",
+      "Future time expressions (tomorrow, next week, soon, in a year) and opinion verbs (think, hope, believe).",
+      "Everyday contexts: weather, plans for the day, school, travel, shopping."
+    ],
+    "forbidden": [
+      "Be going to and Present Continuous for plans and arrangements as the tested form.",
+      "Future Continuous (will be working) and Future Perfect (will have finished) as the tested form.",
+      "Sentences with an if- or when-clause (first conditional and time clauses are separate topics)."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:am|is|are|isn't|aren't|was|were|wasn't|weren't|does|don't|doesn't|did|didn't|has|hasn't|haven't|had|hadn't)(?:\\s.*)?$",
+      "(?i)^(?:going\\s+to|gonna)(?:\\s.*)?$",
+      "(?i)^(?:will|won't|shall)\\s+be\\s+(?!(?:sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|interesting|boring|exciting|amazing|tiring|relaxing|surprising|frightening|annoying|confusing|disappointing|shocking|worrying|challenging|rewarding|promising|charming|stunning|terrifying|embarrassing)$)\\w+ing$",
+      "(?i)^will\\s+have\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
+    ]
+  },
+  "levelScope": {
+    "A2": "Affirmative, negative and question forms with will/won't and common verbs; offers, promises and simple predictions with tomorrow, next week and soon.",
+    "B1": "Adds shall in offers and suggestions, predictions with think, hope and probably, and contrast with be going to for plans (the contrast itself is not tested)."
+  }
+}

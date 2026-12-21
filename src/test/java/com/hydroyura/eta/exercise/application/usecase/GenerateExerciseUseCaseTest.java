@@ -14,6 +14,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
@@ -24,7 +25,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,12 +40,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class GenerateExerciseUseCaseTest {
 
     private static final GrammarTopicCatalog CATALOG = new GrammarTopicCatalog(
-            "/exercise/topics/test-grammar-topics.json");
+            "/exercise/topics/v2/standard/grammar-topics.json");
 
     @Test
     void shouldGenerateOnlyFromSelectedWordIds() {
@@ -212,38 +218,37 @@ class GenerateExerciseUseCaseTest {
         verify(repository, never()).save(any());
     }
 
-    @Test
-    void shouldFailFastForUnknownCatalogTopicBeforeGeneration() {
-        var dictId = DictionaryId.generate();
-        var generator = mock(ExerciseGenerator.class);
-        var repository = mock(ExerciseRepository.class);
-        var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(Set.of()), CATALOG,
-                new PersistGeneratedExercise(repository));
+    private static final GrammarTopicCatalog VISIBILITY_CATALOG = new GrammarTopicCatalog(
+            "/exercise/topics/v2/visibility/grammar-topics.json");
 
-        assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
-                new CatalogTopic("unknown-slug"), null, dictId, "A2", Set.of())))
-                .isInstanceOf(ExerciseGenerationException.class)
-                .hasMessage("Unknown catalog topic: unknown-slug");
-
-        verify(generator, never()).generate(any(), any(), any());
-        verify(repository, never()).save(any());
+    static Stream<Arguments> unavailableTopics() {
+        return Stream.of(
+                Arguments.of("unknown", CATALOG, "unknown-slug"),
+                Arguments.of("section (root)", CATALOG, "tenses-and-aspects"),
+                Arguments.of("section (sub)", CATALOG, "present"),
+                Arguments.of("draft (published=false, enabled=false)", CATALOG, "past-perfect-continuous"),
+                Arguments.of("draft hidden in catalog", CATALOG, "future-simple"),
+                Arguments.of("published but disabled", VISIBILITY_CATALOG, "leaf-published-only"),
+                Arguments.of("enabled but not published", VISIBILITY_CATALOG, "leaf-enabled-only"));
     }
 
-    @Test
-    void shouldFailFastForInactiveCatalogTopic() {
-        var dictId = DictionaryId.generate();
+    @ParameterizedTest(name = "{0}: {2}")
+    @MethodSource("unavailableTopics")
+    void shouldRejectUnavailableCatalogTopicWithTopicUnavailableExceptionBeforeAnyCollaborator(String kind,
+            GrammarTopicCatalog catalog, String slug) {
         var generator = mock(ExerciseGenerator.class);
+        var findWords = mock(FindWords.class);
         var repository = mock(ExerciseRepository.class);
-        var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(Set.of()), CATALOG,
+        var useCase = new GenerateExerciseUseCase(generator, findWords, catalog,
                 new PersistGeneratedExercise(repository));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
-                new CatalogTopic("past-perfect-continuous"), null, dictId, "A2", Set.of())))
+                new CatalogTopic(slug), null, DictionaryId.generate(), "A2", Set.of())))
+                .isInstanceOf(TopicUnavailableException.class)
                 .isInstanceOf(ExerciseGenerationException.class)
-                .hasMessage("Unknown catalog topic: past-perfect-continuous");
+                .hasMessageContaining(slug);
 
-        verify(generator, never()).generate(any(), any(), any());
-        verify(repository, never()).save(any());
+        verifyNoInteractions(generator, findWords, repository);
     }
 
     private static ExerciseDraft exerciseDraft(List<ExerciseItem> items) {

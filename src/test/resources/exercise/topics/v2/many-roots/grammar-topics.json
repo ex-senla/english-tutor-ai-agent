@@ -1,0 +1,11 @@
+[
+  {"slug": "root-01", "parentSlug": null, "name": "Root One", "nameRu": null, "sortOrder": 1, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-02", "parentSlug": null, "name": "Root Two", "nameRu": null, "sortOrder": 2, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-03", "parentSlug": null, "name": "Root Three", "nameRu": null, "sortOrder": 3, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-04", "parentSlug": null, "name": "Root Four", "nameRu": null, "sortOrder": 4, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-05", "parentSlug": null, "name": "Root Five", "nameRu": null, "sortOrder": 5, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-06", "parentSlug": null, "name": "Root Six", "nameRu": null, "sortOrder": 6, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-07", "parentSlug": null, "name": "Root Seven", "nameRu": null, "sortOrder": 7, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-08", "parentSlug": null, "name": "Root Eight", "nameRu": null, "sortOrder": 8, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true},
+  {"slug": "root-09", "parentSlug": null, "name": "Root Nine", "nameRu": null, "sortOrder": 9, "cefrLevels": ["A1"], "accessTier": "FREE", "published": true, "enabled": true}
+]

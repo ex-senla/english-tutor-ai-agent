@@ -14,6 +14,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.student.api.student.CefrLevel;
@@ -36,7 +37,7 @@ import java.util.Set;
  *
  * <p>Параметры подобраны так, чтобы экран показывал максимальный набор кнопок: пагинация в обе
  * стороны ({@code page = 1}, {@code totalPages = 3}), необязательные кнопки включены
- * ({@code hasMatched = true}, слово {@code LEARNED}, узлы с разными {@code hasActiveChildren},
+ * ({@code hasMatched = true}, слово {@code LEARNED}, узлы с разными {@code leaf},
  * непустые списки). Это закрывает все условные ветви кнопок (G4 F7, TP-53).</p>
  */
 final class ScreenFixtures {
@@ -74,8 +75,9 @@ final class ScreenFixtures {
 
     static List<TopicView> topicNodes() {
         return List.of(
-                new TopicView("present", "Present", "Настоящее", true),
-                new TopicView("past-simple", "Past Simple", "Прошедшее", false));
+                new TopicView("present", "Present", "Настоящее", false, null, List.of()),
+                new TopicView("past-simple", "Past Simple", "Прошедшее", true, AccessTier.FREE,
+                        List.of("A1", "A2", "B1")));
     }
 
     static List<TopicSelectionView.TopicButton> topicButtons() {

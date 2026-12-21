@@ -138,7 +138,7 @@ class InputAwaitingExerciseTopicTransitionTest {
     private TopicFlowSupport support() {
         var studentQuery = mock(StudentQuery.class);
         var findWords = mock(FindWords.class);
-        var exerciseTopics = new GrammarTopicCatalog("/exercise/topics/test-grammar-topics.json");
+        var exerciseTopics = new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json");
         return new TopicFlowSupport(studentQuery, findWords, exerciseTopics, new ChatbotPaginationProperties(),
                 new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
     }

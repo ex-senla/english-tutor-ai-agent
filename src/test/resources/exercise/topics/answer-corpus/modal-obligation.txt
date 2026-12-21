@@ -1,0 +1,37 @@
+# Корпус ответов для answerMustNotMatch темы 'modal-obligation'.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ must
++ mustn't
++ must not
++ have to
++ has to
++ don't have to
++ doesn't have to
++ had to
++ didn't have to
++ do
++ does
++ did
++ don't
++ have
++ has
++ must have
++ must go
++ must wear
++ must feed
++ must proceed
++ has to feed
+- can
+- can't
+- should
+- shouldn't
+- ought to
+- may
+- might
+- could
+- will
+- had better
+- is allowed to
+- must have been
+- must be gone

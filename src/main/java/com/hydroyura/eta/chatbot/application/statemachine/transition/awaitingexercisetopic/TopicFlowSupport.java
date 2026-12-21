@@ -29,6 +29,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_SEARCH_QUER
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_SELECTION;
+import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_UNAVAILABLE;
 
 /**
  * Общая логика флоу выбора грамматической темы: дерево/поиск/своя тема и вход в выбор слов.
@@ -125,7 +126,22 @@ public final class TopicFlowSupport {
         return renderTree(chat, messageId);
     }
 
-    public ActionResult selectCatalogTopic(Chat chat, String slug) {
+    /**
+     * Выбор темы каталога по {@code topic:<slug>} / {@code topiccatalog:<slug>} (design D23).
+     *
+     * <p>Скрытая, черновая и неизвестная тема — {@code Messages.TOPIC_UNAVAILABLE} без изменения
+     * состояния и контекста чата; раздел (устаревшая кнопка) — навигация внутрь; лист — шаг тематики.</p>
+     */
+    public ActionResult selectCatalogTopic(Chat chat, String slug, int messageId) {
+        var view = exerciseTopics.find(slug);
+        if (view.isEmpty()) {
+            return new ActionResult.TextResponse(TOPIC_UNAVAILABLE);
+        }
+        if (!view.get().leaf()) {
+            clearTopicNavigation(chat);
+            chat.updateState(ChatState.AWAITING_EXERCISE_TOPIC);
+            return navigate(chat, slug, messageId);
+        }
         return enterThematicTopicStep(chat, new CatalogTopic(slug));
     }
 

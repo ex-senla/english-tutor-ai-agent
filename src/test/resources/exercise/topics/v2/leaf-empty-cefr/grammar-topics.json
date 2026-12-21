@@ -1,0 +1,5 @@
+[
+  {"slug": "root", "parentSlug": null, "name": "Root", "nameRu": null, "sortOrder": 1},
+  {"slug": "sub", "parentSlug": "root", "name": "Sub", "nameRu": null, "sortOrder": 1},
+  {"slug": "leaf", "parentSlug": "sub", "name": "Leaf", "nameRu": null, "sortOrder": 1, "cefrLevels": [], "accessTier": "FREE", "published": false, "enabled": false}
+]

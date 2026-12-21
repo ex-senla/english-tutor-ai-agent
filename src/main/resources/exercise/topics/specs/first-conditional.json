@@ -1,0 +1,91 @@
+{
+  "slug": "first-conditional",
+  "description": "Real or likely situations in the future and their results: if + Present Simple in the condition, will + base verb in the result.",
+  "learningObjectives": [
+    "Form first conditional sentences with if + Present Simple and will/won't + base verb, in both clause orders.",
+    "Use the first conditional for real or likely future situations, warnings, promises and offers (If you hurry, you will catch the bus).",
+    "Use the correct tense in each clause (never will in the if-clause) and punctuate with a comma when the if-clause comes first.",
+    "Ask and answer questions about likely situations (What will you do if it rains?)."
+  ],
+  "grammarRules": [
+    "Structure: If + Present Simple, will + base verb (If it rains, we will stay at home).",
+    "The if-clause can come second, without a comma: We will stay at home if it rains.",
+    "Will does not appear in the if-clause: If she comes is correct, If she will come is wrong.",
+    "The main clause normally uses will/won't; from B1 it can also use can, may or an imperative (If you see Tom, tell him to call me).",
+    "With he/she/it the verb in the if-clause takes -s (If he studies, he will pass).",
+    "Questions: What will you do if ...? / Will you ... if ...?"
+  ],
+  "examples": [
+    {
+      "text": "If it rains tomorrow, we will stay at home.",
+      "note": "if-clause first, with a comma"
+    },
+    {
+      "text": "She will be angry if you forget her birthday.",
+      "note": "if-clause second, no comma"
+    },
+    {
+      "text": "If you don't hurry, you will miss the bus.",
+      "note": "negative if-clause"
+    },
+    {
+      "text": "What will you do if you fail the exam?",
+      "note": "wh-question"
+    },
+    {
+      "text": "If he studies hard, he will pass the test.",
+      "note": "-s in the if-clause"
+    },
+    {
+      "text": "If I see Anna, I will tell her.",
+      "note": "promise"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "If it will rain, we will stay at home.",
+      "correct": "If it rains, we will stay at home.",
+      "explanation": "Will is not used in the if-clause."
+    },
+    {
+      "incorrect": "If it rained tomorrow, we will stay at home.",
+      "correct": "If it rains tomorrow, we will stay at home.",
+      "explanation": "The if-clause uses Present Simple, not Past Simple."
+    },
+    {
+      "incorrect": "If he study, he will pass.",
+      "correct": "If he studies, he will pass.",
+      "explanation": "The verb needs -s with he/she/it."
+    },
+    {
+      "incorrect": "If you hurry, you would catch the bus.",
+      "correct": "If you hurry, you will catch the bus.",
+      "explanation": "Would belongs to the second conditional."
+    },
+    {
+      "incorrect": "If I will see him, I will tell him.",
+      "correct": "If I see him, I will tell him.",
+      "explanation": "Use Present Simple after if."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Likely future situations, warnings, promises, offers and suggestions; both clause orders.",
+      "Action and state verbs in the Present Simple if-clause; will/won't in the main clause (also can, may or an imperative at B1).",
+      "Everyday contexts: weather, school, travel, work, shopping, health."
+    ],
+    "forbidden": [
+      "Would and past forms in either clause (second conditional) as the tested form.",
+      "Had + past participle and would have (third conditional) as the tested form.",
+      "Zero conditional, unless, as long as and in case as the tested form.",
+      "Will inside the if-clause."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:would|wouldn't|had|hadn't|did|didn't|was|were|wasn't|weren't)(?:\\s.*)?$"
+    ]
+  },
+  "levelScope": {
+    "A2": "If + Present Simple, will/won't + base verb with common verbs; simple warnings and promises; if-clause first with a comma.",
+    "B1": "Adds the if-clause in second position, questions with What will you do if ...?, can/may or an imperative in the main clause, and negative if-clauses."
+  }
+}

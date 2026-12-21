@@ -1,0 +1,4 @@
+[
+  {"slug": "a", "parentSlug": "b", "name": "A", "nameRu": null, "sortOrder": 1},
+  {"slug": "b", "parentSlug": "a", "name": "B", "nameRu": null, "sortOrder": 2}
+]

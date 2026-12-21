@@ -1,0 +1,97 @@
+{
+  "slug": "present-perfect",
+  "description": "Connects the past with the present: life experiences, recent events with a present result, and situations that started in the past and continue now, expressed with have/has + past participle.",
+  "learningObjectives": [
+    "Form affirmative sentences, negatives (haven't / hasn't) and questions (Have you ever ...? Has she finished?) with have/has + past participle, using regular and common irregular verbs.",
+    "Choose Present Perfect for life experiences (ever, never), recent events with a present result (just, already, yet) and unfinished situations (for, since).",
+    "Use for and since correctly, and distinguish been (visited and came back) from gone (still away).",
+    "Recognise that Present Perfect is not used with finished-time expressions such as yesterday or in 2019."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + have/has + past participle (I have seen it; she has finished); has is used with he/she/it.",
+    "Past participles: regular verbs add -ed (worked, studied); irregular verbs have their own forms (go - gone, see - seen, write - written, do - done) that must be learned.",
+    "Negative: have/has + not (haven't, hasn't) + past participle; question: Have/Has + subject + past participle? (Have you finished? Has he called?).",
+    "Ever and never describe experiences (Have you ever been to Spain?); just and already go in affirmative sentences for recent events, yet goes at the end of negatives and questions.",
+    "For + a period of time (for two years); since + a starting point (since 2020, since Monday).",
+    "Been means visited and came back (She has been to Paris); gone means she is still there (She has gone to Paris).",
+    "Do not use Present Perfect with a finished time (yesterday, last week, in 2019, ago): use Past Simple instead."
+  ],
+  "examples": [
+    {
+      "text": "I have lived in this city for ten years.",
+      "note": "unfinished situation with for"
+    },
+    {
+      "text": "She has just finished her homework.",
+      "note": "recent event with just"
+    },
+    {
+      "text": "Have you ever eaten sushi?",
+      "note": "experience with ever"
+    },
+    {
+      "text": "We haven't seen that film yet.",
+      "note": "negative with yet"
+    },
+    {
+      "text": "He has worked here since 2021.",
+      "note": "since + starting point"
+    },
+    {
+      "text": "They have already gone to the airport.",
+      "note": "already; gone means not back"
+    },
+    {
+      "text": "My brother has never been to London.",
+      "note": "never with been"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I have seen him yesterday.",
+      "correct": "I saw him yesterday.",
+      "explanation": "A finished-time expression needs Past Simple."
+    },
+    {
+      "incorrect": "She has went home.",
+      "correct": "She has gone home.",
+      "explanation": "Use the past participle, not the Past Simple form."
+    },
+    {
+      "incorrect": "I am here since Monday.",
+      "correct": "I have been here since Monday.",
+      "explanation": "Situations that started in the past and continue now use Present Perfect with since."
+    },
+    {
+      "incorrect": "He have finished.",
+      "correct": "He has finished.",
+      "explanation": "Has is used with he/she/it."
+    },
+    {
+      "incorrect": "She has live here for years.",
+      "correct": "She has lived here for years.",
+      "explanation": "The verb after have/has must be a past participle."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Regular and common irregular verbs in affirmative, negative and question forms.",
+      "Experiences (ever, never), recent events (just, already, yet) and unfinished situations with for and since.",
+      "The contrast between been and gone in simple sentences."
+    ],
+    "forbidden": [
+      "Finished-time expressions (yesterday, last year, in 2019, ago) in a Present Perfect sentence.",
+      "Present Perfect Continuous (have been + verb-ing) as the tested form.",
+      "Past Simple, Present Simple and future forms as the tested form.",
+      "Modal perfect forms (should have, might have)."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:am|is|are|isn't|aren't|was|were|wasn't|weren't|do|does|don't|doesn't|did|didn't|will|won't|would|wouldn't|shall|can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|had\\s.*|hadn't)(?:\\s.*)?$",
+      "(?i)^(?:have|has)\\s+been\\s+(?!(?:sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|interesting|boring|exciting|amazing|tiring|relaxing|surprising|frightening|annoying|confusing|disappointing|shocking|worrying|challenging|rewarding|promising|charming|stunning|terrifying|embarrassing)$)\\w+ing$"
+    ]
+  },
+  "levelScope": {
+    "A2": "Affirmative, negative and question forms with very common verbs; experiences with ever and never; just, already and yet; common irregular participles (been, gone, seen, done, eaten).",
+    "B1": "Adds for and since with unfinished situations, been vs. gone, and contrast with Past Simple for finished time; the continuous form is not tested."
+  }
+}
