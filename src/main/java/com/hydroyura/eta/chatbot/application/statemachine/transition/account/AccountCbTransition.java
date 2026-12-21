@@ -12,12 +12,14 @@ public class AccountCbTransition implements Transition<Action.Callback> {
     private final CallbackDispatcher dispatcher;
 
     public AccountCbTransition(SupportCbAccountTransition support, SubscriptionsCbAccountTransition subscriptions,
-            OnboardingCbAccountTransition onboarding, BackCbAccountTransition back) {
+            OnboardingCbAccountTransition onboarding, BackCbAccountTransition back,
+            ProfileCbAccountTransition profile) {
         this.dispatcher = CallbackDispatcher.builder()
                 .exact(Callbacks.SUPPORT, CallbackDispatcher.fromTransition(support))
                 .exact(Callbacks.SUBSCRIPTIONS, CallbackDispatcher.fromTransition(subscriptions))
                 .exact(Callbacks.ONBOARDING, CallbackDispatcher.fromTransition(onboarding))
                 .exact(Callbacks.BACK, CallbackDispatcher.fromTransition(back))
+                .exact(Callbacks.PROFILE, CallbackDispatcher.fromTransition(profile))
                 .build();
     }
 

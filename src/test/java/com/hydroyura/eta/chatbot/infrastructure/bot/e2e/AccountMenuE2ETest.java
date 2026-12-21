@@ -1,8 +1,10 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
 import com.hydroyura.eta.chatbot.view.Buttons;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
+import static com.hydroyura.eta.chatbot.view.Messages.ONBOARDING_REVIEW;
 import static com.hydroyura.eta.chatbot.view.Messages.SUBSCRIPTIONS_STUB;
 import static com.hydroyura.eta.chatbot.view.Messages.SUPPORT_SENT;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,15 +42,101 @@ class AccountMenuE2ETest extends BotE2eTestBase {
     }
 
     @Test
-    void shouldShowSubscriptionsStub() {
+    void shouldShowSubscriptionsStubWithBackButtonByEditingAccountMessage() {
         register();
 
         botTester.button(Buttons.ACCOUNT);
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        int accountId = botTester.lastMessageId();
 
-        botTester.callback("account:subs");
+        botTester.reset();
+        botTester.callback(accountId, "account:subs");
+
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
-        assertThat(botTester.lastMessage().text()).isEqualTo(SUBSCRIPTIONS_STUB);
+        assertThat(botTester.messages()).isEmpty();
+        assertThat(botTester.deletes()).isEmpty();
+        assertSingleEditWithBackToProfile(accountId, SUBSCRIPTIONS_STUB);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(accountId);
+    }
+
+    @Test
+    void shouldReturnToProfileFromSubscriptionsByBackButton() {
+        register();
+        botTester.button(Buttons.ACCOUNT);
+        int accountId = botTester.lastMessageId();
+        botTester.callback(accountId, "account:subs");
+
+        botTester.reset();
+        botTester.callback(accountId, "account:profile");
+
+        assertProfileRestored(accountId);
+    }
+
+    @Test
+    void shouldReturnToProfileFromOnboardingReviewByBackButton() {
+        register();
+        botTester.button(Buttons.ACCOUNT);
+        int accountId = botTester.lastMessageId();
+
+        botTester.reset();
+        botTester.callback(accountId, "account:onboarding");
+
+        assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        assertThat(botTester.messages()).isEmpty();
+        assertSingleEditWithBackToProfile(accountId, ONBOARDING_REVIEW);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(accountId);
+        assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
+
+        botTester.reset();
+        botTester.callback(accountId, "account:profile");
+
+        assertProfileRestored(accountId);
+        assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
+    }
+
+    @Test
+    void shouldReturnToMainMenuAfterNavigatingThroughSubScreensAndBack() {
+        register();
+        botTester.button(Buttons.ACCOUNT);
+        int accountId = botTester.lastMessageId();
+        botTester.callback(accountId, "account:subs");
+        botTester.callback(accountId, "account:profile");
+        botTester.callback(accountId, "account:onboarding");
+        botTester.callback(accountId, "account:profile");
+        assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+
+        botTester.reset();
+        botTester.callback(accountId, "account:back");
+
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(botTester.deletes()).anyMatch(delete -> delete.messageId() == accountId);
+        var menu = botTester.lastMessage();
+        assertThat(menu.text()).contains("Главное меню");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
+    }
+
+    private void assertSingleEditWithBackToProfile(int accountId, String expectedText) {
+        assertThat(botTester.edits()).hasSize(1);
+        var edit = botTester.edits().get(0);
+        assertThat(edit.messageId()).isEqualTo(accountId);
+        assertThat(edit.text()).isEqualTo(expectedText);
+        assertThat(edit.buttons()).hasSize(1);
+        assertThat(edit.buttons().get(0)).hasSize(1);
+        assertThat(edit.buttons().get(0).get(0).label()).isEqualTo("🔙 Назад");
+        assertThat(edit.buttons().get(0).get(0).callbackData()).isEqualTo("account:profile");
+    }
+
+    private void assertProfileRestored(int accountId) {
+        assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        assertThat(botTester.messages()).isEmpty();
+        assertThat(botTester.deletes()).isEmpty();
+        assertThat(botTester.edits()).hasSize(1);
+        var edit = botTester.edits().get(0);
+        assertThat(edit.messageId()).isEqualTo(accountId);
+        assertThat(edit.text()).contains("Иван").contains("Учеников: 0");
+        assertThat(edit.buttons().stream().flatMap(List::stream).map(BotButton::callbackData))
+                .containsExactly("account:support", "account:subs", "account:onboarding", "account:back");
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(accountId);
     }
 
     @Test

@@ -20,8 +20,22 @@ public final class AccountView {
                 profileKeyboard());
     }
 
-    public static ActionResult subscriptionsStub() {
-        return new ActionResult.TextResponse(Messages.SUBSCRIPTIONS_STUB);
+    public static ActionResult profile(int messageId, String name, int activeStudentCount) {
+        return new ActionResult.EditMessageText(messageId,
+                Messages.ACCOUNT_PROFILE.formatted(name, activeStudentCount),
+                profileKeyboard());
+    }
+
+    public static ActionResult subscriptionsStub(int messageId) {
+        return new ActionResult.EditMessageText(messageId, Messages.SUBSCRIPTIONS_STUB, backToProfileKeyboard());
+    }
+
+    public static ActionResult onboardingReview(int messageId) {
+        return new ActionResult.EditMessageText(messageId, Messages.ONBOARDING_REVIEW, backToProfileKeyboard());
+    }
+
+    private static List<List<ActionResult.InlineButton>> backToProfileKeyboard() {
+        return List.of(List.of(button("🔙 Назад", Callbacks.PROFILE)));
     }
 
     private static List<List<ActionResult.InlineButton>> profileKeyboard() {
