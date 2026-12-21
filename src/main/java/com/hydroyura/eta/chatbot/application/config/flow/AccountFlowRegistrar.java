@@ -7,11 +7,14 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacher
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.AccountCbTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.BackCbAccountTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.OnboardingCbAccountTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.account.ProfileCbAccountTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.SubscriptionsCbAccountTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.SupportCbAccountTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.OpenSupportThread;
+import com.hydroyura.eta.student.api.student.StudentQuery;
+import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -29,14 +32,20 @@ public class AccountFlowRegistrar implements TransitionRegistrar {
 
     private final ActiveMenuSupport activeMenuSupport;
 
+    private final TeacherDirectory teacherDirectory;
+
+    private final StudentQuery studentQuery;
+
     @Override
     public void register(StateMachine stateMachine) {
         var supportCbAccount = new SupportCbAccountTransition(resolver, openSupportThread, findSupportMessages);
         var subscriptionsCbAccount = new SubscriptionsCbAccountTransition();
         var onboardingCbAccount = new OnboardingCbAccountTransition();
         var backCbAccount = new BackCbAccountTransition(activeMenuSupport);
+        var profileCbAccount = new ProfileCbAccountTransition(resolver, teacherDirectory, studentQuery);
 
         stateMachine.onCallback(ACCOUNT, Callbacks.ACCOUNT,
-                new AccountCbTransition(supportCbAccount, subscriptionsCbAccount, onboardingCbAccount, backCbAccount));
+                new AccountCbTransition(supportCbAccount, subscriptionsCbAccount, onboardingCbAccount, backCbAccount,
+                        profileCbAccount));
     }
 }

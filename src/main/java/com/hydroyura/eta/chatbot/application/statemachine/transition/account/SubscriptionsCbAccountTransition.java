@@ -10,6 +10,6 @@ public class SubscriptionsCbAccountTransition implements Transition<Action.Callb
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
-        return AccountView.subscriptionsStub();
+        return AccountView.subscriptionsStub(callback.messageId());
     }
 }

@@ -27,14 +27,23 @@ class OnboardingE2ETest extends BotE2eTestBase {
                 .anyMatch(button -> button.label().equals(Buttons.HELP)
                         && button.callbackData().equals("account:onboarding"));
 
+        int accountId = botTester.lastMessageId();
+        assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
+
         botTester.reset();
         botTester.callback("account:onboarding");
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
-        var reviewMessage = botTester.lastMessage();
-        assertThat(reviewMessage.text()).isEqualTo(ONBOARDING_REVIEW);
-        assertThat(reviewMessage.keyboard()).isEqualTo(KeyboardKind.NONE);
-        assertThat(reviewMessage.replyButtons()).isEmpty();
+        assertThat(botTester.messages()).isEmpty();
+        assertReviewEditedWithBackButton(accountId);
+        assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
+
+        botTester.reset();
+        botTester.callback("account:profile");
+
+        assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        assertThat(botTester.edits()).hasSize(1);
+        assertThat(botTester.edits().get(0).text()).contains("Иван");
         assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
     }
 
@@ -62,13 +71,26 @@ class OnboardingE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
         assertThat(botTester.lastMessage().text()).contains("Admin");
 
+        int accountId = botTester.lastMessageId();
+
         botTester.reset();
         botTester.callback("account:onboarding");
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
-        assertThat(botTester.lastMessage().text()).isEqualTo(ONBOARDING_REVIEW);
+        assertThat(botTester.messages()).isEmpty();
+        assertReviewEditedWithBackButton(accountId);
         assertThat(onboardingCompletedFor(teacherBId)).isEqualTo(onboardingBefore);
         assertThat(onboardingCompletedFor(teacherId(CHAT_ID))).isEqualTo(true);
+    }
+
+    private void assertReviewEditedWithBackButton(int accountId) {
+        assertThat(botTester.edits()).hasSize(1);
+        var edit = botTester.edits().get(0);
+        assertThat(edit.messageId()).isEqualTo(accountId);
+        assertThat(edit.text()).isEqualTo(ONBOARDING_REVIEW);
+        assertThat(edit.buttons().stream().flatMap(List::stream))
+                .extracting(BotButton::label, BotButton::callbackData)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("🔙 Назад", "account:profile"));
     }
 
     private void register(String name) {

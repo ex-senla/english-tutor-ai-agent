@@ -59,7 +59,7 @@ class ScreenButtonHandlerGuardTest {
 
     private static final String VIEW_PACKAGE = "com.hydroyura.eta.chatbot.view";
 
-    private static final int GOLDEN_FACTORIES = 69;
+    private static final int GOLDEN_FACTORIES = 71;
 
     private final StateMachine stateMachine = new StateMachineTestHarness()
             .build(new DefaultResponsesConfig().defaultResponses());
@@ -120,7 +120,7 @@ class ScreenButtonHandlerGuardTest {
                 .filter(ScreenCatalog.ScreenCase::noButtons)
                 .toList();
 
-        assertThat(noButtonsCases).as("noButtons-вариантов").hasSizeGreaterThanOrEqualTo(5);
+        assertThat(noButtonsCases).as("noButtons-вариантов").hasSizeGreaterThanOrEqualTo(4);
         var violations = buttonViolations(noButtonsCases, stateMachine);
         assertThat(violations)
                 .as("noButtons-экраны с кнопками:\n%s", String.join("\n", violations))
@@ -216,9 +216,9 @@ class ScreenButtonHandlerGuardTest {
         assertThat(staleException.get(0)).contains("GhostView#missing()");
 
         var blankReason = completenessViolations(classes, catalogKeys(),
-                Map.of("AccountView#subscriptionsStub()", "   "));
+                Map.of("AccountView#subscriptionsStub(int)", "   "));
         assertThat(blankReason).hasSize(1);
-        assertThat(blankReason.get(0)).contains("AccountView#subscriptionsStub()");
+        assertThat(blankReason.get(0)).contains("AccountView#subscriptionsStub(int)");
     }
 
     /**

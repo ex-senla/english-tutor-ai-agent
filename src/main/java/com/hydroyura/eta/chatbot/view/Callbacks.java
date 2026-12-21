@@ -137,6 +137,8 @@ public final class Callbacks {
 
     public static final String ONBOARDING = "onboarding";
 
+    public static final String PROFILE = "profile";
+
     public static final String TEACHERS = "teachers";
 
     public static final String THREADS = "threads";

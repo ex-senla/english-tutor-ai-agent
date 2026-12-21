@@ -257,6 +257,9 @@ final class ScreenCatalog {
 
                 // AccountView
                 screen("AccountView#profile(String,int)", ACCOUNT, () -> AccountView.profile("Анна", 2)),
+                screen("AccountView#profile(int,String,int)", ACCOUNT, () -> AccountView.profile(1, "Анна", 2)),
+                screen("AccountView#subscriptionsStub(int)", ACCOUNT, () -> AccountView.subscriptionsStub(1)),
+                screen("AccountView#onboardingReview(int)", ACCOUNT, () -> AccountView.onboardingReview(1)),
 
                 // SupportView
                 screen("SupportView#thread(SupportThreadHistory)", SUPPORT,
@@ -276,7 +279,6 @@ final class ScreenCatalog {
                         () -> AdminView.threadView(ScreenFixtures.threadId(), "Анна", ScreenFixtures.history())),
 
                 // фабрики без кнопок
-                ScreenCase.noButtons("AccountView#subscriptionsStub()", AccountView::subscriptionsStub),
                 ScreenCase.noButtons("ExerciseReviewView#remarkPrompt()", ExerciseReviewView::remarkPrompt),
                 ScreenCase.noButtons("WordView#manualTranslationPrompt(Callback,String,PartOfSpeech)",
                         () -> WordView.manualTranslationPrompt(ScreenFixtures.callback(), "apple",
