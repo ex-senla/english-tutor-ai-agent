@@ -50,7 +50,15 @@
 а детализируют отдельную сквозную тему):
 - [`chat-bot-state-machine.md`](chat-bot-state-machine.md) — состояния, флоу, переходы стейт-машины.
 - [`exercise-generation-flow.md`](exercise-generation-flow.md) — flow генерации упражнений.
-- [`grammar-topics-catalog.md`](grammar-topics-catalog.md) — каталог грамматических тем.
+- [`grammar-topics-catalog.md`](grammar-topics-catalog.md) — каталог грамматических тем (таксономия,
+  иерархия, формат спецификации, инструкция «как добавить тему»).
+- [`exercise-types.md`](exercise-types.md) — контракты Gap Fill / Multiple Choice и инструкция
+  «как добавить тип упражнения».
+- [`exercise-prompt-architecture.md`](exercise-prompt-architecture.md) — трёхслойные промпты (Core +
+  Type + Topic) и контекст ученика.
+- [`exercise-validation.md`](exercise-validation.md) — 10 проверок валидатора, retry и таймауты.
+- [`exercise-access-model.md`](exercise-access-model.md) — модель FREE/PREMIUM и проверка доступа.
+- [`grammar-taxonomy-research.md`](grammar-taxonomy-research.md) — исследование таксономии (источники).
 - [`topic-examples-mcp-evaluation.md`](topic-examples-mcp-evaluation.md) — оценка MCP-сервера
   примеров vs курируемые промпты (решение #57, follow-up #91).
 

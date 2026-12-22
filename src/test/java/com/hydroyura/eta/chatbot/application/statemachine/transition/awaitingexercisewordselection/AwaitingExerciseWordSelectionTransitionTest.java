@@ -36,6 +36,12 @@ import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
+import com.hydroyura.eta.exercise.application.port.LlmCompletion;
+import com.hydroyura.eta.exercise.application.usecase.GenerateExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.PersistGeneratedExercise;
+import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
@@ -63,6 +69,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -556,6 +563,41 @@ class AwaitingExerciseWordSelectionTransitionTest {
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
         inOrder.verify(generateExercise).execute(captor.capture());
         assertThat(captor.getValue().teacherId()).isEqualTo(AccessTestFixtures.TEACHER_ID);
+    }
+
+    @Test
+    void shouldConsumeGenerateQuotaOnceEvenWhenLlmRetriesInternally() {
+        // F-6: retry валидации делает 2 вызова LLM внутри use case, но квота GENERATE списывается
+        // один раз (на уровне действия в transition'е, а не на вызов провайдера).
+        var llm = mock(ExerciseLlmClient.class);
+        var invalid = ExerciseLlmFixtures.gapFillJson("She ___ to work every day.", "goes",
+                ExerciseLlmFixtures.DEFAULT_COUNT);
+        var valid = ExerciseLlmFixtures.gapFillJson("I ___ (eat) an apple.", "eat",
+                ExerciseLlmFixtures.DEFAULT_COUNT);
+        when(llm.complete(any())).thenReturn(new LlmCompletion(invalid)).thenReturn(new LlmCompletion(valid));
+
+        var generateExercise = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords,
+                TopicsHolder.CATALOG, new PersistGeneratedExercise(mock(ExerciseRepository.class)), topicAccess());
+
+        var appleId = WordInfoId.generate();
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(findWords.findByDictionaryIdAndWordIds(dictionaryId, Set.of(appleId))).thenReturn(Set.of(
+                new WordProjection(appleId, "apple", List.of("яблоко"), PartOfSpeech.NOUN, WordStatus.NEW)));
+
+        var rateLimit = allowingSupport();
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
+                AccessTestFixtures.resolver());
+        var chat = chatWithSelection(Set.of(appleId.value().toString()));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        verify(llm, times(2)).complete(any());
+        verify(rateLimit, times(1)).allowed(any(), any());
+        assertThat(result).isInstanceOf(ActionResult.TextMessages.class);
     }
 
     @Test

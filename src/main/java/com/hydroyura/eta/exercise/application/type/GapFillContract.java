@@ -40,7 +40,7 @@ public class GapFillContract implements ExerciseTypeContract {
             violations.add(Violation.of(ViolationCode.TYPE_MISMATCH, itemIndex,
                     label(itemIndex) + "gap fill items must not have options"));
         }
-        violations.addAll(checkBlank(item, itemIndex));
+        violations.addAll(ContractItemChecks.checkBlank(item, itemIndex));
         violations.addAll(checkHint(item, itemIndex));
         violations.addAll(checkAnswer(item, itemIndex));
         return violations;
@@ -49,15 +49,6 @@ public class GapFillContract implements ExerciseTypeContract {
     @Override
     public List<Violation> validateSet(List<CandidateItem> items) {
         return List.of();
-    }
-
-    private static List<Violation> checkBlank(CandidateItem item, int itemIndex) {
-        var count = count(item.sentence(), "___");
-        if (count == 1) {
-            return List.of();
-        }
-        return List.of(Violation.of(ViolationCode.BLANK_COUNT, itemIndex,
-                label(itemIndex) + "the sentence must contain exactly one \"___\" but found " + count));
     }
 
     private static List<Violation> checkHint(CandidateItem item, int itemIndex) {
@@ -118,14 +109,6 @@ public class GapFillContract implements ExerciseTypeContract {
             if (text.charAt(i) == symbol) {
                 count++;
             }
-        }
-        return count;
-    }
-
-    private static int count(String text, String symbol) {
-        var count = 0;
-        for (var from = 0; (from = text.indexOf(symbol, from)) >= 0; from += symbol.length()) {
-            count++;
         }
         return count;
     }

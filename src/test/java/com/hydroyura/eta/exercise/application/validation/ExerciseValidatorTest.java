@@ -11,8 +11,12 @@ import com.hydroyura.eta.exercise.application.type.GapFillContract;
 import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import com.hydroyura.eta.exercise.domain.topic.TopicSpecification;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * T-P4-01 / AC-V1: минимум один негатив на каждую из 10 проверок и каждый код нарушения (кроме
@@ -25,12 +29,13 @@ class ExerciseValidatorTest {
 
     private static final TopicSpecification PRESENT_SIMPLE = CATALOG.topicSpec("present-simple").orElseThrow();
 
+    private static final ExerciseGenerationProperties PROPERTIES = new ExerciseGenerationProperties();
+
     private final ExerciseValidator validator = validator();
 
     private static ExerciseValidator validator() {
-        var properties = new ExerciseGenerationProperties();
         var contracts = new ExerciseTypeContracts(List.of(new GapFillContract(), new MultipleChoiceContract()));
-        return new ExerciseValidator(contracts, properties);
+        return new ExerciseValidator(contracts, PROPERTIES);
     }
 
     private ValidationReport gapFill(List<CandidateItem> items, int count) {
@@ -51,6 +56,37 @@ class ExerciseValidatorTest {
 
     private static List<ViolationCode> codes(ValidationReport report) {
         return report.violations().stream().map(Violation::code).toList();
+    }
+
+    /** Предложение ровно из {@code contentWords} знаменательных слов (пропуск и подсказка не считаются). */
+    private static String sentenceWithWords(int contentWords) {
+        var sb = new StringBuilder("___ (go)");
+        for (var i = 0; i < contentWords - 1; i++) {
+            sb.append(" word");
+        }
+        sb.append(" home.");
+        return sb.toString();
+    }
+
+    /** Ответы-заполнители для неповторяющихся пунктов теста дублей. */
+    private static final String[] DISTINCT_ANSWERS = {"walks",
+            "runs",
+            "eats",
+            "reads",
+            "sings",
+            "writes"};
+
+    /**
+     * {@code total} пунктов с разными предложениями: ответ {@code goes} ровно {@code repeated} раз, остальные
+     * уникальны.
+     */
+    private static List<CandidateItem> itemsWithRepeatedAnswer(int total, int repeated) {
+        var items = new ArrayList<CandidateItem>();
+        for (var i = 0; i < total; i++) {
+            var answer = i < repeated ? "goes" : DISTINCT_ANSWERS[i - repeated];
+            items.add(gf("She ___ (go) to place number " + (i + 1) + ".", answer));
+        }
+        return items;
     }
 
     // ------------------------------------------------------------------ positive
@@ -231,6 +267,34 @@ class ExerciseValidatorTest {
         var report = validator.validate(ExerciseType.FILL_IN_THE_BLANK, items, PRESENT_SIMPLE, CefrLevel.A1, 1);
 
         assertThat(codes(report)).doesNotContain(ViolationCode.LEVEL_TOO_COMPLEX);
+    }
+
+    /** F-QA-1: граница лимита слов по каждому из 6 уровней CEFR (ровно лимит — ок, +1 — отказ). */
+    @ParameterizedTest
+    @EnumSource(CefrLevel.class)
+    void shouldRejectSentenceOnlyAboveCefrWordLimitForEveryLevel(CefrLevel level) {
+        var limit = PROPERTIES.maxSentenceWords(level);
+
+        var atLimit = validator.validate(ExerciseType.FILL_IN_THE_BLANK,
+                List.of(gf(sentenceWithWords(limit), "go")), PRESENT_SIMPLE, level, 1);
+        var aboveLimit = validator.validate(ExerciseType.FILL_IN_THE_BLANK,
+                List.of(gf(sentenceWithWords(limit + 1), "go")), PRESENT_SIMPLE, level, 1);
+
+        assertThat(codes(atLimit)).doesNotContain(ViolationCode.LEVEL_TOO_COMPLEX);
+        assertThat(codes(aboveLimit)).contains(ViolationCode.LEVEL_TOO_COMPLEX);
+    }
+
+    /** F-QA-2: граница дублей ответа {@code max(2, ceil(0.4·n))} при n=5/6. */
+    @ParameterizedTest
+    @ValueSource(ints = {5,
+            6})
+    void shouldRejectDuplicateAnswerOnlyAboveCeilThreshold(int total) {
+        var allowed = Math.max(2, (int) Math.ceil(0.4 * total));
+
+        assertThat(codes(gapFill(itemsWithRepeatedAnswer(total, allowed), total)))
+                .doesNotContain(ViolationCode.DUPLICATE_ANSWER);
+        assertThat(codes(gapFill(itemsWithRepeatedAnswer(total, allowed + 1), total)))
+                .contains(ViolationCode.DUPLICATE_ANSWER);
     }
 
     // ------------------------------------------------------------------ 10. ambiguity (MC)

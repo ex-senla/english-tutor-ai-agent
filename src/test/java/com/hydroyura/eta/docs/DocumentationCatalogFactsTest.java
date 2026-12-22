@@ -153,6 +153,17 @@ class DocumentationCatalogFactsTest {
         }
     }
 
+    @Test
+    void documentsShouldNotReferenceRemovedPromptAndCatalogArtifacts() {
+        for (var document : DocsUnderTest.documents()) {
+            var text = DocsUnderTest.read(document);
+            assertThat(text).as("%s must not reference removed prompt fragments", document)
+                    .doesNotContain("topics/prompts", "fill-in-blank-system", "multiple-choice-system");
+            assertThat(text).as("%s must not reference removed v1 catalog node flags", document)
+                    .doesNotContain("isActive");
+        }
+    }
+
     private static List<String> bulletSlugs(String text) {
         var result = new ArrayList<String>();
         for (var line : text.split("\n")) {

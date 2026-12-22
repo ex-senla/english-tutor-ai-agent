@@ -22,3 +22,7 @@ make reference with student.
 - [`docs/TODO.md`](TODO.md) — рабочий статус фич и инфраструктуры.
 - [`docs/mvp-scope.md`](mvp-scope.md) — граница релиза v1.0.0.
 - [`docs/chat-bot-state-machine.md`](chat-bot-state-machine.md) — стейт-машина и команды чат-бота.
+- [`docs/grammar-topics-catalog.md`](grammar-topics-catalog.md) — каталог грамматических тем (таксономия,
+  FREE/PREMIUM); [`docs/exercise-types.md`](exercise-types.md) / [`docs/exercise-prompt-architecture.md`](exercise-prompt-architecture.md)
+  / [`docs/exercise-validation.md`](exercise-validation.md) / [`docs/exercise-access-model.md`](exercise-access-model.md) —
+  типы, промпты, валидация и доступ генерации упражнений.

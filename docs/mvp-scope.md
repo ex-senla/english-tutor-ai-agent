@@ -17,6 +17,13 @@
 > «Инфраструктура»; «Architect-as-proxy D1–D11» — решения этого change. Нумерации
 > **не совпадают** с номерами GitHub issues и с «Технический долг D1–D9» из `docs/TODO.md`.
 
+> **Актуализация (issue #166, каталог v2).** Пункт «инвариант каталога тем (42/42)» из раздела 3
+> (v1-инвариант «42 активных slug → 42 непустых промпт-фрагмента») **заменён** каталогом v2
+> (`docs/grammar-topics-catalog.md`): 9 корней / 38 подразделов / 157 тем, видимость
+> `published ∧ enabled`, 12 опубликованных (2 FREE + 10 PREMIUM), методические спецификации
+> `exercise/topics/specs/<slug>.json`, fail-fast загрузчик. Модель доступа —
+> `docs/exercise-access-model.md`.
+
 ---
 
 ## 1. Граница MVP v1.0.0
@@ -76,8 +83,8 @@
 | Фича №12 — Личный кабинет учителя (#48) | функциональная | done | `👤 Личный кабинет` → профиль (имя + активные ученики), Поддержка, заглушка подписок; E2E-тест зелёный |
 | Фича №13 — Онбординг преподавателя (#38) | функциональная | done | после регистрации → единоразовый обзор + персистентный флаг `teacher.onboarding_completed`; E2E-тест зелёный |
 | Инфраструктура I1 | инфраструктура | done | все `InMemory*Repository` заменены JPA-адаптерами (`*Jpa` + `*DataRepository` + `Jpa*Repository`) — подтверждено фактом (`docs/TODO.md` I1 ✅) |
-| Инфраструктура I2 | инфраструктура | done | PostgreSQL + Flyway-миграции V1–V11 (16 таблиц), `ddl-auto: validate`, Testcontainers — подтверждено фактом (`docs/TODO.md` I2 ✅) |
-| Инфраструктура I3 | инфраструктура | done | реальные LLM-вызовы (`SpringAiExerciseGenerator`, `SpringAiTopicValidator`, `SpringAiWordTranslator`) с fallback — подтверждено фактом (`docs/TODO.md` I3 ✅) |
+| Инфраструктура I2 | инфраструктура | done | PostgreSQL + Flyway-миграции V1–V14 (16 таблиц), `ddl-auto: validate`, Testcontainers — подтверждено фактом (`docs/TODO.md` I2 ✅) |
+| Инфраструктура I3 | инфраструктура | done | реальные LLM-вызовы (`SpringAiExerciseLlmClient`, `SpringAiTopicValidator`, `SpringAiWordTranslator`) с fallback — подтверждено фактом (`docs/TODO.md` I3 ✅) |
 | Инфраструктура I4 | инфраструктура | done | `/debug` endpoint удалён вместе с `DebugController`/`SnapshotProvider` — подтверждено фактом (`docs/TODO.md` I4 ✅) |
 | Инфраструктура I5 | инфраструктура | done | E2E-тесты бота: 7 JUnit E2E-классов + Cucumber/BDD-слой (in-process конвейер) — подтверждено фактом (`docs/TODO.md` I5 ✅) |
 | Инфраструктура I8 | инфраструктура | done | оптимизация тестов: 4 контекста / 1 разделяемый Testcontainers-PostgreSQL — подтверждено фактом (`docs/TODO.md` I8 ✅) |
@@ -86,7 +93,7 @@
 | #65 — Spotless в verify | инфраструктура (сборка) | done | выполнено: ветка вмержена, `./mvnw verify` зелёный с `spotless:check` в фазе verify |
 | I6 — релизная политика + тест-пайплайн (#46) | инфраструктура | done | выполнено: тестовый деплой по `docs/release-policy.md` выполняется и зелёный |
 | Ограниченная E2E-матрица #62 | инфраструктура (тесты) | done | выполнено: минимум один проходящий E2E-сценарий на каждую из 13 фич + критические пути |
-| Инвариант каталога тем (42/42) | инфраструктура (качество) | done | 42 активных slug (`isActive`) → 42 непустых промпт-фрагмента `prompts/<slug>.txt`; сверка скриптом: 0 missing, 0 empty |
+| Инвариант каталога тем (42/42) | инфраструктура (качество) | заменён каталогом v2 (#166) | v1-инвариант «42 активных slug → 42 непустых промпт-фрагмента» заменён каталогом v2: 9/38/157 узлов, 12 опубликованных (2 FREE + 10 PREMIUM), fail-fast загрузчик и спецификации `exercise/topics/specs/<slug>.json` — см. `docs/grammar-topics-catalog.md` |
 
 ## 4. Out of scope
 
@@ -111,7 +118,7 @@
 | P1 #77 | унифицировать диспатч callback-payload — рефакторинг | #77 |
 | P1 #78 | убрать application→view в handlers — архитектурный рефакторинг | #78 |
 | P1 #79 | общение модулей только через api + политика DomainException — рефакторинг | #79 |
-| P1 #80 | сузить порт ExerciseGenerator + structured topic + fail-open ката — рефакторинг | #80 |
+| P1 #80 | сузить порт ExerciseGenerator + structured topic + fail-open ката — рефакторинг (выполнено шире в #166: порт `ExerciseLlmClient`) | #80 |
 | P1 #81 | двойное экранирование в teacher-PDF — качество вывода | #81 |
 | P1 #82 | N+1 / полные сканы в read-путях — производительность | #82 |
 | P1 #83 | лимит истории support + валидация appendMessage — качество | #83 |
@@ -238,8 +245,9 @@ release-blocking — без неё релиз некорректен/неста�
 ### 9.4. Прочие расхождения
 
 Прочих расхождений, помимо 9.5, между `AGENTS.md`, `docs/TODO.md`, `docs/roadmap.md` и
-фактическим состоянием кода **не найдено** (сверено по коду, `grammar-topics.json` +
-`prompts/`, `git log`/`git branch`).
+фактическим состоянием кода **не найдено** (сверено по коду, каталогу v2
+`grammar-topics.json` + `topics/specs/`, `git log`/`git branch`). Каталог v2 (#166) заменил
+v1-каталог и его инвариант «42/42» (см. примечание в шапке документа).
 
 ### 9.5. Flyway-миграции
 
