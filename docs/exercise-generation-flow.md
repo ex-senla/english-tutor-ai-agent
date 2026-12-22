@@ -25,11 +25,12 @@ GenerateExerciseUseCase.execute(command)
   1. TopicAccess.requireAccess(teacherId, topic)       ← доступность темы, затем тарифный план; до любых затрат
   2. FindWords.findByDictionaryIdAndWordIds(...)       ← только выбранные слова
   3. PromptTopic = тема каталога (findSelectable + topicSpec) | «своя тема» (только название)
-  4. ExerciseDraftService.generate(command, promptTopic, words)
+  4. ExerciseDraftService.generate(command, promptTopic, words)   ← validation-retry (max-attempts, D8)
         PromptAssembler.assemble(...)          → LlmRequest(system, user)       (слои Core + тип + тема, контекст)
         ExerciseLlmClient.complete(request)    → LlmCompletion(text)            (порт; SpringAiExerciseLlmClient)
-        ExerciseTypeContract.parse(text)       → List<CandidateItem>
-        ExerciseTypeContract.checkStructure    → нарушения? → ExerciseGenerationException
+        ExerciseTypeContract.parse(text)       → List<CandidateItem>            (не JSON → invalid_response, retry)
+        ExerciseValidator.validate(...)        → ValidationReport               (нарушения → validation_failed, retry)
+        ExerciseTypeContract.normalize(items)  → выравнивание позиций MC (D24)
         ExerciseTypeContract.renderContent     → ExerciseDraft(content, expectedAnswers, items)
   5. Exercise.create(...) + setContent/setExpectedAnswers/setItems
   6. PersistGeneratedExercise (повтор записи при конфликте оптимистичной блокировки, LLM не вызывается заново)
@@ -37,10 +38,11 @@ GenerateExerciseUseCase.execute(command)
 
 - Отображаемое имя темы (`ExerciseTopics.displayTopic`) в LLM **не передаётся**: в запросе — английское название
   листа каталога. Путь каталога используется только для PDF и ревью.
-- Один вызов LLM на попытку; повторные попытки при невалидном ответе и полный конвейер проверок результата
-  появятся в следующем PR серии #166 (PR-4). Квота `GENERATE` повторами не расходуется.
+- Один вызов LLM на попытку; при невалидном ответе или нарушениях валидации — повтор до `max-attempts`
+  (по умолчанию 2), в повторный запрос добавляется блок нарушений. Квота `GENERATE` повторами не расходуется.
+  Транспортный retry SDK отключён явно (`spring.ai.openai.max-retries=0`). Подробно — `docs/exercise-validation.md`.
 - Каждый вызов порта пишет `eta.llm.call`, расход токенов и транспортные ошибки; нераспознанный ответ —
-  `eta.llm.call.errors{reason=invalid_response}`.
+  `eta.llm.call.errors{reason=invalid_response}`, нарушения валидации — `eta.llm.call.errors{reason=validation_failed}`.
 
 ## Обработка ошибки генерации
 
@@ -56,7 +58,8 @@ GenerateExerciseUseCase.execute(command)
 ## Проверка ответа
 
 `CheckExerciseUseCase` находит упражнение, сравнивает ответы ученика с `expectedAnswers` после нормализации
-(регистр, пробелы), обновляет статус (`GENERATED → ANSWERED → CHECKED`) и возвращает `CheckExerciseResult`
+(регистр, пробелы, `’ → '`, раскрытие однозначных стяжений — `AnswerNormalizer`; `'s`/`'d` не раскрываются),
+обновляет статус (`GENERATED → ANSWERED → CHECKED`) и возвращает `CheckExerciseResult`
 (общий результат, по пунктам и текст обратной связи). Интерактивная страница использует тот же путь.
 
 ## Компоненты
@@ -70,7 +73,7 @@ GenerateExerciseUseCase.execute(command)
 | `ExerciseDto` | Record: `id`, `type`, `topic`, `thematicTopic`, `content`, `expectedAnswers`, `items`, `status` |
 | `ExerciseType` | Enum: `FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE` + метка, инструкция ученику, `AnswerFormat` |
 | `GenerateExerciseUseCase` | Доступ → слова → `ExerciseDraftService` → сохранение |
-| `ExerciseDraftService` | Один проход: сборка запроса → вызов LLM → разбор и проверка по контракту типа → `ExerciseDraft` |
+| `ExerciseDraftService` | Сборка запроса → вызов LLM → разбор и валидация (с retry при невалидном ответе) → `ExerciseDraft` |
 | `PromptAssembler`, `PromptResources`, `TopicSpecRenderer` | Сборка слоёв запроса (Core, тип, тема, контекст) |
 | `ExerciseLlmClient` | Исходящий порт: `complete(LlmRequest) → LlmCompletion(text)` |
 | `SpringAiExerciseLlmClient` | Адаптер порта на Spring AI `ChatClient`; метрики, usage, транспортные ошибки |
@@ -105,7 +108,7 @@ sequenceDiagram
     D->>D: PromptAssembler.assemble → LlmRequest
     D->>L: complete(request)
     L-->>D: LlmCompletion(text)
-    D->>D: parse + checkStructure → ExerciseDraft
+    D->>D: parse + validate (retry при невалидном ответе) → ExerciseDraft
     D-->>G: ExerciseDraft
     G->>R: save(exercise)
     G-->>C: ExerciseDto
