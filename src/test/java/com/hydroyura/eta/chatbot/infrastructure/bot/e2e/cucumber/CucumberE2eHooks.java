@@ -10,7 +10,7 @@ import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotTester;
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.OutgoingCallsRecorder;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.testsupport.E2eContextWitness;
 import com.hydroyura.eta.testsupport.TestDatabaseCleaner;
 import io.cucumber.java.Before;
@@ -49,7 +49,7 @@ public class CucumberE2eHooks {
     private WordTranslator wordTranslator;
 
     @Autowired
-    private ExerciseGenerator exerciseGenerator;
+    private ExerciseLlmClient exerciseLlmClient;
 
     @Autowired
     private CustomTopicValidator customTopicValidator;
@@ -74,7 +74,7 @@ public class CucumberE2eHooks {
         assertSingleApplicationContext();
         E2eContextWitness.record(applicationContext);
 
-        Mockito.reset(botInitializer, responseSender, commandMenuSender, wordTranslator, exerciseGenerator,
+        Mockito.reset(botInitializer, responseSender, commandMenuSender, wordTranslator, exerciseLlmClient,
                 customTopicValidator);
 
         new TestDatabaseCleaner(transactionManager).clean(jdbcTemplate);

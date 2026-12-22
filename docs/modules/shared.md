@@ -29,7 +29,7 @@
   контрактом: `defaultSystem` = «You are a professional English tutor AI. Respond only with
   valid JSON objects, no other text.» и ровно один `SimpleLoggerAdvisor` в `defaultAdvisors`.
 
-Потребители (`SpringAiExerciseGenerator`, `SpringAiTopicValidator` в exercise;
+Потребители (`SpringAiExerciseLlmClient`, `SpringAiTopicValidator` в exercise;
 `SpringAiWordTranslator` в dictionary) инжектят Spring AI `ChatClient` напрямую и не
 импортируют `AiConfig`.
 

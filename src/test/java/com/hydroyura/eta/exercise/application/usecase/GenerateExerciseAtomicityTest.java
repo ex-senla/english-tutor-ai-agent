@@ -2,14 +2,13 @@ package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.SeededMocksIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +30,8 @@ class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
     @Test
     void shouldPersistExerciseWithoutIncrementingWords() {
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
-        when(exerciseGenerator.generate(any(), any(), any())).thenReturn(new ExerciseDraft(
-                "content", List.of("answer"), List.of()));
+        when(exerciseLlmClient.complete(any()))
+                .thenReturn(ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, 5));
 
         var teacherId = registerTeacher.execute(new RegisterTeacherCommand(41_001L, "Teacher"));
         var command = new GenerateExerciseCommand(teacherId, ExerciseType.FILL_IN_THE_BLANK,

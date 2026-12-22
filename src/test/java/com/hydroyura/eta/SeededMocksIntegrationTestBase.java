@@ -3,7 +3,7 @@ package com.hydroyura.eta;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
 import org.springframework.test.context.TestPropertySource;
@@ -29,7 +29,7 @@ public abstract class SeededMocksIntegrationTestBase extends PostgresIntegration
     protected FindWords findWords;
 
     @MockitoBean
-    protected ExerciseGenerator exerciseGenerator;
+    protected ExerciseLlmClient exerciseLlmClient;
 
     @MockitoBean
     protected IncrementWordRepetitions incrementWordRepetitions;
@@ -39,6 +39,6 @@ public abstract class SeededMocksIntegrationTestBase extends PostgresIntegration
 
     @BeforeEach
     void resetMocks() {
-        Mockito.reset(findWords, exerciseGenerator, incrementWordRepetitions, addWordToDictionary);
+        Mockito.reset(findWords, exerciseLlmClient, incrementWordRepetitions, addWordToDictionary);
     }
 }
