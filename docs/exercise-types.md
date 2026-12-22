@@ -46,15 +46,19 @@
 до последней `}`), BOM, разбирает `items` и приводит пункты к нейтральному `CandidateItem`. Не-JSON, корень не
 объект, `items` не массив, поле не той формы — `LlmResponseFormatException`.
 
-`checkStructure` — минимальная структурная проверка (перенос прежней проверки адаптера, поведение не слабее):
+`validateItem(item, itemIndex)` и `validateSet(items)` — правила типа; общие проверки (число пунктов,
+дубликаты, длина предложений, подсказка-лемма и правила темы) выполняет `ExerciseValidator`. Структурные
+правила типа:
 
 - ответ содержит хотя бы один пункт, у каждого непустые `sentence` и `answer`;
 - Gap Fill: поля `options` нет (непустые варианты — нарушение);
 - Multiple Choice: ровно 4 непустых варианта и ответ точно совпадает с одним из них.
 
-При нарушении `ExerciseDraftService` бросает `ExerciseGenerationException` (в сообщении — тип, тема и
-пункт) и пишет метрику `eta.llm.call.errors{reason=invalid_response}`; упражнение не сохраняется. Число
-пунктов, дубликаты, длина предложений, подсказка-лемма, правила темы и повторные попытки — в следующем PR серии (#166, PR-4).
+При нарушении `ExerciseDraftService` повторяет запрос (до `eta.exercise.generation.max-attempts`, см.
+`docs/exercise-validation.md`), передавая нарушения в блок «предыдущая попытка отклонена»; после исчерпания
+попыток бросает `ExerciseGenerationException`, упражнение не сохраняется. Невалидный формат ответа
+учитывается метрикой `eta.llm.call.errors{reason=invalid_response}`, нарушения правил —
+`reason=validation_failed`.
 
 ### Текстовая сводка
 
@@ -95,7 +99,7 @@
 2. **Файл правил типа.** Создайте `src/main/resources/exercise/prompts/types/<тип>.txt` по образцу
    `gap-fill.txt`: назначение типа, правила пункта и **ровно одну строку** `Format: {JSON-пример}`. Не повторяйте
    правила Core (`core.txt`) и не упоминайте тему.
-3. **Контракт.** Реализуйте `ExerciseTypeContract` (`type()`, `promptResource()`, `parse`, `checkStructure`,
+3. **Контракт.** Реализуйте `ExerciseTypeContract` (`type()`, `promptResource()`, `parse`, `validateItem`, `validateSet`,
    при необходимости `renderContent`; общий разбор — `CandidateItemParser`) и зарегистрируйте бин
    `ExerciseTypeContract` в `ExerciseModuleConfig` — реестр подхватит его автоматически. Без контракта
    приложение не стартует.
