@@ -69,6 +69,9 @@ public class ExerciseSteps {
 
     private String addedWord;
 
+    /** Первый ожидаемый ответ ревью для сильного ассерта (задаётся каждым stub-шагом). */
+    private String stubbedFirstAnswer = "";
+
     @И("в словарь добавлено слово {string} с переводом {string}")
     public void вСловарьДобавленоСлово(String word, String translation) {
         var dictionaryId = studentQuery.getDictionaryId(new StudentId(UUID.fromString(state.getStudentId())))
@@ -85,19 +88,11 @@ public class ExerciseSteps {
     public void мокГенератораВозвращаетУпражнение() {
         when(exerciseLlmClient.complete(any(LlmRequest.class))).thenAnswer(invocation -> {
             var request = (LlmRequest) invocation.getArgument(0);
+            var slug = ExerciseLlmFixtures.topicSlug(request, topicCatalog);
+            stubbedFirstAnswer = ExerciseLlmFixtures.firstAnswerForTopic(slug);
             return new LlmCompletion(
-                    ExerciseLlmFixtures.gapFillJsonForTopic(topicSlug(request), ExerciseLlmFixtures.DEFAULT_COUNT));
+                    ExerciseLlmFixtures.gapFillJsonForTopic(slug, ExerciseLlmFixtures.DEFAULT_COUNT));
         });
-    }
-
-    /** Тема каталога из запроса (по имени листа в system-промпте); fallback — present-simple. */
-    private String topicSlug(LlmRequest request) {
-        for (var leaf : topicCatalog.visibleLeaves()) {
-            if (request.systemPrompt().contains("=== GRAMMAR TOPIC: " + leaf.name() + " ===")) {
-                return leaf.slug();
-            }
-        }
-        return "present-simple";
     }
 
     @И("мок генератора возвращает невалидный ответ, затем валидный")
@@ -106,6 +101,7 @@ public class ExerciseSteps {
                 ExerciseLlmFixtures.DEFAULT_COUNT);
         var valid = ExerciseLlmFixtures.gapFillJson("I ___ (eat) an apple.", "eat",
                 ExerciseLlmFixtures.DEFAULT_COUNT);
+        stubbedFirstAnswer = "eat";
         when(exerciseLlmClient.complete(any(LlmRequest.class)))
                 .thenReturn(new LlmCompletion(invalid))
                 .thenReturn(new LlmCompletion(valid));
@@ -202,7 +198,8 @@ public class ExerciseSteps {
 
         var review = botTester.lastMessage();
         assertThat(review.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(review.text()).contains("✅ Ответ:");
+        // Сильный ассерт: в ревью не только метка «✅ Ответ:», но и конкретный ожидаемый ответ stub'а.
+        assertThat(review.text()).contains("✅ Ответ: " + stubbedFirstAnswer);
 
         assertThat(botTester.messages()).anyMatch(message -> message.text() != null
                 && message.text().contains("Генерирую"));

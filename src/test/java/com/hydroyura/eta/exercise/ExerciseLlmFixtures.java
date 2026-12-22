@@ -4,8 +4,10 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.exercise.application.port.LlmCompletion;
+import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.exercise.application.prompt.PromptAssembler;
 import com.hydroyura.eta.exercise.application.prompt.PromptResources;
+import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.application.type.GapFillContract;
 import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
@@ -79,6 +81,20 @@ public final class ExerciseLlmFixtures {
             case FILL_IN_THE_BLANK -> gapFillJson(count);
             case MULTIPLE_CHOICE -> multipleChoiceJson(count);
         };
+    }
+
+    /**
+     * Тема каталога из собранного запроса к LLM (по имени листа в system-промпте); fallback —
+     * {@code present-simple}. Единая реализация для E2E-стабов (устраняет дубль {@code topicSlug} в
+     * {@code ExerciseSteps} и {@code TopicAccessIntegrationTest}, #166 PR-5, F-4).
+     */
+    public static String topicSlug(LlmRequest request, GrammarTopicCatalog catalog) {
+        for (var leaf : catalog.visibleLeaves()) {
+            if (request.systemPrompt().contains("=== GRAMMAR TOPIC: " + leaf.name() + " ===")) {
+                return leaf.slug();
+            }
+        }
+        return "present-simple";
     }
 
     public static LlmCompletion completion(ExerciseType type, int count) {
@@ -174,6 +190,11 @@ public final class ExerciseLlmFixtures {
                     answer));
         }
         return multipleChoiceJson(items);
+    }
+
+    /** Первый верный ответ из корпуса темы (для сильного E2E-ассерта ответа ревью). */
+    public static String firstAnswerForTopic(String slug) {
+        return topicAnswers(slug, 1).getFirst();
     }
 
     /** Первые {@code count} различных верных ответов из корпуса темы (без разделителей/скобок и ≤ 4 слов). */
