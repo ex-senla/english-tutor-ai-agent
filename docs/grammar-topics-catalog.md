@@ -343,9 +343,8 @@
    стартует (fail-fast); неполная спецификация тоже отвергается.
 6. **Обновите эталоны тестов** в том же PR: список опубликованных тем и счётчики в
    `GrammarCatalogContentTest`; корпус добавляется в `TopicSpecificationContentTest` автоматически.
-   Пока в серии #166 не слит PR-3, опубликованной теме нужен и промпт-фрагмент
-   `src/main/resources/exercise/topics/prompts/<slug>.txt` (контракт числа фрагментов —
-   `PromptFragmentsResourcesTest`).
+   Отдельный текстовый промпт для темы не нужен: спецификация рендерится в запрос единым шаблоном
+   (слой 3 трёхслойного промпта).
 7. **Проверьте:** `./mvnw test -Dtest='GrammarCatalogContentTest,TopicSpecificationContentTest,AddTopicWithoutCodeTest'`
    и полный `./mvnw verify`.
 8. **Не меняйте опубликованный slug.** Опубликованный id неизменяем; удаление или слияние опубликованного

@@ -40,10 +40,9 @@
   v1 сохранены; 12 из 24 листьев v1 сняты с публикации (остались в дереве черновиками).
 - Таксономия, иерархия, формат индекса и спецификации, перечни FREE/PREMIUM, инструкция «как добавить
   тему» и операторский запрос — в `docs/grammar-topics-catalog.md`. Состав закреплён автотестом
-  `GrammarCatalogContentTest` (plain unit, без Spring-контекста); контракт 5 курируемых
-  промпт-фрагментов — `FreeTopicPromptContractTest`; число фрагментов в `topics/prompts/` (ровно 12) —
-  `PromptFragmentsResourcesTest`. Обоснование решения по «актуальным примерам» (MCP vs курируемые
-  фрагменты) — в `docs/topic-examples-mcp-evaluation.md`.
+  `GrammarCatalogContentTest` (plain unit, без Spring-контекста); текстовых промпт-фрагментов тем
+  больше нет — слой темы строится из спецификации (`PromptLayersConsistencyTest`). Обоснование решения по
+  «актуальным примерам» (MCP vs курируемые примеры) — в `docs/topic-examples-mcp-evaluation.md`.
 
 ### API (публичные интерфейсы)
 
@@ -147,8 +146,8 @@
   извлекают usage/model из `ChatResponseMetadata` одного вызова LLM и пишут их через `shared :: llm`
   (`LlmUsageRecorder`); метрики `eta.llm.call`/`eta.llm.call.errors` (#95) не трогаются.
 - Ресурсы: `exercise/topics/grammar-topics.json` (индекс каталога), `exercise/topics/specs/<slug>.json`
-  (спецификации тем), `exercise/topics/prompts/<slug>.txt` (12 фрагментов промптов опубликованных тем —
-  устаревают, удаляются тем же PR), `exercise/prompts/core.txt` и `exercise/prompts/types/*.txt` (слои 1–2 промпта).
+  (спецификации тем — слой 3 промпта), `exercise/prompts/core.txt` и `exercise/prompts/types/*.txt`
+  (слои 1–2 промпта).
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `ExerciseJpa` (`expectedAnswers`/`items` —
   jsonb через `@JdbcTypeCode(SqlTypes.JSON)` + Jackson в `ExerciseJpaMapper`, `wordInfoIds` —
   `@ElementCollection` → `exercise_word_info`), `ExerciseDataRepository` (`JOIN FETCH wordInfoIds`) и
