@@ -1,191 +1,121 @@
 # Exercise Generation Flow
 
-> **Актуальный флоу (v2).** После выбора типа упражнения преподаватель выбирает
-> грамматическую тему: дерево каталога / 🔍 поиск / ✍️ «Своя тема» (с LLM-валидацией
-> `ValidateCustomTopic`), затем — опциональный шаг тематической темы
-> (`AWAITING_EXERCISE_THEMATIC_TOPIC`, свободный текст до 100 символов или «⏭ Пропустить»),
-> затем выбирает слова и запускает генерацию. Тема в контракте —
-> `ExerciseTopic` (`CatalogTopic(slug)` или `CustomTopic(name)`); в промпт типа вставляется
-> промпт-фрагмент темы по slug через плейсхолдер `{topicGuidance}`, а в PDF/результат
-> попадает готовая строка `GrammarTopicCatalog.displayTopic(...)` (путь каталога / «раздел» /
-> свой текст). Тематическая тема передаётся как nullable-поле `thematicTopic` в
-> `GenerateExerciseCommand`/`ExerciseDto`; при непустом значении генератор добавляет в
-> user-сообщение строку `General topic: <тематика>`, а оба PDF показывают бейдж
-> `Context: <тематика>` (при пропуске — ни строки, ни бейджа нет; имя PDF-файла строится
-> только из грамматической темы). Ниже — прежнее описание низкоуровневых компонентов
-> генерации.
+Поток генерации упражнения от выбора в боте до сохранения и PDF. Состояния чата и переходы — в
+`docs/chat-bot-state-machine.md`; модель доступа к темам — `docs/exercise-access-model.md`; типы и
+контракты — `docs/exercise-types.md`; сборка запроса к LLM — `docs/exercise-prompt-architecture.md`.
+
+## Флоу в боте
+
+После выбора типа упражнения преподаватель выбирает грамматическую тему: дерево каталога / 🔍 поиск /
+✍️ «Своя тема» (с LLM-валидацией `ValidateCustomTopic`), затем — опциональный шаг тематики
+(`AWAITING_EXERCISE_THEMATIC_TOPIC`, свободный текст до 100 символов или «⏭ Пропустить»), затем выбирает слова
+и запускает генерацию (`GenerateCbAwaitingExerciseWordSelectionTransition`). После генерации — ревью
+(`EXERCISE_REVIEW`): «✅ Одобрить» отправляет два PDF, «📝 Замечание» перегенерирует упражнение с замечанием
+(`InputAwaitingExerciseRemarkTransition`).
+
+Тема в контракте — `ExerciseTopic` (`CatalogTopic(slug)` или `CustomTopic(name)`). Тематика передаётся как
+nullable-поле `thematicTopic` в `GenerateExerciseCommand`/`ExerciseDto`; при непустом значении запрос к LLM
+содержит секцию `General topic`, а оба PDF показывают бейдж `Context: <тематика>` (имя PDF-файла строится
+только из грамматической темы).
+
+## Конвейер генерации
+
+```
+GenerateExerciseUseCase.execute(command)
+  1. TopicAccess.requireAccess(teacherId, topic)       ← доступность темы, затем тарифный план; до любых затрат
+  2. FindWords.findByDictionaryIdAndWordIds(...)       ← только выбранные слова
+  3. PromptTopic = тема каталога (findSelectable + topicSpec) | «своя тема» (только название)
+  4. ExerciseDraftService.generate(command, promptTopic, words)
+        PromptAssembler.assemble(...)          → LlmRequest(system, user)       (слои Core + тип + тема, контекст)
+        ExerciseLlmClient.complete(request)    → LlmCompletion(text)            (порт; SpringAiExerciseLlmClient)
+        ExerciseTypeContract.parse(text)       → List<CandidateItem>
+        ExerciseTypeContract.checkStructure    → нарушения? → ExerciseGenerationException
+        ExerciseTypeContract.renderContent     → ExerciseDraft(content, expectedAnswers, items)
+  5. Exercise.create(...) + setContent/setExpectedAnswers/setItems
+  6. PersistGeneratedExercise (повтор записи при конфликте оптимистичной блокировки, LLM не вызывается заново)
+```
+
+- Отображаемое имя темы (`ExerciseTopics.displayTopic`) в LLM **не передаётся**: в запросе — английское название
+  листа каталога. Путь каталога используется только для PDF и ревью.
+- Один вызов LLM на попытку; повторные попытки при невалидном ответе и полный конвейер проверок результата
+  появятся в следующем PR серии #166 (PR-4). Квота `GENERATE` повторами не расходуется.
+- Каждый вызов порта пишет `eta.llm.call`, расход токенов и транспортные ошибки; нераспознанный ответ —
+  `eta.llm.call.errors{reason=invalid_response}`.
 
 ## Обработка ошибки генерации
 
-При недоступности AI (сеть/таймаут/5xx) или невалидном/пустом ответе
-`SpringAiExerciseGenerator.generate()` бросает `ExerciseGenerationException`
-(наследник `DomainException`, причина AI — в `cause`); fallback-упражнение не создаётся,
-и `GenerateExerciseUseCase` ничего не сохраняет в БД. В chatbot флоу
-`GenerateCbAwaitingExerciseWordSelectionTransition` ловит исключение локально: сбрасывает чат
-к `STUDENT_OPTIONS` (удаляя ключи флоу генерации) и отвечает конфигурируемым сообщением
-`eta.chatbot.exercise-generation.error-message` с клавиатурой опций ученика.
+При недоступности AI (сеть/таймаут/5xx) адаптер порта бросает `ExerciseGenerationException` (наследник
+`DomainException`, причина AI — в `cause`); при невалидном или пустом ответе её бросает
+`ExerciseDraftService`. Fallback-упражнение не создаётся, `GenerateExerciseUseCase` ничего не сохраняет в БД.
+В chatbot `GenerateCbAwaitingExerciseWordSelectionTransition` ловит исключение локально: сбрасывает чат к
+`STUDENT_OPTIONS` (удаляя ключи флоу генерации) и отвечает конфигурируемым сообщением
+`eta.chatbot.exercise-generation.error-message` с клавиатурой опций ученика. Подклассы
+`TopicUnavailableException` и `TopicAccessDeniedException` обрабатываются раньше и дают сообщения «тема
+недоступна» и о платном доступе.
 
-## Полный цикл: от команды до ответа
+## Проверка ответа
 
-### Фаза 1: Генерация
+`CheckExerciseUseCase` находит упражнение, сравнивает ответы ученика с `expectedAnswers` после нормализации
+(регистр, пробелы), обновляет статус (`GENERATED → ANSWERED → CHECKED`) и возвращает `CheckExerciseResult`
+(общий результат, по пунктам и текст обратной связи). Интерактивная страница использует тот же путь.
 
-```
-Пользователь → /exercise FILL_IN_THE_BLANK Animals
-                  │
-                  ▼
-         ExerciseCmd (chatbot)
-                  │
-         ┌───────┼───────────┐
-         │       │           │
-         ▼       ▼           ▼
-   FindTeacher  StudentQuery  GenerateExercise
-         │       │
-         │   getDictionaryId()
-         │       │
-         │   DictionaryId
-         │       │
-         └───┬───┘
-             ▼
-   GenerateExerciseCommand(type, topic, dictionaryId)
-             │
-             ▼
-   GenerateExerciseUseCase
-     ├── findWords.findByDictionaryId(dictId) → Set<WordProjection>
-     ├── Exercise.create(id, type, topic, wordInfoIds)
-     ├── generator.generate(command, Set<WordData>) → ExerciseDto (content + expectedAnswer)
-     │     └── SpringAiExerciseGenerator (Spring AI, ChatClient)
-     ├── exercise.setContent(dto.content())
-     ├── exercise.setExpectedAnswer(dto.expectedAnswer())
-     └── ExerciseRepository.save(exercise)
-             │
-             ▼
-   ExerciseCmd: сохраняет exerciseId в context, возвращает "Reply with your answer:"
-```
+## Компоненты
 
-### Фаза 2: Проверка ответа
-
-```
-Пользователь → текст ответа
-                  │
-                  ▼
-         ExerciseCmd (видит exerciseId в context)
-                  │
-                  ▼
-         CheckExerciseCommand(exerciseId, userAnswer)
-                  │
-                  ▼
-         CheckExerciseUseCase
-     ├── repository.findById(exerciseId)
-     ├── exercise.markAnswered()
-     ├── нормализация + сравнение с expectedAnswer
-     ├── если правильно → exercise.markChecked()
-     ├── repository.save(exercise)
-     └── CheckExerciseResult(correct, feedback, exerciseDto)
-             │
-             ▼
-   ✅/❌ + результат
-```
-
-## Реализованные компоненты
-
-### Dictionary API
+### Exercise
 | Компонент | Назначение |
-|-----------|-----------|
-| `FindWords` | Интерфейс: `findByDictionaryId(DictionaryId) → Set<WordProjection>`, `getStats(DictionaryId) → DictionaryStats` |
-| `WordProjection` | Record: `id`, `value`, `translations`, `partOfSpeech` |
-| `DictionaryStats` | Record: `totalWords`, `newCount`, `inProgressCount`, `learnedCount` |
-| `FindWordsService` | Реализация: достаёт Dictionary из репозитория, мапит Word → WordProjection, считает статистику |
+|---|---|
+| `GenerateExercise` | API: `execute(GenerateExerciseCommand) → ExerciseDto` |
+| `CheckExercise` | API: `execute(CheckExerciseCommand) → CheckExerciseResult` |
+| `GenerateExerciseCommand` | Record: `teacherId`, `type`, `topic`, `thematicTopic`, `dictionaryId`, `cefrLevel`, `wordIds`, `remark` |
+| `ExerciseDto` | Record: `id`, `type`, `topic`, `thematicTopic`, `content`, `expectedAnswers`, `items`, `status` |
+| `ExerciseType` | Enum: `FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE` + метка, инструкция ученику, `AnswerFormat` |
+| `GenerateExerciseUseCase` | Доступ → слова → `ExerciseDraftService` → сохранение |
+| `ExerciseDraftService` | Один проход: сборка запроса → вызов LLM → разбор и проверка по контракту типа → `ExerciseDraft` |
+| `PromptAssembler`, `PromptResources`, `TopicSpecRenderer` | Сборка слоёв запроса (Core, тип, тема, контекст) |
+| `ExerciseLlmClient` | Исходящий порт: `complete(LlmRequest) → LlmCompletion(text)` |
+| `SpringAiExerciseLlmClient` | Адаптер порта на Spring AI `ChatClient`; метрики, usage, транспортные ошибки |
+| `ExerciseTypeContract`, `ExerciseTypeContracts` | Контракт типа (файл правил, разбор, структурная проверка, сводка) и реестр |
+| `ExerciseDraft` | Record: `content`, `expectedAnswers`, `items` — AI-контент без идентичности, статуса и темы |
+| `WordData` | Record: `value`, `translations`, `partOfSpeech` — слово словаря для запроса |
+| `CheckExerciseUseCase` | Проверка ответа и обновление статуса |
 
-### Exercise Module
-| Компонент | Назначение |
-|-----------|-----------|
-| `GenerateExercise` | Интерфейс в API: `execute(GenerateExerciseCommand) → ExerciseDto` |
-| `CheckExercise` | Интерфейс в API: `execute(CheckExerciseCommand) → CheckExerciseResult` |
-| `GenerateExerciseCommand` | Record: `type`, `topic`, `dictionaryId` |
-| `CheckExerciseCommand` | Record: `exerciseId`, `userAnswer` |
-| `CheckExerciseResult` | Record: `correct`, `feedback`, `exercise` |
-| `ExerciseDto` | Record: `id`, `type`, `topic`, `content`, `expectedAnswer`, `status` |
-| `ExerciseType` | Enum в `api/exercise/`: `FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE` |
-| `ExerciseStatus` | Enum: `GENERATED`, `ANSWERED`, `CHECKED` |
-| `GenerateExerciseUseCase` | Получает слова через `FindWords`, создаёт Exercise, вызывает генератор, сохраняет |
-| `CheckExerciseUseCase` | Находит Exercise, проверяет ответ, обновляет статус |
-| `ExerciseGenerator` | Порт: `generate(GenerateExerciseCommand, String displayTopic, Set<WordData>) → ExerciseDraft` |
-| `ExerciseDraft` | Record: `content`, `expectedAnswers`, `items` (черновик AI-контента без идентичности/статуса/темы) |
-| `WordData` | Record: `value`, `translations`, `partOfSpeech` (для передачи в AI) |
-| `SpringAiExerciseGenerator` | Реальный Spring AI-адаптер: системный промпт по типу + `{topicGuidance}`-фрагмент темы + словарный блок; при ошибке/невалидном ответе бросает `ExerciseGenerationException` |
+### Generator
+`GenerateExercisePdfUseCase` строит из `ExerciseDto` два PDF (лист ученика и лист ответов) через
+`ThymeleafPdfRenderer`; метка типа, инструкция и признак строки для письма берутся из `ExerciseType`.
+Подробнее — `docs/modules/generator.md`.
 
-### Chatbot
-| Компонент | Назначение |
-|-----------|-----------|
-| `ExerciseCmd` | Двухфазная команда: генерация → проверка ответа. Хранит `exerciseId` в context |
-| `CommandDispatcherConfig` | Добавлены `GenerateExercise` и `CheckExercise` |
-| `CommandDispatcherImpl` | Зарегистрирован `ExerciseCmd` |
-
-### Зависимости
-```java
-// exercise/package-info.java
-@ApplicationModule(allowedDependencies = {"dictionary :: dictionary", "dictionary :: wordInfo"})
-
-// chatbot/package-info.java
-allowedDependencies = {..., "exercise :: exercise"}
-```
-
-## Диаграмма последовательности (полный цикл)
+## Диаграмма последовательности
 
 ```mermaid
 sequenceDiagram
-    participant U as Пользователь
-    participant B as EnglishTutorBot
-    participant SVC as StateMachineAppService
-    participant CMD as ExerciseCmd
-    participant FT as FindTeacher
-    participant SQ as StudentQuery
-    participant GE as GenerateExercise
-    participant CE as CheckExercise
-    participant FW as FindWords
-    participant GEN as ExerciseGenerator (AI)
+    participant T as Преподаватель
+    participant C as chatbot (transition)
+    participant G as GenerateExerciseUseCase
+    participant A as TopicAccess
+    participant F as FindWords
+    participant D as ExerciseDraftService
+    participant L as ExerciseLlmClient (Spring AI)
+    participant R as ExerciseRepository
 
-    Note over U,GEN: Фаза 1 — Генерация
-    U->>B: /exercise FILL_IN_THE_BLANK Animals
-    B->>SVC: handle(text, chatId)
-    SVC->>CMD: execute(sm, text)
-
-    CMD->>FT: getStudentIds(chatId)
-    FT-->>CMD: Set<StudentId>
-    CMD->>CMD: берём первого студента
-    CMD->>SQ: getDictionaryId(studentId)
-    SQ-->>CMD: DictionaryId
-
-    CMD->>GE: execute(GenerateExerciseCommand(type, topic, dictId))
-    GE->>FW: findByDictionaryId(dictId)
-    FW-->>GE: Set<WordProjection>
-    GE->>GEN: generate(command, Set<WordData>)
-    GEN-->>GE: ExerciseDto (content + expectedAnswer)
-    GE-->>CMD: ExerciseDto
-
-    CMD->>CMD: ctx.put("exerciseId", id)
-    CMD-->>SVC: Result.stay(content + "\nReply with your answer:")
-    B-->>U: Exercise + "Reply with your answer:"
-
-    Note over U,GEN: Фаза 2 — Проверка
-    U->>B: ответ пользователя
-    B->>SVC: handle(answer, chatId)
-    SVC->>CMD: execute(sm, answer)
-    CMD->>CMD: ctx.get("exerciseId") → ExerciseId
-    CMD->>CE: execute(CheckExerciseCommand(id, answer))
-    CE->>CE: findById → normalize → compare → updateStatus
-    CE-->>CMD: CheckExerciseResult(correct, feedback)
-    CMD->>CMD: ctx.remove("exerciseId")
-    CMD-->>SVC: Result.stay(feedback)
-    B-->>U: ✅ Correct! / ❌ Incorrect.
+    T->>C: «Генерировать» (тип, тема, слова)
+    C->>G: execute(GenerateExerciseCommand)
+    G->>A: requireAccess(teacherId, topic)
+    G->>F: findByDictionaryIdAndWordIds
+    G->>D: generate(command, promptTopic, words)
+    D->>D: PromptAssembler.assemble → LlmRequest
+    D->>L: complete(request)
+    L-->>D: LlmCompletion(text)
+    D->>D: parse + checkStructure → ExerciseDraft
+    D-->>G: ExerciseDraft
+    G->>R: save(exercise)
+    G-->>C: ExerciseDto
+    C-->>T: ревью упражнения
 ```
 
-## Что осталось доделать
+## Зависимости модулей
 
-> Все пункты ниже закрыты в последующих итерациях (актуальное состояние — `docs/TODO.md`):
-
-1. ✅ **Spring AI интеграция** — `SpringAiExerciseGenerator` теперь делает реальный LLM-вызов (`#49`)
-2. ✅ **Фильтр слов по статусу** — выбор слов с фильтром NEW/IN_PROGRESS/LEARNED/ALL (`#29`)
-3. ✅ **Ограничить типы упражнений** — оставлены 2 типа: FILL_IN_THE_BLANK + MULTIPLE_CHOICE
-4. ✅ **Выбор студента** — inline-кнопки, выбор конкретного ученика
-5. ✅ **В IN_LESSON** — слова добавляются в активный урок и привязываются к словарю ученика (`#42`)
+```java
+// exercise/package-info.java
+@ApplicationModule(allowedDependencies = {"dictionary :: dictionary", "dictionary :: word",
+        "shared :: shared", "shared :: llm", "shared :: ai", "teacher :: teacher"})
+```

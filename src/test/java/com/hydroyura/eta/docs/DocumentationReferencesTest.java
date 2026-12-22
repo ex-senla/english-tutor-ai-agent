@@ -50,6 +50,7 @@ class DocumentationReferencesTest {
             // классы JDK и внешних библиотек
             "IllegalStateException", "ChatClient", "ChatResponseMetadata", "EnumMap", "EnumSet", "ListAppender",
             "OptimisticLockingFailureException", "DataIntegrityViolationException",
+            "DefaultChatClient", "SpringTemplateEngine", "ClassLoaderTemplateResolver", "PdfRendererBuilder",
             // классы TelegramBots API и стартера (внешняя библиотека)
             "TelegramApiException", "TelegramLongPollingBot", "TelegramBotsApi", "TelegramBotInitializer",
             "DefaultAbsSender", "BotCommandScopeChat", "SetMyCommands", "SendMessage", "ReplyKeyboardMarkup",

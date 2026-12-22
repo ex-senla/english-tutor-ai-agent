@@ -43,6 +43,10 @@ Named interface `document` (`api/document`):
 учителя (`answers`). Определяет реально использованные слова упражнения по критерию
 whole-word-совпадения значения слова в `item.sentence()` или `item.options()` (без учёта
 регистра, `Pattern.quote` + `\b`) — единый критерий с `exercise.GenerateExerciseUseCase`.
+Данные типа упражнения (метка для бейджа, инструкция ученику, признак строки для письма — по
+`ExerciseType.answerFormat()`) кладутся в модель шаблонов ключами `typeLabel`, `studentDirections`, `writeIn`:
+шаблоны `exercise.html` и `answers.html` не сравнивают имена типов, а новый тип с существующим форматом
+ответа не требует правок шаблонов (`docs/exercise-types.md`).
 Строит `ExercisePdfBundle`. Имя файла собирается детерминированно по шаблону
 `<kind>[_<topic>][_<cefr>][_<student>]_<utc-timestamp>.pdf` через `PdfFileNames` (санитизация
 не-буквенно-цифровых символов, UTC-timestamp по инъектированному `Clock`).
@@ -82,7 +86,8 @@ OpenHTMLtoPDF (`PdfRendererBuilder`) рендерят HTML в PDF; встраи�
 `@Component`, реализует порт `InteractivePageRenderer` из `exercise :: interactive`:
 рендерит HTML-страницы решения (`interactive-page`), результата (`interactive-result`) и
 служебные страницы «ссылка недействительна» (`link-invalid`) и «время истекло»
-(`time-expired`).
+(`time-expired`). Бейдж и инструкция берутся из `ExerciseType` (`ExerciseSolvePageModel.exerciseType`); тип
+поля ввода — по `AnswerFormat`: `WRITE_IN` — текстовое поле на месте `___`, `SELECT_OPTION` — radio-кнопки.
 
 ## Ресурсы
 

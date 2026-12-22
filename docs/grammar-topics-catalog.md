@@ -344,7 +344,7 @@
 6. **Обновите эталоны тестов** в том же PR: список опубликованных тем и счётчики в
    `GrammarCatalogContentTest`; корпус добавляется в `TopicSpecificationContentTest` автоматически.
    Отдельный текстовый промпт для темы не нужен: спецификация рендерится в запрос единым шаблоном
-   (слой 3 трёхслойного промпта).
+   (`docs/exercise-prompt-architecture.md`).
 7. **Проверьте:** `./mvnw test -Dtest='GrammarCatalogContentTest,TopicSpecificationContentTest,AddTopicWithoutCodeTest'`
    и полный `./mvnw verify`.
 8. **Не меняйте опубликованный slug.** Опубликованный id неизменяем; удаление или слияние опубликованного
