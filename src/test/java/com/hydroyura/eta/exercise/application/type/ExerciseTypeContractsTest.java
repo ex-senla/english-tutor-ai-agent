@@ -45,15 +45,15 @@ class ExerciseTypeContractsTest {
     void contractsShouldDifferInRulesNotJustInTheOptionsField() {
         var gapFill = new GapFillContract();
         var multipleChoice = new MultipleChoiceContract();
-        var gapFillItems = List.of(new CandidateItem("She ___ (go) to work.", List.of(), "goes"));
-        var multipleChoiceItems = List.of(
-                new CandidateItem("She ___ to work.", List.of("go", "goes", "going", "gone"), "goes"));
+        var gapFillItem = new CandidateItem("She ___ (go) to work.", List.of(), "goes");
+        var multipleChoiceItem = new CandidateItem("She ___ to work.", List.of("go", "goes", "going", "gone"),
+                "goes");
 
         // AC-T2: каждый контракт принимает свой образец и отвергает образец другого типа
-        assertThat(gapFill.checkStructure(gapFillItems)).isEmpty();
-        assertThat(multipleChoice.checkStructure(multipleChoiceItems)).isEmpty();
-        assertThat(multipleChoice.checkStructure(gapFillItems)).isNotEmpty();
-        assertThat(gapFill.checkStructure(multipleChoiceItems)).isNotEmpty();
+        assertThat(gapFill.validateItem(gapFillItem, 0)).isEmpty();
+        assertThat(multipleChoice.validateItem(multipleChoiceItem, 0)).isEmpty();
+        assertThat(multipleChoice.validateItem(gapFillItem, 0)).isNotEmpty();
+        assertThat(gapFill.validateItem(multipleChoiceItem, 0)).isNotEmpty();
         assertThat(gapFill.promptResource()).isNotEqualTo(multipleChoice.promptResource());
     }
 }

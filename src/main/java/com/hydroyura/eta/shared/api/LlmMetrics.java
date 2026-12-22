@@ -33,6 +33,8 @@ public final class LlmMetrics {
 
     public static final String REASON_INVALID_RESPONSE = "invalid_response";
 
+    public static final String REASON_VALIDATION_FAILED = "validation_failed";
+
     private LlmMetrics() {
     }
 }
