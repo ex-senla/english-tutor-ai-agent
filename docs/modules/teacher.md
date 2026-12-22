@@ -14,6 +14,32 @@
   Мутатора флага `admin` нет — назначение роли только SQL; `onboardingCompleted` меняется только
   доменным методом `completeOnboarding()`.
 
+### Тарифный план (`subscription_plan`, issue #166, PR-2)
+- `SubscriptionPlan` (`teacher.api.teacher`): `FREE` | `PREMIUM`; `parse(String)` — неизвестное, пустое и
+  `null` значение даёт `FREE` с WARN (в журнал пишется только значение колонки, без персональных данных).
+- Хранение — колонка `teacher.subscription_plan VARCHAR(16) NOT NULL DEFAULT 'FREE'` (Flyway
+  `V14__teacher_subscription_plan.sql`, без CHECK: новый план не требует DDL). Агрегат `Teacher` **не
+  меняется**: в `TeacherJpa` колонка — `String subscriptionPlan` с
+  `@Column(insertable = false, updatable = false)`, `TeacherJpaMapper.sync` её не пишет (как `admin`), поэтому
+  ручная выдача `PREMIUM` SQL не откатывается ни одним последующим `save` агрегата (`completeOnboarding`,
+  `addStudent`, …). Строка, а не `@Enumerated`: неизвестное значение (`'PRO'`) не ломает загрузку агрегата.
+- `FindSubscriptionPlanService` читает лёгкую проекцию `TeacherPlanRow(id, admin, subscriptionPlan)`
+  (`TeacherRepository.findSubscription` → `TeacherSubscription.effectivePlan()`): один запрос, не зависит
+  от числа учеников; смена плана действует без перезапуска.
+- Выдача `PREMIUM` вручную (до монетизации #110, админ-команды в боте нет):
+
+```sql
+-- один преподаватель
+UPDATE teacher SET subscription_plan = 'PREMIUM' WHERE id = '<uuid преподавателя>';
+-- по Telegram chatId
+UPDATE teacher SET subscription_plan = 'PREMIUM'
+WHERE id = (SELECT teacher_id FROM teacher_identifier
+            WHERE identifier_type = 'TELEGRAM' AND identifier_value = '<chatId>');
+-- вернуть бесплатный план
+UPDATE teacher SET subscription_plan = 'FREE' WHERE id = '<uuid преподавателя>';
+```
+  Администратор (`admin = TRUE`) получает эффективный план `PREMIUM` независимо от колонки.
+
 ### Identifiers (Value Object)
 - Key-value хранилище идентификаторов преподавателя: `Map<IdentifierType, Object>`.
 - Используется для связи Telegram chatId ↔ Teacher.
@@ -30,6 +56,7 @@
 | `CompleteOnboarding` | `void execute(TeacherId)` |
 | `CreateStudentWithDictionary` | `StudentId execute(CreateStudentWithDictionaryCommand)` |
 | `FindTeacher` | `findByTelegramChatId(Long) → Optional<TeacherId>`<br>`getStudentIds(Long chatId) → Set<StudentId>` |
+| `FindSubscriptionPlan` | `SubscriptionPlan execute(TeacherId)` — эффективный тарифный план (admin ⇒ `PREMIUM`), один SQL-запрос; `TeacherNotFoundException` |
 | `TeacherDirectory` | `findById(TeacherId)`, `findAll()`, `findByIds(Set<TeacherId>)`, `findTelegramChatId(TeacherId)`, `findAllTelegramChats()`, `getStudentIds(TeacherId)` — лёгкие read-проекции без загрузки коллекций (без N+1) |
 
 `FindTeacher.getStudentIds(chatId)` и `findByTelegramChatId(chatId)` разрешают `TeacherId` скалярным
@@ -77,11 +104,12 @@ long chatId, boolean admin)>` — все строки `teacher_identifier` с `i
 | `CompleteOnboarding` | ✅ |
 | `CreateStudentWithDictionary` | ✅ |
 | `FindTeacherService` | ✅ |
+| `FindSubscriptionPlanService` | ✅ |
 
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {
-    "dictionary :: dictionary", "dictionary :: wordInfo", "student :: student", "student :: lesson"
+    "dictionary :: dictionary", "dictionary :: word", "student :: student", "student :: lesson", "shared :: shared"
 })
 ```
 

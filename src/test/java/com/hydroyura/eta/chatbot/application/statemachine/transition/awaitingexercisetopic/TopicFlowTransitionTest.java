@@ -1,5 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic;
 
+import com.hydroyura.eta.chatbot.application.statemachine.transition.AccessTestFixtures;
+import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisethematictopic.InputAwaitingExerciseThematicTopicTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopicconfirm.TopicCatalogCbAwaitingExerciseTopicConfirmTransition;
@@ -74,10 +76,11 @@ class TopicFlowTransitionTest {
                 new WordProjection(inProgressId, "travel", List.of("путешествовать"), PartOfSpeech.VERB,
                         WordStatus.IN_PROGRESS)));
 
-        support = new TopicFlowSupport(studentQuery, findWords,
-                new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json"),
+        var catalog = new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json");
+        support = new TopicFlowSupport(studentQuery, findWords, catalog,
                 new ChatbotPaginationProperties(),
-                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()),
+                AccessTestFixtures.access(SubscriptionPlan.PREMIUM, catalog), AccessTestFixtures.resolver());
     }
 
     @Test
@@ -679,7 +682,8 @@ class TopicFlowTransitionTest {
         var studentQuery = mock(StudentQuery.class);
         var findWords = mock(FindWords.class);
         return new TopicFlowSupport(studentQuery, findWords, catalog, new ChatbotPaginationProperties(),
-                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()),
+                AccessTestFixtures.access(SubscriptionPlan.PREMIUM, catalog), AccessTestFixtures.resolver());
     }
 
     private static List<ActionResult.InlineButton> allButtons(ActionResult result) {

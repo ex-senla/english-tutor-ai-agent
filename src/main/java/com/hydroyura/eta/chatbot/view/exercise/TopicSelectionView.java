@@ -4,9 +4,11 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.util.ViewUtils;
+import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_CONFIRM;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_INVALID;
@@ -23,25 +25,51 @@ public final class TopicSelectionView {
     private TopicSelectionView() {
     }
 
-    public record TopicButton(String slug, String label) {
+    /**
+     * Кнопка результата поиска.
+     *
+     * @param tier уровень доступа темы (для отметки 💎, если он недоступен преподавателю)
+     */
+    public record TopicButton(String slug, String label, AccessTier tier) {
+    }
+
+    /**
+     * Доступ преподавателя для отметок 💎: платные листья и кнопка «Своя тема» помечаются, если их tier
+     * не входит в доступные. Разделы не помечаются никогда.
+     *
+     * @param availableTiers  tier, доступные плану преподавателя
+     * @param customTopicTier tier «Своей темы»
+     */
+    public record AccessMarks(Set<AccessTier> availableTiers, AccessTier customTopicTier) {
+
+        /** Без отметок (всё доступно). */
+        public static final AccessMarks NONE = new AccessMarks(Set.of(AccessTier.values()), AccessTier.FREE);
+
+        public AccessMarks {
+            availableTiers = Set.copyOf(availableTiers);
+        }
+
+        boolean locked(AccessTier tier) {
+            return tier != null && !availableTiers.contains(tier);
+        }
     }
 
     public static ActionResult tree(int messageId, String title, List<TopicView> nodes, int page, int totalPages,
-            String currentSlug, String parentSlug) {
+            String currentSlug, String parentSlug, AccessMarks marks) {
         return new ActionResult.EditMessageText(messageId, title, treeKeyboard(nodes, page, totalPages, currentSlug,
-                parentSlug));
+                parentSlug, marks));
     }
 
     public static ActionResult searchResults(int messageId, List<TopicButton> results, int page, int totalPages,
-            String backSlug) {
+            String backSlug, AccessMarks marks) {
         return new ActionResult.EditMessageText(messageId, TOPIC_SEARCH_RESULTS,
-                searchKeyboard(results, page, totalPages, backSlug));
+                searchKeyboard(results, page, totalPages, backSlug, marks));
     }
 
     public static ActionResult searchResultsFresh(List<TopicButton> results, int page, int totalPages,
-            String backSlug) {
+            String backSlug, AccessMarks marks) {
         return new ActionResult.TextWithInlineKeyboard(TOPIC_SEARCH_RESULTS,
-                searchKeyboard(results, page, totalPages, backSlug));
+                searchKeyboard(results, page, totalPages, backSlug, marks));
     }
 
     public static ActionResult searchPrompt(int messageId, String backSlug) {
@@ -115,17 +143,21 @@ public final class TopicSelectionView {
     }
 
     private static List<List<ActionResult.InlineButton>> treeKeyboard(List<TopicView> nodes, int page, int totalPages,
-            String currentSlug, String parentSlug) {
+            String currentSlug, String parentSlug, AccessMarks marks) {
         var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
 
+        var selfLabel = marks.locked(marks.customTopicTier()) ? Buttons.premiumMarked(Buttons.SELF_TOPIC)
+                : Buttons.SELF_TOPIC;
         keyboard.add(List.of(
                 new ActionResult.InlineButton(Buttons.SEARCH, createCallbackData(Callbacks.TOPIC_SEARCH)),
-                new ActionResult.InlineButton(Buttons.SELF_TOPIC, createCallbackData(Callbacks.TOPIC_SELF))));
+                new ActionResult.InlineButton(selfLabel, createCallbackData(Callbacks.TOPIC_SELF))));
 
         for (var node : nodes) {
             var prefix = node.leaf() ? Callbacks.TOPIC : Callbacks.TOPIC_NAV;
+            var label = node.leaf() && marks.locked(node.accessTier()) ? Buttons.premiumMarked(node.name())
+                    : node.name();
             keyboard.add(List.of(new ActionResult.InlineButton(
-                    ViewUtils.truncateButtonLabel(node.name()),
+                    ViewUtils.truncateButtonLabel(label),
                     createCallbackData(prefix, node.slug()))));
         }
 
@@ -138,11 +170,12 @@ public final class TopicSelectionView {
     }
 
     private static List<List<ActionResult.InlineButton>> searchKeyboard(List<TopicButton> results, int page,
-            int totalPages, String backSlug) {
+            int totalPages, String backSlug, AccessMarks marks) {
         var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
         for (var result : results) {
+            var label = marks.locked(result.tier()) ? Buttons.premiumMarked(result.label()) : result.label();
             keyboard.add(List.of(new ActionResult.InlineButton(
-                    ViewUtils.truncateButtonLabel(result.label()),
+                    ViewUtils.truncateButtonLabel(label),
                     createCallbackData(Callbacks.TOPIC, result.slug()))));
         }
         keyboard.add(List.of(searchBackButton(backSlug)));

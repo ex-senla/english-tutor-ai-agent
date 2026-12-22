@@ -48,6 +48,14 @@ public final class Buttons {
 
     public static final String SELF_TOPIC = "✍️ Своя тема";
 
+    /** Отметка платной темы/кнопки, недоступной по тарифу преподавателя (design D11, Q9). */
+    public static final String PREMIUM_MARK = "💎";
+
+    /** Подпись с отметкой {@link #PREMIUM_MARK} в начале (при усечении подписи отметка сохраняется). */
+    public static String premiumMarked(String label) {
+        return PREMIUM_MARK + " " + label;
+    }
+
     public static final String TOPIC_CONFIRM_USE = "✓ Использовать";
 
     public static final String TOPIC_CONFIRM_REENTER = "✍️ Ввести заново";
@@ -93,6 +101,9 @@ public final class Buttons {
     public static final String CURRENT_LEVEL_MARK = "\u2713 ";
 
     public static final String ACCOUNT = "👤 Личный кабинет";
+
+    /** Инлайн-кнопка «Подписки» в личном кабинете. */
+    public static final String SUBSCRIPTIONS = "💳 Подписки";
 
     public static final String HELP = "📖 Справка";
 

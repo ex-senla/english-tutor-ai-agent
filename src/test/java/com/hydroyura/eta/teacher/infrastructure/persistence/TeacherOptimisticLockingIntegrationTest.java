@@ -48,6 +48,22 @@ class TeacherOptimisticLockingIntegrationTest extends PostgresIntegrationTestBas
     }
 
     @Test
+    void manualPlanUpdateShouldNotBumpVersionOrCauseConflictAndShouldSurviveSave() {
+        var teacher = teacher();
+        repository.save(teacher);
+        var before = version(teacher.getId());
+        var loaded = repository.findById(teacher.getId()).orElseThrow();
+
+        jdbcTemplate.update("UPDATE teacher SET subscription_plan = 'PREMIUM' WHERE id = ?", teacher.getId().value());
+        loaded.completeOnboarding();
+        repository.save(loaded);
+
+        assertThat(version(teacher.getId())).isEqualTo(before + 1);
+        assertThat(jdbcTemplate.queryForObject("SELECT subscription_plan FROM teacher WHERE id = ?", String.class,
+                teacher.getId().value())).isEqualTo("PREMIUM");
+    }
+
+    @Test
     void concurrentModificationShouldBeDetectedAsOptimisticLockingFailure() {
         var teacher = teacher();
         repository.save(teacher);

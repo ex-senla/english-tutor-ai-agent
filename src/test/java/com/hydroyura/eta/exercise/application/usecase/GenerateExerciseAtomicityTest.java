@@ -7,6 +7,8 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
+import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
+import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -23,13 +25,17 @@ class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
     @Autowired
     private GenerateExercise generateExercise;
 
+    @Autowired
+    private RegisterTeacher registerTeacher;
+
     @Test
     void shouldPersistExerciseWithoutIncrementingWords() {
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
         when(exerciseGenerator.generate(any(), any(), any())).thenReturn(new ExerciseDraft(
                 "content", List.of("answer"), List.of()));
 
-        var command = new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
+        var teacherId = registerTeacher.execute(new RegisterTeacherCommand(41_001L, "Teacher"));
+        var command = new GenerateExerciseCommand(teacherId, ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, DictionaryId.generate(), "A2", Set.of());
 
         generateExercise.execute(command);

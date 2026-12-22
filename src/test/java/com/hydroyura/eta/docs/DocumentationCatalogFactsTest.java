@@ -28,6 +28,8 @@ class DocumentationCatalogFactsTest {
 
     private static final String MCP_DOC = "docs/topic-examples-mcp-evaluation.md";
 
+    private static final String ACCESS_MODEL_DOC = "docs/exercise-access-model.md";
+
     private static final Pattern TREE_LINE = Pattern.compile("^\\s*- .*\\(`([a-z0-9-]+)`\\)\\s*$");
 
     private static final Pattern BULLET_SLUG = Pattern.compile("^- `([a-z0-9-]+)`\\s*$");
@@ -101,6 +103,20 @@ class DocumentationCatalogFactsTest {
     @Test
     void catalogDocShouldListFreeAndPremiumTopicsOfCatalog() {
         var section = section(DocsUnderTest.read(CATALOG_DOC), "## 4. Доступность FREE / PREMIUM");
+        var premiumMarker = section.indexOf("**PREMIUM");
+        assertThat(premiumMarker).isPositive();
+
+        var free = bulletSlugs(section.substring(0, premiumMarker));
+        var premium = bulletSlugs(section.substring(premiumMarker));
+
+        assertThat(free).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.FREE)).hasSize(2);
+        assertThat(premium).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.PREMIUM)).hasSize(10);
+    }
+
+    @Test
+    void accessModelDocShouldListFreeAndPremiumTopicsOfCatalog() {
+        var text = DocsUnderTest.read(ACCESS_MODEL_DOC);
+        var section = section(text, "## 2. Правило");
         var premiumMarker = section.indexOf("**PREMIUM");
         assertThat(premiumMarker).isPositive();
 

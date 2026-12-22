@@ -386,11 +386,34 @@ Spring-бины; регистрируемые под несколькими кл
   сообщения) → навигация внутрь раздела; лист → шаг тематики. Количество переходов `StateMachine`
   не меняется.
 - **Устаревший `EXERCISE_TOPIC`.** `GenerateCbAwaitingExerciseWordSelectionTransition` и
-  `InputAwaitingExerciseRemarkTransition` до `rateLimitSupport.allowed` проверяют сохранённую тему
-  (`ExerciseTopicAvailability`) и перехватывают `TopicUnavailableException` раньше
+  `InputAwaitingExerciseRemarkTransition` до `rateLimitSupport.allowed` вызывают
+  `TopicAccess.requireAccess` (через `ExerciseTopicAvailability.reject`: доступность темы → план) и
+  перехватывают `TopicUnavailableException` и `TopicAccessDeniedException` раньше
   `ExerciseGenerationException`: пользователь видит `Messages.TOPIC_UNAVAILABLE` («Эта тема больше
-  недоступна. Выберите другую тему из списка.»), чат сбрасывается в `STUDENT_OPTIONS`, квота `generate`
-  не списывается.
+  недоступна. Выберите другую тему из списка.») либо `Messages.PREMIUM_REQUIRED`, чат сбрасывается в
+  `STUDENT_OPTIONS`, квота `generate` не списывается. Те же исключения из use case (гонка) обрабатываются
+  так же, а не общим `error-message`.
+
+### Доступ FREE/PREMIUM в потоке выбора темы (issue #166, PR-2)
+
+Решение о доступе принимает модуль `exercise` (`TopicAccess`, см. `docs/exercise-access-model.md`);
+chatbot только отображает результат и ловит ошибки. `TopicFlowSupport` получил зависимости `TopicAccess` и
+`ChatTeacherResolver`.
+
+- **Отметки 💎.** `TopicFlowSupport.accessMarks(chat)` — один вызов `availableTiers` (и один резолв учителя) на
+  рендер дерева/поиска; `TopicSelectionView.AccessMarks(availableTiers, customTopicTier)` помечает префиксом
+  `Buttons.PREMIUM_MARK` («💎 ») платные **листья** (`TopicView.accessTier`/`TopicButton.tier`) и кнопку
+  «✍️ Своя тема», если их tier недоступен плану; разделы не помечаются. Метка стоит в начале подписи, поэтому
+  `ViewUtils.truncateButtonLabel` (лимит 64 байта) сохраняет значок при усечении длинного пути в поиске.
+  Payload `topic:<slug>` не меняется.
+- **Отказ на шаге темы.** `selectCatalogTopic` (`topic:`, `topiccatalog:`) после проверки видимости вызывает
+  `requireAccess`: платная тема без доступа → `TextResponse(Messages.PREMIUM_REQUIRED)`; «✍️ Своя тема»
+  (`TopicFlowSupport.enterSelf`, `Callbacks.TOPIC_SELF`) — тот же отказ; состояние и контекст чата не
+  меняются, режим ввода и LLM-валидация «своей темы» не запускаются, меню дерева остаётся на экране.
+  Сообщение — только текст, **без новой кнопки**: новых переходов нет, число переходов `StateMachine` = 236.
+- **Генерация и регенерация.** `GenerateExerciseCommand` получает `teacherId` из `ChatTeacherResolver`;
+  `requireAccess` выполняется до списания квоты (порядок `requireAccess → allowed → execute`).
+- **Тексты.** `Messages.PREMIUM_REQUIRED` и значок `Buttons.PREMIUM_MARK` — в слое представления.
 
 ### Экран поиска темы (issue #141)
 
@@ -775,7 +798,7 @@ Spring-бины; регистрируемые под несколькими кл
 `TranslationCbAwaitingTranslationChoiceTransition`, `InputAwaitingManualTranslationTransition`,
 `LessonWordSupport`), флоу темы (`awaitingexercisetopic/*`, `awaitingcustomtopic/*`,
 `awaitingexercisetopicconfirm/*`, `awaitingexercisethematictopic/*`), поиска (`studentsearch`), отмены (`cancel`, `StateMachineCancelTest`),
-`LevelCbAwaitingStudentLevelTransition`, `BackCb`/`LevelCb` из `awaitingstudentlevelchange`,
+`LevelCbAwaitingStudentLevelTransition`, `BackCbAwaitingStudentLevelChangeTransition`/`LevelCbAwaitingStudentLevelChangeTransition`,
 `SendMessageConverterTest`, `BotCommandsTest`, `WordViewTest`, `TopicFlowTransitionTest`,
 `StartCmdTransitionTest`, `ActiveLessonSupportTest`, `FinishLessonTransitionTest`,
 `LessonCbTransitionTest`, `MenuViewTest`, `LessonViewTest`, контекстные команды #129:
@@ -919,7 +942,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   (включая `CommandMenuSender`) →
   очистка таблиц через `TestDatabaseCleaner` → свежий `OutgoingCallsRecorder`/`BotTester` с chatId `777L`,
   ассерт непересоздания контекста + кросс-движковый `E2eContextWitness.record`)
-- 4 русских `.feature`-сценария (AC-1…AC-5): регистрация, добавление ученика, урок + слово,
+- 4 русских `*.feature`-сценария (AC-1…AC-5): регистрация, добавление ученика, урок + слово,
   генерация упражнения; step definitions делегируют `BotTester`/`BotDbInspector` и не дублируют логику
   прогона/ассертов; LLM-моки конфигурируются внутри сценариев
 
@@ -945,7 +968,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 
 ## Известные долги
 - Полный редизайн диалога по целевому сценарию #7 — post-MVP follow-up; baseline зафиксирован в
-  `openspec/changes/2026-12-06-7-ux-baseline/design.md` (раздел «Baseline»), главное меню уже
+  `openspec/changes/archive/2026-12-06-7-ux-baseline/design.md` (раздел «Baseline»), главное меню уже
   переведено на нативное Telegram-меню команд.
 - Поиск имени ученика: batch-загрузка активных учеников (`findAllActiveByIds`) + фильтрация в Java
 - Контекст чата остаётся stringly-typed: `Map<String, Object>` + касты, несмотря на `ContextKey`

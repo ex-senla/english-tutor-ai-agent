@@ -24,7 +24,11 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.AccessTier;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.AccessTestFixtures;
+import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
@@ -201,7 +205,7 @@ class ExerciseReviewTransitionTest {
 
         var chat = reviewChat();
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false), topics());
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -230,7 +234,7 @@ class ExerciseReviewTransitionTest {
         when(findExercise.findById(previousId)).thenReturn(Optional.of(exercise()));
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false), topics());
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -255,7 +259,7 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false), topics());
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -282,7 +286,7 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(true), topics());
+                allowingSupport(), optionsSupport(true), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -306,7 +310,8 @@ class ExerciseReviewTransitionTest {
         chat.put(EXERCISE_TOPIC, new CatalogTopic(slug));
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, mock(ExerciseWordSelectionSupport.class),
-                findExercise, properties, rateLimit, optionsSupport(false), topics());
+                findExercise, properties, rateLimit, optionsSupport(false), topicAccess(), AccessTestFixtures
+                        .resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -331,7 +336,7 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false), topics());
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
 
@@ -341,8 +346,80 @@ class ExerciseReviewTransitionTest {
         assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TOPIC.getValue(), EXERCISE_ID.getValue());
     }
 
-    private static ExerciseTopics topics() {
-        return TopicsHolder.CATALOG;
+    @Test
+    void remarkInputShouldShowPremiumRequiredBeforeRateLimitWhenTopicIsPaidAndPlanIsFree() {
+        var generate = mock(GenerateExercise.class);
+        var rateLimit = mock(LlmRateLimitSupport.class);
+        var chat = reviewChat();
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-continuous"));
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, mock(ExerciseWordSelectionSupport.class),
+                mock(FindExercise.class), new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport(false),
+                topicAccess(SubscriptionPlan.FREE), AccessTestFixtures.resolver());
+
+        var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.PREMIUM_REQUIRED));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TOPIC.getValue(), EXERCISE_ID.getValue());
+        verifyNoInteractions(rateLimit, generate);
+    }
+
+    @Test
+    void remarkInputShouldShowPremiumRequiredInsteadOfErrorMessageWhenUseCaseDeniesAccess() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        properties.setErrorMessage("ошибка генерации");
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        when(generate.execute(any()))
+                .thenThrow(new TopicAccessDeniedException("present-continuous", AccessTier.PREMIUM));
+        var chat = reviewChat();
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, mock(FindExercise.class),
+                properties, allowingSupport(), optionsSupport(false), topicAccess(),
+                AccessTestFixtures.resolver());
+
+        var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                inline -> assertThat(inline.text()).isEqualTo(Messages.PREMIUM_REQUIRED));
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKeys(EXERCISE_TOPIC.getValue(), EXERCISE_ID.getValue());
+    }
+
+    @Test
+    void remarkInputShouldCheckAccessThenQuotaThenGenerateWithTeacherInCommand() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var rateLimit = allowingSupport();
+        var access = mock(TopicAccess.class);
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        when(generate.execute(any())).thenReturn(exercise());
+        var chat = reviewChat();
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, mock(FindExercise.class),
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport(false), access,
+                AccessTestFixtures.resolver());
+
+        transition.transit(chat, new Action.Input("сделай про путешествия"));
+
+        var inOrder = org.mockito.Mockito.inOrder(access, rateLimit, generate);
+        inOrder.verify(access).requireAccess(AccessTestFixtures.TEACHER_ID, new CatalogTopic("present-simple"));
+        inOrder.verify(rateLimit).allowed(any(), any());
+        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        inOrder.verify(generate).execute(captor.capture());
+        assertThat(captor.getValue().teacherId()).isEqualTo(AccessTestFixtures.TEACHER_ID);
+    }
+
+    private static TopicAccess topicAccess() {
+        return topicAccess(SubscriptionPlan.PREMIUM);
+    }
+
+    private static TopicAccess topicAccess(SubscriptionPlan plan) {
+        return AccessTestFixtures.access(plan, TopicsHolder.CATALOG);
     }
 
     private static final class TopicsHolder {

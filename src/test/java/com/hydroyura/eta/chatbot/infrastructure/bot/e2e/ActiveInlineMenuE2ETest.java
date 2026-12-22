@@ -1023,6 +1023,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     @Test
     void emptyCustomTopicInputShouldReplacePrompt() {
         String studentId = registerAndAddStudent(АННА);
+        // «Своя тема» закрыта для FREE (по умолчанию): тест режима ввода идёт под PREMIUM-учителем
+        grantPremium();
         botTester.reset();
         botTester.command("/list");
         botTester.callback("student:" + studentId);
@@ -1155,8 +1157,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         // каталог v2: поиск возвращает только листья (разделы вроде «Present» не ищутся)
         assertThat(flattenLabels(results.inlineButtons()))
                 .contains("Tenses and Aspects › Present › Present Simple",
-                        "Tenses and Aspects › Present › Present Continuous",
-                        "Tenses and Aspects › Present › Present Perfect Simple")
+                        "💎 Tenses and Aspects › Present › Present Continuous",
+                        "💎 Tenses and Aspects › Present › Present Perfect Simple")
                 .doesNotContain("Tenses and Aspects › Present");
         assertThat(flattenCallbacks(results.inlineButtons()))
                 .contains("topic:present-simple", "topic:present-continuous", "topic:present-perfect")
@@ -1179,7 +1181,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         var edit = lastEdit();
         assertThat(edit.messageId()).isEqualTo(resultsId);
         assertThat(edit.text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
-        assertThat(flattenLabels(edit.buttons())).contains("Present Simple", "Present Continuous", "🔙 Назад");
+        assertThat(flattenLabels(edit.buttons())).contains("Present Simple", "💎 Present Continuous", "🔙 Назад");
         assertThat(flattenCallbacks(edit.buttons()))
                 .contains("topic:present-simple", "topic:present-continuous",
                         "topicnav:tenses-and-aspects");
@@ -1202,7 +1204,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
         // каталог v2: из 9 корней видны только 5 (остальные содержат лишь заготовки)
         var root = lastEdit();
-        assertThat(flattenLabels(root.buttons())).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC,
+        // FREE-учитель (план по умолчанию): «Своя тема» помечена 💎, разделы без отметок
+        assertThat(flattenLabels(root.buttons())).containsExactly(Buttons.SEARCH, "💎 " + Buttons.SELF_TOPIC,
                 "Tenses and Aspects", "Parts of Speech", "Determiners and Articles",
                 "Verb Forms and Structures", "Conditionals and Unreal Situations");
         assertThat(flattenCallbacks(root.buttons())).containsExactly("topicsearch", "topicself",
@@ -1218,6 +1221,9 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 "topic:present-simple", "topic:present-continuous", "topic:present-perfect",
                 "topicnav:tenses-and-aspects");
         assertThat(flattenLabels(node.buttons())).noneMatch(label -> label.contains("Выбрать"));
+        // отметки 💎: FREE-учитель видит бесплатный лист без значка и платные листья со значком
+        assertThat(flattenLabels(node.buttons())).contains("Present Simple", "💎 Present Continuous",
+                "💎 Present Perfect Simple");
     }
 
     @Test
@@ -1321,6 +1327,10 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private void grantPremium() {
+        jdbcTemplate.update("UPDATE teacher SET subscription_plan = 'PREMIUM'");
+    }
 
     private void register() {
         botTester.command("/register");

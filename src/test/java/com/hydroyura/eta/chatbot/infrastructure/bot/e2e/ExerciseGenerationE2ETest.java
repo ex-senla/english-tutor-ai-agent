@@ -65,6 +65,10 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
                 new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN));
         wordInfoId = wordId.value().toString();
 
+        // E2E «своей темы» и генерации выполняются под PREMIUM-учителем: по умолчанию учитель FREE и
+        // «Своя тема» закрыта (#166 PR-2, ledger F5). Сценарии FREE — в exercise-generation.feature.
+        jdbcTemplate.update("UPDATE teacher SET subscription_plan = 'PREMIUM' WHERE id = ?", teacherId.value());
+
         botTester.reset();
     }
 
@@ -115,6 +119,7 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
         verify(exerciseGenerator).generate(captor.capture(), any(), any());
         var command = captor.getValue();
+        assertThat(command.teacherId()).isEqualTo(findTeacher.findByTelegramChatId(CHAT_ID).orElseThrow());
         assertThat(command.type()).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
         assertThat(command.topic()).isEqualTo(new CatalogTopic("present-simple"));
         assertThat(command.thematicTopic()).isNull();

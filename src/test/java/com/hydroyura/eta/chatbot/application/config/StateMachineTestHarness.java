@@ -37,9 +37,11 @@ import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
+import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
@@ -65,6 +67,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -123,6 +126,8 @@ public class StateMachineTestHarness {
 
     public final ExerciseTopics exerciseTopics = mock(ExerciseTopics.class);
 
+    public final TopicAccess topicAccess = mock(TopicAccess.class);
+
     public final ValidateCustomTopic validateCustomTopic = mock(ValidateCustomTopic.class);
 
     public final TeacherDirectory teacherDirectory = mock(TeacherDirectory.class);
@@ -160,8 +165,11 @@ public class StateMachineTestHarness {
                 chatbotPaginationProperties);
         var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,
                 chatbotPaginationProperties);
+        // По умолчанию преподаватель видит все tier (без отметок 💎); отдельные тесты переопределяют.
+        when(topicAccess.availableTiers(any())).thenReturn(Set.of(AccessTier.values()));
+        when(topicAccess.customTopicTier()).thenReturn(AccessTier.PREMIUM);
         var topicFlowSupport = new TopicFlowSupport(studentQuery, findWords, exerciseTopics,
-                chatbotPaginationProperties, exerciseWordSelectionSupport);
+                chatbotPaginationProperties, exerciseWordSelectionSupport, topicAccess, resolver);
 
         var rateLimiter = mock(LlmRateLimiter.class);
         when(rateLimiter.tryAcquire(any(), any())).thenReturn(true);
@@ -181,7 +189,7 @@ public class StateMachineTestHarness {
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
                         generateExercise, findExercise, publishInteractiveExercise, generateExercisePdf,
                         chatbotExerciseGenerationProperties, llmRateLimitSupport, studentOptionsSupport,
-                        exerciseTopics),
+                        topicAccess, resolver),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport,
                         teacherDirectory, studentQuery),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),

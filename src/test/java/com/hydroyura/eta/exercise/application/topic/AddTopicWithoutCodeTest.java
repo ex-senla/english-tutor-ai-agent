@@ -1,5 +1,6 @@
 package com.hydroyura.eta.exercise.application.topic;
 
+import com.hydroyura.eta.exercise.ExerciseAccessFixtures;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
@@ -49,9 +50,11 @@ class AddTopicWithoutCodeTest {
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
         var useCase = new GenerateExerciseUseCase(
                 (command, displayTopic, words) -> new ExerciseDraft("content", List.of("a"), List.of()),
-                findWords, catalog, new PersistGeneratedExercise(mock(ExerciseRepository.class)));
+                findWords, catalog, new PersistGeneratedExercise(mock(ExerciseRepository.class)),
+                ExerciseAccessFixtures.premiumAccess(catalog));
 
-        var dto = useCase.execute(new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK,
+        var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("brand-new-topic"), null, DictionaryId.generate(), "A2", Set.of()));
 
         assertThat(dto.topic()).isEqualTo(new CatalogTopic("brand-new-topic"));

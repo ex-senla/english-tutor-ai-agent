@@ -132,8 +132,8 @@ class ScreenButtonHandlerGuardTest {
         var data = new ArrayList<String>();
         for (var key : List.of(
                 "StudentDictionaryView#dictionary(int,List,int,int)",
-                "TopicSelectionView#tree(int,String,List,int,int,String,String)",
-                "TopicSelectionView#searchResults(int,List,int,int,String)",
+                "TopicSelectionView#tree(int,String,List,int,int,String,String,AccessMarks)",
+                "TopicSelectionView#searchResults(int,List,int,int,String,AccessMarks)",
                 "TopicSelectionView#confirm(String,boolean,String)",
                 "ExerciseWordSelectionView#selection(int,List,int,int,Set,String)",
                 "StudentView#searchResults(List,int)",

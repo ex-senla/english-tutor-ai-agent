@@ -6,9 +6,12 @@ import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.InteractiveExerciseNotifier;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
+import com.hydroyura.eta.exercise.application.access.TopicAccessPolicy;
+import com.hydroyura.eta.exercise.application.config.properties.ExerciseAccessProperties;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseTopicsProperties;
 import com.hydroyura.eta.exercise.application.config.properties.InteractiveExerciseProperties;
@@ -33,6 +36,7 @@ import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import com.hydroyura.eta.exercise.domain.interactive.InteractiveExerciseRepository;
 import com.hydroyura.eta.exercise.domain.interactive.TokenGenerator;
 import com.hydroyura.eta.exercise.domain.interactive.TokenHasher;
+import com.hydroyura.eta.teacher.api.teacher.FindSubscriptionPlan;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -42,7 +46,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 
 @Configuration
-@EnableConfigurationProperties({ExerciseGenerationProperties.class,
+@EnableConfigurationProperties({ExerciseAccessProperties.class,
+        ExerciseGenerationProperties.class,
         ExerciseTopicsProperties.class,
         InteractiveExerciseProperties.class})
 public class ExerciseModuleConfig {
@@ -50,6 +55,12 @@ public class ExerciseModuleConfig {
     @Bean
     GrammarTopicCatalog grammarTopicCatalog(ExerciseTopicsProperties properties) {
         return new GrammarTopicCatalog(properties.getPath());
+    }
+
+    @Bean
+    TopicAccessPolicy topicAccessPolicy(FindSubscriptionPlan findSubscriptionPlan,
+            GrammarTopicCatalog topicCatalog, ExerciseAccessProperties properties) {
+        return new TopicAccessPolicy(findSubscriptionPlan, topicCatalog, properties.getCustomTopicTier());
     }
 
     @Bean
@@ -61,8 +72,9 @@ public class ExerciseModuleConfig {
     GenerateExerciseUseCase generateExerciseUseCase(ExerciseGenerator generator,
             FindWords findWords,
             GrammarTopicCatalog topicCatalog,
-            PersistGeneratedExercise persist) {
-        return new GenerateExerciseUseCase(generator, findWords, topicCatalog, persist);
+            PersistGeneratedExercise persist,
+            TopicAccess topicAccess) {
+        return new GenerateExerciseUseCase(generator, findWords, topicCatalog, persist, topicAccess);
     }
 
     @Bean
