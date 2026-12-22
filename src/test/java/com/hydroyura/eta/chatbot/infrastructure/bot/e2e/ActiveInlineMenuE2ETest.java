@@ -1399,18 +1399,18 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     }
 
     /**
-     * Длинный набор: 5 валидных пунктов с очень длинными предложениями — проверяет разбиение ревью на
-     * несколько сообщений Telegram (лимит слов B1 поднят в {@code BotEnabledIntegrationTestBase}).
+     * Длинный набор: 5 валидных пунктов, чей суммарный текст ревью превышает лимит Telegram 4096 символов —
+     * проверяет разбиение ревью на несколько сообщений. Длина достигается длинным бесспейсным токеном
+     * (одним «словом»), поэтому валидатор длины по CEFR (лимит слов) не отклоняет пункты и отдельный
+     * {@code max-sentence-words.b1}-override не нужен (#166 PR-5, F-7).
      */
     private LlmCompletion longDraft() {
         var answers = List.of("goes", "plays", "studies", "watches", "reads");
         var hints = List.of("go", "play", "study", "watch", "read");
         var items = new ArrayList<ExerciseLlmFixtures.GapFillItem>();
         for (var i = 1; i <= 5; i++) {
-            var longText = ("This is a very long review sentence number " + i
-                    + " with many extra words to push the total review text well beyond the Telegram message limit. ")
-                    .repeat(8);
-            var sentence = longText + "The learners ___ (" + hints.get(i - 1) + ") this form.";
+            var filler = "word".repeat(250);
+            var sentence = "The learners ___ (" + hints.get(i - 1) + ") this " + filler + " form number " + i + ".";
             items.add(new ExerciseLlmFixtures.GapFillItem(sentence, answers.get(i - 1)));
         }
         return new LlmCompletion(ExerciseLlmFixtures.gapFillJson(items));
