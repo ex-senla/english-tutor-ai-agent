@@ -55,7 +55,7 @@ class DocumentationReferencesTest {
             "DefaultAbsSender", "BotCommandScopeChat", "SetMyCommands", "SendMessage", "ReplyKeyboardMarkup",
             "ReplyKeyboardRemove");
 
-    private static final List<String> TREE_ROOTS = List.of("src", "docs", ".github", "openspec");
+    private static final List<String> TREE_ROOTS = List.of("src", "docs", ".github");
 
     @Test
     void shouldListExistingDocuments() {
@@ -98,6 +98,10 @@ class DocumentationReferencesTest {
     }
 
     private static String check(String token, Set<String> repositoryPaths, Set<String> javaClasses) {
+        if (token.startsWith("openspec/")) {
+            // openspec/ в .gitignore — в CI (чистый checkout) его нет, ссылки на него не проверяются
+            return null;
+        }
         if (ROOTED_PATH.matcher(token).matches()) {
             return prefixExists(token, repositoryPaths, true) ? null : "path does not exist";
         }
