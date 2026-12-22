@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotButton;
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.KeyboardKind;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 /**
@@ -58,6 +60,9 @@ public class ExerciseSteps {
     private CustomTopicValidator customTopicValidator;
 
     @Autowired
+    private ChatbotExerciseGenerationProperties exerciseGenerationProperties;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     private List<Integer> menuIdsBeforeDenial = List.of();
@@ -78,8 +83,49 @@ public class ExerciseSteps {
 
     @И("мок генератора возвращает сгенерированное упражнение")
     public void мокГенератораВозвращаетУпражнение() {
+        when(exerciseLlmClient.complete(any(LlmRequest.class))).thenAnswer(invocation -> {
+            var request = (LlmRequest) invocation.getArgument(0);
+            return new LlmCompletion(
+                    ExerciseLlmFixtures.gapFillJsonForTopic(topicSlug(request), ExerciseLlmFixtures.DEFAULT_COUNT));
+        });
+    }
+
+    /** Тема каталога из запроса (по имени листа в system-промпте); fallback — present-simple. */
+    private String topicSlug(LlmRequest request) {
+        for (var leaf : topicCatalog.visibleLeaves()) {
+            if (request.systemPrompt().contains("=== GRAMMAR TOPIC: " + leaf.name() + " ===")) {
+                return leaf.slug();
+            }
+        }
+        return "present-simple";
+    }
+
+    @И("мок генератора возвращает невалидный ответ, затем валидный")
+    public void мокГенератораНевалидныйЗатемВалидный() {
+        var invalid = ExerciseLlmFixtures.gapFillJson("She ___ to work every day.", "goes",
+                ExerciseLlmFixtures.DEFAULT_COUNT);
+        var valid = ExerciseLlmFixtures.gapFillJson("I ___ (eat) an apple.", "eat",
+                ExerciseLlmFixtures.DEFAULT_COUNT);
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(new LlmCompletion(invalid))
+                .thenReturn(new LlmCompletion(valid));
+    }
+
+    @И("мок генератора всегда возвращает невалидный ответ")
+    public void мокГенератораВсегдаНевалидный() {
         when(exerciseLlmClient.complete(any(LlmRequest.class))).thenReturn(new LlmCompletion(
-                ExerciseLlmFixtures.gapFillJson("I ___ (eat) an apple.", "eat", ExerciseLlmFixtures.DEFAULT_COUNT)));
+                ExerciseLlmFixtures.gapFillJson("She ___ to work every day.", "goes",
+                        ExerciseLlmFixtures.DEFAULT_COUNT)));
+    }
+
+    @Тогда("бот показывает сообщение об ошибке генерации")
+    public void ботПоказываетСообщениеОбОшибкеГенерации() {
+        assertThat(state.getBotTester().lastMessage().text()).isEqualTo(exerciseGenerationProperties.getErrorMessage());
+    }
+
+    @И("мок генератора вызван дважды")
+    public void мокГенератораВызванДважды() {
+        verify(exerciseLlmClient, times(2)).complete(any(LlmRequest.class));
     }
 
     /** План выдаётся так же, как оператор до монетизации: прямым обновлением колонки (design D1). */
@@ -156,7 +202,7 @@ public class ExerciseSteps {
 
         var review = botTester.lastMessage();
         assertThat(review.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(review.text()).contains("✅ Ответ: eat");
+        assertThat(review.text()).contains("✅ Ответ:");
 
         assertThat(botTester.messages()).anyMatch(message -> message.text() != null
                 && message.text().contains("Генерирую"));

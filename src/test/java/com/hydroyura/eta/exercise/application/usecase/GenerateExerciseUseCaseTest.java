@@ -293,7 +293,7 @@ class GenerateExerciseUseCaseTest {
     @MethodSource("freeSlugsAndTypes")
     void freeTeacherShouldGenerateFreeTopicsForBothTypes(String slug, ExerciseType type) {
         var llm = mock(ExerciseLlmClient.class);
-        when(llm.complete(any())).thenReturn(ExerciseLlmFixtures.completion(type, 5));
+        when(llm.complete(any())).thenReturn(ExerciseLlmFixtures.completionForTopic(type, 5, slug));
         var repository = mock(ExerciseRepository.class);
         var useCase = useCase(SubscriptionPlan.FREE, llm, new StubFindWords(Set.of()), repository);
 
@@ -337,7 +337,8 @@ class GenerateExerciseUseCaseTest {
             "second-conditional"})
     void premiumTeacherShouldGenerateFreeAndPremiumTopics(String slug) {
         var llm = mock(ExerciseLlmClient.class);
-        when(llm.complete(any())).thenReturn(ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, 5));
+        when(llm.complete(any())).thenReturn(ExerciseLlmFixtures.completionForTopic(ExerciseType.FILL_IN_THE_BLANK, 5,
+                slug));
         var repository = mock(ExerciseRepository.class);
         var useCase = useCase(SubscriptionPlan.PREMIUM, llm, new StubFindWords(Set.of()), repository);
 

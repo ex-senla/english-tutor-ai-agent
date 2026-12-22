@@ -22,6 +22,10 @@
 + must feed
 + must proceed
 + has to feed
++ must be worn
++ must be seated
++ must be done
++ must be signed
 - can
 - can't
 - should
@@ -34,4 +38,3 @@
 - had better
 - is allowed to
 - must have been
-- must be gone

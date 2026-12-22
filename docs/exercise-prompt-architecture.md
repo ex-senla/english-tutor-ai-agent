@@ -140,7 +140,7 @@ Target vocabulary (context only, NOT the answer):
 ```
 GenerateExerciseUseCase → ExerciseDraftService → PromptAssembler → LlmRequest(system, user)
                                               → ExerciseLlmClient.complete(...) → LlmCompletion(text)
-                                              → ExerciseTypeContract.parse / checkStructure → ExerciseDraft
+                                              → ExerciseTypeContract.parse / validateItem / validateSet → ExerciseDraft
 ```
 
 `SpringAiExerciseLlmClient` — адаптер порта: `chatClient.prompt().system(…).user(…).call().chatResponse()`,

@@ -29,7 +29,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  */
 @TestPropertySource(properties = {
         "telegram.bot.enabled=true",
-        "telegrambots.enabled=false"
+        "telegrambots.enabled=false",
+        // PR-4: длинный ревью в ActiveInlineMenuE2ETest (longDraft) разбивает сообщения Telegram —
+        // пункты намеренно длиннее дефолтного лимита B1; валидатор длины покрыт unit-тестами отдельно.
+        "eta.exercise.generation.max-sentence-words.b1=300"
 })
 @ContextConfiguration
 public abstract class BotEnabledIntegrationTestBase extends PostgresIntegrationTestBase {

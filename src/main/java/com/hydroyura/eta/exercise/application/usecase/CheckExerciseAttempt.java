@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseResult;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseNotFoundException;
+import com.hydroyura.eta.exercise.application.validation.AnswerNormalizer;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import java.util.ArrayList;
 import java.util.Objects;
@@ -36,7 +37,7 @@ public class CheckExerciseAttempt {
         for (var i = 0; i < expectedAnswers.size(); i++) {
             var hasAnswer = i < userAnswers.size() && !userAnswers.get(i).isEmpty();
             var itemCorrect = hasAnswer
-                    && normalize(userAnswers.get(i)).equals(normalize(expectedAnswers.get(i)));
+                    && AnswerNormalizer.equivalent(userAnswers.get(i), expectedAnswers.get(i));
             itemResults.add(itemCorrect);
             if (!itemCorrect) {
                 correct = false;
@@ -62,9 +63,5 @@ public class CheckExerciseAttempt {
         );
 
         return new CheckExerciseResult(correct, String.join("\n", feedbackLines), dto, itemResults);
-    }
-
-    private String normalize(String s) {
-        return s.strip().toLowerCase().replaceAll("\\s+", " ");
     }
 }

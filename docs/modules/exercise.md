@@ -87,8 +87,9 @@
 - `ExerciseType` хранит представление типа: `label()`, `studentDirections()`, `AnswerFormat`
   (`WRITE_IN` | `SELECT_OPTION`); шаблоны `generator` читают эти данные, а не сравнивают имена типов.
 - `application.type.ExerciseTypeContract` — поведение типа: `promptResource()` (файл правил),
-  `parse(text)` → `CandidateItem`, `checkStructure(items)` (минимальная структурная проверка),
-  `renderContent(items)`. Реализации: `GapFillContract`, `MultipleChoiceContract`; реестр
+  `parse(text)` → `CandidateItem`, `validateItem(item, itemIndex)`/`validateSet(items)` (правила типа
+  в виде нарушений `Violation`), `normalize(items)` (выравнивание позиций MC) и `renderContent(items)`.
+  Реализации: `GapFillContract`, `MultipleChoiceContract`; реестр
   `ExerciseTypeContracts` при старте требует ровно один контракт на каждое значение `ExerciseType`.
 - Подробности, сравнение типов, оценка форматов и инструкция «как добавить тип» — `docs/exercise-types.md`.
 
@@ -98,9 +99,20 @@
   Описание слоёв, пример запроса и правила — `docs/exercise-prompt-architecture.md`.
 - Порт `application.port.ExerciseLlmClient.complete(LlmRequest) → LlmCompletion(text)`; адаптер
   `infrastructure.ai.SpringAiExerciseLlmClient`. Свойства генерации (`ExerciseGenerationProperties`):
-  `sentence-count` (5) и `max-sentence-words.<уровень>` (лимит слов в строке `Language level`).
-- Метрика `eta.llm.call.errors{reason=invalid_response}` теперь пишется и при ошибке разбора JSON (раньше такой
-  ответ учитывался как `transport`).
+  `sentence-count` (5), `max-attempts` (2, validation-retry) и `max-sentence-words.<уровень>` (лимит слов в
+  строке `Language level`).
+- Метрика `eta.llm.call.errors{reason}`: `invalid_response` (разбор JSON), `validation_failed` (валидация,
+  PR-4) и `transport` (адаптер порта).
+
+### Валидация результата и retry (issue #166, PR-4)
+- `application.validation.ExerciseValidator` — общий конвейер 10 проверок (структура, количество,
+  дубликаты, пустые/короткие предложения, `answerMustNotMatch` темы, длина по CEFR) + правила типа из
+  контрактов; результат — `ValidationReport` со списком `Violation(code, itemIndex, message)` (коды —
+  `ViolationCode`). `ExerciseDraftService` повторяет только при `invalid_response`/`validation_failed`,
+  добавляя блок нарушений в повторный запрос; транспорт/доступ/каталог не повторяются. Таймауты клиента
+  LLM и транспортный retry SDK заданы явно в `application.yaml` (`spring.ai.openai.timeout`/
+  `max-retries`). Нормализация ответов с раскрытием стяжений — `AnswerNormalizer` (используется и в
+  `CheckExerciseAttempt`). Подробно — `docs/exercise-validation.md`.
 
 ## Use Cases (Application)
 
@@ -117,8 +129,9 @@
 - Грамматическая цель запроса определяется здесь (`PromptTopic`): тема каталога — `findSelectable(slug)` +
   `topicSpec(slug)`, «своя тема» — только введённое название. Отображаемая тема каталога
   (`displayTopic`, путь/«раздел») в LLM **не передаётся** — в запрос уходит английское название листа.
-- Генерация делегируется `ExerciseDraftService` (одна попытка): `PromptAssembler` собирает запрос, порт
-  `ExerciseLlmClient.complete` возвращает текст, `ExerciseTypeContract` разбирает и структурно проверяет его,
+- Генерация делегируется `ExerciseDraftService`: `PromptAssembler` собирает запрос, порт
+  `ExerciseLlmClient.complete` возвращает текст, `ExerciseTypeContract` разбирает ответ, а
+  `ExerciseValidator` проверяет его (с повторными попытками при невалидном ответе — design D8),
   результат — `ExerciseDraft(content, expectedAnswers, items)` без идентичности/статуса/темы; агрегат получает
   `ExerciseTopic` из команды, а поля черновика применяются через `setContent`/`setExpectedAnswers`/`setItems`.
 - `Exercise.wordInfoIds = command.wordIds()`; `command.thematicTopic()` пробрасывается в

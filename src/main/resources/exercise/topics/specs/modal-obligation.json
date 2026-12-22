@@ -82,7 +82,7 @@
     "answerMustNotMatch": [
       "(?i)^(?:can|can't|cannot|could|couldn't|should|shouldn't|ought|oughtn't|may|might|would|wouldn't|will|won't|shall)(?:\\s.*)?$",
       "(?i)^(?:had\\s+better|(?:am|is|are|was|were)\\s+(?:supposed|allowed|able)\\s+to)(?:\\s.*)?$",
-      "(?i)^must\\s+(?:have|be)\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
+      "(?i)^must\\s+have\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
     ]
   },
   "levelScope": {

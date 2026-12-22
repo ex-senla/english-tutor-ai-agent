@@ -27,7 +27,10 @@ class PromptTypeResourcesTest {
         var items = contract.parse(example);
 
         assertThat(items).hasSizeGreaterThanOrEqualTo(2);
-        assertThat(contract.checkStructure(items)).isEmpty();
+        for (var i = 0; i < items.size(); i++) {
+            assertThat(contract.validateItem(items.get(i), i)).isEmpty();
+        }
+        assertThat(contract.validateSet(items)).isEmpty();
     }
 
     @Test
@@ -35,8 +38,9 @@ class PromptTypeResourcesTest {
         var gapFill = new GapFillContract();
         var multipleChoice = new MultipleChoiceContract();
 
-        assertThat(multipleChoice.checkStructure(gapFill.parse(formatExample(gapFill)))).isNotEmpty();
-        assertThat(gapFill.checkStructure(multipleChoice.parse(formatExample(multipleChoice)))).isNotEmpty();
+        assertThat(multipleChoice.validateItem(gapFill.parse(formatExample(gapFill)).getFirst(), 0)).isNotEmpty();
+        assertThat(gapFill.validateItem(multipleChoice.parse(formatExample(multipleChoice)).getFirst(), 0))
+                .isNotEmpty();
     }
 
     @ParameterizedTest

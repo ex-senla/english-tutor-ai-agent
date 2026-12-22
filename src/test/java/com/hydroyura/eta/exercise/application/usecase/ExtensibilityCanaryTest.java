@@ -19,6 +19,8 @@ import com.hydroyura.eta.exercise.application.type.CandidateItem;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContract;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.application.type.GapFillContract;
+import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
+import com.hydroyura.eta.exercise.application.validation.Violation;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayList;
@@ -63,8 +65,13 @@ class ExtensibilityCanaryTest {
         }
 
         @Override
-        public List<String> checkStructure(List<CandidateItem> items) {
-            return items.isEmpty() ? List.of("no questions") : List.of();
+        public List<Violation> validateItem(CandidateItem item, int itemIndex) {
+            return List.of();
+        }
+
+        @Override
+        public List<Violation> validateSet(List<CandidateItem> items) {
+            return List.of();
         }
 
         @Override
@@ -77,6 +84,7 @@ class ExtensibilityCanaryTest {
     void fixtureTypeShouldPassTheWholeGenerationFlowWithoutChangesToUseCaseCatalogOrPolicy() {
         var requests = new ArrayList<LlmRequest>();
         var properties = new ExerciseGenerationProperties();
+        properties.setSentenceCount(2);
         var contracts = new ExerciseTypeContracts(List.of(new GapFillContract(), new QuestionContract()));
         var draftService = new ExerciseDraftService(new PromptAssembler(new PromptResources(contracts), properties),
                 request -> {
@@ -84,7 +92,7 @@ class ExtensibilityCanaryTest {
                     return new LlmCompletion(
                             "{\"questions\":[{\"q\":\"Does she like tea?\",\"a\":\"yes\"},"
                                     + "{\"q\":\"Do they work here?\",\"a\":\"no\"}]}");
-                }, contracts, properties, new SimpleMeterRegistry());
+                }, contracts, new ExerciseValidator(contracts, properties), properties, new SimpleMeterRegistry());
         var repository = mock(ExerciseRepository.class);
         var useCase = new GenerateExerciseUseCase(draftService, mock(FindWords.class), CATALOG,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));

@@ -15,6 +15,13 @@ public class ExerciseGenerationProperties {
     private int sentenceCount = 5;
 
     /**
+     * Число попыток генерации на одно действие (validation-retry, design D8): первая + повторы при
+     * невалидном ответе/нарушениях валидации. Допустимо 1…3 (проверяется {@code ExerciseDraftService} при
+     * старте); транспорт/доступ/каталог не повторяются. Повторы не расходуют квоту {@code GENERATE}.
+     */
+    private int maxAttempts = 2;
+
+    /**
      * Предельное число слов в предложении по уровню CEFR ученика (стартовые значения — design (е), проверка
      * №9; уточняются по метрике после релиза). Попадает в секцию {@code Language level} запроса к LLM.
      */

@@ -82,7 +82,7 @@
     "answerMustNotMatch": [
       "(?i)^(?:am|is|are|isn't|aren't|was|were|wasn't|weren't|does|don't|doesn't|did|didn't|has|hasn't|haven't|had|hadn't)(?:\\s.*)?$",
       "(?i)^(?:going\\s+to|gonna)(?:\\s.*)?$",
-      "(?i)^(?:will|won't|shall)\\s+be\\s+(?!(?:sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|interesting|boring|exciting|amazing|tiring|relaxing|surprising|frightening|annoying|confusing|disappointing|shocking|worrying|challenging|rewarding|promising|charming|stunning|terrifying|embarrassing)$)\\w+ing$",
+      "(?i)^(?:will|won't|shall)\\s+be\\s+(?!(?:sing|bring|ring|swing|sting|cling|fling|wing|spring|string|king|thing|interesting|boring|exciting|amazing|tiring|relaxing|surprising|frightening|annoying|confusing|disappointing|shocking|worrying|challenging|rewarding|promising|charming|stunning|terrifying|embarrassing|freezing|boiling|thrilling|fascinating|exhausting|missing)$)\\w+ing$",
       "(?i)^will\\s+have\\s+(?:been|gone|done|seen|eaten|taken|given|written|known|made|come|become|begun|broken|chosen|driven|flown|forgotten|spoken|stolen|worn|(?!(?:need|feed|seed|speed|weed|bleed|breed|bed|red|shed|sled|wed|fed|led|indeed|proceed|succeed|exceed)$)\\w{2,}ed)$"
     ]
   },

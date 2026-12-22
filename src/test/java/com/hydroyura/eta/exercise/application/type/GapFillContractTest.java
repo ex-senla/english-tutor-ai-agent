@@ -3,12 +3,18 @@ package com.hydroyura.eta.exercise.application.type;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.application.validation.Violation;
+import com.hydroyura.eta.exercise.application.validation.ViolationCode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class GapFillContractTest {
 
     private final GapFillContract contract = new GapFillContract();
+
+    private static CandidateItem item(String sentence, String answer) {
+        return new CandidateItem(sentence, List.of(), answer);
+    }
 
     @Test
     void shouldDeclareItsTypeAndPromptResource() {
@@ -17,55 +23,87 @@ class GapFillContractTest {
     }
 
     @Test
-    void shouldAcceptValidSample() {
-        var items = List.of(new CandidateItem("Last summer, I ___ (travel) to the mountains.", List.of(), "travelled"),
-                new CandidateItem("___ your brother like pizza?", List.of(), "Does"));
-
-        assertThat(contract.checkStructure(items)).isEmpty();
+    void shouldAcceptValidItemWithHint() {
+        assertThat(contract.validateItem(item("She ___ (go) to work.", "goes"), 0)).isEmpty();
+        assertThat(contract.validateSet(List.of(item("She ___ (go) to work.", "goes")))).isEmpty();
     }
 
     @Test
-    void shouldRejectEmptyItems() {
-        assertThat(contract.checkStructure(List.of())).containsExactly("the response contains no items");
-    }
-
-    @Test
-    void shouldRejectBlankSentenceAndBlankAnswer() {
-        var items = List.of(new CandidateItem("   ", List.of(), ""));
-
-        assertThat(contract.checkStructure(items)).containsExactly(
-                "item 1: sentence is blank", "item 1: answer is blank");
-    }
-
-    @Test
-    void shouldRejectBlankAnswerOnly() {
-        var items = List.of(new CandidateItem("I ___ home yesterday.", List.of(), "   "));
-
-        assertThat(contract.checkStructure(items)).containsExactly("item 1: answer is blank");
+    void shouldAcceptFunctionWordAnswerWithoutHint() {
+        assertThat(contract.validateItem(item("___ your brother like pizza?", "Does"), 0)).isEmpty();
     }
 
     @Test
     void shouldRejectOptionsInGapFill() {
-        var items = List.of(new CandidateItem("I ___ home yesterday.", List.of("went"), "went"));
+        var withOptions = new CandidateItem("She ___ to work.", List.of("goes"), "goes");
 
-        assertThat(contract.checkStructure(items))
-                .containsExactly("item 1: gap fill items must not have options");
+        assertThat(contract.validateItem(withOptions, 0)).extracting(Violation::code)
+                .contains(ViolationCode.TYPE_MISMATCH);
+    }
+
+    @Test
+    void shouldRejectContentAnswerWithoutHint() {
+        assertThat(contract.validateItem(item("She ___ to work every day.", "goes"), 0))
+                .extracting(Violation::code).containsExactly(ViolationCode.HINT_MISSING);
+    }
+
+    @Test
+    void shouldRejectParenthesesOtherThanTheHint() {
+        assertThat(contract.validateItem(item("She (really) ___ (go) to work.", "goes"), 0))
+                .extracting(Violation::code).contains(ViolationCode.HINT_FORBIDDEN);
+    }
+
+    @Test
+    void shouldRejectAnswerLongerThanFourWords() {
+        assertThat(contract.validateItem(item("She ___ (go) to work.", "is going to work now"), 0))
+                .extracting(Violation::code).contains(ViolationCode.ANSWER_INVALID);
+    }
+
+    @Test
+    void shouldRejectAnswerWithSlash() {
+        assertThat(contract.validateItem(item("She ___ to work.", "go/goes"), 0))
+                .extracting(Violation::code).contains(ViolationCode.ANSWER_INVALID);
+    }
+
+    @Test
+    void shouldRejectAnswerWithOr() {
+        assertThat(contract.validateItem(item("She ___ to work.", "go or goes"), 0))
+                .extracting(Violation::code).contains(ViolationCode.ANSWER_INVALID);
+    }
+
+    @Test
+    void shouldRejectAnswerWithParentheses() {
+        assertThat(contract.validateItem(item("She ___ to work.", "goes (now)"), 0))
+                .extracting(Violation::code).contains(ViolationCode.ANSWER_INVALID);
+    }
+
+    @Test
+    void shouldRejectAnswerContainingBlank() {
+        assertThat(contract.validateItem(item("She ___ to work.", "goes ___"), 0))
+                .extracting(Violation::code).contains(ViolationCode.ANSWER_INVALID);
     }
 
     @Test
     void shouldPointAtTheOffendingItem() {
-        var items = List.of(new CandidateItem("I ___ home.", List.of(), "went"),
-                new CandidateItem("She ___ home.", List.of(), ""));
+        var violation = contract.validateItem(item("She ___ to work.", "goes"), 1).getFirst();
 
-        assertThat(contract.checkStructure(items)).containsExactly("item 2: answer is blank");
+        assertThat(violation.itemIndex()).isEqualTo(1);
+        assertThat(violation.message()).startsWith("item 2: ");
     }
 
     @Test
     void shouldRenderContentLikeBefore() {
-        var items = List.of(new CandidateItem("Last summer, I ___ (travel) to the mountains.", List.of(), "travelled"),
-                new CandidateItem("___ your brother like pizza?", List.of(), "Does"));
+        var items = List.of(item("Last summer, I ___ (travel) to the mountains.", "travelled"),
+                item("___ your brother like pizza?", "Does"));
 
         assertThat(contract.renderContent(items)).isEqualTo(
                 "1. Last summer, I ___ (travel) to the mountains.\n2. ___ your brother like pizza?");
+    }
+
+    @Test
+    void normalizeShouldBeIdentity() {
+        var items = List.of(item("She ___ (go) to work.", "goes"));
+
+        assertThat(contract.normalize(items)).isEqualTo(items);
     }
 }

@@ -13,4 +13,5 @@ docs/manual-test-cases.md
 docs/exercise-types.md
 docs/exercise-prompt-architecture.md
 docs/exercise-generation-flow.md
+docs/exercise-validation.md
 docs/modules/generator.md

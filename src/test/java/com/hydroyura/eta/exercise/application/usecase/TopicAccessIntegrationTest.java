@@ -17,6 +17,7 @@ import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.access.TopicAccessPolicy;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
+import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
@@ -68,11 +69,23 @@ class TopicAccessIntegrationTest extends PostgresIntegrationTestBase {
     void setUpUseCase() {
         ExerciseLlmClient llm = request -> {
             llmCalls.incrementAndGet();
-            return ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, ExerciseLlmFixtures.DEFAULT_COUNT);
+            var slug = topicSlug(request);
+            return ExerciseLlmFixtures.completionForTopic(ExerciseType.FILL_IN_THE_BLANK,
+                    ExerciseLlmFixtures.DEFAULT_COUNT, slug);
         };
         useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, catalog, persist,
                 topicAccessPolicy);
         llmCalls.set(0);
+    }
+
+    /** Тема каталога из запроса (по имени листа в system-промпте); «своя тема» — любой валидный ответ. */
+    private String topicSlug(LlmRequest request) {
+        for (var leaf : catalog.visibleLeaves()) {
+            if (request.systemPrompt().contains("=== GRAMMAR TOPIC: " + leaf.name() + " ===")) {
+                return leaf.slug();
+            }
+        }
+        return "present-simple";
     }
 
     @Test

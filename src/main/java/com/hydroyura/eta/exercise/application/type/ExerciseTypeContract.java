@@ -1,6 +1,7 @@
 package com.hydroyura.eta.exercise.application.type;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.application.validation.Violation;
 import java.util.List;
 import java.util.Objects;
 
@@ -10,6 +11,9 @@ import java.util.Objects;
  *
  * <p>Правила формата ответа описаны <b>только</b> в ресурсе {@link #promptResource()}; схема разбора
  * здесь обязана с ним совпадать (тест разбирает JSON-пример из ресурса своим контрактом).</p>
+ *
+ * <p>Общие проверки (число пунктов, обязательные поля, дубликаты, длина по CEFR, тема) — в
+ * {@code ExerciseValidator}; здесь — правила, специфичные для типа (D20).</p>
  */
 public interface ExerciseTypeContract {
 
@@ -27,11 +31,24 @@ public interface ExerciseTypeContract {
     List<CandidateItem> parse(String completionText);
 
     /**
-     * Минимальная структурная проверка (перенос прежней проверки адаптера): непустые поля и форма
-     * вариантов своего типа. Возвращает описания проблем (пусто — структура корректна). Полный конвейер
-     * проверок (число пунктов, дубликаты, тема, CEFR) — отдельный валидатор.
+     * Правила типа для одного пункта (соответствие типу, корректный ответ, подсказка-лемма, варианты).
+     * Обязательные поля (пустые sentence/answer), пропуск {@code ___}, длина предложения и тема проверяются
+     * общим конвейером.
+     *
+     * @param itemIndex 0-based индекс пункта для нумерации в сообщениях
      */
-    List<String> checkStructure(List<CandidateItem> items);
+    List<Violation> validateItem(CandidateItem item, int itemIndex);
+
+    /** Правила типа на уровне набора (например, эквивалентность вариантов MC по стяжению). */
+    List<Violation> validateSet(List<CandidateItem> items);
+
+    /**
+     * Детерминированная нормализация набора после успешной валидации. По умолчанию — без изменений;
+     * Multiple Choice переопределяет для выравнивания позиций правильного варианта (D24).
+     */
+    default List<CandidateItem> normalize(List<CandidateItem> items) {
+        return items;
+    }
 
     /** Текстовая сводка упражнения {@code N. sentence} + {@code A) … D)} для {@code Exercise.content}. */
     default String renderContent(List<CandidateItem> items) {

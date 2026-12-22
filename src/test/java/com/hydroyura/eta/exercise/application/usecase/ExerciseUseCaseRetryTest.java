@@ -12,6 +12,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
+import com.hydroyura.eta.exercise.application.port.LlmCompletion;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.util.List;
@@ -102,6 +103,26 @@ class ExerciseUseCaseRetryTest {
 
         verify(llm, times(1)).complete(any());
         verify(persistAttempt, times(1)).execute(any());
+    }
+
+    @Test
+    void llmValidationRetryIsSeparateFromOptimisticLockRetry() {
+        // validation-retry (2 LLM-вызова при невалидном ответе) живёт внутри ExerciseDraftService и не смешивается
+        // с retry-циклом оптимистичной блокировки GenerateExerciseUseCase (persist, 3 попытки) — ledger PR-4.
+        var llm = mock(ExerciseLlmClient.class);
+        when(llm.complete(any()))
+                .thenReturn(new LlmCompletion(
+                        ExerciseLlmFixtures.gapFillJson("She ___ to work every day.", "goes", 5)))
+                .thenReturn(new LlmCompletion(ExerciseLlmFixtures.gapFillJson(5)));
+        var persistAttempt = mock(PersistGeneratedExercise.class);
+
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), new StubFindWords(),
+                CATALOG, persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
+
+        useCase.execute(command());
+
+        verify(llm, times(2)).complete(any()); // LLM retry внутри draft-сервиса
+        verify(persistAttempt, times(1)).execute(any()); // persist один раз, без оптимистичного retry
     }
 
     private static GenerateExerciseCommand command() {

@@ -67,19 +67,17 @@ class ExerciseTypeContractParseTest {
 
     @ParameterizedTest
     @MethodSource("contracts")
-    void shouldParseEmptyItemsArrayAndLetStructureCheckReportIt(ExerciseTypeContract contract) {
+    void shouldParseEmptyItemsArray(ExerciseTypeContract contract) {
         var items = contract.parse("{\"items\":[]}");
 
         assertThat(items).isEmpty();
-        assertThat(contract.checkStructure(items)).containsExactly("the response contains no items");
     }
 
     @ParameterizedTest
     @MethodSource("contracts")
-    void shouldTreatMissingFieldsAsBlankSoStructureCheckRejectsThem(ExerciseTypeContract contract) {
+    void shouldTreatMissingFieldsAsBlank(ExerciseTypeContract contract) {
         var items = contract.parse("{\"items\":[{\"sentence\":\"I ___ home.\"}]}");
 
         assertThat(items).containsExactly(new CandidateItem("I ___ home.", List.of(), ""));
-        assertThat(contract.checkStructure(items)).anyMatch(problem -> problem.contains("answer is blank"));
     }
 }

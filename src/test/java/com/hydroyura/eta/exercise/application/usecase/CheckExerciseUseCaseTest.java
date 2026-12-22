@@ -158,6 +158,51 @@ class CheckExerciseUseCaseTest {
         assertThat(right.itemResults()).containsExactly(true);
     }
 
+    // ------------------------------------------------------------------ D4: стяжения (AC-V8)
+
+    @Test
+    void shouldTreatUnambiguousContractionsAsEquivalentToFullForms() {
+        assertThat(check("does not", "doesn't")).isTrue();
+        assertThat(check("will not", "won't")).isTrue();
+        assertThat(check("can not", "can't")).isTrue();
+        assertThat(check("can not", "cannot")).isTrue();
+        assertThat(check("I am", "I'm")).isTrue();
+        assertThat(check("you are", "you're")).isTrue();
+        assertThat(check("I will", "I'll")).isTrue();
+        assertThat(check("I have", "I've")).isTrue();
+    }
+
+    @Test
+    void shouldTreatCurlyApostropheAsStraight() {
+        assertThat(check("don't", "don’t")).isTrue();
+        assertThat(check("does not", "doesn’t")).isTrue();
+    }
+
+    @Test
+    void shouldNotExpandAmbiguousContractions() {
+        // 's и 'd неоднозначны (he's = he is / he has) и не раскрываются (D4)
+        assertThat(check("he is", "he's")).isFalse();
+        assertThat(check("he has", "he's")).isFalse();
+        assertThat(check("he would", "he'd")).isFalse();
+    }
+
+    @Test
+    void shouldNotTreatInflectedFormAsBaseForm() {
+        assertThat(check("go", "goes")).isFalse();
+    }
+
+    @Test
+    void shouldIgnoreTrailingPunctuation() {
+        assertThat(check("goes", "goes.")).isTrue();
+        assertThat(check("goes", "goes?")).isTrue();
+    }
+
+    private boolean check(String expected, String user) {
+        var exercise = createExercise(List.of(expected));
+        repository.save(exercise);
+        return useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of(user))).correct();
+    }
+
     private Exercise createExercise(List<String> expectedAnswers) {
         var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("animals"), null, Set.of(WordInfoId.generate()));
