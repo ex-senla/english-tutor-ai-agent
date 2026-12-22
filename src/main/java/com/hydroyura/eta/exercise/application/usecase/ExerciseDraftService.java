@@ -11,8 +11,12 @@ import com.hydroyura.eta.exercise.application.prompt.PromptAssembler;
 import com.hydroyura.eta.exercise.application.prompt.PromptContext;
 import com.hydroyura.eta.exercise.application.prompt.PromptTopic;
 import com.hydroyura.eta.exercise.application.type.CandidateItem;
+import com.hydroyura.eta.exercise.application.type.ExerciseTypeContract;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.application.type.LlmResponseFormatException;
+import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
+import com.hydroyura.eta.exercise.application.validation.Violation;
+import com.hydroyura.eta.exercise.application.validation.ViolationCode;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import com.hydroyura.eta.shared.api.LlmMetrics;
 import com.hydroyura.eta.shared.api.LlmOperation;
@@ -21,20 +25,25 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Один проход генерации: сборка запроса → вызов LLM → разбор по контракту типа → структурная проверка →
- * {@link ExerciseDraft}. Одна попытка: повторы и полный конвейер проверок добавляются отдельно; ошибка
- * транспорта проходит без изменений, нераспознанный/неструктурный ответ — контролируемая
- * {@link ExerciseGenerationException} и метрика {@code eta.llm.call.errors{reason=invalid_response}}.
+ * Сборка запроса, вызов LLM, разбор и валидация результата с ограниченным validation-retry (design D8).
  *
- * <p>Не знает о доступе к теме и каталоге: тему приходит уже разрешённой ({@link PromptTopic}).</p>
+ * <p>Повторяется <b>только</b> невалидный ответ ({@code invalid_response}) или нарушения валидации
+ * ({@code validation_failed}): в повторный запрос добавляется блок нарушений предыдущей попытки.
+ * Транспортные ошибки/таймаут (исключение порта {@link ExerciseLlmClient}), доступ и каталог не
+ * повторяются — исключение пробрасывается сразу. Повторы не расходуют квоту {@code GENERATE} (квота
+ * считается на уровне действия, а не вызова провайдера).</p>
  */
 @Slf4j
 public class ExerciseDraftService {
 
     private static final LlmOperation OPERATION = LlmOperation.GENERATE_EXERCISE;
+
+    /** Метрика исходной (до перестановки) позиции правильного варианта MC (D24). */
+    static final String MC_ANSWER_POSITION = "eta.exercise.mc.answer_position";
 
     private final PromptAssembler assembler;
 
@@ -42,17 +51,26 @@ public class ExerciseDraftService {
 
     private final ExerciseTypeContracts contracts;
 
+    private final ExerciseValidator validator;
+
     private final ExerciseGenerationProperties properties;
 
     private final MeterRegistry meterRegistry;
 
     public ExerciseDraftService(PromptAssembler assembler, ExerciseLlmClient llmClient,
-            ExerciseTypeContracts contracts, ExerciseGenerationProperties properties, MeterRegistry meterRegistry) {
+            ExerciseTypeContracts contracts, ExerciseValidator validator,
+            ExerciseGenerationProperties properties, MeterRegistry meterRegistry) {
         this.assembler = Objects.requireNonNull(assembler, "assembler must not be null");
         this.llmClient = Objects.requireNonNull(llmClient, "llmClient must not be null");
         this.contracts = Objects.requireNonNull(contracts, "contracts must not be null");
+        this.validator = Objects.requireNonNull(validator, "validator must not be null");
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
         this.meterRegistry = Objects.requireNonNull(meterRegistry, "meterRegistry must not be null");
+        if (properties.getMaxAttempts() < 1 || properties.getMaxAttempts() > 3) {
+            throw new IllegalArgumentException(
+                    "eta.exercise.generation.max-attempts must be between 1 and 3, was "
+                            + properties.getMaxAttempts());
+        }
     }
 
     public ExerciseDraft generate(GenerateExerciseCommand command, PromptTopic topic, Set<WordData> words) {
@@ -61,46 +79,90 @@ public class ExerciseDraftService {
         Objects.requireNonNull(words, "words must not be null");
 
         var contract = contracts.forType(command.type());
-        var request = assembler.assemble(PromptContext.builder(command.type(), topic,
-                CefrLevel.parse(command.cefrLevel()))
-                .sentenceCount(properties.getSentenceCount())
-                .thematicTopic(command.thematicTopic())
-                .remark(command.remark())
-                .words(words)
-                .build());
+        var level = CefrLevel.parse(command.cefrLevel());
+        var count = properties.getSentenceCount();
+        var topicSpec = topic.spec().orElse(null);
 
-        log.info("Generating {} exercise on topic '{}' with {} words", command.type(), topic.name(), words.size());
-        var completion = llmClient.complete(request);
+        List<String> previousProblems = List.of();
+        String lastSummary = null;
 
-        List<CandidateItem> items;
-        try {
-            items = contract.parse(completion.text());
-        } catch (LlmResponseFormatException e) {
-            throw invalidResponse(command, topic, e.getMessage(), e);
+        for (var attempt = 1; attempt <= properties.getMaxAttempts(); attempt++) {
+            var request = assembler.assemble(PromptContext.builder(command.type(), topic, level)
+                    .sentenceCount(count)
+                    .thematicTopic(command.thematicTopic())
+                    .remark(command.remark())
+                    .words(words)
+                    .previousProblems(previousProblems)
+                    .build());
+
+            log.info("Generating {} exercise on topic '{}' (attempt {}/{})", command.type(), topic.name(), attempt,
+                    properties.getMaxAttempts());
+            var completion = llmClient.complete(request);
+
+            List<CandidateItem> items;
+            try {
+                items = contract.parse(completion.text());
+            } catch (LlmResponseFormatException e) {
+                var summary = "invalid response: " + e.getMessage();
+                recordError(LlmMetrics.REASON_INVALID_RESPONSE);
+                log.warn("AI returned invalid response for type={}, topic={}: {}", command.type(), topic.name(),
+                        e.getMessage());
+                previousProblems = List.of(new Violation(ViolationCode.INVALID_RESPONSE, null,
+                        "The response is not valid JSON in the required format: " + e.getMessage()).message());
+                lastSummary = summary;
+                continue;
+            }
+
+            var report = validator.validate(command.type(), items, topicSpec, level, count);
+            if (report.ok()) {
+                recordAnswerPositions(items);
+                items = contract.normalize(items);
+                log.info("Generated exercise: type={}, items={}", command.type(), items.size());
+                return draft(contract, items);
+            }
+
+            var summary = "violations: " + report.violations().stream()
+                    .map(Violation::code).map(ViolationCode::name).distinct().sorted()
+                    .collect(Collectors.joining(", "));
+            recordError(LlmMetrics.REASON_VALIDATION_FAILED);
+            log.warn("AI returned invalid exercise for type={}, topic={}: {}", command.type(), topic.name(),
+                    report.messages());
+            previousProblems = report.messages();
+            lastSummary = summary;
         }
-        var problems = contract.checkStructure(items);
-        if (!problems.isEmpty()) {
-            throw invalidResponse(command, topic, String.join("; ", problems), null);
-        }
 
-        log.info("Generated exercise: type={}, items={}", command.type(), items.size());
+        throw new ExerciseGenerationException("AI failed to generate a valid " + command.type() + " exercise on topic '"
+                + topic.name() + "' after " + properties.getMaxAttempts() + " attempt(s): " + lastSummary);
+    }
+
+    private static ExerciseDraft draft(ExerciseTypeContract contract, List<CandidateItem> items) {
         return new ExerciseDraft(contract.renderContent(items),
                 items.stream().map(CandidateItem::answer).toList(),
                 items.stream().map(item -> new ExerciseItem(item.sentence(), item.options(), item.answer()))
                         .toList());
     }
 
-    private ExerciseGenerationException invalidResponse(GenerateExerciseCommand command, PromptTopic topic,
-            String reason, Throwable cause) {
+    /** Пишет исходную позицию правильного варианта (для пунктов с вариантами) до перестановки (D24). */
+    private void recordAnswerPositions(List<CandidateItem> items) {
+        for (var item : items) {
+            if (item.options().isEmpty()) {
+                continue;
+            }
+            var position = item.options().indexOf(item.answer());
+            if (position >= 0) {
+                Counter.builder(MC_ANSWER_POSITION)
+                        .tag("position", String.valueOf(position))
+                        .register(meterRegistry)
+                        .increment();
+            }
+        }
+    }
+
+    private void recordError(String reason) {
         Counter.builder(LlmMetrics.CALL_ERRORS)
                 .tag(LlmMetrics.OPERATION_TAG, OPERATION.tagValue())
-                .tag(LlmMetrics.REASON_TAG, LlmMetrics.REASON_INVALID_RESPONSE)
+                .tag(LlmMetrics.REASON_TAG, reason)
                 .register(meterRegistry)
                 .increment();
-        log.warn("AI returned invalid response for type={}, topic={}: {}", command.type(), topic.name(), reason);
-        var message = "AI returned invalid response for type=" + command.type() + ", topic=" + topic.name() + ": "
-                + reason;
-        return cause == null ? new ExerciseGenerationException(message)
-                : new ExerciseGenerationException(message, cause);
     }
 }

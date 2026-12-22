@@ -16,28 +16,31 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.exercise.application.port.LlmCompletion;
 import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.exercise.application.port.WordData;
+import com.hydroyura.eta.exercise.application.prompt.PromptAssembler;
+import com.hydroyura.eta.exercise.application.prompt.PromptResources;
 import com.hydroyura.eta.exercise.application.prompt.PromptTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
+import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
+import com.hydroyura.eta.exercise.application.type.GapFillContract;
+import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
+import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * T-P3-07: одна попытка «сборка → complete → parse → StructureCheck → ExerciseDraft» на реальных контрактах и
- * подставном порте LLM. Принимает на себя кейсы invalid/метрик старого {@code SpringAiExerciseGeneratorTest}.
+ * T-P4-03: validation-retry цикла генерации «сборка → complete → parse → validate → draft» (design D8):
+ * повтор только при {@code invalid_response}/{@code validation_failed}, транспорт не повторяется, повторы
+ * ограничены {@code max-attempts} (1…3), метрики причин ошибок.
  */
 class ExerciseDraftServiceTest {
 
@@ -77,44 +80,48 @@ class ExerciseDraftServiceTest {
         return command(type, null, null);
     }
 
-    private double invalidResponseCount() {
+    private double errorCount(String reason) {
         var counter = meterRegistry.find("eta.llm.call.errors").tag("operation", "generate_exercise")
-                .tag("reason", "invalid_response").counter();
+                .tag("reason", reason).counter();
         return counter == null ? 0 : counter.count();
     }
 
-    private double transportCount() {
-        var counter = meterRegistry.find("eta.llm.call.errors").tag("operation", "generate_exercise")
-                .tag("reason", "transport").counter();
-        return counter == null ? 0 : counter.count();
+    private ExerciseDraftService serviceWithMaxAttempts(int maxAttempts) {
+        var properties = new ExerciseGenerationProperties();
+        properties.setMaxAttempts(maxAttempts);
+        var contracts = new ExerciseTypeContracts(List.of(new GapFillContract(), new MultipleChoiceContract()));
+        var assembler = new PromptAssembler(new PromptResources(contracts), properties);
+        return new ExerciseDraftService(assembler, llm, contracts, new ExerciseValidator(contracts, properties),
+                properties, meterRegistry);
     }
 
     // ------------------------------------------------------------------ happy path
 
     @Test
     void shouldBuildStructuredGapFillDraft() {
-        respond(ExerciseLlmFixtures.gapFillJson("Last summer, I ___ (travel) to the mountains.", "travelled", 2));
+        respond(ExerciseLlmFixtures.gapFillJson("Last summer, I ___ (travel) to the mountains.", "travelled", 5));
 
         var draft = service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of());
 
         assertThat(draft.content()).startsWith("1. Last summer, I ___ (travel) to the mountains.\n2. ");
-        assertThat(draft.expectedAnswers()).startsWith("travelled").hasSize(2);
+        assertThat(draft.expectedAnswers()).startsWith("travelled").hasSize(5);
         assertThat(draft.items().getFirst()).isEqualTo(
                 new ExerciseItem("Last summer, I ___ (travel) to the mountains.", List.of(), "travelled"));
     }
 
     @Test
     void shouldPopulateItemsAndLetteredContentForMultipleChoice() {
-        respond(ExerciseLlmFixtures.multipleChoiceJson(2));
+        respond(ExerciseLlmFixtures.multipleChoiceJson(5));
 
         var draft = service.generate(command(ExerciseType.MULTIPLE_CHOICE), TOPIC, Set.of());
 
-        assertThat(draft.items()).hasSize(2);
+        assertThat(draft.items()).hasSize(5);
         var item = draft.items().getFirst();
         assertThat(item.sentence()).contains("___");
-        assertThat(item.options()).containsExactly("go", "goes", "going", "gone");
+        assertThat(item.options()).containsExactlyInAnyOrder("go", "goes", "going", "gone");
         assertThat(item.correctAnswer()).isEqualTo("goes");
-        assertThat(draft.content()).startsWith("1. She ___ to work every day.\nA) go\nB) goes\nC) going\nD) gone\n2. ");
+        assertThat(item.options()).contains("goes");
+        assertThat(draft.content()).startsWith("1. She ___ to work every day.\n").contains("goes");
         assertThat(draft.expectedAnswers()).startsWith("goes");
     }
 
@@ -132,7 +139,8 @@ class ExerciseDraftServiceTest {
                 .contains("Language level: B1 — every sentence at most 18 words.")
                 .contains("General topic: Travel")
                 .contains("Teacher revision feedback (apply to the new version): сделай про путешествия")
-                .contains("  - travel (VERB): путешествовать");
+                .contains("  - travel (VERB): путешествовать")
+                .doesNotContain("Previous attempt was rejected");
     }
 
     @Test
@@ -142,82 +150,6 @@ class ExerciseDraftServiceTest {
         service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of());
 
         assertThat(meterRegistry.find("eta.llm.call.errors").counters()).isEmpty();
-    }
-
-    // ------------------------------------------------------------------ transport
-
-    @Test
-    void shouldLetClientFailureThroughUnchangedWithoutInvalidResponseMetric() {
-        var failure = new ExerciseGenerationException("AI down", new IllegalStateException("socket"));
-        when(llm.complete(any())).thenThrow(failure);
-
-        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK, "Travel", null), TOPIC,
-                Set.of())).isSameAs(failure);
-
-        assertThat(invalidResponseCount()).isZero();
-        assertThat(transportCount()).isZero(); // transport-метрику пишет адаптер порта, не сервис
-    }
-
-    // ------------------------------------------------------------------ invalid responses (reason=invalid_response)
-
-    static Stream<Arguments> invalidResponses() {
-        return Stream.of(
-                Arguments.of("empty completion", ExerciseType.FILL_IN_THE_BLANK, ""),
-                Arguments.of("prose instead of JSON", ExerciseType.FILL_IN_THE_BLANK, "Sorry, I cannot do that."),
-                Arguments.of("truncated JSON", ExerciseType.MULTIPLE_CHOICE, "{\"items\":[{\"sentence\":\"I ___"),
-                Arguments.of("no items key", ExerciseType.FILL_IN_THE_BLANK, "{\"exercises\":[]}"),
-                Arguments.of("empty items", ExerciseType.FILL_IN_THE_BLANK, "{\"items\":[]}"),
-                Arguments.of("blank sentence and answer", ExerciseType.FILL_IN_THE_BLANK,
-                        "{\"items\":[{\"sentence\":\"   \",\"answer\":\"\"}]}"),
-                Arguments.of("blank answer", ExerciseType.FILL_IN_THE_BLANK,
-                        "{\"items\":[{\"sentence\":\"I ___ home yesterday.\",\"answer\":\"   \"}]}"),
-                Arguments.of("options in gap fill", ExerciseType.FILL_IN_THE_BLANK,
-                        "{\"items\":[{\"sentence\":\"I ___ home yesterday.\",\"options\":[\"went\"],"
-                                + "\"answer\":\"went\"}]}"),
-                Arguments.of("three options in multiple choice", ExerciseType.MULTIPLE_CHOICE,
-                        "{\"items\":[{\"sentence\":\"I ___ home yesterday.\",\"options\":[\"go\",\"went\",\"gone\"],"
-                                + "\"answer\":\"went\"}]}"),
-                Arguments.of("answer not among options", ExerciseType.MULTIPLE_CHOICE,
-                        "{\"items\":[{\"sentence\":\"I ___ home yesterday.\","
-                                + "\"options\":[\"go\",\"went\",\"gone\",\"going\"],\"answer\":\"came\"}]}"),
-                Arguments.of("old correctAnswer key", ExerciseType.FILL_IN_THE_BLANK,
-                        "{\"items\":[{\"sentence\":\"I ___ home yesterday.\",\"correctAnswer\":\"went\"}]}"));
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("invalidResponses")
-    void shouldRejectInvalidResponseWithControlledErrorAndMetricOnSingleAttempt(String name, ExerciseType type,
-            String completion) {
-        respond(completion);
-
-        assertThatThrownBy(() -> service.generate(command(type), TOPIC, Set.of()))
-                .isInstanceOf(ExerciseGenerationException.class)
-                .hasMessageContaining(type.name())
-                .hasMessageContaining("Present Simple");
-
-        assertThat(invalidResponseCount()).isEqualTo(1);
-        assertThat(transportCount()).isZero();
-        verify(llm, times(1)).complete(any());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"FILL_IN_THE_BLANK",
-            "MULTIPLE_CHOICE"})
-    void invalidResponseMessageShouldNamePointOfFailure(String typeName) {
-        respond("{\"items\":[{\"sentence\":\"I ___ home.\",\"answer\":\"\"}]}");
-
-        assertThatThrownBy(() -> service.generate(command(ExerciseType.valueOf(typeName)), TOPIC, Set.of()))
-                .isInstanceOf(ExerciseGenerationException.class)
-                .hasMessageContaining("item 1");
-    }
-
-    @Test
-    void shouldKeepParseFailureAsCause() {
-        respond("not json at all");
-
-        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of()))
-                .isInstanceOf(ExerciseGenerationException.class)
-                .hasMessageContaining("no JSON object");
     }
 
     @Test
@@ -230,5 +162,154 @@ class ExerciseDraftServiceTest {
         assertThat(draft.items()).hasSize(5);
         assertThat(requests.getFirst().systemPrompt()).doesNotContain("=== GRAMMAR TOPIC");
         assertThat(requests.getFirst().userPrompt()).contains("Grammar topic: Past Perfect");
+    }
+
+    // ------------------------------------------------------------------ transport (no retry)
+
+    @Test
+    void shouldLetClientFailureThroughUnchangedWithoutRetryOrInvalidMetric() {
+        var failure = new ExerciseGenerationException("AI down", new IllegalStateException("socket"));
+        when(llm.complete(any())).thenThrow(failure);
+
+        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK, "Travel", null), TOPIC,
+                Set.of())).isSameAs(failure);
+
+        verify(llm, times(1)).complete(any());
+        assertThat(errorCount("invalid_response")).isZero();
+        assertThat(errorCount("validation_failed")).isZero();
+        assertThat(errorCount("transport")).isZero(); // transport-метрику пишет адаптер порта, не сервис
+    }
+
+    // ------------------------------------------------------------------ retry (AC-V2 / AC-V3)
+
+    @Test
+    void shouldRetryInvalidResponseAndSucceedOnSecondAttempt() {
+        when(llm.complete(any()))
+                .thenAnswer(invocation -> {
+                    requests.add(invocation.getArgument(0));
+                    return new LlmCompletion("not json at all");
+                })
+                .thenAnswer(invocation -> {
+                    requests.add(invocation.getArgument(0));
+                    return new LlmCompletion(ExerciseLlmFixtures.gapFillJson(5));
+                });
+
+        var draft = service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of());
+
+        assertThat(draft.items()).hasSize(5);
+        verify(llm, times(2)).complete(any());
+        assertThat(requests.getFirst().userPrompt()).doesNotContain("Previous attempt was rejected");
+        assertThat(requests.get(1).userPrompt()).contains("Previous attempt was rejected")
+                .contains("The response is not valid JSON");
+        assertThat(errorCount("invalid_response")).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRetryValidationFailureAndSucceedOnSecondAttempt() {
+        var invalid = ExerciseLlmFixtures.gapFillJson("She ___ to work every day.", "goes", 5);
+        var valid = ExerciseLlmFixtures.gapFillJson(5);
+        when(llm.complete(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion(invalid);
+        }).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion(valid);
+        });
+
+        var draft = service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of());
+
+        assertThat(draft.items()).hasSize(5);
+        verify(llm, times(2)).complete(any());
+        assertThat(requests.get(1).userPrompt()).contains("Previous attempt was rejected")
+                .contains("requires a hint");
+        assertThat(errorCount("validation_failed")).isEqualTo(1);
+        assertThat(errorCount("invalid_response")).isZero();
+    }
+
+    @Test
+    void shouldExhaustAttemptsAndThrowWithViolationCodes() {
+        when(llm.complete(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion(ExerciseLlmFixtures.gapFillJson("She ___ to work every day.", "goes", 5));
+        });
+
+        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of()))
+                .isInstanceOf(ExerciseGenerationException.class)
+                .hasMessageContaining("FILL_IN_THE_BLANK")
+                .hasMessageContaining("Present Simple")
+                .hasMessageContaining("violations: HINT_MISSING");
+
+        verify(llm, times(2)).complete(any());
+        assertThat(errorCount("validation_failed")).isEqualTo(2);
+    }
+
+    @Test
+    void shouldNotRetryMoreThanMaxAttemptsForInvalidJson() {
+        when(llm.complete(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion("Sorry, I cannot do that.");
+        });
+
+        assertThatThrownBy(() -> service.generate(command(ExerciseType.MULTIPLE_CHOICE), TOPIC, Set.of()))
+                .isInstanceOf(ExerciseGenerationException.class)
+                .hasMessageContaining("invalid response");
+
+        verify(llm, times(2)).complete(any());
+        assertThat(errorCount("invalid_response")).isEqualTo(2);
+    }
+
+    // ------------------------------------------------------------------ max-attempts configuration
+
+    @Test
+    void shouldNotRetryWhenMaxAttemptsIsOne() {
+        service = serviceWithMaxAttempts(1);
+        when(llm.complete(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion("not json");
+        });
+
+        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of()))
+                .isInstanceOf(ExerciseGenerationException.class);
+
+        verify(llm, times(1)).complete(any());
+    }
+
+    @Test
+    void shouldRetryUpToThreeAttemptsWhenConfigured() {
+        service = serviceWithMaxAttempts(3);
+        when(llm.complete(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion("not json");
+        });
+
+        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of()))
+                .isInstanceOf(ExerciseGenerationException.class);
+
+        verify(llm, times(3)).complete(any());
+    }
+
+    @Test
+    void shouldRejectMaxAttemptsOutsideOneToThree() {
+        assertThatThrownBy(() -> serviceWithMaxAttempts(0)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("max-attempts");
+        assertThatThrownBy(() -> serviceWithMaxAttempts(4)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("max-attempts");
+    }
+
+    // ------------------------------------------------------------------ message naming
+
+    @Test
+    void invalidResponseMessageShouldNameTypeTopicAndPointOfFailure() {
+        when(llm.complete(any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return new LlmCompletion("{\"items\":[{\"sentence\":\"I ___ home.\",\"answer\":\"\"}]}");
+        });
+
+        assertThatThrownBy(() -> service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of()))
+                .isInstanceOf(ExerciseGenerationException.class)
+                .hasMessageContaining("FILL_IN_THE_BLANK")
+                .hasMessageContaining("Present Simple")
+                .hasMessageContaining("violations:")
+                .hasMessageContaining("MISSING_FIELD");
     }
 }

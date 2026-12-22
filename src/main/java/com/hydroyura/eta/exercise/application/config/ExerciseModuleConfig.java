@@ -24,6 +24,7 @@ import com.hydroyura.eta.exercise.application.type.ExerciseTypeContract;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.application.type.GapFillContract;
 import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
+import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.ExerciseDraftService;
@@ -103,9 +104,15 @@ public class ExerciseModuleConfig {
     }
 
     @Bean
+    ExerciseValidator exerciseValidator(ExerciseTypeContracts contracts, ExerciseGenerationProperties properties) {
+        return new ExerciseValidator(contracts, properties);
+    }
+
+    @Bean
     ExerciseDraftService exerciseDraftService(PromptAssembler assembler, ExerciseLlmClient llmClient,
-            ExerciseTypeContracts contracts, ExerciseGenerationProperties properties, MeterRegistry meterRegistry) {
-        return new ExerciseDraftService(assembler, llmClient, contracts, properties, meterRegistry);
+            ExerciseTypeContracts contracts, ExerciseValidator validator, ExerciseGenerationProperties properties,
+            MeterRegistry meterRegistry) {
+        return new ExerciseDraftService(assembler, llmClient, contracts, validator, properties, meterRegistry);
     }
 
     @Bean

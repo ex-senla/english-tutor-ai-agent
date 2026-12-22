@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.application.prompt.PromptResources;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.application.type.GapFillContract;
 import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
+import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
 import com.hydroyura.eta.exercise.application.usecase.ExerciseDraftService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayList;
@@ -90,7 +91,7 @@ public final class ExerciseLlmFixtures {
         for (var i = 0; i < count; i++) {
             var base = GAP_FILL_POOL.get(i % GAP_FILL_POOL.size());
             items.add(i < GAP_FILL_POOL.size() ? base
-                    : new GapFillItem(base.sentence() + " (" + (i + 1) + ")", base.answer()));
+                    : new GapFillItem(base.sentence() + " set " + (i + 1) + ".", base.answer()));
         }
         return gapFillJson(items);
     }
@@ -122,7 +123,7 @@ public final class ExerciseLlmFixtures {
         for (var i = 0; i < count; i++) {
             var base = CHOICE_POOL.get(i % CHOICE_POOL.size());
             items.add(i < CHOICE_POOL.size() ? base
-                    : new ChoiceItem(base.sentence() + " (" + (i + 1) + ")", base.options(), base.answer()));
+                    : new ChoiceItem(base.sentence() + " set " + (i + 1) + ".", base.options(), base.answer()));
         }
         return multipleChoiceJson(items);
     }
@@ -139,6 +140,73 @@ public final class ExerciseLlmFixtures {
         return write(maps);
     }
 
+    /** Валидный ответ нужного типа на {@code count} пунктов для заданной темы (ответы из корпуса «верных форм»). */
+    public static LlmCompletion completionForTopic(ExerciseType type, int count, String slug) {
+        return new LlmCompletion(jsonForTopic(type, count, slug));
+    }
+
+    public static String jsonForTopic(ExerciseType type, int count, String slug) {
+        return switch (type) {
+            case FILL_IN_THE_BLANK -> gapFillJsonForTopic(slug, count);
+            case MULTIPLE_CHOICE -> multipleChoiceJsonForTopic(slug, count);
+        };
+    }
+
+    public static String gapFillJsonForTopic(String slug, int count) {
+        var answers = topicAnswers(slug, count);
+        var items = new ArrayList<GapFillItem>();
+        for (var i = 0; i < answers.size(); i++) {
+            var answer = answers.get(i);
+            var sentence = "In lesson number " + (i + 1) + " the learners ___ (" + answer + ") this form.";
+            items.add(new GapFillItem(sentence, answer));
+        }
+        return gapFillJson(items);
+    }
+
+    public static String multipleChoiceJsonForTopic(String slug, int count) {
+        var answers = topicAnswers(slug, count);
+        var items = new ArrayList<ChoiceItem>();
+        for (var i = 0; i < answers.size(); i++) {
+            var answer = answers.get(i);
+            var options = List.of(answer, "distractor a" + (i + 1), "distractor b" + (i + 1),
+                    "distractor c" + (i + 1));
+            items.add(new ChoiceItem("In lesson number " + (i + 1) + " the learners ___ this form.", options,
+                    answer));
+        }
+        return multipleChoiceJson(items);
+    }
+
+    /** Первые {@code count} различных верных ответов из корпуса темы (без разделителей/скобок и ≤ 4 слов). */
+    private static List<String> topicAnswers(String slug, int count) {
+        var path = "/exercise/topics/answer-corpus/" + slug + ".txt";
+        try (var in = ExerciseLlmFixtures.class.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalStateException("No answer corpus for topic " + slug + " at " + path);
+            }
+            var answers = new ArrayList<String>();
+            new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines()
+                    .filter(line -> line.startsWith("+ "))
+                    .map(line -> line.substring(2).trim())
+                    .filter(answer -> !answer.isBlank())
+                    .filter(answer -> !answer.contains("/") && !answer.contains(" or ") && !answer.contains("("))
+                    .filter(answer -> answer.split("\\s+").length <= 4)
+                    .forEach(answer -> {
+                        if (answers.size() < count
+                                && answers.stream().noneMatch(existing -> existing.toLowerCase().equals(
+                                        answer.toLowerCase()))) {
+                            answers.add(answer);
+                        }
+                    });
+            if (answers.size() < count) {
+                throw new IllegalStateException("Not enough distinct corpus answers for topic " + slug
+                        + ": needed " + count + " but found " + answers.size());
+            }
+            return answers;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** Реальный {@link ExerciseDraftService} с настоящими контрактами/промптами поверх подставного клиента LLM. */
     public static ExerciseDraftService draftService(ExerciseLlmClient client) {
         return draftService(client, new SimpleMeterRegistry());
@@ -149,7 +217,8 @@ public final class ExerciseLlmFixtures {
         var properties = new ExerciseGenerationProperties();
         var contracts = new ExerciseTypeContracts(List.of(new GapFillContract(), new MultipleChoiceContract()));
         var assembler = new PromptAssembler(new PromptResources(contracts), properties);
-        return new ExerciseDraftService(assembler, client, contracts, properties, meterRegistry);
+        var validator = new ExerciseValidator(contracts, properties);
+        return new ExerciseDraftService(assembler, client, contracts, validator, properties, meterRegistry);
     }
 
     private static String write(List<Map<String, Object>> items) {
