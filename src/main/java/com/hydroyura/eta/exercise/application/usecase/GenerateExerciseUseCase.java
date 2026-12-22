@@ -1,12 +1,11 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
 import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
@@ -31,21 +30,25 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
     private final PersistGeneratedExercise persist;
 
+    private final TopicAccess topicAccess;
+
     public GenerateExerciseUseCase(ExerciseGenerator generator, FindWords findWords,
-            GrammarTopicCatalog topicCatalog, PersistGeneratedExercise persist) {
+            GrammarTopicCatalog topicCatalog, PersistGeneratedExercise persist, TopicAccess topicAccess) {
         this.generator = Objects.requireNonNull(generator, "generator must not be null");
         this.findWords = Objects.requireNonNull(findWords, "findWords must not be null");
         this.topicCatalog = Objects.requireNonNull(topicCatalog, "topicCatalog must not be null");
         this.persist = Objects.requireNonNull(persist, "persist must not be null");
+        this.topicAccess = Objects.requireNonNull(topicAccess, "topicAccess must not be null");
     }
 
     @Override
     public ExerciseDto execute(GenerateExerciseCommand command) {
         Objects.requireNonNull(command, "command must not be null");
 
-        if (command.topic() instanceof CatalogTopic catalog && topicCatalog.findSelectable(catalog.slug()).isEmpty()) {
-            throw new TopicUnavailableException(catalog.slug());
-        }
+        // Авторитетная защита (design D10, D21): сначала доступность темы (TopicUnavailableException),
+        // затем план преподавателя (TopicAccessDeniedException) — до findWords, LLM и любой записи;
+        // выполняется на каждом вызове, включая регенерацию с замечанием.
+        topicAccess.requireAccess(command.teacherId(), command.topic());
 
         var words = findWords.findByDictionaryIdAndWordIds(command.dictionaryId(), command.wordIds());
 

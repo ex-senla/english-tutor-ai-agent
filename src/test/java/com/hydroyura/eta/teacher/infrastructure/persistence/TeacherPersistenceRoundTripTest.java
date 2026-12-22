@@ -65,4 +65,24 @@ class TeacherPersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
         assertThat(repository.findByIdentifier(IdentifierType.TELEGRAM, 999L)).isEmpty();
     }
+
+    @Test
+    void shouldInsertWithDefaultFreePlanAndNeverOverwriteManualPremiumOnSave() {
+        var teacher = Teacher.create(TeacherId.generate(), "John");
+        repository.save(teacher);
+        assertThat(plan(teacher.getId())).isEqualTo("FREE");
+
+        jdbcTemplate.update("UPDATE teacher SET subscription_plan = 'PREMIUM' WHERE id = ?", teacher.getId().value());
+        var loaded = repository.findById(teacher.getId()).orElseThrow();
+        loaded.completeOnboarding();
+        loaded.addStudent(StudentId.generate());
+        repository.save(loaded);
+
+        assertThat(plan(teacher.getId())).isEqualTo("PREMIUM");
+    }
+
+    private String plan(TeacherId id) {
+        return jdbcTemplate.queryForObject("SELECT subscription_plan FROM teacher WHERE id = ?", String.class,
+                id.value());
+    }
 }

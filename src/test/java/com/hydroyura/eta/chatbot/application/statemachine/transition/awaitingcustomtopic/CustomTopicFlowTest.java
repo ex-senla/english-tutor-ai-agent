@@ -1,5 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic;
 
+import com.hydroyura.eta.chatbot.application.statemachine.transition.AccessTestFixtures;
+import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
@@ -61,10 +63,11 @@ class CustomTopicFlowTest {
         when(findWords.findByDictionaryId(dictionaryId)).thenReturn(Set.of());
 
         validateCustomTopic = mock(ValidateCustomTopic.class);
-        support = new TopicFlowSupport(studentQuery, findWords,
-                new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json"),
+        var catalog = new GrammarTopicCatalog("/exercise/topics/v2/standard/grammar-topics.json");
+        support = new TopicFlowSupport(studentQuery, findWords, catalog,
                 new ChatbotPaginationProperties(),
-                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()));
+                new ExerciseWordSelectionSupport(studentQuery, findWords, new ChatbotPaginationProperties()),
+                AccessTestFixtures.access(SubscriptionPlan.PREMIUM, catalog), AccessTestFixtures.resolver());
     }
 
     @Test

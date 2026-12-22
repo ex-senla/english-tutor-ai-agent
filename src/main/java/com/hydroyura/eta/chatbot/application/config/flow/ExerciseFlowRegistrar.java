@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.application.config.flow;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic.InputAwaitingCustomTopicTransition;
@@ -30,9 +31,9 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.exerciserev
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ExerciseReviewCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RemarkCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
@@ -72,7 +73,9 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
 
     private final StudentOptionsSupport studentOptionsSupport;
 
-    private final ExerciseTopics exerciseTopics;
+    private final TopicAccess topicAccess;
+
+    private final ChatTeacherResolver teacherResolver;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -112,11 +115,11 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
                         generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
-                        studentOptionsSupport, exerciseTopics));
+                        studentOptionsSupport, topicAccess, teacherResolver));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_CONTINUE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(false, exerciseWordSelectionSupport,
                         generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
-                        studentOptionsSupport, exerciseTopics));
+                        studentOptionsSupport, topicAccess, teacherResolver));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
                 new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,
@@ -130,6 +133,6 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
         stateMachine.onInput(AWAITING_EXERCISE_REMARK,
                 new InputAwaitingExerciseRemarkTransition(generateExercise, exerciseWordSelectionSupport,
                         findExercise, chatbotExerciseGenerationProperties, rateLimitSupport, studentOptionsSupport,
-                        exerciseTopics));
+                        topicAccess, teacherResolver));
     }
 }

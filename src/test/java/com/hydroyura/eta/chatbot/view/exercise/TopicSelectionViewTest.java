@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,10 +37,89 @@ class TopicSelectionViewTest {
     private static final TopicView PRESENT_CONTINUOUS = new TopicView("present-continuous", "Present Continuous",
             null, true, AccessTier.PREMIUM, List.of("A1", "A2"));
 
+    private static final TopicSelectionView.AccessMarks FREE_PLAN_MARKS =
+            new TopicSelectionView.AccessMarks(Set.of(AccessTier.FREE), AccessTier.PREMIUM);
+
+    private static final TopicSelectionView.AccessMarks PREMIUM_PLAN_MARKS =
+            new TopicSelectionView.AccessMarks(Set.of(AccessTier.FREE, AccessTier.PREMIUM), AccessTier.PREMIUM);
+
+    @Test
+    void freePlanShouldMarkPremiumLeavesAndSelfTopicButNotFreeLeavesOrSections() {
+        var edit = (ActionResult.EditMessageText) TopicSelectionView.tree(1, "Present — выберите подтему",
+                List.of(PRESENT_SIMPLE, PRESENT_CONTINUOUS, PAST), 0, 1, "present", "tenses-and-aspects",
+                FREE_PLAN_MARKS);
+
+        assertThat(rowTexts(edit.keyboard().get(0))).containsExactly(Buttons.SEARCH, "💎 " + Buttons.SELF_TOPIC);
+        assertThat(allButtons(edit)).contains(
+                new ActionResult.InlineButton("Present Simple", "topic:present-simple"),
+                new ActionResult.InlineButton("💎 Present Continuous", "topic:present-continuous"),
+                new ActionResult.InlineButton("Past", "topicnav:past"));
+        assertThat(buttonTexts(edit)).noneMatch(text -> text.equals("💎 Present Simple"));
+    }
+
+    @Test
+    void premiumPlanShouldShowNoMarksAndKeepOriginalSelfTopicLabel() {
+        var edit = (ActionResult.EditMessageText) TopicSelectionView.tree(1, "Present — выберите подтему",
+                List.of(PRESENT_SIMPLE, PRESENT_CONTINUOUS), 0, 1, "present", "tenses-and-aspects",
+                PREMIUM_PLAN_MARKS);
+
+        assertThat(buttonTexts(edit)).noneMatch(text -> text.contains("💎"));
+        assertThat(rowTexts(edit.keyboard().get(0))).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC);
+    }
+
+    @Test
+    void selfTopicShouldNotBeMarkedWhenItsTierIsFreeForFreePlan() {
+        var marks = new TopicSelectionView.AccessMarks(Set.of(AccessTier.FREE), AccessTier.FREE);
+
+        var edit = (ActionResult.EditMessageText) TopicSelectionView.tree(1, "Темы", List.of(PRESENT_CONTINUOUS), 0, 1,
+                null, null, marks);
+
+        assertThat(rowTexts(edit.keyboard().get(0))).containsExactly(Buttons.SEARCH, Buttons.SELF_TOPIC);
+        assertThat(allButtons(edit)).contains(
+                new ActionResult.InlineButton("💎 Present Continuous", "topic:present-continuous"));
+    }
+
+    @Test
+    void searchResultsShouldMarkPremiumLeavesForFreePlanAndKeepPayload() {
+        var results = List.of(
+                new TopicSelectionView.TopicButton("present-simple", "Tenses and Aspects › Present › Present Simple",
+                        AccessTier.FREE),
+                new TopicSelectionView.TopicButton("present-continuous",
+                        "Tenses and Aspects › Present › Present Continuous", AccessTier.PREMIUM));
+
+        var edit = (ActionResult.EditMessageText) TopicSelectionView.searchResults(7, results, 0, 1, null,
+                FREE_PLAN_MARKS);
+        var fresh = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.searchResultsFresh(results, 0, 1, null,
+                FREE_PLAN_MARKS);
+
+        for (var keyboard : List.of(edit.keyboard(), fresh.keyboard())) {
+            assertThat(keyboard.get(0)).containsExactly(new ActionResult.InlineButton(
+                    "Tenses and Aspects › Present › Present Simple", "topic:present-simple"));
+            assertThat(keyboard.get(1)).containsExactly(new ActionResult.InlineButton(
+                    "💎 Tenses and Aspects › Present › Present Continuous", "topic:present-continuous"));
+        }
+    }
+
+    @Test
+    void premiumMarkShouldSurviveLabelTruncationAndKeepButtonWithinTelegramLimit() {
+        var longPath = "Tenses and Aspects › Present › Present Continuous with a very long descriptive suffix "
+                + "that certainly exceeds the Telegram button limit";
+        var results = List.of(new TopicSelectionView.TopicButton("present-continuous", longPath, AccessTier.PREMIUM));
+
+        var edit = (ActionResult.EditMessageText) TopicSelectionView.searchResults(7, results, 0, 1, null,
+                FREE_PLAN_MARKS);
+
+        var label = edit.keyboard().get(0).get(0).text();
+        assertThat(label).startsWith("💎 Tenses and Aspects").endsWith("…");
+        assertThat(label.getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
+        assertThat(edit.keyboard().get(0).get(0).callbackData().getBytes(StandardCharsets.UTF_8).length)
+                .isLessThanOrEqualTo(64);
+    }
+
     @Test
     void rootSectionShouldShowBackToRootWithoutChooseSectionButton() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1,
-                "tenses-and-aspects", null);
+                "tenses-and-aspects", null, TopicSelectionView.AccessMarks.NONE);
 
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         var edit = (ActionResult.EditMessageText) result;
@@ -62,7 +142,8 @@ class TopicSelectionViewTest {
     @Test
     void subsectionShouldShowBackToParent() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects › Present — выберите подтему",
-                List.of(PRESENT_SIMPLE, PRESENT_CONTINUOUS), 0, 1, "present", "tenses-and-aspects");
+                List.of(PRESENT_SIMPLE, PRESENT_CONTINUOUS), 0, 1, "present", "tenses-and-aspects",
+                TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
 
@@ -77,7 +158,7 @@ class TopicSelectionViewTest {
     @Test
     void rootListShouldNotShowBackOrChooseButtons() {
         var result = TopicSelectionView.tree(1, Messages.TOPIC_SELECTION, List.of(TENSES_AND_ASPECTS), 0, 1, null,
-                null);
+                null, TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
 
@@ -91,7 +172,7 @@ class TopicSelectionViewTest {
     @Test
     void nodeScreenWithNextPageShouldPlaceBackAfterNodesAndBeforePagination() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects — выберите подтему", List.of(PRESENT), 0, 2,
-                "tenses-and-aspects", null);
+                "tenses-and-aspects", null, TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
 
@@ -106,7 +187,7 @@ class TopicSelectionViewTest {
     @Test
     void nodeScreenWithPreviousPageShouldPlaceBackAfterNodesAndBeforePagination() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects — выберите подтему", List.of(PRESENT), 1, 2,
-                "tenses-and-aspects", null);
+                "tenses-and-aspects", null, TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
 
@@ -121,7 +202,7 @@ class TopicSelectionViewTest {
     @Test
     void leafNodeShouldShowBackToParentWithoutChooseButton() {
         var result = TopicSelectionView.tree(1, "Tenses and Aspects › Present › Present Simple — выберите подтему",
-                List.of(), 0, 0, "present-simple", "present");
+                List.of(), 0, 0, "present-simple", "present", TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
 
@@ -134,7 +215,8 @@ class TopicSelectionViewTest {
 
     @Test
     void unknownSlugShouldShowBackToRootWithoutErrors() {
-        var result = TopicSelectionView.tree(1, " — выберите подтему", List.of(), 0, 0, "unknown-slug", null);
+        var result = TopicSelectionView.tree(1, " — выберите подтему", List.of(), 0, 0, "unknown-slug", null,
+                TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
 
@@ -146,7 +228,8 @@ class TopicSelectionViewTest {
     @Test
     void backCallbackShouldMatchSearchPromptBackCallback() {
         var tree = (ActionResult.EditMessageText) TopicSelectionView.tree(1,
-                "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1, "tenses-and-aspects", null);
+                "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1, "tenses-and-aspects", null,
+                TopicSelectionView.AccessMarks.NONE);
         var search = (ActionResult.EditMessageText) TopicSelectionView.searchPrompt(1, null);
 
         assertThat(search.keyboard()).hasSize(1);
@@ -229,7 +312,8 @@ class TopicSelectionViewTest {
 
     @Test
     void searchResultsFirstPageShouldKeepTextsAndUseBackToListLabel() {
-        var result = TopicSelectionView.searchResults(7, searchResultsFixture(), 0, 2, "present");
+        var result = TopicSelectionView.searchResults(7, searchResultsFixture(), 0, 2, "present",
+                TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
@@ -247,7 +331,8 @@ class TopicSelectionViewTest {
 
     @Test
     void searchResultsSecondPageShouldKeepPrevPaginationAndNullBackSlug() {
-        var result = TopicSelectionView.searchResults(7, searchResultsFixture(), 1, 2, null);
+        var result = TopicSelectionView.searchResults(7, searchResultsFixture(), 1, 2, null,
+                TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.text()).isEqualTo("Найдено:");
@@ -260,7 +345,8 @@ class TopicSelectionViewTest {
 
     @Test
     void searchResultsFreshShouldKeepTextAndUseBackToListLabel() {
-        var result = TopicSelectionView.searchResultsFresh(searchResultsFixture(), 0, 2, "present");
+        var result = TopicSelectionView.searchResultsFresh(searchResultsFixture(), 0, 2, "present",
+                TopicSelectionView.AccessMarks.NONE);
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         var screen = (ActionResult.TextWithInlineKeyboard) result;
@@ -345,7 +431,8 @@ class TopicSelectionViewTest {
     @Test
     void backCallbackShouldParseBackToTopicNavWithEmptyPayload() {
         var tree = (ActionResult.EditMessageText) TopicSelectionView.tree(1,
-                "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1, "tenses-and-aspects", null);
+                "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1, "tenses-and-aspects", null,
+                TopicSelectionView.AccessMarks.NONE);
         var raw = backButtons(tree).get(0).callbackData();
 
         var parsed = CallbackData.parse(raw);
@@ -373,9 +460,9 @@ class TopicSelectionViewTest {
     private static List<TopicSelectionView.TopicButton> searchResultsFixture() {
         return List.of(
                 new TopicSelectionView.TopicButton("present-simple",
-                        "Tenses and Aspects › Present › Present Simple"),
+                        "Tenses and Aspects › Present › Present Simple", AccessTier.FREE),
                 new TopicSelectionView.TopicButton("past-simple",
-                        "Tenses and Aspects › Past › Past Simple"));
+                        "Tenses and Aspects › Past › Past Simple", AccessTier.FREE));
     }
 
     private static List<String> buttonTexts(ActionResult.EditMessageText edit) {

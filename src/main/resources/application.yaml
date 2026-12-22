@@ -31,6 +31,10 @@ eta:
   exercise:
     generation:
       sentence-count: 5
+    access:
+      # Tier «Своей темы» (FREE | PREMIUM). PREMIUM — единственный надёжный способ не обойти paywall
+      # вводом названия платной темы; значение FREE открывает «Свою тему» бесплатным преподавателям.
+      custom-topic-tier: PREMIUM
     interactive:
       attempts: 2
       pass-threshold-percent: 60

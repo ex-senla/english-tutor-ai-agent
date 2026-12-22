@@ -38,6 +38,14 @@ public class TeacherJpa {
     @Column(name = "onboarding_completed", nullable = false)
     boolean onboardingCompleted;
 
+    /**
+     * Тарифный план (read-only для приложения, design D1/F9): колонка не входит ни в INSERT (значение
+     * даёт {@code DEFAULT 'FREE'}), ни в UPDATE, поэтому ручная выдача {@code PREMIUM} SQL не
+     * откатывается сохранением агрегата. Строка, а не enum: неизвестное значение не ломает загрузку.
+     */
+    @Column(name = "subscription_plan", insertable = false, updatable = false)
+    String subscriptionPlan;
+
     @Version
     @Column(name = "version", nullable = false)
     long version;

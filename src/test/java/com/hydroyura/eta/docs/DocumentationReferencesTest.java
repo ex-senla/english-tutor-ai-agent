@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -40,15 +39,23 @@ class DocumentationReferencesTest {
 
     private static final Pattern CLASS_NAME = Pattern.compile("^[A-Z][a-z0-9]+(?:[A-Z][A-Za-z0-9]*)+$");
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("[<*{…]");
+    private static final Pattern PLACEHOLDER = Pattern.compile("[<*{…]|\\.\\.\\.");
+
+    private static final Pattern TYPE_DECLARATION = Pattern.compile(
+            "\\b(?:record|class|interface|enum)\\s+([A-Z][A-Za-z0-9]*)");
 
     /** Имена внешних продуктов/библиотек в CamelCase, не являющиеся классами репозитория. */
     private static final Set<String> EXTERNAL_NAMES = Set.of(
             "PostgreSQL", "OpenAI", "GitHub", "SpringBoot", "JavaScript", "TelegramBots", "OpenHTMLtoPDF",
             // классы JDK и внешних библиотек
-            "IllegalStateException", "ChatClient", "ChatResponseMetadata");
+            "IllegalStateException", "ChatClient", "ChatResponseMetadata", "EnumMap", "EnumSet", "ListAppender",
+            "OptimisticLockingFailureException", "DataIntegrityViolationException",
+            // классы TelegramBots API и стартера (внешняя библиотека)
+            "TelegramApiException", "TelegramLongPollingBot", "TelegramBotsApi", "TelegramBotInitializer",
+            "DefaultAbsSender", "BotCommandScopeChat", "SetMyCommands", "SendMessage", "ReplyKeyboardMarkup",
+            "ReplyKeyboardRemove");
 
-    private static final List<String> TREE_ROOTS = List.of("src", "docs", ".github");
+    private static final List<String> TREE_ROOTS = List.of("src", "docs", ".github", "openspec");
 
     @Test
     void shouldListExistingDocuments() {
@@ -62,10 +69,7 @@ class DocumentationReferencesTest {
     @Test
     void everyReferenceInDocumentsShouldExistInRepository() throws IOException {
         var repositoryPaths = repositoryPaths();
-        var javaClasses = repositoryPaths.stream()
-                .filter(path -> path.endsWith(".java"))
-                .map(path -> path.substring(path.lastIndexOf('/') + 1, path.length() - ".java".length()))
-                .collect(Collectors.toSet());
+        var javaClasses = javaTypeNames(repositoryPaths);
         var problems = new ArrayList<String>();
 
         for (var document : DocsUnderTest.documents()) {
@@ -147,6 +151,22 @@ class DocumentationReferencesTest {
             }
         }
         return tokens;
+    }
+
+    /** Имена файлов {@code *.java} и вложенных типов ({@code record/class/interface/enum}) из {@code src/}. */
+    private static Set<String> javaTypeNames(Set<String> repositoryPaths) throws IOException {
+        var names = new HashSet<String>();
+        for (var path : repositoryPaths) {
+            if (!path.endsWith(".java")) {
+                continue;
+            }
+            names.add(path.substring(path.lastIndexOf('/') + 1, path.length() - ".java".length()));
+            var matcher = TYPE_DECLARATION.matcher(Files.readString(Path.of(path)));
+            while (matcher.find()) {
+                names.add(matcher.group(1));
+            }
+        }
+        return names;
     }
 
     private static Set<String> repositoryPaths() throws IOException {

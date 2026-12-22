@@ -2,11 +2,13 @@ package com.hydroyura.eta.teacher.infrastructure.persistence;
 
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.teacher.api.teacher.IdentifierType;
+import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import com.hydroyura.eta.teacher.api.teacher.TeacherTelegramChat;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
+import com.hydroyura.eta.teacher.domain.teacher.TeacherSubscription;
 import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.List;
@@ -119,6 +121,13 @@ public class JpaTeacherRepository implements TeacherRepository {
             }
         }
         return chats;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<TeacherSubscription> findSubscription(TeacherId id) {
+        return dataRepository.findPlanById(id.value())
+                .map(row -> new TeacherSubscription(row.admin(), SubscriptionPlan.parse(row.subscriptionPlan())));
     }
 
     @Override

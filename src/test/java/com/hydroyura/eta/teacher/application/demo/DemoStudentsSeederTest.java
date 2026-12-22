@@ -110,6 +110,12 @@ class DemoStudentsSeederTest {
             }
 
             @Override
+            public Optional<com.hydroyura.eta.teacher.domain.teacher.TeacherSubscription> findSubscription(
+                    TeacherId id) {
+                return Optional.empty();
+            }
+
+            @Override
             public Set<StudentId> findStudentIds(TeacherId id) {
                 return Set.of();
             }

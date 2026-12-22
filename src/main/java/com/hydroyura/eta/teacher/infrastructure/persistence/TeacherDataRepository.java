@@ -55,6 +55,14 @@ interface TeacherDataRepository extends JpaRepository<TeacherJpa, UUID> {
     List<TeacherRow> findInfosByIds(@Param("ids") Collection<UUID> ids);
 
     @Query("""
+            SELECT new com.hydroyura.eta.teacher.infrastructure.persistence.TeacherPlanRow(
+                t.id, t.admin, t.subscriptionPlan)
+            FROM TeacherJpa t
+            WHERE t.id = :id
+            """)
+    Optional<TeacherPlanRow> findPlanById(@Param("id") UUID id);
+
+    @Query("""
             SELECT i.id.teacherId FROM TeacherIdentifierJpa i
             WHERE i.id.identifierType = :type AND i.identifierValue = :value
             """)

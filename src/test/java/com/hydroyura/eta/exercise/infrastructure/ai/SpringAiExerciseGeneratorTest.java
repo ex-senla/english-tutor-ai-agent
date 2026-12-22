@@ -1,5 +1,6 @@
 package com.hydroyura.eta.exercise.infrastructure.ai;
 
+import com.hydroyura.eta.exercise.ExerciseAccessFixtures;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
@@ -452,27 +453,32 @@ class SpringAiExerciseGeneratorTest {
     }
 
     private GenerateExerciseCommand commandWithRemark() {
-        return new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"),
                 null, DictionaryId.generate(), "B1", Set.of(), "сделай предложения про путешествия");
     }
 
     private GenerateExerciseCommand command() {
-        return new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"),
                 null, DictionaryId.generate(), "B1", Set.of());
     }
 
     private GenerateExerciseCommand multipleChoiceCommand() {
-        return new GenerateExerciseCommand(ExerciseType.MULTIPLE_CHOICE, new CatalogTopic("present-simple"),
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.MULTIPLE_CHOICE,
+                new CatalogTopic("present-simple"),
                 null, DictionaryId.generate(), "B1", Set.of());
     }
 
     private GenerateExerciseCommand customTopicCommand() {
-        return new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Past Simple"),
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                new CustomTopic("Past Simple"),
                 null, DictionaryId.generate(), "B1", Set.of());
     }
 
     private GenerateExerciseCommand thematicCommand() {
-        return new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"),
                 "Travel", DictionaryId.generate(), "B1", Set.of());
     }
 

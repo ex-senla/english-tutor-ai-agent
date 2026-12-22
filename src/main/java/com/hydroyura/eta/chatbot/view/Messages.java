@@ -21,6 +21,14 @@ public final class Messages {
 
     public static final String TOPIC_UNAVAILABLE = "Эта тема больше недоступна. Выберите другую тему из списка.";
 
+    /**
+     * Отказ в платной теме/«Своей теме» (design D11): только текст, без кнопки. Подписи кнопок в тексте
+     * совпадают с {@link Buttons#ACCOUNT} и кнопкой «💳 Подписки» личного кабинета.
+     */
+    public static final String PREMIUM_REQUIRED = "💎 Эта тема доступна в платном тарифе. "
+            + "Бесплатные темы показаны без значка 💎.\n\n"
+            + "Подробнее: «" + Buttons.ACCOUNT + "» → «" + Buttons.SUBSCRIPTIONS + "».";
+
     public static final String TOPIC_SEARCH_RESULTS = "Найдено:";
 
     public static final String TOPIC_SELF_INPUT = "✍️ Введите свою грамматическую тему (до 100 символов):";

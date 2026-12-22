@@ -31,4 +31,7 @@ public interface TeacherRepository {
     List<TeacherTelegramChat> findAllTelegramChats();
 
     Set<StudentId> findStudentIds(TeacherId id);
+
+    /** Тарифное состояние одним лёгким запросом (без загрузки агрегата и студентов). */
+    Optional<TeacherSubscription> findSubscription(TeacherId id);
 }

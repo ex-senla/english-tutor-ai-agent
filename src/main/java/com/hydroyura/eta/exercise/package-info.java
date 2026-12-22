@@ -9,6 +9,7 @@
                 "dictionary :: word",
                 "shared :: shared",
                 "shared :: llm",
-                "shared :: ai"}
+                "shared :: ai",
+                "teacher :: teacher"}
 )
 package com.hydroyura.eta.exercise;

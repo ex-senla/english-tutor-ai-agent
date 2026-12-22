@@ -19,8 +19,9 @@
   `published ∧ enabled`). `CefrLevel` (A1…C2, порядок, `parse`, `clamp`) и `TopicSpecification`
   (методическая спецификация: цели, правила, примеры, типичные ошибки, ограничения генерации,
   `levelScope`) — без фреймворков.
-- `AccessTier` (`FREE` | `PREMIUM`) — в `exercise.api.exercise`; paywall не реализован (PR-2 серии #166),
-  tier пока только данные и поле `TopicView.accessTier`.
+- `AccessTier` (`FREE` | `PREMIUM`) — в `exercise.api.exercise`; уровень доступа темы, не путать с тарифным
+  планом преподавателя (`teacher.api.teacher.SubscriptionPlan`). Модель доступа — в разделе «Доступ
+  FREE/PREMIUM» ниже и в `docs/exercise-access-model.md`.
 - `application.topic.GrammarTopicCatalog` — загружает индекс `exercise/topics/grammar-topics.json` и
   спецификации `exercise/topics/specs/<slug>.json` при старте (fail-fast: дубликат slug, битый
   родитель, цикл, tier у раздела, лист без CEFR, `enabled` без полной спецификации, неякорный regex,
@@ -48,7 +49,8 @@
 
 | Интерфейс | Метод |
 |-----------|-------|
-| `GenerateExercise` | `ExerciseDto execute(GenerateExerciseCommand)` |
+| `GenerateExercise` | `ExerciseDto execute(GenerateExerciseCommand)` (команда несёт `teacherId`) |
+| `TopicAccess` | `availableTiers(TeacherId)` (один запрос тарифа — для отметок 💎), `customTopicTier()`, `requireAccess(TeacherId, ExerciseTopic)` (сначала доступность темы, затем план) |
 | `CheckExercise` | `CheckExerciseResult execute(CheckExerciseCommand)` |
 | `ExerciseTopics` | read-порт каталога для chatbot (только видимые узлы): `roots()`, `children(slug)`, `search(query)` (только листья), `exists(slug)`, `find(slug)`, `parent(slug)`, `path(slug)`, `displayTopic(ExerciseTopic)` |
 | `ValidateCustomTopic` | `TopicValidationResult validate(ValidateCustomTopicCommand)` |
@@ -56,8 +58,9 @@
 ### Контракт темы
 - `sealed interface ExerciseTopic` с `CatalogTopic(String slug)` (предустановленная тема по
   стабильному slug) и `CustomTopic(String name)` («своя тема»).
-- `GenerateExerciseCommand` содержит `topic: ExerciseTopic` (вместо прежних `grammarRule`+`topic`)
-  и опциональное nullable-поле `thematicTopic` (String; null/blank = «не задана»).
+- `GenerateExerciseCommand` содержит `teacherId: TeacherId` (обязателен), `topic: ExerciseTopic`
+  (вместо прежних `grammarRule`+`topic`) и опциональное nullable-поле `thematicTopic` (String;
+  null/blank = «не задана»). Флагов тарифа в команде нет: план определяет сам `exercise` по `teacherId`.
 - `ExerciseDto` содержит `topic: ExerciseTopic` (не строку) и nullable-поле `thematicTopic`
   (тематическая тема), которое восстанавливается и при проверке ответа (`CheckExercise`).
   Отображаемое имя темы резолвится потребителем через `ExerciseTopics.displayTopic(...)`.
@@ -65,15 +68,32 @@
   (`leaf` определяет callback-префикс: тема — `topic`, раздел — `topicnav`; у раздела `accessTier = null`).
 - `TopicUnavailableException extends ExerciseGenerationException` — тема недоступна ни одному плану
   (раздел, черновик, `enabled=false`, неизвестный slug).
+- `TopicAccessDeniedException extends DomainException` (не `ExerciseGenerationException`) — тема существует,
+  но тарифный план преподавателя не даёт нужный `AccessTier` (`requiredTier()`).
+
+### Доступ FREE/PREMIUM (issue #166, PR-2)
+- Три независимых понятия: `published`/`enabled` (видимость), `accessTier` листа и тарифный план
+  преподавателя. Подробно — `docs/exercise-access-model.md`.
+- `application.access.TopicAccessPolicy` (реализует `TopicAccess`) — единственное место правила «план →
+  доступные tier» (`FREE → {FREE}`, `PREMIUM → {FREE, PREMIUM}`; карта обязана покрывать каждое значение
+  `SubscriptionPlan`). План читается через `teacher :: teacher` порт `FindSubscriptionPlan` (admin ⇒ PREMIUM).
+  Tier «своей темы» — `eta.exercise.access.custom-topic-tier` (`ExerciseAccessProperties`, default
+  `PREMIUM`, мусорное значение — ошибка биндинга на старте).
+- Порядок проверки: доступность темы (`TopicUnavailableException`, для любого плана, включая PREMIUM и
+  admin) → план (`TopicAccessDeniedException`).
+- Метрика `eta.exercise.access.denied{tier}` (`MetricsAwareGenerateExercise`): отказ по плану не считается
+  ни успешной генерацией, ни ошибкой `eta.exercise.generation`.
 
 ## Use Cases (Application)
 
 ### GenerateExerciseUseCase
-- Fail-fast guard ДО поиска слов, LLM-вызова и write-единицы: `CatalogTopic` со slug вне
-  `GrammarTopicCatalog.findSelectable` (раздел, черновик, `enabled=false`, `published ∧ ¬enabled`,
-  неизвестный) → `TopicUnavailableException`. Для `CustomTopic` проверка каталога не выполняется.
-  Chatbot перехватывает `TopicUnavailableException` раньше общей `ExerciseGenerationException` и показывает
-  «тема недоступна» без списания квоты.
+- Авторитетная защита `TopicAccess.requireAccess(command.teacherId(), command.topic())` ДО поиска слов,
+  LLM-вызова и write-единицы, на каждом вызове (в т. ч. регенерация с замечанием): сначала доступность
+  темы — `CatalogTopic` со slug вне `GrammarTopicCatalog.findSelectable` (раздел, черновик, `enabled=false`,
+  `published ∧ ¬enabled`, неизвестный) → `TopicUnavailableException`; затем план —
+  `TopicAccessDeniedException`. Для `CustomTopic` проверяется только tier «своей темы». При отказе LLM не
+  вызывается, упражнение не сохраняется, повторения слов не начисляются. Chatbot перехватывает оба
+  исключения раньше общей `ExerciseGenerationException` без списания квоты.
 - Слова для генерации берутся строго по `command.wordIds()` через
   `FindWords.findByDictionaryIdAndWordIds` (не весь словарь).
 - Отображаемая тема строится ровно один раз через `GrammarTopicCatalog.displayTopic(command.topic())`
@@ -106,8 +126,10 @@
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {"dictionary :: dictionary",
-        "dictionary :: word", "shared :: shared", "shared :: llm", "shared :: ai"})
+        "dictionary :: word", "shared :: shared", "shared :: llm", "shared :: ai", "teacher :: teacher"})
 ```
+Зависимость `teacher :: teacher` (PR-2 серии #166) нужна для порта `FindSubscriptionPlan` и типа `TeacherId`
+в `GenerateExerciseCommand`; цикла нет: `teacher` не зависит от `exercise`.
 
 ## Инфраструктура
 - `SpringAiExerciseGenerator` — адаптер порта `ExerciseGenerator` на Spring AI

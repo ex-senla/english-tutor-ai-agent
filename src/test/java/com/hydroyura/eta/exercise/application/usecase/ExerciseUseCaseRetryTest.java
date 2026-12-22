@@ -1,5 +1,6 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
+import com.hydroyura.eta.exercise.ExerciseAccessFixtures;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
@@ -76,7 +77,8 @@ class ExerciseUseCaseRetryTest {
         var failure = new OptimisticLockingFailureException("conflict");
         doThrow(failure).when(persistAttempt).execute(any());
 
-        var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(), CATALOG, persistAttempt);
+        var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(), CATALOG, persistAttempt,
+                ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         assertThatThrownBy(() -> useCase.execute(command()))
                 .isSameAs(failure);
@@ -92,7 +94,8 @@ class ExerciseUseCaseRetryTest {
         var persistAttempt = mock(PersistGeneratedExercise.class);
         doThrow(new RuntimeException("boom")).when(persistAttempt).execute(any());
 
-        var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(), CATALOG, persistAttempt);
+        var useCase = new GenerateExerciseUseCase(generator, new StubFindWords(), CATALOG, persistAttempt,
+                ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         assertThatThrownBy(() -> useCase.execute(command()))
                 .isInstanceOf(RuntimeException.class);
@@ -102,7 +105,8 @@ class ExerciseUseCaseRetryTest {
     }
 
     private static GenerateExerciseCommand command() {
-        return new GenerateExerciseCommand(ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"),
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"),
                 null, DictionaryId.generate(), "A2", Set.of());
     }
 

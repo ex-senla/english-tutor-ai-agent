@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingex
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseTopicAvailability;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
@@ -15,11 +16,12 @@ import com.hydroyura.eta.chatbot.view.exercise.ExerciseReviewView;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,13 +55,19 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
 
     private final StudentOptionsSupport studentOptionsSupport;
 
-    private final ExerciseTopics exerciseTopics;
+    private final TopicAccess topicAccess;
+
+    private final ChatTeacherResolver teacherResolver;
 
     @Override
     public ActionResult transit(Chat chat, Action.Input input) {
         var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
-        if (!ExerciseTopicAvailability.isAvailable(exerciseTopics, topic)) {
-            return ExerciseTopicAvailability.rejectUnavailable(chat, studentOptionsSupport);
+        var teacherId = teacherResolver.teacherId(chat.getId().chatId());
+        // Доступность темы → тариф: до списания квоты GENERATE (design D21).
+        var rejection = ExerciseTopicAvailability.reject(topicAccess, teacherId, topic, chat,
+                studentOptionsSupport);
+        if (rejection.isPresent()) {
+            return rejection.get();
         }
         if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             return previousReviewWithMessage(chat, LLM_RATE_LIMIT_EXCEEDED);
@@ -73,7 +81,7 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
         var remark = input.text() == null ? "" : input.text().trim();
 
         try {
-            var exercise = generateExercise.execute(new GenerateExerciseCommand(exerciseType, topic,
+            var exercise = generateExercise.execute(new GenerateExerciseCommand(teacherId, exerciseType, topic,
                     thematicTopic, dictionaryId, cefrLevel.code(), wordIds, remark));
 
             chat.put(EXERCISE_ID, exercise.id());
@@ -82,6 +90,9 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
         } catch (TopicUnavailableException e) {
             log.warn("Exercise regeneration rejected, topic is unavailable: {}", e.getMessage());
             return ExerciseTopicAvailability.rejectUnavailable(chat, studentOptionsSupport);
+        } catch (TopicAccessDeniedException e) {
+            log.warn("Exercise regeneration rejected, topic requires {} access", e.requiredTier());
+            return ExerciseTopicAvailability.rejectPremiumRequired(chat, studentOptionsSupport);
         } catch (ExerciseGenerationException e) {
             log.warn("Exercise regeneration failed: {}", e.getMessage());
             return previousReviewWithMessage(chat, properties.getErrorMessage());

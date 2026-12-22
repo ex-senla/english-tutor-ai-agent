@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisetopic;
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
@@ -12,10 +13,15 @@ import com.hydroyura.eta.chatbot.view.util.ViewUtils;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.student.api.student.StudentQuery;
+import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,6 +34,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_SEARCH_QUERY;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
+import static com.hydroyura.eta.chatbot.view.Messages.PREMIUM_REQUIRED;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_SELECTION;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_UNAVAILABLE;
 
@@ -40,6 +47,9 @@ public final class TopicFlowSupport {
 
     public static final int MAX_TOPIC_LENGTH = 100;
 
+    /** Значение «своей темы» для проверки права на сам режим «Своя тема» (текст ещё не введён). */
+    private static final String SELF_TOPIC_PROBE = "custom";
+
     private final StudentQuery studentQuery;
 
     private final FindWords findWords;
@@ -49,6 +59,10 @@ public final class TopicFlowSupport {
     private final ChatbotPaginationProperties paginationProperties;
 
     private final ExerciseWordSelectionSupport exerciseWordSelectionSupport;
+
+    private final TopicAccess topicAccess;
+
+    private final ChatTeacherResolver teacherResolver;
 
     public ActionResult enterTopicSelection(Chat chat, int messageId) {
         clearTopicNavigation(chat);
@@ -67,7 +81,8 @@ public final class TopicFlowSupport {
                 : exerciseTopics.parent(current).map(TopicView::slug).orElse(null);
         var title = current == null ? TOPIC_SELECTION : exerciseTopics.path(current) + " — выберите подтему";
 
-        return TopicSelectionView.tree(messageId, title, slice, page, totalPages, current, parentSlug);
+        return TopicSelectionView.tree(messageId, title, slice, page, totalPages, current, parentSlug,
+                accessMarks(chat));
     }
 
     public ActionResult navigate(Chat chat, String slug, int messageId) {
@@ -114,7 +129,16 @@ public final class TopicFlowSupport {
         return TopicSelectionView.searchPromptFresh(currentTopicNode(chat));
     }
 
+    /**
+     * «✍️ Своя тема»: пользователь без права на tier «своей темы» получает сообщение о платном доступе
+     * без смены состояния; режим ввода (и LLM-валидация) не включается.
+     */
     public ActionResult enterSelf(Chat chat, int messageId) {
+        try {
+            topicAccess.requireAccess(teacherId(chat), new CustomTopic(SELF_TOPIC_PROBE));
+        } catch (TopicAccessDeniedException e) {
+            return new ActionResult.TextResponse(PREMIUM_REQUIRED);
+        }
         chat.updateState(ChatState.AWAITING_CUSTOM_TOPIC);
         return TopicSelectionView.selfInput(messageId);
     }
@@ -130,7 +154,8 @@ public final class TopicFlowSupport {
      * Выбор темы каталога по {@code topic:<slug>} / {@code topiccatalog:<slug>} (design D23).
      *
      * <p>Скрытая, черновая и неизвестная тема — {@code Messages.TOPIC_UNAVAILABLE} без изменения
-     * состояния и контекста чата; раздел (устаревшая кнопка) — навигация внутрь; лист — шаг тематики.</p>
+     * состояния и контекста чата; раздел (устаревшая кнопка) — навигация внутрь; платная тема без доступа
+     * по плану — {@code Messages.PREMIUM_REQUIRED} также без смены состояния; иначе — шаг тематики.</p>
      */
     public ActionResult selectCatalogTopic(Chat chat, String slug, int messageId) {
         var view = exerciseTopics.find(slug);
@@ -142,7 +167,15 @@ public final class TopicFlowSupport {
             chat.updateState(ChatState.AWAITING_EXERCISE_TOPIC);
             return navigate(chat, slug, messageId);
         }
-        return enterThematicTopicStep(chat, new CatalogTopic(slug));
+        var topic = new CatalogTopic(slug);
+        try {
+            topicAccess.requireAccess(teacherId(chat), topic);
+        } catch (TopicUnavailableException e) {
+            return new ActionResult.TextResponse(TOPIC_UNAVAILABLE);
+        } catch (TopicAccessDeniedException e) {
+            return new ActionResult.TextResponse(PREMIUM_REQUIRED);
+        }
+        return enterThematicTopicStep(chat, topic);
     }
 
     public ActionResult enterThematicTopicStep(Chat chat, ExerciseTopic topic) {
@@ -185,13 +218,25 @@ public final class TopicFlowSupport {
         var page = clampPage(currentPage(chat), totalPages);
         var slice = ViewUtils.pageSlice(results, page, paginationProperties.getPageSize());
         var buttons = slice.stream()
-                .map(topic -> new TopicSelectionView.TopicButton(topic.slug(), exerciseTopics.path(topic.slug())))
+                .map(topic -> new TopicSelectionView.TopicButton(topic.slug(), exerciseTopics.path(topic.slug()),
+                        topic.accessTier()))
                 .toList();
+        var marks = accessMarks(chat);
 
         if (fresh) {
-            return TopicSelectionView.searchResultsFresh(buttons, page, totalPages, backSlug);
+            return TopicSelectionView.searchResultsFresh(buttons, page, totalPages, backSlug, marks);
         }
-        return TopicSelectionView.searchResults(messageId, buttons, page, totalPages, backSlug);
+        return TopicSelectionView.searchResults(messageId, buttons, page, totalPages, backSlug, marks);
+    }
+
+    /** Отметки 💎: один запрос тарифа на рендер экрана (не на узел). */
+    private TopicSelectionView.AccessMarks accessMarks(Chat chat) {
+        return new TopicSelectionView.AccessMarks(topicAccess.availableTiers(teacherId(chat)),
+                topicAccess.customTopicTier());
+    }
+
+    private TeacherId teacherId(Chat chat) {
+        return teacherResolver.teacherId(chat.getId().chatId());
     }
 
     private void clearTopicNavigation(Chat chat) {

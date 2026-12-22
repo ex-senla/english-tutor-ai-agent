@@ -5,3 +5,8 @@ docs/grammar-topics-catalog.md
 docs/modules/exercise.md
 docs/topic-examples-mcp-evaluation.md
 docs/release-policy.md
+docs/exercise-access-model.md
+docs/modules/teacher.md
+docs/modules/chatbot.md
+docs/chat-bot-state-machine.md
+docs/manual-test-cases.md

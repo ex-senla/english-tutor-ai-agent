@@ -1,11 +1,14 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
+import com.hydroyura.eta.exercise.ExerciseAccessFixtures;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
+import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.Set;
@@ -76,6 +79,23 @@ class MetricsAwareGenerateExerciseTest {
         assertThat(counter("fill_in_the_blank", "success")).isZero();
     }
 
+    @Test
+    void shouldCountAccessDenialSeparatelyAndNotAsSuccessOrError() {
+        when(delegate.execute(any())).thenThrow(new TopicAccessDeniedException("present-continuous",
+                AccessTier.PREMIUM));
+
+        assertThatThrownBy(() -> decorator.execute(command(ExerciseType.FILL_IN_THE_BLANK)))
+                .isInstanceOf(TopicAccessDeniedException.class);
+
+        var denied = meterRegistry.find("eta.exercise.access.denied").tag("tier", "premium").counter();
+        assertThat(denied).isNotNull();
+        assertThat(denied.count()).isEqualTo(1);
+        assertThat(counter("fill_in_the_blank", "success")).isZero();
+        assertThat(counter("fill_in_the_blank", "error")).isZero();
+        assertThat(counter("fill_in_the_blank", "topic_unavailable")).isZero();
+        assertThat(meterRegistry.find("eta.llm.call").meters()).isEmpty();
+    }
+
     private double counter(String type, String outcome) {
         var counter = meterRegistry.find("eta.exercise.generation")
                 .tag("type", type)
@@ -85,7 +105,8 @@ class MetricsAwareGenerateExerciseTest {
     }
 
     private static GenerateExerciseCommand command(ExerciseType type) {
-        return new GenerateExerciseCommand(type, new CatalogTopic("present-simple"), null,
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, type, new CatalogTopic("present-simple"),
+                null,
                 DictionaryId.generate(), "B1", Set.of());
     }
 }

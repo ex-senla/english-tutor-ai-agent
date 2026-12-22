@@ -82,8 +82,8 @@ final class ScreenFixtures {
 
     static List<TopicSelectionView.TopicButton> topicButtons() {
         return List.of(
-                new TopicSelectionView.TopicButton("present-simple", "Present Simple"),
-                new TopicSelectionView.TopicButton("past-simple", "Past Simple"));
+                new TopicSelectionView.TopicButton("present-simple", "Present Simple", AccessTier.FREE),
+                new TopicSelectionView.TopicButton("past-simple", "Past Simple", AccessTier.FREE));
     }
 
     static ExerciseDto exercise() {
