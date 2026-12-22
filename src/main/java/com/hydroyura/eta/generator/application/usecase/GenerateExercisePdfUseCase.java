@@ -1,6 +1,7 @@
 package com.hydroyura.eta.generator.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
+import com.hydroyura.eta.exercise.api.exercise.AnswerFormat;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.generator.api.document.ExercisePdfBundle;
@@ -84,7 +85,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
         }
 
         Map<String, Object> model = new HashMap<>();
-        model.put("type", exercise.type().name());
+        putTypeData(model, exercise);
         model.put("topic", exerciseTopics.displayTopic(exercise.topic()));
         model.put("items", items);
         putThematicTopic(model, exercise);
@@ -107,7 +108,7 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
                 .toList();
 
         Map<String, Object> model = new HashMap<>();
-        model.put("type", exercise.type().name());
+        putTypeData(model, exercise);
         model.put("topic", exerciseTopics.displayTopic(exercise.topic()));
         model.put("answers", answers);
         model.put("usedWords", used);
@@ -115,6 +116,14 @@ public class GenerateExercisePdfUseCase implements GenerateExercisePdf {
 
         var bytes = renderer.render("answers", model);
         return new ExercisePdfDocument(fileName("answers", command), bytes);
+    }
+
+    /** Данные типа берутся из {@code ExerciseType}: шаблоны не сравнивают имена типов. */
+    private static void putTypeData(Map<String, Object> model, ExerciseDto exercise) {
+        var type = exercise.type();
+        model.put("typeLabel", type.label());
+        model.put("studentDirections", type.studentDirections());
+        model.put("writeIn", type.answerFormat() == AnswerFormat.WRITE_IN);
     }
 
     private static void putThematicTopic(Map<String, Object> model, ExerciseDto exercise) {

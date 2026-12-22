@@ -259,6 +259,32 @@ class GenerateExercisePdfUseCaseTest {
     }
 
     @Test
+    void shouldPassTypeDataToBothDocumentsForGapFill() {
+        useCase.execute(command(exercise("I travel ___ daily."), List.of()));
+
+        for (var template : List.of("exercise", "answers")) {
+            var model = renderer.modelFor(template);
+            assertThat(model.get("typeLabel")).isEqualTo("Fill in the blank");
+            assertThat(model.get("studentDirections"))
+                    .isEqualTo("Complete each sentence with the missing word or phrase.");
+            assertThat(model.get("writeIn")).isEqualTo(true);
+        }
+    }
+
+    @Test
+    void shouldPassTypeDataToBothDocumentsForMultipleChoice() {
+        useCase.execute(command(exerciseWithOptions("We ___ home.", List.of("go", "goes")), List.of()));
+
+        for (var template : List.of("exercise", "answers")) {
+            var model = renderer.modelFor(template);
+            assertThat(model.get("typeLabel")).isEqualTo("Multiple choice");
+            assertThat(model.get("studentDirections"))
+                    .isEqualTo("Read each sentence and select the correct option.");
+            assertThat(model.get("writeIn")).isEqualTo(false);
+        }
+    }
+
+    @Test
     void shouldNotIncludeThematicTopicInFileName() {
         var bundle = useCase.execute(command(exerciseWithThematicTopic("I travel ___ daily.", "Travel"),
                 List.of(word("travel", "путешествовать"))));

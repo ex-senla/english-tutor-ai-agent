@@ -1,5 +1,6 @@
 package com.hydroyura.eta.exercise.api.interactive;
 
+import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import java.util.List;
 import java.util.Objects;
 
@@ -11,7 +12,7 @@ import java.util.Objects;
  */
 public record ExerciseSolvePageModel(
         String token,
-        String exerciseType,
+        ExerciseType exerciseType,
         String topicLabel,
         String thematicTopic,
         List<ExerciseItemViewModel> items,

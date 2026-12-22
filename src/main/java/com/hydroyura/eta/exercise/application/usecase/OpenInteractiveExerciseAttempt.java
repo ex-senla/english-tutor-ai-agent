@@ -73,7 +73,7 @@ public class OpenInteractiveExerciseAttempt {
         var attemptsRemaining = Math.max(0, properties.getAttempts() - interactive.getAttemptsUsed());
         var timeLimitMinutes = properties.getTimeLimit().toMinutes();
 
-        return new ExerciseSolvePageModel(token, exercise.getType().name(),
+        return new ExerciseSolvePageModel(token, exercise.getType(),
                 exerciseTopics.displayTopic(exercise.getTopic()), exercise.getThematicTopic(), items,
                 attemptsRemaining, timeLimitMinutes);
     }

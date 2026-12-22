@@ -1,5 +1,6 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
+import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseResultPageModel;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseSolvePageModel;
 import com.hydroyura.eta.exercise.domain.interactive.TokenHasher;
@@ -27,7 +28,7 @@ class InteractiveExerciseUseCaseRetryTest {
     @Test
     void openShouldRecoverAfterOptimisticLockConflict() {
         var attempt = mock(OpenInteractiveExerciseAttempt.class);
-        var model = new ExerciseSolvePageModel(TOKEN, "FILL_IN_THE_BLANK", "Topic", null, List.of(), 2, 30);
+        var model = new ExerciseSolvePageModel(TOKEN, ExerciseType.FILL_IN_THE_BLANK, "Topic", null, List.of(), 2, 30);
         var hash = HASHER.hash(TOKEN);
         when(attempt.attempt(TOKEN, hash))
                 .thenThrow(new OptimisticLockingFailureException("conflict"))
