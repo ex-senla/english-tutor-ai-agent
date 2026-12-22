@@ -11,7 +11,7 @@ import java.util.Set;
  * предлоги, местоимения, количественные, союзы, {@code not}/{@code n't}. Список закрыт намеренно —
  * новые служебные слова добавляются сюда и покрываются тестом.</p>
  */
-final class FunctionWords {
+public final class FunctionWords {
 
     private static final Set<String> WORDS = Set.of(
             // be / have / do и формы
@@ -48,7 +48,7 @@ final class FunctionWords {
     }
 
     /** {@code true}, если ответ целиком состоит из служебных слов (подсказка-лемма не требуется). */
-    static boolean isFunctionWordAnswer(String answer) {
+    public static boolean isFunctionWordAnswer(String answer) {
         var normalized = com.hydroyura.eta.exercise.application.validation.AnswerNormalizer.normalize(answer);
         if (normalized.isEmpty()) {
             return true;

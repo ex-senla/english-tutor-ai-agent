@@ -172,6 +172,17 @@ class ExerciseValidatorTest {
         assertThat(codes(gapFill(items, 2))).doesNotContain(ViolationCode.DUPLICATE_ANSWER);
     }
 
+    @Test
+    void shouldNotCountFunctionWordAnswersAsDuplicates() {
+        var items = List.of(gf("I saw ___ dog in the park.", "a"),
+                gf("She is ___ engineer.", "an"),
+                gf("He bought ___ book yesterday.", "a"),
+                gf("They live in ___ old house.", "an"),
+                gf("We need ___ umbrella today.", "an"));
+
+        assertThat(codes(gapFill(items, 5))).doesNotContain(ViolationCode.DUPLICATE_ANSWER);
+    }
+
     // ------------------------------------------------------------------ 7. empty/short sentences
 
     @Test

@@ -3,6 +3,7 @@ package com.hydroyura.eta.exercise.application.validation;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.type.CandidateItem;
+import com.hydroyura.eta.exercise.application.type.FunctionWords;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import com.hydroyura.eta.exercise.domain.topic.TopicSpecification;
@@ -157,7 +158,12 @@ public class ExerciseValidator {
         var allowed = Math.max(2, (int) Math.ceil(0.4 * items.size()));
         var answers = new LinkedHashMap<String, List<Integer>>();
         for (var i = 0; i < items.size(); i++) {
-            answers.computeIfAbsent(AnswerNormalizer.normalize(items.get(i).answer()), k -> new ArrayList<>()).add(i);
+            var answer = items.get(i).answer();
+            if (FunctionWords.isFunctionWordAnswer(answer)) {
+                // Служебные ответы (a/an, will, …) неизбежно повторяются в теме — не считаются дублями.
+                continue;
+            }
+            answers.computeIfAbsent(AnswerNormalizer.normalize(answer), k -> new ArrayList<>()).add(i);
         }
         var violations = new ArrayList<Violation>();
         for (var entry : answers.entrySet()) {
