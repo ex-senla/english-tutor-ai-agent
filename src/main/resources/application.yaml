@@ -17,6 +17,14 @@ spring:
       base-url: ${AI_BASE_URL}
       chat:
         model: ${AI_CHAT_MODEL}
+      # Предел одной HTTP-попытки LLM (call-timeout SDK/okhttp; read/write = он же). Не задан по умолчанию
+      # нигде, кроме здесь: зависание провайдера обязано приводить к контролируемой ошибке генерации.
+      # Переопределяется env ETA_LLM_TIMEOUT.
+      timeout: ${ETA_LLM_TIMEOUT:60s}
+      # Транспортный retry самого OpenAI SDK (дефолт Spring AI = 3 → до 4 HTTP-запросов на одну попытку
+      # приложения). Отключён явно: «транспорт не повторяем» (D8), сбой 429/5xx лечит пользователь нажатием.
+      # Переопределяется env ETA_LLM_MAX_RETRIES; значение > 2 не допускается (LlmClientSettingsTest).
+      max-retries: ${ETA_LLM_MAX_RETRIES:0}
     chat:
       client:
         observations:
@@ -31,6 +39,18 @@ eta:
   exercise:
     generation:
       sentence-count: 5
+      # Validation-retry (design D8): всего попыток на одно действие (первая + повторы при
+      # invalid_response/validation_failed). Допустимо 1…3; повторы не расходуют квоту GENERATE.
+      max-attempts: ${ETA_EXERCISE_MAX_ATTEMPTS:2}
+      # Лимит слов в предложении по уровню CEFR ученика (проверка №9 валидатора; попадает в
+      # секцию Language level запроса). Стартовые значения уточняются по метрике validation_failed.
+      max-sentence-words:
+        A1: 10
+        A2: 14
+        B1: 18
+        B2: 24
+        C1: 30
+        C2: 36
     access:
       # Tier «Своей темы» (FREE | PREMIUM). PREMIUM — единственный надёжный способ не обойти paywall
       # вводом названия платной темы; значение FREE открывает «Свою тему» бесплатным преподавателям.
