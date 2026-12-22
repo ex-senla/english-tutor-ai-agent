@@ -44,12 +44,14 @@ installed; use `curl`).
 - Spring Modulith 2.1.0 (module boundaries are enforced)
 - jMolecules DDD 2025.0.2
 - Spring AI 2.0.0 — OpenAI starter against any OpenAI-compatible endpoint, configured via env:
-  `AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL` (prompts in `src/main/resources/exercise/prompts/`)
+  `AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL` (трёхслойные промпты в `src/main/resources/exercise/prompts/`:
+  `core.txt` + `types/gap-fill.txt` + `types/multiple-choice.txt` + `topic-validation-system.txt`)
 - OpenHTMLtoPDF (`openhtmltopdf-pdfbox` 1.0.10) + Thymeleaf — renders exercise PDFs
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)
 - Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in migrations
-  `src/main/resources/db/migration/V1__init.sql` … `V11__remove_impersonation_context.sql` (16 таблиц), Hibernate runs in `ddl-auto: validate`.
+  `src/main/resources/db/migration/V1__init.sql` … `V14__teacher_subscription_plan.sql` (16 таблиц; V14 добавляет
+  колонку `teacher.subscription_plan` FREE/PREMIUM), Hibernate runs in `ddl-auto: validate`.
   JPA-entities (`*Jpa`), Spring Data interfaces (`*DataRepository`) and domain↔JPA mappers live
   only in each module's `infrastructure/persistence`; domain stays framework-free.
   Integration/N+1 tests run against real PostgreSQL via Testcontainers (Docker is required).
@@ -181,6 +183,19 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   (ChatClient) → `ExerciseTypeContract` parse/check → `CheckExerciseUseCase`;
   `generator.GenerateExercisePdfUseCase` turns an exercise into an `ExercisePdfBundle` (student +
   teacher PDFs) via `ThymeleafPdfRenderer`.
+- Grammar catalog v2 (`docs/grammar-topics-catalog.md`): `GrammarTopicCatalog` reads the index
+  `exercise/topics/grammar-topics.json` + per-leaf `exercise/topics/specs/<slug>.json` (fail-fast);
+  sealed `GrammarNode` (`GrammarSection`/`GrammarTopic`), `CefrLevel`, `TopicSpecification`, `AccessTier`;
+  9 roots / 38 subsections / 157 topics, visibility = `published ∧ enabled`; 12 published (2 FREE:
+  `present-simple`/`past-simple` + 10 PREMIUM), the rest are drafts. Topic selection is by stable `slug`.
+- Access model (`docs/exercise-access-model.md`): `FindSubscriptionPlan` reads `teacher.subscription_plan`
+  (admin ⇒ PREMIUM, unknown ⇒ FREE+WARN); `TopicAccessPolicy`/`TopicAccess` check availability
+  (`TopicUnavailableException`) then tier (`TopicAccessDeniedException`) **before** `findWords`/LLM and before
+  the `GENERATE` quota is consumed; Telegram marks PREMIUM leaves with 💎 and shows `Messages.PREMIUM_REQUIRED`.
+- Validation & retry (`docs/exercise-validation.md`): `ExerciseValidator` (10 checks → `ViolationCode`),
+  `ExerciseDraftService` validation-retry (`eta.exercise.generation.max-attempts`, default 2; retries do not
+  consume `GENERATE` quota), explicit `spring.ai.openai.timeout`/`max-retries` (transport retry disabled),
+  `CheckExerciseAttempt` contraction-normalized answers.
 - All module exceptions extend `shared` `DomainException`.
 - Use Specification pattern (from `shared`) for validation/filtering, see `WordSpecifications`.
 
@@ -191,6 +206,9 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   existing style.
 - `docs/roadmap.md`, `docs/TODO.md`, `docs/chat-bot-state-machine.md`,
   `docs/exercise-generation-flow.md` — planning and flow documentation.
+- `docs/grammar-topics-catalog.md`, `docs/exercise-types.md`, `docs/exercise-prompt-architecture.md`,
+  `docs/exercise-validation.md`, `docs/exercise-access-model.md`, `docs/grammar-taxonomy-research.md` —
+  deep references of the exercise subsystem (catalog, types, prompts, validation, access).
 - `docs/release-policy.md` — release policy: branching, merge, versioning (prod tags / test SHA),
   test→prod criteria, rollback, and the manual setup checklist (branch protection, Environment
   `test`, VPS, test bot).
