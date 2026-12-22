@@ -1,0 +1,8 @@
+The learner selects the correct option. Purpose: recognising the target form and telling it apart from typical learner errors.
+- Each item is one sentence with exactly ONE blank written as ___ (three underscores). Write no hint, base word or brackets next to the blank.
+- Give exactly FOUR different options of the same style (same word class, same kind of form). Exactly ONE is correct grammatically and semantically.
+- The three wrong options are typical learner errors for the grammar topic. A wrong option must not be ruled out by meaning, word class or agreement with another part of the sentence alone.
+- Never use "all of the above", "none of the above" or two options that mean the same thing (for example "doesn't" and "does not").
+- "answer" is the exact text of the correct option, copied character for character.
+- Spread the correct answers over all four positions; do not put them mostly in one position.
+Format: {"items":[{"sentence":"She ___ to work every day.","options":["go","goes","going","gone"],"answer":"goes"},{"sentence":"They ___ football on Sundays.","options":["plays","play","playing","are play"],"answer":"play"}]}
