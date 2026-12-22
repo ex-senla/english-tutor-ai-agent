@@ -54,7 +54,7 @@ public class MultipleChoiceContract implements ExerciseTypeContract {
         var violations = new ArrayList<Violation>();
         var label = label(itemIndex);
 
-        violations.addAll(checkBlank(item, itemIndex));
+        violations.addAll(ContractItemChecks.checkBlank(item, itemIndex));
 
         if (item.options().isEmpty()) {
             violations.add(Violation.of(ViolationCode.MISSING_FIELD, itemIndex, label + "options are missing"));
@@ -84,15 +84,6 @@ public class MultipleChoiceContract implements ExerciseTypeContract {
             }
         }
         return violations;
-    }
-
-    private static List<Violation> checkBlank(CandidateItem item, int itemIndex) {
-        var count = count(item.sentence(), "___");
-        if (count == 1) {
-            return List.of();
-        }
-        return List.of(Violation.of(ViolationCode.BLANK_COUNT, itemIndex,
-                label(itemIndex) + "the sentence must contain exactly one \"___\" but found " + count));
     }
 
     @Override
@@ -157,13 +148,5 @@ public class MultipleChoiceContract implements ExerciseTypeContract {
 
     private static String label(int itemIndex) {
         return "item " + (itemIndex + 1) + ": ";
-    }
-
-    private static int count(String text, String symbol) {
-        var count = 0;
-        for (var from = 0; (from = text.indexOf(symbol, from)) >= 0; from += symbol.length()) {
-            count++;
-        }
-        return count;
     }
 }
