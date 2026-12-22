@@ -83,8 +83,8 @@
 | Фича №12 — Личный кабинет учителя (#48) | функциональная | done | `👤 Личный кабинет` → профиль (имя + активные ученики), Поддержка, заглушка подписок; E2E-тест зелёный |
 | Фича №13 — Онбординг преподавателя (#38) | функциональная | done | после регистрации → единоразовый обзор + персистентный флаг `teacher.onboarding_completed`; E2E-тест зелёный |
 | Инфраструктура I1 | инфраструктура | done | все `InMemory*Repository` заменены JPA-адаптерами (`*Jpa` + `*DataRepository` + `Jpa*Repository`) — подтверждено фактом (`docs/TODO.md` I1 ✅) |
-| Инфраструктура I2 | инфраструктура | done | PostgreSQL + Flyway-миграции V1–V11 (16 таблиц), `ddl-auto: validate`, Testcontainers — подтверждено фактом (`docs/TODO.md` I2 ✅) |
-| Инфраструктура I3 | инфраструктура | done | реальные LLM-вызовы (`SpringAiExerciseGenerator`, `SpringAiTopicValidator`, `SpringAiWordTranslator`) с fallback — подтверждено фактом (`docs/TODO.md` I3 ✅) |
+| Инфраструктура I2 | инфраструктура | done | PostgreSQL + Flyway-миграции V1–V14 (16 таблиц), `ddl-auto: validate`, Testcontainers — подтверждено фактом (`docs/TODO.md` I2 ✅) |
+| Инфраструктура I3 | инфраструктура | done | реальные LLM-вызовы (`SpringAiExerciseLlmClient`, `SpringAiTopicValidator`, `SpringAiWordTranslator`) с fallback — подтверждено фактом (`docs/TODO.md` I3 ✅) |
 | Инфраструктура I4 | инфраструктура | done | `/debug` endpoint удалён вместе с `DebugController`/`SnapshotProvider` — подтверждено фактом (`docs/TODO.md` I4 ✅) |
 | Инфраструктура I5 | инфраструктура | done | E2E-тесты бота: 7 JUnit E2E-классов + Cucumber/BDD-слой (in-process конвейер) — подтверждено фактом (`docs/TODO.md` I5 ✅) |
 | Инфраструктура I8 | инфраструктура | done | оптимизация тестов: 4 контекста / 1 разделяемый Testcontainers-PostgreSQL — подтверждено фактом (`docs/TODO.md` I8 ✅) |
@@ -118,7 +118,7 @@
 | P1 #77 | унифицировать диспатч callback-payload — рефакторинг | #77 |
 | P1 #78 | убрать application→view в handlers — архитектурный рефакторинг | #78 |
 | P1 #79 | общение модулей только через api + политика DomainException — рефакторинг | #79 |
-| P1 #80 | сузить порт ExerciseGenerator + structured topic + fail-open ката — рефакторинг | #80 |
+| P1 #80 | сузить порт ExerciseGenerator + structured topic + fail-open ката — рефакторинг (выполнено шире в #166: порт `ExerciseLlmClient`) | #80 |
 | P1 #81 | двойное экранирование в teacher-PDF — качество вывода | #81 |
 | P1 #82 | N+1 / полные сканы в read-путях — производительность | #82 |
 | P1 #83 | лимит истории support + валидация appendMessage — качество | #83 |

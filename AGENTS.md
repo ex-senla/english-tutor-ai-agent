@@ -44,8 +44,10 @@ installed; use `curl`).
 - Spring Modulith 2.1.0 (module boundaries are enforced)
 - jMolecules DDD 2025.0.2
 - Spring AI 2.0.0 — OpenAI starter against any OpenAI-compatible endpoint, configured via env:
-  `AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL` (трёхслойные промпты в `src/main/resources/exercise/prompts/`:
-  `core.txt` + `types/gap-fill.txt` + `types/multiple-choice.txt` + `topic-validation-system.txt`)
+  `AI_API_KEY`, `AI_BASE_URL`, `AI_CHAT_MODEL` (трёхслойный промпт генерации в
+  `src/main/resources/exercise/prompts/`: `core.txt` + `types/gap-fill.txt`/`types/multiple-choice.txt`;
+  слой темы рендерится из `topics/specs/<slug>.json`; отдельно — промпт валидации «Своей темы»
+  `topic-validation-system.txt`)
 - OpenHTMLtoPDF (`openhtmltopdf-pdfbox` 1.0.10) + Thymeleaf — renders exercise PDFs
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)

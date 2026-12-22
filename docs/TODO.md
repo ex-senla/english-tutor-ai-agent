@@ -66,7 +66,7 @@
 | D6 | InMemoryExerciseRepository → JPA | ✅ done | `JpaExerciseRepository` |
 | D7 | InMemoryStateMachineRepository → persistent | ✅ done | `JpaChatRepository` (Chat = персистентный контекст стейт-машины) |
 | D8 | Команды `/new` и `/list` вместо `/newstudent` и `/students` | ✅ done |
-| D9 | Уровень CEFR как входной параметр генерации упражнений (сейчас захардкожен `A2` в `SpringAiExerciseGenerator`) | ✅ done |
+| D9 | Уровень CEFR как входной параметр генерации упражнений (сейчас захардкожен `A2` в `SpringAiExerciseGenerator` (история; ныне `ExerciseLlmClient`/`GenerateExerciseCommand.cefrLevel`)) | ✅ done |
 
 ## История (done)
 
