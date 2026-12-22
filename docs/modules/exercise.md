@@ -40,10 +40,9 @@
   v1 сохранены; 12 из 24 листьев v1 сняты с публикации (остались в дереве черновиками).
 - Таксономия, иерархия, формат индекса и спецификации, перечни FREE/PREMIUM, инструкция «как добавить
   тему» и операторский запрос — в `docs/grammar-topics-catalog.md`. Состав закреплён автотестом
-  `GrammarCatalogContentTest` (plain unit, без Spring-контекста); контракт 5 курируемых
-  промпт-фрагментов — `FreeTopicPromptContractTest`; число фрагментов в `topics/prompts/` (ровно 12) —
-  `PromptFragmentsResourcesTest`. Обоснование решения по «актуальным примерам» (MCP vs курируемые
-  фрагменты) — в `docs/topic-examples-mcp-evaluation.md`.
+  `GrammarCatalogContentTest` (plain unit, без Spring-контекста); текстовых промпт-фрагментов тем
+  больше нет — слой темы строится из спецификации (`PromptLayersConsistencyTest`). Обоснование решения по
+  «актуальным примерам» (MCP vs курируемые примеры) — в `docs/topic-examples-mcp-evaluation.md`.
 
 ### API (публичные интерфейсы)
 
@@ -84,6 +83,25 @@
 - Метрика `eta.exercise.access.denied{tier}` (`MetricsAwareGenerateExercise`): отказ по плану не считается
   ни успешной генерацией, ни ошибкой `eta.exercise.generation`.
 
+### Типы упражнений и контракты (issue #166, PR-3)
+- `ExerciseType` хранит представление типа: `label()`, `studentDirections()`, `AnswerFormat`
+  (`WRITE_IN` | `SELECT_OPTION`); шаблоны `generator` читают эти данные, а не сравнивают имена типов.
+- `application.type.ExerciseTypeContract` — поведение типа: `promptResource()` (файл правил),
+  `parse(text)` → `CandidateItem`, `checkStructure(items)` (минимальная структурная проверка),
+  `renderContent(items)`. Реализации: `GapFillContract`, `MultipleChoiceContract`; реестр
+  `ExerciseTypeContracts` при старте требует ровно один контракт на каждое значение `ExerciseType`.
+- Подробности, сравнение типов, оценка форматов и инструкция «как добавить тип» — `docs/exercise-types.md`.
+
+### Промпты и порт LLM (issue #166, PR-3)
+- Запрос = system (Core + правила типа + спецификация темы) + user (контекст ученика); сборка —
+  `application.prompt.PromptAssembler`, ресурсы — `PromptResources`, слой темы — `TopicSpecRenderer`.
+  Описание слоёв, пример запроса и правила — `docs/exercise-prompt-architecture.md`.
+- Порт `application.port.ExerciseLlmClient.complete(LlmRequest) → LlmCompletion(text)`; адаптер
+  `infrastructure.ai.SpringAiExerciseLlmClient`. Свойства генерации (`ExerciseGenerationProperties`):
+  `sentence-count` (5) и `max-sentence-words.<уровень>` (лимит слов в строке `Language level`).
+- Метрика `eta.llm.call.errors{reason=invalid_response}` теперь пишется и при ошибке разбора JSON (раньше такой
+  ответ учитывался как `transport`).
+
 ## Use Cases (Application)
 
 ### GenerateExerciseUseCase
@@ -96,12 +114,13 @@
   исключения раньше общей `ExerciseGenerationException` без списания квоты.
 - Слова для генерации берутся строго по `command.wordIds()` через
   `FindWords.findByDictionaryIdAndWordIds` (не весь словарь).
-- Отображаемая тема строится ровно один раз через `GrammarTopicCatalog.displayTopic(command.topic())`
-  и передаётся в порт генерации параметром (`generator.generate(command, displayTopic, words)`);
-  адаптер отображаемую тему не вычисляет.
-- Порт генерации возвращает `ExerciseDraft(content, expectedAnswers, items)` без
-  идентичности/статуса/темы; агрегат получает `ExerciseTopic` из команды, а поля черновика
-  применяются через `setContent`/`setExpectedAnswers`/`setItems`.
+- Грамматическая цель запроса определяется здесь (`PromptTopic`): тема каталога — `findSelectable(slug)` +
+  `topicSpec(slug)`, «своя тема» — только введённое название. Отображаемая тема каталога
+  (`displayTopic`, путь/«раздел») в LLM **не передаётся** — в запрос уходит английское название листа.
+- Генерация делегируется `ExerciseDraftService` (одна попытка): `PromptAssembler` собирает запрос, порт
+  `ExerciseLlmClient.complete` возвращает текст, `ExerciseTypeContract` разбирает и структурно проверяет его,
+  результат — `ExerciseDraft(content, expectedAnswers, items)` без идентичности/статуса/темы; агрегат получает
+  `ExerciseTopic` из команды, а поля черновика применяются через `setContent`/`setExpectedAnswers`/`setItems`.
 - `Exercise.wordInfoIds = command.wordIds()`; `command.thematicTopic()` пробрасывается в
   `Exercise.create(...)` и далее в `ExerciseDto` (null/blank сохраняются как «не задана»).
 - После `repository.save(exercise)` определяются реально использованные слова:
@@ -132,27 +151,23 @@
 в `GenerateExerciseCommand`; цикла нет: `teacher` не зависит от `exercise`.
 
 ## Инфраструктура
-- `SpringAiExerciseGenerator` — адаптер порта `ExerciseGenerator` на Spring AI
-  (`ChatClient`, бин поставляется конфигурацией `shared :: ai`), читает `ExerciseGenerationProperties`; **не зависит от каталога тем**:
-  отображаемую тему получает параметром `displayTopic`, промпт-фрагмент резолвит по `slug`
-  напрямую из ресурсов (плейсхолдер `{topicGuidance}`, отсутствующий/пустой фрагмент → WARN +
-  базовый промпт). Возвращает `ExerciseDraft` (без `ExerciseId`/статуса/темы); user-сообщение
-  «Grammar topic: …» + словарный блок; при непустой тематике добавляется строка
-  «General topic: <тематика>» сразу после «Grammar topic:» (при null/blank — отсутствует);
-  при ошибке AI или невалидном/пустом ответе бросает `ExerciseGenerationException`
-  (исходная причина AI — в `cause`), ничего не сохраняя.
+- `SpringAiExerciseLlmClient` — адаптер порта `ExerciseLlmClient` на Spring AI
+  (`ChatClient`, бин поставляется конфигурацией `shared :: ai`): один вызов
+  `chatClient.prompt().system().user().call().chatResponse()` с готовыми сообщениями; **не зависит от
+  каталога, типов упражнений и доступа**, формат ответа не навязывает (`responseEntity` не используется).
+  Пишет `eta.llm.call`, usage и `eta.llm.call.errors{reason=transport}`; сбой провайдера →
+  `ExerciseGenerationException` (причина — в `cause`). Сборка запроса (`PromptAssembler`), разбор и
+  структурная проверка ответа (контракты типов) — в `application` (`ExerciseDraftService`).
 - `SpringAiTopicValidator` (`infrastructure.ai`, `@Component`) — адаптер порта
   `CustomTopicValidator`; промпт `exercise/prompts/topic-validation-system.txt`,
   user-сообщение со списком видимых листьев каталога (slug + name), структурированный вердикт
   `AiTopicValidationResponse{valid, canonicalName, matchedCatalogTopic, reason}`.
-- Учёт токенов/стоимости (#96): оба адаптера (`SpringAiExerciseGenerator`,
-  `SpringAiTopicValidator`) используют `.call().responseEntity(...)` вместо `.entity(...)`
-  (один вызов LLM, та же подготовка промпта), извлекают usage/model из
-  `ChatResponseMetadata` и пишут их через `shared :: llm` (`LlmUsageRecorder`); метрики
-  `eta.llm.call`/`eta.llm.call.errors` (#95) не трогаются.
+- Учёт токенов/стоимости (#96): адаптеры (`SpringAiExerciseLlmClient`, `SpringAiTopicValidator`)
+  извлекают usage/model из `ChatResponseMetadata` одного вызова LLM и пишут их через `shared :: llm`
+  (`LlmUsageRecorder`); метрики `eta.llm.call`/`eta.llm.call.errors` (#95) не трогаются.
 - Ресурсы: `exercise/topics/grammar-topics.json` (индекс каталога), `exercise/topics/specs/<slug>.json`
-  (спецификации тем), `exercise/topics/prompts/<slug>.txt` (12 фрагментов промптов опубликованных тем —
-  до PR-3 серии #166), `exercise/prompts/*-system.txt` (базовые промпты типов упражнения).
+  (спецификации тем — слой 3 промпта), `exercise/prompts/core.txt` и `exercise/prompts/types/*.txt`
+  (слои 1–2 промпта).
 - Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `ExerciseJpa` (`expectedAnswers`/`items` —
   jsonb через `@JdbcTypeCode(SqlTypes.JSON)` + Jackson в `ExerciseJpaMapper`, `wordInfoIds` —
   `@ElementCollection` → `exercise_word_info`), `ExerciseDataRepository` (`JOIN FETCH wordInfoIds`) и

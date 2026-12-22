@@ -12,10 +12,10 @@ import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordPosTranslations;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
-import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
+import com.hydroyura.eta.exercise.application.port.LlmCompletion;
+import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -532,8 +532,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void approveReviewShouldDeleteReviewBeforeDocuments() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(draft("I ___ an apple.", "eat"));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) an apple.", "eat"));
         reachReview();
         int reviewId = botTester.lastMessageId();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(reviewId);
@@ -558,8 +558,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void remarkShouldDeleteReviewAndNewReviewBeSingleMenu() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(draft("I ___ an apple.", "eat"));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) an apple.", "eat"));
         reachReview();
         int reviewId = botTester.lastMessageId();
 
@@ -572,15 +572,15 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.NONE);
         assertThat(botTester.liveInlineMenuId()).isNull();
 
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(draft("I ___ a pear.", "eat"));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) a pear.", "eat"));
         botTester.reset();
         botTester.text("сделай проще");
 
         assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
         var newReview = botTester.lastMessage();
         assertThat(newReview.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(newReview.text()).contains("I ___ a pear.");
+        assertThat(newReview.text()).contains("I ___ (eat) a pear.");
         assertThat(botTester.liveInlineMenuId()).isEqualTo(newReview.messageId());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(newReview.messageId());
         assertThat(botTester.deletes()).isEmpty();
@@ -588,8 +588,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void cancelReviewShouldDeleteReviewAndShowStudentOptions() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(draft("I ___ an apple.", "eat"));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) an apple.", "eat"));
         reachReview();
         int reviewId = botTester.lastMessageId();
 
@@ -607,7 +607,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void longReviewApproveShouldDeleteOnlyKeyboardMessage() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
                 .thenReturn(longDraft());
         reachReview();
 
@@ -639,8 +639,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void staleApproveAfterCancelShouldBeInformational() throws Exception {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(draft("I ___ an apple.", "eat"));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) an apple.", "eat"));
         reachReview();
         int reviewId = botTester.lastMessageId();
 
@@ -732,8 +732,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void unknownReviewPayloadShouldKeepReviewMenu() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(draft("I ___ an apple.", "eat"));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) an apple.", "eat"));
         reachReview();
         int reviewId = botTester.lastMessageId();
 
@@ -998,7 +998,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
     @Test
     void generationErrorWithStudentOptionsKeyboardShouldReplaceWordSelection() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
                 .thenThrow(new ExerciseGenerationException("AI down"));
         seedStudentAndWord();
         reachWordSelection();
@@ -1392,22 +1392,23 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .thenReturn(new WordPosTranslations(pos, translations));
     }
 
-    private ExerciseDraft draft(String sentence, String answer) {
-        return new ExerciseDraft("1. " + sentence, List.of(answer),
-                List.of(new ExerciseItem(sentence, List.of(), answer)));
+    /** Ответ «LLM»: валидный Gap Fill на пять пунктов, первый — заданный (общая фабрика, см. PR-4). */
+    private LlmCompletion draft(String sentence, String answer) {
+        return new LlmCompletion(
+                ExerciseLlmFixtures.gapFillJson(sentence, answer, ExerciseLlmFixtures.DEFAULT_COUNT));
     }
 
-    private ExerciseDraft longDraft() {
-        var items = new ArrayList<ExerciseItem>();
+    /** Длинный набор: проверяет разбиение ревью на сообщения Telegram (намеренно больше sentence-count). */
+    private LlmCompletion longDraft() {
+        var items = new ArrayList<ExerciseLlmFixtures.GapFillItem>();
         for (var i = 1; i <= 25; i++) {
-            items.add(new ExerciseItem(
+            items.add(new ExerciseLlmFixtures.GapFillItem(
                     "This is a long review sentence number " + i
                             + " with enough words to push the total review text well beyond the Telegram "
                             + "message limit of four thousand ninety six characters for splitting.",
-                    List.of(),
                     "answer" + i));
         }
-        return new ExerciseDraft("long exercise", List.of("answer1"), items);
+        return new LlmCompletion(ExerciseLlmFixtures.gapFillJson(items));
     }
 
     private void setStoredActiveInlineMenuId(int messageId) {

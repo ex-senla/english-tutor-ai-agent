@@ -6,7 +6,6 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.domain.topic.GrammarNode;
 import com.hydroyura.eta.exercise.domain.topic.GrammarSection;
 import com.hydroyura.eta.exercise.domain.topic.GrammarTopic;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
@@ -231,25 +230,14 @@ class GrammarCatalogContentTest {
     }
 
     @Test
-    void shouldHaveNonEmptyPromptFragmentForEverySelectableSlug() {
-        // фрагменты тем живут до PR-3 (промпт-архитектура); для 12 опубликованных обязательны
+    void shouldHaveSpecificationForEverySelectableSlug() {
+        // слой 3 промпта строится из спецификации (текстовых фрагментов тем больше нет, #166 PR-3):
+        // для каждой из 12 опубликованных тем спецификация обязательна
         var missing = CATALOG.visibleLeaves().stream()
                 .map(GrammarTopic::slug)
-                .filter(slug -> {
-                    var fragment = loadFragment(slug);
-                    return fragment == null || fragment.isBlank();
-                })
+                .filter(slug -> CATALOG.topicSpec(slug).isEmpty())
                 .toList();
 
-        assertThat(missing).as("prompt fragments must exist for every selectable slug; missing: %s", missing).isEmpty();
-    }
-
-    private static String loadFragment(String slug) {
-        var path = "/exercise/topics/prompts/" + slug + ".txt";
-        try (var in = GrammarCatalogContentTest.class.getResourceAsStream(path)) {
-            return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            return null;
-        }
+        assertThat(missing).as("specification must exist for every selectable slug; missing: %s", missing).isEmpty();
     }
 }

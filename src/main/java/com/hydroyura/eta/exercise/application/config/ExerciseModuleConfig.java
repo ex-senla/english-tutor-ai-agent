@@ -16,10 +16,17 @@ import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerati
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseTopicsProperties;
 import com.hydroyura.eta.exercise.application.config.properties.InteractiveExerciseProperties;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
+import com.hydroyura.eta.exercise.application.prompt.PromptAssembler;
+import com.hydroyura.eta.exercise.application.prompt.PromptResources;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
+import com.hydroyura.eta.exercise.application.type.ExerciseTypeContract;
+import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
+import com.hydroyura.eta.exercise.application.type.GapFillContract;
+import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.ExerciseDraftService;
 import com.hydroyura.eta.exercise.application.usecase.FindExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.GenerateExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.MetricsAwareGenerateExercise;
@@ -40,6 +47,7 @@ import com.hydroyura.eta.teacher.api.teacher.FindSubscriptionPlan;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -69,12 +77,44 @@ public class ExerciseModuleConfig {
     }
 
     @Bean
-    GenerateExerciseUseCase generateExerciseUseCase(ExerciseGenerator generator,
+    ExerciseTypeContract gapFillContract() {
+        return new GapFillContract();
+    }
+
+    @Bean
+    ExerciseTypeContract multipleChoiceContract() {
+        return new MultipleChoiceContract();
+    }
+
+    /** Старт падает, если у какого-либо значения {@code ExerciseType} нет ровно одного контракта. */
+    @Bean
+    ExerciseTypeContracts exerciseTypeContracts(List<ExerciseTypeContract> contracts) {
+        return new ExerciseTypeContracts(contracts);
+    }
+
+    @Bean
+    PromptResources promptResources(ExerciseTypeContracts contracts) {
+        return new PromptResources(contracts);
+    }
+
+    @Bean
+    PromptAssembler promptAssembler(PromptResources resources, ExerciseGenerationProperties properties) {
+        return new PromptAssembler(resources, properties);
+    }
+
+    @Bean
+    ExerciseDraftService exerciseDraftService(PromptAssembler assembler, ExerciseLlmClient llmClient,
+            ExerciseTypeContracts contracts, ExerciseGenerationProperties properties, MeterRegistry meterRegistry) {
+        return new ExerciseDraftService(assembler, llmClient, contracts, properties, meterRegistry);
+    }
+
+    @Bean
+    GenerateExerciseUseCase generateExerciseUseCase(ExerciseDraftService draftService,
             FindWords findWords,
             GrammarTopicCatalog topicCatalog,
             PersistGeneratedExercise persist,
             TopicAccess topicAccess) {
-        return new GenerateExerciseUseCase(generator, findWords, topicCatalog, persist, topicAccess);
+        return new GenerateExerciseUseCase(draftService, findWords, topicCatalog, persist, topicAccess);
     }
 
     @Bean

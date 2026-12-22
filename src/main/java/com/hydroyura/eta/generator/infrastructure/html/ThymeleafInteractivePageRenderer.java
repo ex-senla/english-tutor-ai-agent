@@ -1,5 +1,6 @@
 package com.hydroyura.eta.generator.infrastructure.html;
 
+import com.hydroyura.eta.exercise.api.exercise.AnswerFormat;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseResultPageModel;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseSolvePageModel;
 import com.hydroyura.eta.exercise.api.interactive.InteractivePageRenderer;
@@ -42,16 +43,17 @@ public class ThymeleafInteractivePageRenderer implements InteractivePageRenderer
     public String renderSolve(ExerciseSolvePageModel model) {
         Objects.requireNonNull(model, "model must not be null");
 
+        var writeIn = model.exerciseType().answerFormat() == AnswerFormat.WRITE_IN;
         var items = new ArrayList<InteractiveItemView>();
         for (var item : model.items()) {
-            var multipleChoice = !item.options().isEmpty();
-            items.add(new InteractiveItemView(item.index(), sentenceHtml(item.sentence(), item.index(),
-                    multipleChoice), item.options(), multipleChoice));
+            items.add(new InteractiveItemView(item.index(), sentenceHtml(item.sentence(), item.index(), writeIn),
+                    item.options(), !writeIn));
         }
 
         var context = new Context(Locale.ROOT);
         context.setVariable("token", model.token());
-        context.setVariable("type", model.exerciseType());
+        context.setVariable("typeLabel", model.exerciseType().label());
+        context.setVariable("studentDirections", model.exerciseType().studentDirections());
         context.setVariable("topic", model.topicLabel());
         context.setVariable("thematicTopic", model.thematicTopic());
         context.setVariable("items", items);
@@ -85,9 +87,9 @@ public class ThymeleafInteractivePageRenderer implements InteractivePageRenderer
         return templateEngine.process("time-expired", new Context(Locale.ROOT));
     }
 
-    private String sentenceHtml(String sentence, int index, boolean multipleChoice) {
+    private String sentenceHtml(String sentence, int index, boolean writeIn) {
         var escaped = escapeHtml(sentence);
-        if (multipleChoice) {
+        if (!writeIn) {
             return escaped;
         }
         return escaped.replace("___", "<input type=\"text\" name=\"answer" + index + "\">");

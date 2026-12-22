@@ -1,16 +1,15 @@
 package com.hydroyura.eta.exercise.application.topic;
 
 import com.hydroyura.eta.exercise.ExerciseAccessFixtures;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
 import com.hydroyura.eta.exercise.application.usecase.GenerateExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.PersistGeneratedExercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
-import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +48,8 @@ class AddTopicWithoutCodeTest {
         var findWords = mock(FindWords.class);
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
         var useCase = new GenerateExerciseUseCase(
-                (command, displayTopic, words) -> new ExerciseDraft("content", List.of("a"), List.of()),
+                ExerciseLlmFixtures.draftService(
+                        request -> ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, 5)),
                 findWords, catalog, new PersistGeneratedExercise(mock(ExerciseRepository.class)),
                 ExerciseAccessFixtures.premiumAccess(catalog));
 

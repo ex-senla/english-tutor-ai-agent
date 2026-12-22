@@ -1,0 +1,3 @@
+The learner answers a short question. FIXTURE RULES FOR THE EXTENSIBILITY CANARY (not a production type).
+- Each question is one short sentence ending with a question mark.
+Format: {"questions":[{"q":"Does she like tea?","a":"yes"}]}

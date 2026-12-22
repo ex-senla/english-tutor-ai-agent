@@ -122,7 +122,7 @@
             <p class="subtitle">Read carefully. Use the context. Make your choice.</p>
         </div>
         <div class="meta">
-            <span class="badge" th:text="${type == 'FILL_IN_THE_BLANK' ? 'Fill in the blank' : 'Multiple choice'}">Fill in the blank</span>
+            <span class="badge" th:text="${typeLabel}">Fill in the blank</span>
             <span class="badge" th:text="|Topic: ${topic}|">Topic</span>
             <span class="badge" th:if="${thematicTopic != null}" th:text="|Context: ${thematicTopic}|">Context</span>
         </div>
@@ -132,7 +132,7 @@
                 <td><div class="field">Date</div></td>
             </tr></tbody>
         </table>
-        <p class="directions" th:text="${type == 'FILL_IN_THE_BLANK' ? 'Complete each sentence with the missing word or phrase.' : 'Read each sentence and select the correct option.'}">Complete each sentence with the missing word or phrase.</p>
+        <p class="directions" th:text="${studentDirections}">Complete each sentence with the missing word or phrase.</p>
     </div>
     <h2 class="section-title">YOUR PRACTICE</h2>
     <ol class="items">
@@ -148,7 +148,7 @@
                         <ul class="options" th:if="${!item.options.isEmpty()}">
                             <li th:each="opt : ${item.options}" th:text="${opt}"></li>
                         </ul>
-                        <div class="writing-line" th:if="${type == 'FILL_IN_THE_BLANK'}"></div>
+                        <div class="writing-line" th:if="${writeIn}"></div>
                     </td>
                 </tr></tbody>
             </table>

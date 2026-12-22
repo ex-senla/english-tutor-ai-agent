@@ -4,11 +4,11 @@ import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionaryCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
@@ -16,13 +16,11 @@ import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.access.TopicAccessPolicy;
-import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,12 +66,12 @@ class TopicAccessIntegrationTest extends PostgresIntegrationTestBase {
 
     @BeforeEach
     void setUpUseCase() {
-        ExerciseGenerator generator = (command, displayTopic, words) -> {
+        ExerciseLlmClient llm = request -> {
             llmCalls.incrementAndGet();
-            return new ExerciseDraft("content", List.of("goes"),
-                    List.of(new ExerciseItem("She ___ to school.", List.of(), "goes")));
+            return ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, ExerciseLlmFixtures.DEFAULT_COUNT);
         };
-        useCase = new GenerateExerciseUseCase(generator, findWords, catalog, persist, topicAccessPolicy);
+        useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, catalog, persist,
+                topicAccessPolicy);
         llmCalls.set(0);
     }
 
@@ -146,7 +144,7 @@ class TopicAccessIntegrationTest extends PostgresIntegrationTestBase {
         jdbcTemplate.update("UPDATE teacher SET subscription_plan = 'FREE' WHERE id = ?", teacherId.value());
 
         assertThat(findExercise.findById(exercise.id())).isPresent();
-        var result = checkExercise.execute(new CheckExerciseCommand(exercise.id(), List.of("goes")));
+        var result = checkExercise.execute(new CheckExerciseCommand(exercise.id(), exercise.expectedAnswers()));
         assertThat(result.correct()).isTrue();
     }
 

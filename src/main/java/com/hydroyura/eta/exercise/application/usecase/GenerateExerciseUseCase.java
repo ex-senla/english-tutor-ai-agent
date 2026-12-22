@@ -1,13 +1,17 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.port.WordData;
+import com.hydroyura.eta.exercise.application.prompt.PromptTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import java.util.Objects;
@@ -22,7 +26,7 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
     private static final long RETRY_BACKOFF_MILLIS = 50;
 
-    private final ExerciseGenerator generator;
+    private final ExerciseDraftService draftService;
 
     private final FindWords findWords;
 
@@ -32,9 +36,9 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
     private final TopicAccess topicAccess;
 
-    public GenerateExerciseUseCase(ExerciseGenerator generator, FindWords findWords,
+    public GenerateExerciseUseCase(ExerciseDraftService draftService, FindWords findWords,
             GrammarTopicCatalog topicCatalog, PersistGeneratedExercise persist, TopicAccess topicAccess) {
-        this.generator = Objects.requireNonNull(generator, "generator must not be null");
+        this.draftService = Objects.requireNonNull(draftService, "draftService must not be null");
         this.findWords = Objects.requireNonNull(findWords, "findWords must not be null");
         this.topicCatalog = Objects.requireNonNull(topicCatalog, "topicCatalog must not be null");
         this.persist = Objects.requireNonNull(persist, "persist must not be null");
@@ -52,7 +56,7 @@ public class GenerateExerciseUseCase implements GenerateExercise {
 
         var words = findWords.findByDictionaryIdAndWordIds(command.dictionaryId(), command.wordIds());
 
-        var displayTopic = topicCatalog.displayTopic(command.topic());
+        var promptTopic = promptTopic(command.topic());
         var exercise = Exercise.create(ExerciseId.generate(), command.type(), command.topic(),
                 command.thematicTopic(), command.wordIds());
 
@@ -62,7 +66,7 @@ public class GenerateExerciseUseCase implements GenerateExercise {
         var wordDataSet = Set.copyOf(wordDataList);
 
         // LLM-вызов выполнен вне транзакции и вне retry.
-        var draft = generator.generate(command, displayTopic, wordDataSet);
+        var draft = draftService.generate(command, promptTopic, wordDataSet);
         exercise.setContent(draft.content());
         exercise.setExpectedAnswers(draft.expectedAnswers());
         exercise.setItems(draft.items());
@@ -91,6 +95,24 @@ public class GenerateExerciseUseCase implements GenerateExercise {
         return new ExerciseDto(exercise.getId(), exercise.getType(), exercise.getTopic(),
                 exercise.getThematicTopic(), exercise.getContent(), exercise.getExpectedAnswers(),
                 exercise.getItems(), exercise.getStatus());
+    }
+
+    /**
+     * Грамматическая цель для запроса к LLM: тема каталога со спецификацией или «своя тема» только по названию.
+     * В запрос уходит английское название листа (не путь и не пометка раздела); доступность темы уже проверена
+     * {@link TopicAccess}, повторная проверка защищает от рассинхронизации каталога и политики.
+     */
+    private PromptTopic promptTopic(ExerciseTopic topic) {
+        return switch (topic) {
+            case CustomTopic custom -> PromptTopic.custom(custom.name());
+            case CatalogTopic catalog -> {
+                var grammarTopic = topicCatalog.findSelectable(catalog.slug())
+                        .orElseThrow(() -> new TopicUnavailableException(catalog.slug()));
+                var specification = topicCatalog.topicSpec(catalog.slug())
+                        .orElseThrow(() -> new TopicUnavailableException(catalog.slug()));
+                yield PromptTopic.catalog(grammarTopic, specification);
+            }
+        };
     }
 
     private void sleepBeforeRetry() {

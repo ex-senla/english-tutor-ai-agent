@@ -10,3 +10,7 @@ docs/modules/teacher.md
 docs/modules/chatbot.md
 docs/chat-bot-state-machine.md
 docs/manual-test-cases.md
+docs/exercise-types.md
+docs/exercise-prompt-architecture.md
+docs/exercise-generation-flow.md
+docs/modules/generator.md

@@ -880,7 +880,7 @@ In-process E2E (`src/test/java/.../chatbot/infrastructure/bot/e2e/`):
   `PostgresIntegrationTestBase`); реальный бин `EnglishTutorBot` и его коллабораторы,
   `telegram.bot.enabled=true` и `telegrambots.enabled=false` (нет стартерных
   `TelegramBotsApi`/`TelegramBotInitializer`) задаются `@TestPropertySource`; `@MockitoBean` на
-  `BotInitializer`, `WordTranslator`, `ExerciseGenerator`, `CustomTopicValidator`; исходящие порты
+  `BotInitializer`, `WordTranslator`, `ExerciseLlmClient`, `CustomTopicValidator`; исходящие порты
   `ResponseSender` и `CommandMenuSender` перехватываются `@Bean @Primary`-моками nested
   `@TestConfiguration` при сохранении реальных `TelegramResponseSender` и
   `TelegramCommandMenuSender`; мок `CommandMenuSender` сбрасывается в `resetMocks` и

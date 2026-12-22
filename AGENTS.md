@@ -176,8 +176,9 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
     and mutates `Chat`. Naming: `<What><Trigger><State>Transition`, triggers `Cmd`/`Inp`/`Cb`/`Btn`.
   - Telegram adapters live in `chatbot.infrastructure.bot`: `UpdateParser` (Update → `Action`),
     `SendMessageConverter` (`ActionResult` → Telegram API), `EnglishTutorBot`, `BotInitializer`.
-- Exercise flow (`docs/exercise-generation-flow.md`): `GenerateExerciseUseCase` → `ExerciseGenerator`
-  port → `SpringAiExerciseGenerator` (ChatClient + prompt files) → `CheckExerciseUseCase`;
+- Exercise flow (`docs/exercise-generation-flow.md`): `GenerateExerciseUseCase` → `ExerciseDraftService`
+  (`PromptAssembler`: Core + type rules + topic spec) → `ExerciseLlmClient` port → `SpringAiExerciseLlmClient`
+  (ChatClient) → `ExerciseTypeContract` parse/check → `CheckExerciseUseCase`;
   `generator.GenerateExercisePdfUseCase` turns an exercise into an `ExercisePdfBundle` (student +
   teacher PDFs) via `ThymeleafPdfRenderer`.
 - All module exceptions extend `shared` `DomainException`.

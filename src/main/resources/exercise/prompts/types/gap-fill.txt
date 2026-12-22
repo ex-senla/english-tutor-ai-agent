@@ -1,0 +1,8 @@
+The learner types the missing form. Purpose: active recall of the target form.
+- Each item is one sentence with exactly ONE blank written as ___ (three underscores). The blank replaces one word or a short phrase of at most three words.
+- If the missing answer contains a changed form of a content word (verb, noun, adjective, adverb), write the base word in brackets right after the blank: "She ___ (go) to work every day." Use brackets for nothing else.
+- If the missing answer consists only of function words (auxiliaries, articles, prepositions, quantifiers, pronouns), do NOT use brackets.
+- The sentence must contain enough context (subject, time expression, polarity) for exactly one correct answer.
+- "answer" is exactly the text that fills the blank: no brackets, no alternatives, no slashes, no "or". Contracted and full negative forms are both accepted when the learner answers, so write either.
+- Do not provide options.
+Format: {"items":[{"sentence":"She ___ (go) to work every day.","answer":"goes"},{"sentence":"___ your brother like pizza?","answer":"Does"}]}

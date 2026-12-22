@@ -23,7 +23,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "FILL_IN_THE_BLANK",
+                "typeLabel", "Fill in the blank",
+                "studentDirections", "Complete each sentence with the missing word or phrase.",
+                "writeIn", true,
                 "topic", "Животные",
                 "items", List.of(new ExerciseItemView("<b>travel</b> к горам ___", List.of("A) вариант", "B) вариант")))
         );
@@ -39,7 +41,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "MULTIPLE_CHOICE",
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
                 "topic", "Animals",
                 "answers", List.of(new AnswerItemView(1, "travelled")),
                 "usedWords", List.of(new UsedWordView("travel", "путешествовать"))
@@ -56,7 +60,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "FILL_IN_THE_BLANK",
+                "typeLabel", "Fill in the blank",
+                "studentDirections", "Complete each sentence with the missing word or phrase.",
+                "writeIn", true,
                 "topic", "Animals",
                 "thematicTopic", "Food & <drinks>",
                 "items", List.of()
@@ -73,7 +79,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "MULTIPLE_CHOICE",
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
                 "topic", "Animals",
                 "answers", List.of(new AnswerItemView(1, "Tom & Jerry"), new AnswerItemView(2, "<tag>")),
                 "usedWords", List.of()
@@ -90,7 +98,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "MULTIPLE_CHOICE",
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
                 "topic", "Animals",
                 "answers", List.of(),
                 "usedWords", List.of(new UsedWordView("Tom & Jerry", "перевод & <тест>"))
@@ -107,7 +117,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "MULTIPLE_CHOICE",
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
                 "topic", "Animals",
                 "items", List.of(new ExerciseItemView("Choose the answer", List.of("A) Tom & Jerry", "B) <tag>")))
         );
@@ -126,7 +138,9 @@ class ThymeleafPdfRendererTest {
         // before handing it to the template; th:utext must output it verbatim without re-escaping.
         var sentence = "Tom &amp; &lt;<b>Jerry</b>&gt; ___";
         var model = Map.<String, Object>of(
-                "type", "FILL_IN_THE_BLANK",
+                "typeLabel", "Fill in the blank",
+                "studentDirections", "Complete each sentence with the missing word or phrase.",
+                "writeIn", true,
                 "topic", "Animals",
                 "items", List.of(new ExerciseItemView(sentence, List.of()))
         );
@@ -142,7 +156,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "MULTIPLE_CHOICE",
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
                 "topic", "Animals",
                 "answers", List.of(new AnswerItemView(1, "Tom &amp; Jerry")),
                 "usedWords", List.of()
@@ -159,7 +175,9 @@ class ThymeleafPdfRendererTest {
         var renderer = new ThymeleafPdfRenderer();
 
         var model = Map.<String, Object>of(
-                "type", "MULTIPLE_CHOICE",
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
                 "topic", "Animals",
                 "answers", List.of(new AnswerItemView(1, "A && B << C >> D")),
                 "usedWords", List.of()
@@ -169,6 +187,67 @@ class ThymeleafPdfRendererTest {
 
         assertThat(html).contains("A &amp;&amp; B &lt;&lt; C &gt;&gt; D");
         assertThat(html).doesNotContain("&amp;amp;").doesNotContain("&amp;lt;").doesNotContain("&amp;gt;");
+    }
+
+    @Test
+    void gapFillStudentSheetShouldShowBadgeDirectionsAndWritingLine() {
+        var renderer = new ThymeleafPdfRenderer();
+        var model = Map.<String, Object>of(
+                "typeLabel", "Fill in the blank",
+                "studentDirections", "Complete each sentence with the missing word or phrase.",
+                "writeIn", true,
+                "topic", "Animals",
+                "items", List.of(new ExerciseItemView("She ___ (go) to work.", List.of())));
+
+        var html = renderer.renderHtml("exercise", model);
+
+        assertThat(html).contains("Fill in the blank")
+                .contains("Complete each sentence with the missing word or phrase.")
+                .contains("class=\"writing-line\"")
+                .contains("She ___ (go) to work.")
+                .doesNotContain("class=\"options\"");
+    }
+
+    @Test
+    void multipleChoiceStudentSheetShouldShowOptionsAndNoWritingLine() {
+        var renderer = new ThymeleafPdfRenderer();
+        var model = Map.<String, Object>of(
+                "typeLabel", "Multiple choice",
+                "studentDirections", "Read each sentence and select the correct option.",
+                "writeIn", false,
+                "topic", "Animals",
+                "items", List.of(new ExerciseItemView("She ___ to work.",
+                        List.of("A) go", "B) goes", "C) going", "D) gone"))));
+
+        var html = renderer.renderHtml("exercise", model);
+
+        assertThat(html).contains("Multiple choice")
+                .contains("Read each sentence and select the correct option.")
+                .contains("A) go").contains("D) gone")
+                .doesNotContain("class=\"writing-line\"></div>");
+    }
+
+    @Test
+    void bothTypesShouldRenderToPdfInStudentAndTeacherDocuments() {
+        var renderer = new ThymeleafPdfRenderer();
+        for (var writeIn : List.of(true, false)) {
+            var label = writeIn ? "Fill in the blank" : "Multiple choice";
+            var directions = writeIn ? "Complete each sentence with the missing word or phrase."
+                    : "Read each sentence and select the correct option.";
+            var student = renderer.render("exercise", Map.<String, Object>of(
+                    "typeLabel", label, "studentDirections", directions, "writeIn", writeIn,
+                    "topic", "Animals",
+                    "items", List.of(new ExerciseItemView("She ___ to work.",
+                            writeIn ? List.of() : List.of("A) go", "B) went")))));
+            var teacher = renderer.render("answers", Map.<String, Object>of(
+                    "typeLabel", label, "studentDirections", directions, "writeIn", writeIn,
+                    "topic", "Animals",
+                    "answers", List.of(new AnswerItemView(1, "walks")), "usedWords", List.of()));
+
+            assertThat(extractPdfText(student)).contains(label).contains("She ___ to work.")
+                    .doesNotContain("walks");
+            assertThat(extractPdfText(teacher)).contains(label).contains("walks");
+        }
     }
 
     @Test

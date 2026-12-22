@@ -5,13 +5,11 @@ import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
-import com.hydroyura.eta.dictionary.api.word.WordInfoId;
-import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
-import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
-import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
+import com.hydroyura.eta.exercise.application.port.LlmCompletion;
+import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.exercise.application.port.TopicValidationVerdict;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
@@ -74,8 +72,7 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
 
     @Test
     void shouldGenerateExerciseAndEnterReview() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(exerciseDraft());
+        when(exerciseLlmClient.complete(any(LlmRequest.class))).thenReturn(llmCompletion());
 
         botTester.command("/list");
         botTester.callback("student:" + studentId);
@@ -116,15 +113,21 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(botTester.rows("exercise").get(0).get("status")).isEqualTo("GENERATED");
         assertThat(botTester.count("exercise_word_info")).isEqualTo(1);
 
-        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
-        verify(exerciseGenerator).generate(captor.capture(), any(), any());
-        var command = captor.getValue();
-        assertThat(command.teacherId()).isEqualTo(findTeacher.findByTelegramChatId(CHAT_ID).orElseThrow());
-        assertThat(command.type()).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
-        assertThat(command.topic()).isEqualTo(new CatalogTopic("present-simple"));
-        assertThat(command.thematicTopic()).isNull();
-        assertThat(command.cefrLevel()).isEqualTo("B1");
-        assertThat(command.wordIds()).containsExactly(new WordInfoId(UUID.fromString(wordInfoId)));
+        // запрос к LLM собирается в application: тип, тема, уровень и выбранное слово видны в сообщениях
+        var captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(exerciseLlmClient).complete(captor.capture());
+        var request = captor.getValue();
+        assertThat(request.systemPrompt())
+                .contains("=== EXERCISE TYPE: FILL IN THE BLANK ===")
+                .contains("=== GRAMMAR TOPIC: Present Simple ===");
+        assertThat(request.userPrompt())
+                .contains("Grammar topic: Present Simple\n")
+                .contains("Language level: B1 ")
+                .doesNotContain("General topic")
+                .contains("  - apple (NOUN): яблоко");
+        var saved = botTester.rows("exercise").get(0);
+        assertThat(saved.get("exercise_type")).isEqualTo(ExerciseType.FILL_IN_THE_BLANK.name());
+        assertThat(saved.get("topic")).isEqualTo("present-simple");
     }
 
     @Test
@@ -195,11 +198,8 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("AWAITING_CUSTOM_TOPIC");
     }
 
-    private ExerciseDraft exerciseDraft() {
-        return new ExerciseDraft(
-                "1. I ___ an apple.",
-                List.of("eat"),
-                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat"))
-        );
+    private LlmCompletion llmCompletion() {
+        return new LlmCompletion(ExerciseLlmFixtures.gapFillJson("I ___ (eat) an apple.", "eat",
+                ExerciseLlmFixtures.DEFAULT_COUNT));
     }
 }

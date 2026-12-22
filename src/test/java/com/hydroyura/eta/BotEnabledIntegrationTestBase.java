@@ -5,7 +5,7 @@ import com.hydroyura.eta.chatbot.infrastructure.bot.CommandMenuSender;
 import com.hydroyura.eta.chatbot.infrastructure.bot.ResponseSender;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +41,7 @@ public abstract class BotEnabledIntegrationTestBase extends PostgresIntegrationT
     protected WordTranslator wordTranslator;
 
     @MockitoBean
-    protected ExerciseGenerator exerciseGenerator;
+    protected ExerciseLlmClient exerciseLlmClient;
 
     @MockitoBean
     protected CustomTopicValidator customTopicValidator;
@@ -54,7 +54,7 @@ public abstract class BotEnabledIntegrationTestBase extends PostgresIntegrationT
 
     @BeforeEach
     void resetMocks() {
-        Mockito.reset(botInitializer, wordTranslator, exerciseGenerator, customTopicValidator, responseSender,
+        Mockito.reset(botInitializer, wordTranslator, exerciseLlmClient, customTopicValidator, responseSender,
                 commandMenuSender);
     }
 

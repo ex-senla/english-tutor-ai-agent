@@ -5,20 +5,20 @@ import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.KeyboardKind;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
-import com.hydroyura.eta.dictionary.api.word.WordInfoId;
-import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
-import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
-import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.application.port.CustomTopicValidator;
-import com.hydroyura.eta.exercise.application.port.ExerciseDraft;
-import com.hydroyura.eta.exercise.application.port.ExerciseGenerator;
+import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
+import com.hydroyura.eta.exercise.application.port.LlmCompletion;
+import com.hydroyura.eta.exercise.application.port.LlmRequest;
+import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
 import io.cucumber.java.ru.Тогда;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +49,10 @@ public class ExerciseSteps {
     private AddWordToDictionary addWordToDictionary;
 
     @Autowired
-    private ExerciseGenerator exerciseGenerator;
+    private ExerciseLlmClient exerciseLlmClient;
+
+    @Autowired
+    private GrammarTopicCatalog topicCatalog;
 
     @Autowired
     private CustomTopicValidator customTopicValidator;
@@ -58,6 +61,8 @@ public class ExerciseSteps {
     private JdbcTemplate jdbcTemplate;
 
     private List<Integer> menuIdsBeforeDenial = List.of();
+
+    private String addedWord;
 
     @И("в словарь добавлено слово {string} с переводом {string}")
     public void вСловарьДобавленоСлово(String word, String translation) {
@@ -68,12 +73,13 @@ public class ExerciseSteps {
                 .value()
                 .toString();
         state.setWordInfoId(wordInfoId);
+        addedWord = word;
     }
 
     @И("мок генератора возвращает сгенерированное упражнение")
     public void мокГенератораВозвращаетУпражнение() {
-        when(exerciseGenerator.generate(any(GenerateExerciseCommand.class), any(), any()))
-                .thenReturn(exerciseDraft());
+        when(exerciseLlmClient.complete(any(LlmRequest.class))).thenReturn(new LlmCompletion(
+                ExerciseLlmFixtures.gapFillJson("I ___ (eat) an apple.", "eat", ExerciseLlmFixtures.DEFAULT_COUNT)));
     }
 
     /** План выдаётся так же, как оператор до монетизации: прямым обновлением колонки (design D1). */
@@ -121,7 +127,7 @@ public class ExerciseSteps {
 
     @И("мок генератора не вызывался")
     public void мокГенератораНеВызывался() {
-        verifyNoInteractions(exerciseGenerator);
+        verifyNoInteractions(exerciseLlmClient);
     }
 
     @И("валидатор своей темы не вызывался")
@@ -159,14 +165,21 @@ public class ExerciseSteps {
 
     @И("мок генератора вызван с типом {string}, темой {string} и выбранным словом")
     public void мокГенератораВызван(String type, String topic) {
-        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
-        verify(exerciseGenerator).generate(captor.capture(), any(), any());
-        var command = captor.getValue();
-        assertThat(command.type()).isEqualTo(ExerciseType.valueOf(type));
-        assertThat(command.topic()).isEqualTo(new CatalogTopic(topic));
-        assertThat(command.thematicTopic()).isNull();
-        assertThat(command.cefrLevel()).isEqualTo(state.getStudentLevel());
-        assertThat(command.wordIds()).containsExactly(new WordInfoId(UUID.fromString(state.getWordInfoId())));
+        // запрос к LLM целиком собирается в application: тип, тема, уровень и слово видны в захваченных сообщениях
+        var captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(exerciseLlmClient).complete(captor.capture());
+        var request = captor.getValue();
+        var exerciseType = ExerciseType.valueOf(type);
+        var topicName = topicCatalog.findSelectable(topic).orElseThrow().name();
+        assertThat(request.systemPrompt())
+                .contains("=== EXERCISE TYPE: " + exerciseType.label().toUpperCase(Locale.ROOT) + " ===")
+                .contains("=== GRAMMAR TOPIC: " + topicName + " ===");
+        assertThat(request.userPrompt())
+                .contains("Grammar topic: " + topicName + "\n")
+                .contains("Language level: " + state.getStudentLevel() + " ")
+                .doesNotContain("General topic")
+                .contains("  - " + addedWord + " (NOUN)");
+        assertThat(request.userPrompt().lines().filter(line -> line.startsWith("  - "))).hasSize(1);
     }
 
     private List<String> lastMenuLabels() {
@@ -176,12 +189,5 @@ public class ExerciseSteps {
                 .flatMap(List::stream)
                 .map(BotButton::label)
                 .toList();
-    }
-
-    private ExerciseDraft exerciseDraft() {
-        return new ExerciseDraft(
-                "1. I ___ an apple.",
-                List.of("eat"),
-                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")));
     }
 }

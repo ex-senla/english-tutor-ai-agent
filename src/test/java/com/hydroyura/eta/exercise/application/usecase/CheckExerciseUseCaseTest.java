@@ -4,6 +4,7 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CheckExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseNotFoundException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
@@ -125,6 +126,36 @@ class CheckExerciseUseCaseTest {
 
         assertThat(result.exercise().topic()).isEqualTo(new CatalogTopic("animals"));
         assertThat(result.exercise().thematicTopic()).isEqualTo("Travel");
+    }
+
+    @Test
+    void shouldCheckExerciseStoredInOldGapFillFormatWithoutHintOrItems() {
+        // T-P3-12: упражнение до рефакторинга — без подсказки-леммы в предложении, только content/expectedAnswers
+        var exercise = createExercise(List.of("travelled", "went"));
+        repository.save(exercise);
+
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("Travelled", "went ")));
+
+        assertThat(result.correct()).isTrue();
+        assertThat(result.itemResults()).containsExactly(true, true);
+    }
+
+    @Test
+    void shouldCheckExerciseStoredInOldMultipleChoiceFormat() {
+        // T-P3-12: старый MC — варианты в items, ответ — текст правильного варианта
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MULTIPLE_CHOICE,
+                new CatalogTopic("animals"), null, Set.of(WordInfoId.generate()));
+        exercise.setContent("1. I ___ home yesterday.\nA) go\nB) went\nC) gone\nD) going");
+        exercise.setExpectedAnswers(List.of("went"));
+        exercise.setItems(List.of(new ExerciseItem("I ___ home yesterday.", List.of("go", "went", "gone", "going"),
+                "went")));
+        repository.save(exercise);
+
+        var wrong = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("gone")));
+        var right = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("went")));
+
+        assertThat(wrong.itemResults()).containsExactly(false);
+        assertThat(right.itemResults()).containsExactly(true);
     }
 
     private Exercise createExercise(List<String> expectedAnswers) {
