@@ -32,7 +32,7 @@ class AdminFeedbackViewTest {
         assertThat(keyboard).isEqualTo(AdminView.menuKeyboard());
         var buttons = keyboard.stream().flatMap(List::stream).toList();
         assertThat(buttons).extracting(ActionResult.InlineButton::text)
-                .containsExactly("👥 Учителя", "💬 Обращения", "📊 Качество упражнений", "🔙 В меню");
+                .containsExactly("👥 Учителя", "📨 Обращения", "📊 Качество упражнений", "🔙 В меню");
         assertThat(buttons).extracting(ActionResult.InlineButton::callbackData)
                 .containsExactly("adm:teachers", "adm:threads", "adm:feedback", "adm:back:main");
         assertThat(buttons).allSatisfy(button -> assertThat(
@@ -56,13 +56,13 @@ class AdminFeedbackViewTest {
                 .withZone(ZoneOffset.UTC));
 
         var expected = String.join("\n",
-                "📊 Качество упражнений",
+                "📊 Качество упражнений:",
                 "",
-                "Последние 👎 (2 из 2):",
+                "👎 Последние (2 из 2):",
                 "• Present Simple — Fill in the blank — 01.01.2026 10:00 — 11111111-1111-1111-1111-111111111111",
                 "• Travel — Multiple choice — 02.01.2026 11:30 — 22222222-2222-2222-2222-222222222222",
                 "",
-                "Агрегат по темам и типам (GOOD / BAD / доля 👎):",
+                "📊 Агрегат по темам и типам (GOOD / BAD / доля 👎):",
                 "• Present Simple — Fill in the blank: 👍 3 / 👎 1 — 25 %",
                 "• Travel — Multiple choice: 👍 0 / 👎 1 — 100 %");
         assertThat(text(result)).isEqualTo(expected);
@@ -108,7 +108,7 @@ class AdminFeedbackViewTest {
         var result = AdminView.feedback(overview, DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
                 .withZone(ZoneOffset.UTC));
 
-        assertThat(text(result)).contains("Последние 👎 (0 из 0):")
+        assertThat(text(result)).contains("👎 Последние (0 из 0):")
                 .contains(Messages.ADMIN_FEEDBACK_NO_BAD)
                 .contains("• Present Simple — Fill in the blank: 👍 2 / 👎 0 — 0 %")
                 .doesNotContain(Messages.ADMIN_FEEDBACK_TRUNCATED);
@@ -164,7 +164,7 @@ class AdminFeedbackViewTest {
         var result = AdminView.feedback(new ExerciseFeedbackOverview(recent, 10L, aggregates),
                 DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneOffset.UTC));
 
-        assertThat(text(result)).contains("Последние 👎 (10 из 10):")
+        assertThat(text(result)).contains("👎 Последние (10 из 10):")
                 .doesNotContain(Messages.ADMIN_FEEDBACK_TRUNCATED);
     }
 
@@ -204,7 +204,7 @@ class AdminFeedbackViewTest {
         var result = AdminView.feedback(overview, AdminView.RATED_AT_FORMATTER);
 
         assertThat(text(result).length()).isLessThanOrEqualTo(4096);
-        assertThat(text(result)).contains("Последние 👎 (10 из 15):")
+        assertThat(text(result)).contains("👎 Последние (10 из 15):")
                 .contains(Messages.ADMIN_FEEDBACK_TRUNCATED);
         assertThat(text(result).lines().filter(line -> line.startsWith("• ")).count()).isEqualTo(20);
         assertThat(aggregateLines(text(result))).hasSize(10);

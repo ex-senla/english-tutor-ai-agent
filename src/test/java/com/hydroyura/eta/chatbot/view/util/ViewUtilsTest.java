@@ -83,6 +83,30 @@ class ViewUtilsTest {
     }
 
     @Test
+    void shouldTruncateToCustomByteBudgetWithoutSplittingMultibyteSymbols() {
+        var result = ViewUtils.truncateToBytes("beautiful: красивый", 20);
+
+        assertThat(result).isEqualTo("beautiful: кра…");
+        assertThat(ViewUtils.utf8Length(result)).isLessThanOrEqualTo(20);
+        assertThat(result).doesNotContain("\uFFFD");
+    }
+
+    @Test
+    void shouldKeepValueWithinByteBudgetUnchanged() {
+        assertThat(ViewUtils.truncateToBytes("apple", 64)).isEqualTo("apple");
+        assertThat(ViewUtils.truncateToBytes(null, 64)).isEmpty();
+        assertThat(ViewUtils.truncateToBytes("apple", 2)).isEmpty();
+    }
+
+    @Test
+    void shouldCountUtf8Bytes() {
+        assertThat(ViewUtils.utf8Length("apple")).isEqualTo(5);
+        assertThat(ViewUtils.utf8Length("яблоко")).isEqualTo(12);
+        assertThat(ViewUtils.utf8Length(null)).isZero();
+        assertThat(ViewUtils.TELEGRAM_BUTTON_LABEL_MAX_BYTES).isEqualTo(64);
+    }
+
+    @Test
     void shouldComputePageCount() {
         assertThat(ViewUtils.pageCount(0, 8)).isZero();
         assertThat(ViewUtils.pageCount(8, 8)).isEqualTo(1);

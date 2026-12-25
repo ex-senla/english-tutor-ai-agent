@@ -106,7 +106,7 @@ class StudentReviewE2ETest extends BotE2eTestBase {
         var list = lastEdit();
         assertThat(list.messageId()).isEqualTo(menuMessageId);
         assertThat(list.text())
-                .contains("travel — путешествовать (🏃 Verb, 🆕), повтор: " + today().format(DATE_FORMAT))
+                .contains("travel: путешествовать (🏃 Глагол, 🆕 Новое), повтор: " + today().format(DATE_FORMAT))
                 .doesNotContain("Страница");
         assertThat(labels(list.buttons())).containsExactly(Buttons.REVIEW_START, Buttons.BACK_TO_STUDENT);
         assertThat(callbacks(list.buttons())).containsExactly("review:now", "review:back");
@@ -146,7 +146,7 @@ class StudentReviewE2ETest extends BotE2eTestBase {
         assertThat(botTester.documents()).extracting(BotCall.SentDocument::caption)
                 .containsExactly(Messages.EXERCISE_PDF_CAPTION, Messages.EXERCISE_ANSWERS_PDF_CAPTION);
         var published = lastMessageText();
-        assertThat(published).contains("🔗 Упражнение опубликовано. Ссылка для ученика:");
+        assertThat(published).contains("🔗 Упражнение опубликовано").contains("Ссылка для ученика:");
         var token = published.substring(published.lastIndexOf('/') + 1).strip();
         assertThat(botTester.liveInlineMenuIds()).hasSize(1);
 

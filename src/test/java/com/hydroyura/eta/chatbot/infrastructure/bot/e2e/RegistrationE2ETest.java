@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RegistrationE2ETest extends BotE2eTestBase {
 
-    private static final String MENU_TITLE = "Главное меню";
+    private static final String MENU_TITLE = "🏠 Главное меню:";
 
     private static final String ONBOARDING_MESSAGE = ONBOARDING_REVIEW + "\n\n" + MENU_TITLE;
 

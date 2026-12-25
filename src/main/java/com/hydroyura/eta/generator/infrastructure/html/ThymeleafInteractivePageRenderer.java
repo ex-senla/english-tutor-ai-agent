@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.AnswerFormat;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseResultPageModel;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseSolvePageModel;
 import com.hydroyura.eta.exercise.api.interactive.InteractivePageRenderer;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -74,6 +75,8 @@ public class ThymeleafInteractivePageRenderer implements InteractivePageRenderer
         context.setVariable("canRetry", model.canRetry());
         context.setVariable("attemptsUsed", model.attemptsUsed());
         context.setVariable("attemptsTotal", model.attemptsTotal());
+        context.setVariable("verdictCorrect", Glyphs.VERDICT_CORRECT);
+        context.setVariable("verdictWrong", Glyphs.VERDICT_WRONG);
         return templateEngine.process("interactive-result", context);
     }
 

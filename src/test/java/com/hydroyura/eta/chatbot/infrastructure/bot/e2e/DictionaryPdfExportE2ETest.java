@@ -29,18 +29,18 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(documents).hasSize(1);
         var document = documents.get(0);
         assertThat(document.fileName()).startsWith("dictionary_").contains("пётр").endsWith(".pdf");
-        assertThat(document.caption()).isEqualTo("Словарь: Пётр");
+        assertThat(document.caption()).isEqualTo("📚 Словарь: Пётр");
         assertThat(document.content()).isNotEmpty();
         assertThat(new String(document.content(), 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
-        assertThat(dictionaryEdit.text()).startsWith("Страница 1/2\n");
+        assertThat(dictionaryEdit.text()).startsWith("📚 Словарь:\nСтраница 1/2\n");
 
         botTester.callback("wdpg:next");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
-        assertThat(lastEdit(botTester).text()).startsWith("Страница 2/2\n").contains("w9");
+        assertThat(lastEdit(botTester).text()).startsWith("📚 Словарь:\nСтраница 2/2\n").contains("w9");
 
         botTester.callback("wdpg:prev");
-        assertThat(lastEdit(botTester).text()).startsWith("Страница 1/2\n").contains("apple");
+        assertThat(lastEdit(botTester).text()).startsWith("📚 Словарь:\nСтраница 1/2\n").contains("apple");
 
         botTester.callback("wdback");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
@@ -63,7 +63,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         var menu = lastEdit(botTester);
         assertThat(menu.messageId()).isEqualTo(menuId);
-        assertThat(menu.text()).isEqualTo("Ученик: Пётр");
+        assertThat(menu.text()).isEqualTo("🧑‍🎓 Ученик: Пётр");
         assertThat(flattenLabels(menu.buttons())).contains(Buttons.START_LESSON, Buttons.DETAILS, Buttons.DICTIONARY,
                 Buttons.EXERCISE).doesNotContain("Изменить уровень", "Удалить ученика");
         assertThat(botTester.deletes()).isEmpty();
@@ -87,7 +87,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         botTester.callback("wdback");
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
-        assertThat(lastEdit(botTester).text()).isEqualTo("Ученик: Пётр");
+        assertThat(lastEdit(botTester).text()).isEqualTo("🧑‍🎓 Ученик: Пётр");
     }
 
     @Test
@@ -103,7 +103,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         var screen = botTester.lastMessage();
-        assertThat(screen.text()).contains(Messages.CANCELLED).contains("Ученик: Пётр");
+        assertThat(screen.text()).contains(Messages.CANCELLED).contains("🧑‍🎓 Ученик: Пётр");
         assertThat(flattenLabels(screen.inlineButtons())).contains(Buttons.DETAILS, Buttons.DICTIONARY,
                 Buttons.EXERCISE).doesNotContain("Изменить уровень");
         assertThat(botTester.chatContextDecoded()).doesNotContainKey("dictionaryPage");
@@ -131,7 +131,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         openDictionary();
 
         var dictionaryEdit = lastEdit(botTester);
-        assertThat(dictionaryEdit.text()).isEqualTo("📚 Словарь пуст.");
+        assertThat(dictionaryEdit.text()).isEqualTo("📚 Словарь пуст");
         assertThat(flattenLabels(dictionaryEdit.buttons())).doesNotContain("📄 Экспорт в PDF");
         assertThat(flattenLabels(dictionaryEdit.buttons())).containsExactly("🔙 Назад");
     }

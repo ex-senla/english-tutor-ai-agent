@@ -44,7 +44,7 @@ class AdminViewTest {
 
         var result = AdminView.threadView(SupportThreadId.generate(), "Anna", history);
 
-        assertThat(text(result)).contains("Показаны последние 2 сообщений.")
+        assertThat(text(result)).contains("Показаны последние 2 сообщений")
                 .contains("👨‍🏫 Учитель: first")
                 .contains("🛡 Админ: second");
     }

@@ -64,7 +64,7 @@ class LessonCbTransitionTest {
         assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(anna.lessonId().value().toString());
         assertThat(chat.contextView()).doesNotContainKey(WORD_VALUE.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
-            assertThat(reply.text()).contains("Урок продолжен для Анна");
+            assertThat(reply.text()).contains("▶ Урок продолжен: Анна");
             assertThat(reply.cleanupMessageId()).isEqualTo(21);
         });
         verify(f.endLesson, never()).execute(any());
@@ -83,7 +83,7 @@ class LessonCbTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(anna.studentId().value().toString());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("🏁 Урок завершён!", "👤 Ученик: Анна", "📝 Слова: apple");
+            assertThat(inline.text()).contains("🏁 Урок завершён", "🧑‍🎓 Ученик: Анна", "📝 Слова: apple");
             assertThat(inline.keyboard()).hasSize(4);
             assertThat(inline.cleanupMessageId()).isEqualTo(22);
         });

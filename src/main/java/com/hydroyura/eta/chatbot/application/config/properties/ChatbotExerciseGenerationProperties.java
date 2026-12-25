@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config.properties;
 
+import com.hydroyura.eta.shared.api.Glyphs;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -10,5 +11,5 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ChatbotExerciseGenerationProperties {
 
     private String errorMessage =
-            "⚠️ Не удалось сгенерировать упражнение. Попробуйте, пожалуйста, ещё раз немного позже.";
+            Glyphs.WARNING + " Не удалось сгенерировать упражнение\n\nПопробуйте, пожалуйста, ещё раз немного позже.";
 }

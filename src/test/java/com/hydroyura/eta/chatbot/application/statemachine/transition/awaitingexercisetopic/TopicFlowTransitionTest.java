@@ -126,7 +126,7 @@ class TopicFlowTransitionTest {
         var result = transition.transit(chat, new Action.Input("zzz"));
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
-        assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).contains("Ничего не найдено");
+        assertThat(((ActionResult.TextWithInlineKeyboard) result).text()).contains("🔍 Ничего не найдено");
     }
 
     @Test
@@ -172,7 +172,7 @@ class TopicFlowTransitionTest {
         assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
-        assertThat(edit.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(edit.text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(allButtons(result)).contains(
                 new ActionResult.InlineButton(Buttons.SEARCH, "topicsearch"),
                 new ActionResult.InlineButton(Buttons.SELF_TOPIC, "topicself"),
@@ -197,7 +197,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
 
         var edit = (ActionResult.EditMessageText) result;
-        assertThat(edit.text()).isEqualTo("Tenses and Aspects — выберите подтему");
+        assertThat(edit.text()).isEqualTo("🗂️ Tenses and Aspects:\n\nВыберите подтему:");
         assertThat(buttonTexts(result)).contains("Present", "Past")
                 .doesNotContain("Future Simple");
         assertThat(allButtons(result)).contains(
@@ -218,7 +218,7 @@ class TopicFlowTransitionTest {
 
         assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("tenses-and-aspects");
         assertThat(((ActionResult.EditMessageText) parentResult).text())
-                .isEqualTo("Tenses and Aspects — выберите подтему");
+                .isEqualTo("🗂️ Tenses and Aspects:\n\nВыберите подтему:");
 
         var rootBack = backButton(parentResult, OLD_BACK);
         assertThat(rootBack.callbackData()).isEqualTo("topicnav:");
@@ -231,7 +231,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         assertThat(chat.get(TOPIC_NODE, String.class)).isNull();
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
-        assertThat(((ActionResult.EditMessageText) rootResult).text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(((ActionResult.EditMessageText) rootResult).text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(buttonTexts(rootResult)).doesNotContain(Buttons.TOPIC_BACK);
     }
 
@@ -251,7 +251,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.get(TOPIC_NODE, String.class)).isNull();
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
         assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isNull();
-        assertThat(((ActionResult.EditMessageText) result).text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(((ActionResult.EditMessageText) result).text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(buttonTexts(result)).doesNotContain(Buttons.TOPIC_BACK);
     }
 
@@ -291,7 +291,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.get(TOPIC_NODE, String.class)).isNull();
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
         var edit = (ActionResult.EditMessageText) result;
-        assertThat(edit.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(edit.text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(edit.keyboard()).hasSize(10);
         assertThat(edit.keyboard().get(0)).containsExactly(
                 new ActionResult.InlineButton(Buttons.SEARCH, "topicsearch"),
@@ -430,7 +430,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
-        assertThat(edit.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(edit.text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(allButtons(result)).contains(
                 new ActionResult.InlineButton(Buttons.SEARCH, "topicsearch"),
                 new ActionResult.InlineButton(Buttons.SELF_TOPIC, "topicself"),
@@ -457,7 +457,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
-        assertThat(edit.text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
+        assertThat(edit.text()).isEqualTo("🗂️ Tenses and Aspects › Present:\n\nВыберите подтему:");
         assertThat(allButtons(result)).contains(
                 new ActionResult.InlineButton(OLD_BACK, "topicnav:tenses-and-aspects"));
         assertNoSectionChooseButton(result);
@@ -470,7 +470,7 @@ class TopicFlowTransitionTest {
 
         var resultsChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
         var results = support.search(resultsChat, "present");
-        assertThat(screenText(results)).isEqualTo("Найдено:");
+        assertThat(screenText(results)).isEqualTo("🔍 Найдено:");
         var resultsBack = backButton(results, NEW_BACK);
         assertThat(resultsBack.callbackData()).isEqualTo("topicnav:");
         var resultsReturn = transition.transit(resultsChat, Action.callback(resultsBack.callbackData(), 7));
@@ -478,7 +478,7 @@ class TopicFlowTransitionTest {
 
         var emptyChat = chat(ChatState.AWAITING_EXERCISE_TOPIC);
         var nothing = support.search(emptyChat, "zzz");
-        assertThat(screenText(nothing)).isEqualTo("Ничего не найдено");
+        assertThat(screenText(nothing)).isEqualTo("🔍 Ничего не найдено");
         var nothingBack = backButton(nothing, NEW_BACK);
         assertThat(nothingBack.callbackData()).isEqualTo("topicnav:");
         var nothingReturn = transition.transit(emptyChat, Action.callback(nothingBack.callbackData(), 7));
@@ -494,7 +494,7 @@ class TopicFlowTransitionTest {
 
         var results = input.transit(chat, new Action.Input("present"));
 
-        assertThat(screenText(results)).isEqualTo("Найдено:");
+        assertThat(screenText(results)).isEqualTo("🔍 Найдено:");
         assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("present");
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
         assertThat(chat.get(TOPIC_NODE, String.class)).isEqualTo("past");
@@ -524,7 +524,7 @@ class TopicFlowTransitionTest {
 
         var results = input.transit(chat, new Action.Input("past"));
 
-        assertThat(screenText(results)).isEqualTo("Найдено:");
+        assertThat(screenText(results)).isEqualTo("🔍 Найдено:");
         assertThat(chat.get(TOPIC_SEARCH_QUERY, String.class)).isEqualTo("past");
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
         var labels = buttonTexts(results);
@@ -557,7 +557,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.get(EXERCISE_TOPIC, ExerciseTopic.class)).isNull();
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
-        assertThat(edit.text()).isEqualTo("Tenses and Aspects — выберите подтему");
+        assertThat(edit.text()).isEqualTo("🗂️ Tenses and Aspects:\n\nВыберите подтему:");
         assertThat(buttonTexts(result)).contains("Present", "Past");
         assertNoSectionChooseButton(result);
     }
@@ -604,7 +604,7 @@ class TopicFlowTransitionTest {
         var result = new InputAwaitingExerciseTopicTransition(support).transit(chat, new Action.Input(
                 "Perfect Continuous"));
 
-        assertThat(screenText(result)).isEqualTo("Ничего не найдено");
+        assertThat(screenText(result)).isEqualTo("🔍 Ничего не найдено");
     }
 
     @Test
@@ -722,7 +722,7 @@ class TopicFlowTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
-        assertThat(edit.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(edit.text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
     }
 
     private static List<String> buttonTexts(ActionResult result) {

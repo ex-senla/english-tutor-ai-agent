@@ -365,7 +365,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
 
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text())
-                .isEqualTo("⚠️ Не удалось сгенерировать упражнение. Попробуйте, пожалуйста, ещё раз немного позже.");
+                .isEqualTo("⚠️ Не удалось сгенерировать упражнение\n\nПопробуйте, пожалуйста, ещё раз немного позже.");
     }
 
     @Test

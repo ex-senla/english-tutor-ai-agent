@@ -149,7 +149,7 @@ class StudentViewTest {
         assertThat(Buttons.CONTINUE_LESSON).isEqualTo(Buttons.CONTINUE_LESSON.strip());
         assertThat(Buttons.CONTINUE_LESSON.getBytes(StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
         assertThat(Buttons.REPLY_BUTTONS).doesNotContain(Buttons.CONTINUE_LESSON);
-        assertThat(Buttons.START_LESSON).isEqualTo("\u25B6 Start Lesson");
+        assertThat(Buttons.START_LESSON).isEqualTo("\u25B6 Начать урок");
     }
 
     @Test
@@ -194,7 +194,7 @@ class StudentViewTest {
         var withoutLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", false, 0);
 
         assertThat(withLesson.messageId()).isEqualTo(1);
-        assertThat(withLesson.text()).isEqualTo("Ученик: Анна");
+        assertThat(withLesson.text()).isEqualTo("🧑‍🎓 Ученик: Анна");
         assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true, 2));
         assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false, 0));
     }
@@ -204,7 +204,7 @@ class StudentViewTest {
         var withLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", true, 1);
         var withoutLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", false, 0);
 
-        assertThat(withLesson.text()).isEqualTo("Ученик: Анна");
+        assertThat(withLesson.text()).isEqualTo("🧑‍🎓 Ученик: Анна");
         assertThat(withLesson.cleanupMessageId()).isNull();
         assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true, 1));
         assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false, 0));

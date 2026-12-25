@@ -10,6 +10,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,17 @@ class CheckExerciseUseCaseTest {
         assertThat(result.itemResults()).containsExactly(true, true);
         assertThat(repository.findById(exercise.getId()).orElseThrow().getStatus())
                 .isEqualTo(ExerciseStatus.CHECKED);
+    }
+
+    @Test
+    void shouldUseCatalogGlyphsForFeedbackLines() {
+        var exercise = createExercise(List.of("travelled", "went"));
+        repository.save(exercise);
+
+        var result = useCase.execute(new CheckExerciseCommand(exercise.getId(), List.of("travelled", "gone")));
+
+        assertThat(result.feedback()).isEqualTo("1) " + Glyphs.VERDICT_CORRECT + "\n2) "
+                + Glyphs.VERDICT_WRONG + " (ожидалось: went)");
     }
 
     @Test

@@ -160,7 +160,7 @@ class StateMachineWiringTest {
         var findChat = activeChat();
         var findResult = stateMachine.applyAction(findChat, Action.callback("mainmenu:find", 1));
         assertThat(findChat.getState()).isEqualTo(ChatState.STUDENT_SEARCH);
-        assertThat(textOf(findResult)).isEqualTo("🔍 Введите фрагмент имени ученика");
+        assertThat(textOf(findResult)).isEqualTo("Введите фрагмент имени ученика");
 
         var accountChat = activeChat();
         var accountResult = stateMachine.applyAction(accountChat, Action.callback("mainmenu:account", 1));

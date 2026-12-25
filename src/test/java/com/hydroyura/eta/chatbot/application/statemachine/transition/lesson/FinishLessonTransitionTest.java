@@ -151,7 +151,7 @@ class FinishLessonTransitionTest {
                 com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION.getValue(),
                 ACTIVE_LESSON_ID.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> assertThat(inline
-                .text()).contains("👤 Ученик: Анна", "📝 Слова: apple"));
+                .text()).contains("🧑‍🎓 Ученик: Анна", "📝 Слова: apple"));
     }
 
     @Test

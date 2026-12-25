@@ -49,7 +49,7 @@ class StudentProgressViewTest {
                     .contains("Добавлено за период: 3", "Выучено за период: 2")
                     .contains("Было → стало", "7 → 10", "1 → 3")
                     .contains("Уровень: B1")
-                    .contains("apple — яблоко, фрукт (существительное)")
+                    .contains("apple: яблоко, фрукт (существительное)")
                     .contains(StudentProgressView.formatDate(Instant.parse("2026-12-21T10:00:00Z")))
                     .contains("45 мин", "3 слов")
                     .contains("Страница 2/3");
@@ -140,7 +140,7 @@ class StudentProgressViewTest {
 
         assertThat(lessonsOnly.text()).contains("Выучено за период: 0").doesNotContain("За период уроков нет");
         assertThat(learnedOnly.text()).contains("За период уроков нет")
-                .contains("apple — яблоко, фрукт (существительное)");
+                .contains("apple: яблоко, фрукт (существительное)");
     }
 
     @Test
@@ -157,7 +157,7 @@ class StudentProgressViewTest {
             assertThat(edit.text())
                     .contains(StudentProgressView.formatDate(Instant.parse("2026-12-21T10:00:00Z")))
                     .contains("45 мин")
-                    .contains("zebra — зебра (существительное)\napple — яблоко, фрукт (существительное)");
+                    .contains("zebra: зебра (существительное)\napple: яблоко, фрукт (существительное)");
             assertThat(edit.keyboard()).hasSize(1);
             assertThat(edit.keyboard().get(0)).containsExactly(new ActionResult.InlineButton(Buttons.BACK_TO_STUDENT,
                     Callbacks.PROGRESS_BACK));

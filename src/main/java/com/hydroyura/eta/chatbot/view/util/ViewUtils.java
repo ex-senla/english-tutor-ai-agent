@@ -16,7 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ViewUtils {
 
-    private static final int TELEGRAM_BUTTON_LABEL_MAX_BYTES = 64;
+    /** Лимит Telegram на текст inline-кнопки (64 байта UTF-8). */
+    public static final int TELEGRAM_BUTTON_LABEL_MAX_BYTES = 64;
 
     private static final int TELEGRAM_CALLBACK_DATA_MAX_BYTES = 64;
 
@@ -28,7 +29,7 @@ public final class ViewUtils {
      */
     public static String createCallbackData(String... data) {
         var payload = CallbackData.of(data).raw();
-        var length = payload.getBytes(StandardCharsets.UTF_8).length;
+        var length = utf8Length(payload);
         if (length > TELEGRAM_CALLBACK_DATA_MAX_BYTES) {
             log.warn("Callback payload too long ({} bytes): {}", length, payload);
         }
@@ -40,19 +41,31 @@ public final class ViewUtils {
      * не разрывая многобайтовые символы, и добавляет «…» при обрезке.
      */
     public static String truncateButtonLabel(String label) {
-        if (label == null) {
+        return truncateToBytes(label, TELEGRAM_BUTTON_LABEL_MAX_BYTES);
+    }
+
+    /**
+     * Обрезает строку до {@code maxBytes} байт UTF-8, не разрывая многобайтовые символы, и добавляет
+     * «…» при обрезке; строка, которая уже укладывается в лимит, возвращается как есть. Нужна для
+     * подписей, у которых бюджет делится между частями (например, кнопка слова в выборе слов: переводы
+     * усекаются по остатку после резервирования маркера и суффикса POS/статуса).
+     */
+    public static String truncateToBytes(String value, int maxBytes) {
+        if (value == null) {
             return "";
         }
-        var bytes = label.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length <= TELEGRAM_BUTTON_LABEL_MAX_BYTES) {
-            return label;
+        if (utf8Length(value) <= maxBytes) {
+            return value;
         }
 
-        var budget = TELEGRAM_BUTTON_LABEL_MAX_BYTES - ELLIPSIS.getBytes(StandardCharsets.UTF_8).length;
+        var budget = maxBytes - ELLIPSIS.getBytes(StandardCharsets.UTF_8).length;
+        if (budget <= 0) {
+            return "";
+        }
         var result = new StringBuilder();
         var used = 0;
-        for (var i = 0; i < label.length();) {
-            var codePoint = label.codePointAt(i);
+        for (var i = 0; i < value.length();) {
+            var codePoint = value.codePointAt(i);
             var symbol = new String(Character.toChars(codePoint));
             var symbolBytes = symbol.getBytes(StandardCharsets.UTF_8).length;
             if (used + symbolBytes > budget) {
@@ -63,6 +76,11 @@ public final class ViewUtils {
             i += Character.charCount(codePoint);
         }
         return result.append(ELLIPSIS).toString();
+    }
+
+    /** Длина строки в байтах UTF-8 (лимиты Telegram на подписи кнопок считаются в байтах). */
+    public static int utf8Length(String value) {
+        return value == null ? 0 : value.getBytes(StandardCharsets.UTF_8).length;
     }
 
     public static int pageCount(int totalItems, int pageSize) {
@@ -82,7 +100,7 @@ public final class ViewUtils {
     }
 
     /**
-     * Добавляет в конец клавиатуры ряд «◀/▶» (callback-данные {@code <prefix>:prev|next}); ряд не
+     * Добавляет в конец клавиатуры ряд «⬅️/➡️» (callback-данные {@code <prefix>:prev|next}); ряд не
      * добавляется, если кнопок нет. Возвращает {@code void}, а не клавиатуру: {@code ScreenButtonHandlerGuardTest}
      * считает фабрикой экрана любой метод view-слоя с возвратом {@code List<List<InlineButton>>}.
      */

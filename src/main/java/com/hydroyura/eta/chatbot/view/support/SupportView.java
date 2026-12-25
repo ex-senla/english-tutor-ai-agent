@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
+import com.hydroyura.eta.shared.api.Glyphs;
 import com.hydroyura.eta.support.api.support.SupportThreadHistory;
 
 import java.util.List;
@@ -35,7 +36,8 @@ public final class SupportView {
             builder.append("\n\nИстория пуста.");
         } else {
             messages.forEach(message -> builder.append("\n\n")
-                    .append(message.author() == SupportAuthor.TEACHER ? "👨‍🏫 Вы" : "🛡 Поддержка")
+                    .append(message.author() == SupportAuthor.TEACHER ? Glyphs.TEACHER + " Вы"
+                            : Glyphs.ADMIN + " Поддержка")
                     .append(": ")
                     .append(message.text()));
         }
@@ -43,7 +45,7 @@ public final class SupportView {
     }
 
     private static List<List<ActionResult.InlineButton>> backKeyboard() {
-        return List.of(List.of(new ActionResult.InlineButton("🔙 Назад",
+        return List.of(List.of(new ActionResult.InlineButton(Glyphs.BACK + " Назад",
                 createCallbackData(Callbacks.SUPPORT, Callbacks.BACK))));
     }
 }

@@ -41,7 +41,7 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
         var text = showcase.text();
         assertThat(text)
                 .contains("📊 Качество упражнений")
-                .contains("Последние 👎 (3 из 3):")
+                .contains("👎 Последние (3 из 3):")
                 .contains("Tenses and Aspects › Present › Present Simple")
                 .contains("Tenses and Aspects › Present › Present Continuous")
                 .contains("Travel")
@@ -124,7 +124,7 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
         assertThat(lastEdit.messageId()).isEqualTo(showcaseId);
         assertThat(lastEdit.text()).isEqualTo(ADMIN_MENU);
         assertThat(lastEdit.buttons().stream().flatMap(List::stream).map(BotButton::label).toList())
-                .containsExactly("👥 Учителя", "💬 Обращения", "📊 Качество упражнений", "🔙 В меню");
+                .containsExactly("👥 Учителя", "📨 Обращения", "📊 Качество упражнений", "🔙 В меню");
         assertThat(botTester.deletes()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(showcaseId);
         assertThat(botTester.liveInlineMenuIds()).containsExactly(showcaseId);
@@ -153,7 +153,7 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ADMIN_MENU");
         assertThat(botTester.lastMessage().text()).startsWith(CANCELLED).contains(ADMIN_MENU);
         assertThat(botTester.lastMessage().inlineButtons().stream().flatMap(List::stream).map(BotButton::label)
-                .toList()).containsExactly("👥 Учителя", "💬 Обращения", "📊 Качество упражнений", "🔙 В меню");
+                .toList()).containsExactly("👥 Учителя", "📨 Обращения", "📊 Качество упражнений", "🔙 В меню");
         assertThat(botTester.chatContextDecoded())
                 .doesNotContainKeys("adminSelectedTeacherId", "adminSelectedTeacherName", "supportThreadId")
                 .containsKey("activeInlineMenuId");

@@ -6,6 +6,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseNotFoundException;
 import com.hydroyura.eta.exercise.application.validation.AnswerNormalizer;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.util.ArrayList;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,8 @@ public class CheckExerciseAttempt {
             if (!itemCorrect) {
                 correct = false;
             }
-            feedbackLines.add((i + 1) + ") " + (itemCorrect ? "✅" : "❌ (ожидалось: " + expectedAnswers.get(i) + ")"));
+            feedbackLines.add((i + 1) + ") " + (itemCorrect ? Glyphs.VERDICT_CORRECT
+                    : Glyphs.VERDICT_WRONG + " (ожидалось: " + expectedAnswers.get(i) + ")"));
         }
 
         if (correct) {

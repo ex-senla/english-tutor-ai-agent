@@ -34,8 +34,8 @@ class LessonViewTest {
         var result = LessonView.finishMenuWithKeyBoard("14.12.2026", 12, List.of("apple"), "Анна", 55);
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("🏁 Урок завершён!", "📅 Дата: 14.12.2026", "⏱ Длительность: 12 мин.",
-                    "📝 Слова: apple", "👤 Ученик: Анна");
+            assertThat(inline.text()).contains("🏁 Урок завершён", "📅 Дата: 14.12.2026", "⏱ Длительность: 12 мин",
+                    "📝 Слова: apple", "🧑‍🎓 Ученик: Анна");
             assertThat(inline.keyboard()).hasSize(4);
             assertThat(inline.cleanupMessageId()).isEqualTo(55);
         });

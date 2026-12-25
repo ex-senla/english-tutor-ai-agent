@@ -7,6 +7,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.DefaultResponsesConfig;
+import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.support.api.support.SupportThreadHistory;
@@ -47,19 +48,21 @@ import static org.mockito.Mockito.when;
  * пары «команда ↔ {@code mainmenu:<действие>}» дают одинаковый {@link ActionResult}, состояние
  * и контекст чата; в чужих состояниях кнопка даёт контекстный ответ без мутации.
  *
- * <p>Тексты и callback-значения заданы литералами (а не только константами), чтобы тест
- * компилировался и на исходном main-коде (red-before-fix).</p>
+ * <p>Ожидаемые тексты и callback-значения заданы литералами (а не только константами), чтобы тест
+ * проверял реальный рендер, а не тавтологию; исключение — заголовок главного меню: он берётся из
+ * единой константы {@link MenuView#MENU_TITLE} (#108 F-7/V-20), а литерал «🏠 Главное меню:»
+ * проверяется e2e-тестом.</p>
  */
 class MainMenuQuickButtonsEquivalenceTest {
 
-    private static final String TITLE = "Главное меню";
+    private static final String TITLE = MenuView.MENU_TITLE;
 
     private static final String ENTER_NEW_STUDENT_NAME = "Введите имя нового ученика";
 
-    private static final String SEARCH_PROMPT = "🔍 Введите фрагмент имени ученика";
+    private static final String SEARCH_PROMPT = "Введите фрагмент имени ученика";
 
     private static final String BUTTON_NOT_ACTIVE_TEXT =
-            "ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.";
+            "ℹ️ Эта кнопка неактуальна на текущем экране\n\nОтправьте /start, чтобы вернуться в главное меню.";
 
     private static final String WELCOME_TEXT = "Добро пожаловать! Для начала зарегистрируйтесь: /register";
 
@@ -111,7 +114,7 @@ class MainMenuQuickButtonsEquivalenceTest {
         assertThat(callbackChat.getState()).isEqualTo(STUDENTS_LIST);
         assertThat(callbackChat.contextView()).isEqualTo(commandChat.contextView());
         assertThat(commandResult).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> {
-            assertThat(menu.text()).isEqualTo("Ваши ученики:");
+            assertThat(menu.text()).isEqualTo("👥 Ваши ученики:");
             assertThat(menu.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::callbackData))
                     .containsExactly("student:" + STUDENT_ID.value(), "newstudent", "back:main");
         });
@@ -142,7 +145,7 @@ class MainMenuQuickButtonsEquivalenceTest {
 
         assertThat(callbackResult).isEqualTo(commandResult);
         assertThat(callbackResult).isEqualTo(new ActionResult.TextWithInlineKeyboard(SEARCH_PROMPT,
-                List.of(List.of(new ActionResult.InlineButton("◀ Back", "back:main")))));
+                List.of(List.of(new ActionResult.InlineButton("🔙 Назад", "back:main")))));
         assertThat(commandChat.getState()).isEqualTo(STUDENT_SEARCH);
         assertThat(callbackChat.getState()).isEqualTo(STUDENT_SEARCH);
         assertThat(callbackChat.contextView()).isEqualTo(commandChat.contextView());

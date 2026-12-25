@@ -9,6 +9,7 @@ import com.hydroyura.eta.chatbot.view.util.ViewUtils;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.student.api.student.LessonProgressDetails;
 import com.hydroyura.eta.student.api.student.ProgressLessonSummary;
+import com.hydroyura.eta.shared.api.Glyphs;
 import com.hydroyura.eta.student.api.student.ProgressWord;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -108,7 +109,7 @@ public final class StudentProgressView {
     }
 
     private static ActionResult.InlineButton lessonButton(ProgressLessonSummary lesson) {
-        var label = ViewUtils.truncateButtonLabel("📅 %s · %d мин · %d слов".formatted(
+        var label = ViewUtils.truncateButtonLabel((Glyphs.DATE + " %s · %d мин · %d слов").formatted(
                 formatDate(lesson.startedAt()), lesson.durationMinutes(), lesson.wordCount()));
         return new ActionResult.InlineButton(label,
                 createCallbackData(Callbacks.PROGRESS_LESSON, lesson.lessonId().value().toString()));

@@ -246,7 +246,7 @@ inline-меню «⏭ Пропустить» не удаляется и его �
 (presentation-бин `view.ContextualButtonResponder`, контракт
 `domain.action.UnmatchedButtonResponder`, инъекция в `StateMachine`):
 
-- текст — `Messages.BUTTON_NOT_ACTIVE` («ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте
+- текст — `Messages.BUTTON_NOT_ACTIVE` («ℹ️ Эта кнопка неактуальна на текущем экране» + «Отправьте
   /start, чтобы вернуться в главное меню.») — один для callback и reply-кнопки;
 - `INITIAL` и `AWAITING_REGISTRATION_NAME` — поведение не меняется (используется общий
   `ContextualCommandResponder.REGISTRATION_STATES`: responder возвращает `Optional.empty()`, и
@@ -349,7 +349,7 @@ Spring-бины; регистрируемые под несколькими кл
   ключи подтверждения).
 - Политика ключей подтверждения по исходам (`TOPIC_CANONICAL_NAME` / `TOPIC_MATCHED_SLUG`):
   - `valid`, имя непусто, slug есть → `put` обоих ключей, `AWAITING_EXERCISE_TOPIC_CONFIRM`,
-    `TopicSelectionView.confirm(имя, true, slug)` (с кнопкой `📚 Использовать тему каталога`);
+    `TopicSelectionView.confirm(имя, true, slug)` (с кнопкой `🗂️ Использовать тему каталога`);
   - `valid`, имя непусто, slug `null`/пустой → `TOPIC_CANONICAL_NAME` записан, `TOPIC_MATCHED_SLUG`
     удаляется (`chat.remove`, без `put(null)`), `confirm(имя, false, null)` — экран без кнопки `📚`;
   - `!valid` или `valid=true` с `null`/blank `canonicalName` → оба ключа удаляются,
@@ -371,14 +371,14 @@ Spring-бины; регистрируемые под несколькими кл
 - Пустой payload обрабатывает существующий `TopicNavCbAwaitingExerciseTopicTransition` →
   `TopicFlowSupport.navigate(chat, "", messageId)`: удаляются `TOPIC_NODE` и
   `TOPIC_SEARCH_QUERY`, `TOPIC_PAGE` становится `0`, состояние остаётся
-  `AWAITING_EXERCISE_TOPIC`, рендерится корневой список (`Messages.TOPIC_SELECTION`). Экран
+  `AWAITING_EXERCISE_TOPIC`, рендерится корневой список (`Messages.TOPIC_TREE_ROOT` — заголовок «🗂️ Выберите грамматическую тему:»). Экран
   совпадает с экраном входа в дерево тем (`enterTopicSelection`). Формат `topicnav:` — тот же,
   что у кнопки возврата экрана поиска при отсутствующем `TOPIC_NODE` (единый `navButton`,
   issue #141; подписи кнопок различаются).
 - Порядок рядов клавиатуры: «🔍 Поиск» + «✍️ Своя тема» → кнопки узлов текущей страницы →
   «🔙 Назад» (только при заданном `TOPIC_NODE`) → пагинация (если страниц больше одной). Новых
   callback-префиксов, ключей контекста и состояний нет.
-- **Каталог v2 (issue #166, PR-1).** Кнопка «✔️ Выбрать эту тему» удалена: раздел нельзя выбрать как
+- **Каталог v2 (issue #166, PR-1).** Кнопка «✅ Выбрать эту тему» удалена: раздел нельзя выбрать как
   тему. Префикс кнопки узла определяет `TopicView.leaf`: лист — `topic:<slug>`, раздел — `topicnav:<slug>`.
   В дереве, поиске и списке тем для LLM-валидации «своей темы» участвуют только видимые узлы
   (`published ∧ enabled`); поиск возвращает только листья.
@@ -427,7 +427,7 @@ chatbot только отображает результат и ловит ош�
   кнопкой возврата.
 - Подпись кнопки возврата на всех экранах потока поиска — «🔙 Назад к списку тем»
   (`Buttons.TOPIC_SEARCH_BACK`): приглашение (`searchPrompt`/`searchPromptFresh`), результаты
-  (`searchResults`/`searchResultsFresh`), «Ничего не найдено» (`searchNothingFound`/
+  (`searchResults`/`searchResultsFresh`), «🔍 Ничего не найдено» (`searchNothingFound`/
   `searchNothingFoundFresh`). На экранах дерева тем (#140) и подтверждения/ошибки кастомной темы
   подпись остаётся «🔙 Назад» (`Buttons.TOPIC_BACK`).
 - Callback-формат не изменился: `navButton(label, slug)` строит `topicnav:` (при отсутствии
@@ -440,8 +440,8 @@ chatbot только отображает результат и ловит ош�
   `TOPIC_NODE`). Это новое сообщение, поэтому по политике активного inline-меню (#131) прежнее
   отслеживаемое меню удаляется до доставки (замена экрана), а новое становится активным.
 - Область поиска не изменилась: `GrammarTopicCatalog.search` ищет по всему активному каталогу
-  (подстрока названия, `trim`, без учёта регистра). Тексты результатов («Найдено:») и пустого
-  результата («Ничего не найдено»), состав кнопок и пагинация `topicpg:prev|next` прежние; новых
+  (подстрока названия, `trim`, без учёта регистра). Тексты результатов («🔍 Найдено:») и пустого
+  результата («🔍 Ничего не найдено»), состав кнопок и пагинация `topicpg:prev|next` прежние; новых
   callback-префиксов, ключей контекста, состояний и переходов нет.
 
 ### Активный урок: восстановление и завершение (issue #133)
@@ -452,7 +452,7 @@ chatbot только отображает результат и ловит ош�
   `startedAt ASC`, уроки удалённых учеников отбрасываются; пустое множество учеников — пустой
   список), `resume(chat, lesson, cleanupMessageId)` (ключи `TEACHER_BOUND_KEYS ∪
   ADMIN_SESSION_KEYS`, затем `selectedStudentId`/`selectedStudentName`/`activeLessonId`, состояние
-  `IN_LESSON`, ответ «Урок продолжен для …» с клавиатурой урока) и `finish(chat, lesson,
+  `IN_LESSON`, ответ «▶ Урок продолжен: …» с клавиатурой урока) и `finish(chat, lesson,
   cleanupMessageId)` (`EndLesson`, сводка LES-06, `STUDENT_OPTIONS` завершённого ученика, та же
   очистка ключей). Сводка `finish` перечисляет слова урока в порядке добавления из
   `EndLessonResult.wordInfoIds()` (issue #138): карта `id → value` из
@@ -479,11 +479,11 @@ chatbot только отображает результат и ловит ош�
   иначе `LESSON_NOT_AVAILABLE`. Урок чужого учителя не возобновляется. Подпись кнопки
   `action:startlesson` в меню ученика динамическая (см. раздел «Динамическая подпись кнопки урока
   в меню ученика (issue #153)»): «▶ Продолжить урок» при активном уроке выбранного ученика, иначе
-  «▶ Start Lesson»; критерий общий с обработчиком.
+  «▶ Начать урок»; критерий общий с обработчиком.
 - `ActiveMenuSupport` при каждом рендере передаёт активные уроки в `MenuView`: меню всегда
   `TextWithInlineKeyboard` с двумя рядами быстрых кнопок (#128); пусто → прежний заголовок
   байт-в-байт + быстрые кнопки; есть уроки → `TextWithInlineKeyboard` со строками
-  «▶️ Идёт урок: <имя>» (не больше 10 + «…и ещё N») и рядами `lesson:resume:<id>` /
+  «▶ Идёт урок: <имя>» (не больше 10 + «…и ещё N») и рядами `lesson:resume:<id>` /
   `lesson:finish:<id>` выше быстрых кнопок, с сохранением `cleanupMessageId`.
 - `StartCmdTransition` (`/start`): удаляет только `WORD_FLOW_KEYS` (незавершённое слово), переводит
   чат в `ACTIVE` и рендерит главное меню учителя чата; урок не завершается и не создаётся.
@@ -511,10 +511,10 @@ chatbot только отображает результат и ловит ош�
   Первая кнопка — `lessonButton(boolean)`
   (`Buttons.CONTINUE_LESSON` = «▶ Продолжить урок», U+25B6 без VS16 / `Buttons.START_LESSON`), callback
   всегда `action:startlesson`; с #102 добавлен ряд `🔔 К повторению сегодня (N)` (`review:open`) перед
-  «🎯 Exercise» — всего 6 рядов. Экран итога
-  `LessonView.finishMenuWithKeyBoard` не меняется (остаётся «▶ Start Lesson» и 4 кнопки).
+  «🎯 Упражнение» — всего 6 рядов. Экран итога
+  `LessonView.finishMenuWithKeyBoard` не меняется (остаётся «▶ Начать урок» и 4 кнопки).
 - **Устаревшие кнопки.** Поведение нажатия зависит от фактического состояния (D7): старая
-  «▶ Start Lesson» при идущем уроке возобновляет его, старая «▶ Продолжить урок» после завершения
+  «▶ Начать урок» при идущем уроке возобновляет его, старая «▶ Продолжить урок» после завершения
   создаёт новый урок либо даёт `LESSON_NOT_AVAILABLE`.
 - **Эталоны и производительность.** Переходов 266 (по состоянию #102); `ScreenCatalog` — ключи
   `StudentView#optionsKeyboard(boolean,int)`, `options(int,String,boolean,int)`, `optionsFresh(String,boolean,int)`
@@ -538,14 +538,14 @@ chatbot только отображает результат и ловит ош�
 
 ### Быстрые кнопки главного меню (issue #128)
 
-Главное меню (`ACTIVE`) всегда рендерится новым сообщением с непустой inline-клавиатурой
+🏠 Главное меню: (`ACTIVE`) всегда рендерится новым сообщением с непустой inline-клавиатурой
 (`MenuView.render` → `TextWithInlineKeyboard`), reply-клавиатура не используется. Клавиатура:
-сначала блок активных уроков (строки «▶️ Идёт урок: <имя>», пары `lesson:resume:<id>` /
+сначала блок активных уроков (строки «▶ Идёт урок: <имя>», пары `lesson:resume:<id>` /
 `lesson:finish:<id>`, лимит 10 + «…и ещё N»), затем два ряда быстрых кнопок:
 `[👥 Мои студенты, ➕ Новый студент]` и `[🔍 Найти ученика, 👤 Личный кабинет]`. Подписи —
 существующие константы `Buttons` (`LIST_STUDENT`, `NEW_STUDENT`, `FIND_STUDENT`, `ACCOUNT`), новых
 публичных view-фабрик нет (`quickNavigationRows()` — `private static`, число фабрик не увеличивается).
-Тексты всех вариантов меню (`Главное меню`, «сообщение + заголовок», онбординг) не изменились.
+Тексты всех вариантов меню (`🏠 Главное меню:`, «сообщение + заголовок», онбординг) не изменились.
 
 - **Callback-префикс `mainmenu`** (`Callbacks.MAIN_MENU`) с payload-токенами `list`, `new`, `find`,
   `account` → wire-формат `mainmenu:<действие>` (≤ 64 байт). Значение не пересекается с payload
@@ -587,13 +587,13 @@ chatbot только отображает результат и ловит ош�
   по R8 сохраняет активное inline-меню ревью (инвариант #131), кнопки одобрения/замечания/оценки
   продолжают работать.
 - **Витрина.** `ChatState.ADMIN_FEEDBACK` (флоу `MAIN`), вход из `ADMIN_MENU` кнопкой
-  «📊 Качество упражнений» (`adm:feedback`, `FeedbackCbAdminMenuTransition`: `AdminGuard` → гейт, затем
+  «📊 Качество упражнений:» (`adm:feedback`, `FeedbackCbAdminMenuTransition`: `AdminGuard` → гейт, затем
   `AdminView.feedback(ExerciseFeedbackQuery.overview())`). `AdminFeedbackCbTransition`: `adm:back:menu` →
   `EditMessageText` того же сообщения в `ADMIN_MENU` (`AdminView.menuKeyboard()`) + очистка
   `ADMIN_SESSION_KEYS`; прочие `adm:*` → `TextResponse(ADMIN_FEEDBACK_HINT)`; не-админ →
   `ADMIN_ACCESS_DENIED` без смены состояния. `/cancel` в `ADMIN_FEEDBACK` → `ADMIN_MENU` + очистка
   `ADMIN_SESSION_KEYS`. Раздел read-only, `audit_log` не пополняется.
-- **Текст витрины** (`AdminView.feedback`): заголовок, секция «Последние 👎 (N из M)» (≤ 10; тема
+- **Текст витрины** (`AdminView.feedback`): заголовок, секция «👎 Последние (N из M)» (≤ 10; тема
   обрезается до 80 символов с «…», дата — `dd.MM.yyyy HH:mm` через `RATED_AT_FORMATTER`), агрегат
   top-10 из полного агрегата порта (`👍 X / 👎 Y — Z %`), пустые состояния
   `ADMIN_FEEDBACK_EMPTY`/`ADMIN_FEEDBACK_NO_BAD`, маркер `ADMIN_FEEDBACK_TRUNCATED` при
@@ -607,7 +607,7 @@ chatbot только отображает результат и ловит ош�
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню — всегда `TextWithInlineKeyboard` без reply-клавиатуры: при активных
-уроках — блок «▶️ Идёт урок: <имя>» и inline-пары «Продолжить»/«Завершить», не больше 10 строк +
+уроках — блок «▶ Идёт урок: <имя>» и inline-пары «Продолжить»/«Завершить», не больше 10 строк +
 «…и ещё N», подписи через `ViewUtils.truncateButtonLabel`; ниже — два ряда быстрых кнопок
 `mainmenu:*` (#128); навигация также доступна через нативное Telegram-меню команд),
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
@@ -615,12 +615,12 @@ chatbot только отображает результат и ловит ош�
 уровень ученика префиксом «✓ » (`Buttons.CURRENT_LEVEL_MARK`, #130), `levelKeyboard()` (создание
 ученика) — без маркера, `optionsKeyboard(boolean, int)` / `options(int,String,boolean,int)` /
 `optionsFresh(String,boolean,int)` с кнопкой `▶ Продолжить урок` (`Buttons.CONTINUE_LESSON`) при активном
-уроке выбранного ученика или `▶ Start Lesson` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
+уроке выбранного ученика или `▶ Начать урок` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
 `StudentDictionaryView` (меню «Словарь»:
 при `totalPages > 1` первой строкой текста — индикатор «Страница N/M» (`ViewUtils.pageIndicator`),
-пагинация (ряд «◀/▶» через `ViewUtils.appendPaginationRow`), кнопка «↺» только для LEARNED, кнопка
-«📄 Экспорт в PDF» над «Назад» при непустом словаре; порядок: «↺» → «◀/▶» → «Экспорт» → «Назад»), `WordView` (`posMenu` из четырёх кнопок,
+пагинация (ряд «⬅️/➡️» через `ViewUtils.appendPaginationRow`), кнопка «↺» только для LEARNED, кнопка
+«📄 Экспорт в PDF» над «Назад» при непустом словаре; порядок: «↺» → «⬅️/➡️» → «Экспорт» → «Назад»), `WordView` (`posMenu` из четырёх кнопок,
 `wordConfirmation`, `translationChoice`, `manualTranslationPrompt`, `posLabel`, `statusLabel`,
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
 `LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения с опциональным
@@ -629,8 +629,8 @@ chatbot только отображает результат и ловит ош�
 типов), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
 `searchPrompt`/`searchPromptFresh` с кнопкой «🔙 Назад к списку тем», результаты/пустой результат,
 «✍️ Своя тема», подтверждение, шаг тематической темы с кнопкой «⏭ Пропустить»),
-`ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/·;
-порядок клавиатуры «слова → ряд «◀/▶» (`expg`) → фильтры по статусу → «Готово» → «Назад»»; при
+`ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/○;
+порядок клавиатуры «слова → ряд «⬅️/➡️» (`expg`) → фильтры по статусу → «Готово» → «Назад»»; при
 `totalPages > 1` под приглашением строка «Страница N/M» — одинаково в `selection` и `selectionFresh`;
 предупреждение при пустом выборе).
 
@@ -649,18 +649,191 @@ chatbot только отображает результат и ловит ош�
   кнопку (`UnmatchedButtonResponder`, #151): `INITIAL`/`AWAITING_REGISTRATION_NAME` (общий
   `REGISTRATION_STATES` командного responder'а), `null` и не-кнопочные `Action` →
   `Optional.empty()`, иначе `TextResponse(BUTTON_NOT_ACTIVE)`
-- `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений.» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
+- `Messages` — тексты сообщений (в т.ч. `SUPPORT_HISTORY_TRUNCATED` «⚠️ Показаны последние %d сообщений» и `SUPPORT_MESSAGE_VALIDATION_FAILED` для отклонённого ввода поддержки)
 - `util/ViewUtils.createCallbackData(...)` — сборка `"prefix:payload"` через
   `CallbackData.of(...).raw()` (симметрично разбору); при превышении лимита Telegram
   callback data (64 байта UTF-8) логирует WARN (fail-soft, payload не усекается)
 - `util/ViewUtils.truncateButtonLabel(...)` — транкирование подписи inline-кнопки до 64 байт
   UTF-8 с «…»; `pageCount/hasPrev/hasNext/pageSlice` — хелперы пагинации
 - `util/ViewUtils.appendPaginationRow(keyboard, page, totalPages, callbackPrefix)` — единая сборка
-  ряда «◀/▶» (`<prefix>:prev|next`, ряд добавляется только если непустой; `void`, чтобы не считаться
+  ряда «⬅️/➡️» (`<prefix>:prev|next`, ряд добавляется только если непустой; `void`, чтобы не считаться
   фабрикой экрана в `ScreenButtonHandlerGuardTest`); используется `ExerciseWordSelectionView`,
   `StudentDictionaryView`, `TopicSelectionView`. `util/ViewUtils.pageIndicator(page, totalPages)` —
   строка «Страница N/M» (`Messages.PAGE_INDICATOR`, N 1-based) при `totalPages > 1`, иначе `""`
   (#143, #145)
+
+
+## Визуальный стиль (issue #108)
+
+Единый визуальный язык Telegram-бота: единственный каталог глифов, единые правила их применения,
+единый формат заголовков и текстов, русский язык подписей. Структурные гарды (plain JUnit, без
+Spring): `GlyphCatalogTest` (правила каталога и инварианты кнопок), `GlyphLiteralGuardTest`
+(запрет эмодзи-литералов вне каталога в поверхности `chatbot/**`, `exercise/**`, `generator/**` и
+`interactive-result.html`), `ScreenHeaderFormatTest` (формат заголовков всех фабрик
+`ScreenCatalog`, captions/уведомлений и рефлексия по всем `String`-константам `Messages`).
+
+### Каталог глифов `Glyphs`
+
+Единственное место объявления глифов — `Glyphs` в `shared.api` (named interface `shared`, доступен
+`chatbot`, `exercise`, `generator` без новых зависимостей). Константы именуются по семантической
+роли; каждая содержит ровно один глиф (code point или ZWJ-последовательность). Тексты и шаблоны
+остаются в `Buttons`/`Messages`/`*View`, где глифы подставляются константами `Glyphs`.
+
+| Константа | Глиф | Кодпоинты | Роль |
+|---|---|---|---|
+| `MAIN_MENU` | 🏠 | U+1F3E0 | Заголовок главного меню. |
+| `TELEGRAM_MENU` | ☰ | U+2630 | Кнопка меню Telegram (текст онбординга). |
+| `BACK` | 🔙 | U+1F519 | Возврат назад. |
+| `CANCEL` | ✖️ | U+2716 U+FE0F | Отмена действия. |
+| `CONFIRM` | ✅ | U+2705 | Подтверждение / готово. |
+| `SUCCESS` | ✅ | U+2705 | Успех (совмещено с CONFIRM). |
+| `VERDICT_CORRECT` | ✅ | U+2705 | Вердикт «верно» (совмещено с CONFIRM). |
+| `WORD_LEARNED` | ✅ | U+2705 | Статус слова «выучено» (совмещено с CONFIRM). |
+| `ERROR` | ❌ | U+274C | Ошибка. |
+| `VERDICT_WRONG` | ❌ | U+274C | Вердикт «неверно» (совмещено с ERROR). |
+| `WARNING` | ⚠️ | U+26A0 U+FE0F | Предупреждение / сбой / ограничение. |
+| `INFO` | ℹ️ | U+2139 U+FE0F | Нейтральное уведомление. |
+| `PENDING` | ⏳ | U+23F3 | Ожидание / выполнение. |
+| `SEARCH` | 🔍 | U+1F50D | Поиск. |
+| `PAGE_PREV` | ⬅️ | U+2B05 U+FE0F | Пагинация «назад». |
+| `PAGE_NEXT` | ➡️ | U+27A1 U+FE0F | Пагинация «вперёд». |
+| `SELECTED` | ✓ | U+2713 | Отметка «выбрано» (без U+FE0F; `CURRENT_LEVEL_MARK = SELECTED + " "`). |
+| `UNSELECTED` | ○ | U+25CB | Отметка «не выбрано». |
+| `PLAY` | ▶ | U+25B6 | Урок: запуск / продолжение; «продолжить». |
+| `LESSON_FINISH` | 🏁 | U+1F3C1 | Завершение урока. |
+| `STUDENT` | 🧑‍🎓 | U+1F9D1 U+200D U+1F393 | Ученик (ZWJ-последовательность). |
+| `TEACHER` | 👨‍🏫 | U+1F468 U+200D U+1F3EB | Учитель (ZWJ-последовательность). |
+| `STUDENTS_LIST` | 👥 | U+1F465 | Список учеников. |
+| `DICTIONARY` | 📚 | U+1F4DA | Словарь. |
+| `EXERCISE` | 🎯 | U+1F3AF | Упражнение. |
+| `TOPIC` | 🗂️ | U+1F5C2 U+FE0F | Тема / каталог тем. |
+| `ACCOUNT` | 👤 | U+1F464 | Личный кабинет. |
+| `SUPPORT` | 💬 | U+1F4AC | Поддержка. |
+| `ADMIN` | 🛡 | U+1F6E1 | Админка. |
+| `THREADS` | 📨 | U+1F4E8 | Обращения поддержки в админке. |
+| `PREMIUM` | 💎 | U+1F48E | Платный доступ. |
+| `WORD_NEW` | 🆕 | U+1F195 | Статус слова «новое». |
+| `WORD_IN_PROGRESS` | 🔄 | U+1F504 | Статус слова «в процессе» (совмещено с CHANGE). |
+| `CHANGE` | 🔄 | U+1F504 | Изменить / обновить (совмещено с WORD_IN_PROGRESS). |
+| `ADD` | ➕ | U+2795 | Добавить (новый студент). |
+| `DETAILS` | 📋 | U+1F4CB | Детали / карточка. |
+| `DELETE` | 🗑 | U+1F5D1 | Удалить. |
+| `WRITE` | ✍️ | U+270D U+FE0F | Ввод / написать (своя тема, свой перевод, ответ, замечание). |
+| `SKIP` | ⏭ | U+23ED | Пропустить. |
+| `EXPORT_PDF` | 📄 | U+1F4C4 | Экспорт PDF. |
+| `RESET` | ↺ | U+21BA | Сброс статуса слова. |
+| `NOTE` | 📝 | U+1F4DD | Пометка / запись / слова урока (совмещено с REMARK). |
+| `REMARK` | 📝 | U+1F4DD | Замечание к упражнению (совмещено с NOTE). |
+| `STATS` | 📊 | U+1F4CA | Показатель / уровень. |
+| `DATE` | 📅 | U+1F4C5 | Дата. |
+| `DURATION` | ⏱ | U+23F1 | Длительность. |
+| `LINK` | 🔗 | U+1F517 | Ссылка / публикация. |
+| `LOCK` | 🔒 | U+1F512 | Закрыть обращение. |
+| `SUBSCRIPTIONS` | 💳 | U+1F4B3 | Подписки. |
+| `HELP` | 📖 | U+1F4D6 | Справка. |
+| `GREETING` | 👋 | U+1F44B | Приветствие. |
+| `TYPE_GAP_FILL` | ✏️ | U+270F U+FE0F | Тип «Fill in the blank». |
+| `TYPE_MULTIPLE_CHOICE` | 🔤 | U+1F524 | Тип «Multiple choice». |
+| `TYPE_OPEN_CLOZE` | ✏️ | U+270F U+FE0F | Тип «Open cloze» (#103; совмещено с TYPE_GAP_FILL). |
+| `TYPE_SENTENCE_TRANSFORMATION` | ✏️ | U+270F U+FE0F | Тип «Sentence transformation» (#103; совмещено с TYPE_GAP_FILL). |
+| `TYPE_MATCHING` | 🔗 | U+1F517 | Тип «Matching» (#103; совмещено с LINK). |
+| `REVIEW_DUE` | 🔔 | U+1F514 | Напоминание о повторении SRS (#102). |
+| `REVIEW_START` | 🎯 | U+1F3AF | «Повторить сейчас» (#102; совмещено с EXERCISE). |
+| `PROGRESS` | 📈 | U+1F4C8 | Прогресс ученика (#104). |
+| `RATING_GOOD` | 👍 | U+1F44D | Оценка упражнения «Хорошо» (#106). |
+| `RATING_BAD` | 👎 | U+1F44E | Оценка упражнения «Плохо» (#106). |
+| `POS_NOUN` | 📛 | U+1F4DB | Часть речи «Существительное». |
+| `POS_VERB` | 🏃 | U+1F3C3 | Часть речи «Глагол». |
+| `POS_ADJECTIVE` | 🎨 | U+1F3A8 | Часть речи «Прилагательное». |
+| `POS_EXPRESSION` | 🗣️ | U+1F5E3 U+FE0F | Часть речи «Выражение». |
+
+Канонические формы зафиксированы явно: U+FE0F входит в константу там, где нужен
+(`CANCEL` ✖️, `WARNING` ⚠️, `INFO` ℹ️, `TOPIC` 🗂️, `PAGE_PREV` ⬅️, `PAGE_NEXT` ➡️, `WRITE` ✍️,
+`TYPE_GAP_FILL`/`TYPE_OPEN_CLOZE`/`TYPE_SENTENCE_TRANSFORMATION` ✏️, `POS_EXPRESSION` 🗣️);
+дублирующие формы одного символа (с/без U+FE0F) запрещены. ZWJ-глифы `STUDENT` 🧑‍🎓 и `TEACHER` 👨‍🏫
+объявлены одной константой. `Buttons.CURRENT_LEVEL_MARK = Glyphs.SELECTED + " "` = `"\u2713 "`
+(U+2713 без U+FE0F); `Buttons.PREMIUM_MARK = Glyphs.PREMIUM` (💎), отметка всегда в префиксе и
+переживает `ViewUtils.truncateButtonLabel` (64 байта UTF-8).
+
+**`Glyphs.SHARED_GLYPH_ROLES`** — единственные допустимые совмещения ролей на одном глифе:
+
+- `{CONFIRM, SUCCESS, VERDICT_CORRECT, WORD_LEARNED}` → ✅
+- `{ERROR, VERDICT_WRONG}` → ❌
+- `{CHANGE, WORD_IN_PROGRESS}` → 🔄
+- `{NOTE, REMARK}` → 📝
+- `{EXERCISE, REVIEW_START}` → 🎯
+- `{TYPE_GAP_FILL, TYPE_OPEN_CLOZE, TYPE_SENTENCE_TRANSFORMATION}` → ✏️
+- `{LINK, TYPE_MATCHING}` → 🔗
+
+### Формат заголовков и текстов
+
+- **Класс A** (меню/список/карточка): `<глиф> <Название>:` — заглавная буква, без завершающей
+  точки; карточка — `<глиф> <Роль>: <значение>`. Примеры: `🏠 Главное меню:`,
+  `👥 Ваши ученики:`, `🔍 Найдено:`, `📚 Словарь:`, `🎯 Выберите слова для упражнения:`,
+  `🗂️ Выберите грамматическую тему:`, `🔔 К повторению:`, `📈 Прогресс:`, `📅 Урок: <дата>`,
+  `📊 Качество упражнений:`, `🧑‍🎓 Ученик: <имя>`, `🗂️ Тема: <название>`.
+- **Класс B** (подтверждение/статус/результат/предупреждение/ошибка): `<глиф> <Название>` — без
+  завершающей точки и без `!` в первой строке; далее может идти тело. Примеры:
+  `🎯 Упражнение сгенерировано`, `📚 Словарь пуст`, `🏁 Урок завершён`, `⚠️ Ученик не найден или удалён`,
+  `✅ Сообщение отправлено в поддержку`, `✅ На сегодня всё повторено`, `💬 Поддержка`.
+- **Класс C** (сервисная подсказка, инструкция, prompt ввода, default-ответ): заголовка с маркером
+  нет. Глифы внутри допустимы только как часть названия кнопки/типа (`⏭ Пропустить`,
+  `✏️ Fill in the blank`). Тексты без заголовка: `CHOOSE_EXERCISE_TYPE`, `CHOOSE_EXERCISE_TYPE_HINT`,
+  `TOPIC_SELECTION`, `TOPIC_UNAVAILABLE`, `TOPIC_SELF_INPUT`, `TOPIC_EMPTY`, `TOPIC_TOO_LONG`,
+  `THEMATIC_TOPIC_PROMPT`, `THEMATIC_TOPIC_EMPTY`, `THEMATIC_TOPIC_TOO_LONG`, `CHOOSE_STUDENT`,
+  `NOTHING_TO_CANCEL`, `SEARCH_PROMPT`, `TRANSLATION_PROMPT`, `CHOOSE_POS`, `EXERCISE_ENTER_ANSWER`,
+  `EXERCISE_REVIEW_HINT`, `EXERCISE_REVIEW_HINT_NO_REMARK`, `EXERCISE_REMARK_PROMPT`,
+  `EXERCISE_PASSED_LABEL`, `EXERCISE_FAILED_LABEL`, `CHOOSE_LEVEL`, `CHOOSE_NEW_LEVEL`,
+  `ENTER_STUDENT_NAME`, `ENTER_NEW_STUDENT_NAME`, `ENTER_YOUR_NAME`, `ENTER_TRANSLATIONS`,
+  `ENTER_WORD_IN_ENGLISH`, `ENTER_EXERCISE_TOPIC`, `ENTER_EXERCISE_GRAMMAR`, `LESSON`,
+  `LESSON_INSTRUCTION`, `ACTIVE_LESSONS_MORE`, `NO_STUDENTS`, `UNKNOWN_COMMAND`,
+  `ALREADY_REGISTERED`, `COMMAND_AVAILABLE_FROM_MAIN_MENU`, `USE_BUTTONS_BELOW`, `PLEASE_SEND_TEXT`,
+  `WELCOME`, `REVIEW_WORD_LINE`, `PROGRESS_RANGE`, `PROGRESS_RANGE_ALL_TIME`,
+  `PROGRESS_LEARNED_EMPTY`, `PROGRESS_LESSONS_EMPTY`, `PROGRESS_WORD_LINE`, `PROGRESS_LESSON_LINE`,
+  `PROGRESS_LESSON_DETAIL_EMPTY`, `PAGE_INDICATOR`, `ACCOUNT_HINT`, `SUPPORT_HINT`,
+  `SUPPORT_MESSAGE_VALIDATION_FAILED`, `ADMIN_MENU_HINT`, `ADMIN_TEACHERS_HINT`,
+  `ADMIN_TEACHER_STUDENTS_HINT`, `ADMIN_THREADS_HINT`, `ADMIN_THREAD_VIEW_HINT`,
+  `ADMIN_FEEDBACK_HINT`, `ADMIN_FEEDBACK_TRUNCATED`, `ADMIN_THREAD_NOT_FOUND`.
+- **`KEYBOARD_ONLY`** — фабрики, возвращающие только клавиатуру без текста:
+  `StudentView#optionsKeyboard`, `StudentView#levelKeyboard()`, `StudentView#levelKeyboardWithBack`,
+  `AdminView#menuKeyboard()`.
+- **Mixed-исключения** (первая строка — сообщение/аргумент вызывающего перехода):
+  `MenuView#activeMenuWithMessage*` (статус + заголовок), `ExerciseReviewView#reviewWithMessage`
+  (статус + ревью), `LessonView#lessonKeyboard*` (сообщение перехода + reply-клавиатура),
+  `TopicSelectionView#customPrompt` / `#thematicPrompt` (сообщение перехода),
+  `TopicSelectionView#tree` (заголовок формирует `TopicFlowSupport.renderTree`),
+  `WordView#rateLimitExceededPos` (предупреждение + POS-клавиатура),
+  `WordView#manualTranslationPrompt` (карточка + предупреждение + инструкция),
+  `ExerciseWordSelectionView#selectionWithNotice` (notice перехода + экран выбора класса A).
+  `Messages.PREMIUM_REQUIRED` — явное исключение класса B (первая строка содержит предложение с
+  точкой); пять меток типов упражнений (`FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE`, `OPEN_CLOZE`,
+  `SENTENCE_TRANSFORMATION`, `MATCHING`) — согласованные английские исключения R29.
+- Маркер в подписи/строке — только в префиксе и отделён ровно одним пробелом; суффиксный маркер
+  (`name + " 🛡"`) запрещён (список учителей админки — префикс `🛡 <имя>`). Поле/значение — через
+  `: `; запись словаря — `слово: переводы (POS, статус)` (например,
+  `apple: яблоко (📛 Существительное, ✅ Выучено)`). Подпись кнопки слова на экране выбора слов —
+  `⟨✓|○⟩ слово: переводы (⟨глиф POS⟩, ⟨глиф и подпись статуса⟩)`: текстовая подпись POS с кириллицей
+  не помещается в 64 байта вместе с переводом и статусом, поэтому часть речи передаётся глифом каталога
+  (`WordView.posGlyph`), статус — глифом и полной русской подписью, а переводы (у экстремально
+  длинного слова — и само слово) усекаются с «…» по остатку бюджета
+  (`ViewUtils.truncateToBytes`, например `✓ apple: яблоко (📛, 🆕 Новое)` — 47 байт). `·` допустим
+  только в шаблонах подписей кнопок
+  действий урока (`▶ Продолжить · <имя>`, `🏁 Завершить · <имя>`, `📅 <дата> · <мин> · <N> слова`).
+- Завершающая пунктуация статусов (класс B) — без `!`; тексты plain (без `parse_mode`), лимиты
+  Telegram: сообщение ≤ 4096, caption ≤ 1024, подпись кнопки ≤ 64 байт UTF-8. Причина отказа
+  `Messages.TOPIC_INVALID` приходит из LLM-валидации, поэтому нормализуется в `TopicSelectionView.invalid`
+  (пустая/пробельная → «Тема не распознана как грамматическая», первая буква — заглавная, завершающая
+  пунктуация снимается), и первая строка всегда отвечает классу B.
+
+### Язык подписей и согласованные исключения
+
+Все подписи кнопок и пользовательские тексты — на русском. Вне перевода остаются: коды CEFR
+(`A1`…`C2`), `PDF`, `AI` и все пять названий типов упражнений `Fill in the blank` /
+`Multiple choice` / `Open cloze` / `Sentence transformation` / `Matching` (совпадают с
+`ExerciseType.label()` в бейджах PDF и интерактивной страницы). Части речи в боте — `📛 Существительное`,
+`🏃 Глагол`, `🎨 Прилагательное`, `🗣️ Выражение`; статусы слов — `🆕 Новое`, `🔄 В процессе`,
+`✅ Выучено`. Известное следствие (вне объёма #108): словарный PDF сохраняет английские заголовки
+групп (`Noun`/`Verb`/`Adjective`/`Expression`) и названия типов — расхождение «бот ↔ документ».
 
 ## Application Layer
 
@@ -1058,9 +1231,9 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 - **Экран.** `StudentReviewSupport` (`FindDueWords` + `Clock`, пагинация
   `eta.chatbot.pagination.page-size`, клампинг страницы) и `StudentReviewView`:
   `list(messageId, pageWords, page, totalPages)` — строки
-  `значение — переводы (часть речи, статус), повтор: DD.MM.YYYY`, индикатор «Страница N/M» и
-  ряд «◀/▶» только при ≥ 2 страницах, кнопки «🎯 Повторить сейчас» (`review:now`) и «🔙 Назад»
-  (`review:back`); `empty(messageId)` — «На сегодня всё повторено» и только «🔙 Назад». Обе формы —
+  `значение: переводы (часть речи, статус), повтор: DD.MM.YYYY`, индикатор «Страница N/M» и
+  ряд «⬅️/➡️» только при ≥ 2 страницах, кнопки «🎯 Повторить сейчас» (`review:now`) и «🔙 Назад»
+  (`review:back`); `empty(messageId)` — «✅ На сегодня всё повторено» и только «🔙 Назад». Обе формы —
   `EditMessageText` (одно активное inline-меню, #131).
 - **Переходы пакета `studentreview`.** `OpenCbStudentOptionsTransition` (`STUDENT_OPTIONS` +
   `review:open` → `STUDENT_REVIEW`, `REVIEW_PAGE = 0`; иной payload → `USE_BUTTONS_BELOW` без
@@ -1135,7 +1308,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
     `Messages.UNEXPECTED_ERROR`;
   - `SEND` → WARN-лог + однократный re-render текущего состояния через `StateMachine.render`
     (default-view без перехода и без мутации чата).
-- `Messages.UNEXPECTED_ERROR` = «⚠️ Произошла ошибка. Попробуйте ещё раз.» — единственный текст
+- `Messages.UNEXPECTED_ERROR` = «⚠️ Произошла ошибка» + «Попробуйте ещё раз.» — единственный текст
   уведомления об ошибке конвейера; сырое `getMessage()` пользователю не отправляется.
 - Re-render структурно не циклит: `reRender` не вызывает `handleError`/сам себя, его сбой
   только логируется; `sendNotice` — one-shot без re-render. Максимум одна повторная доставка

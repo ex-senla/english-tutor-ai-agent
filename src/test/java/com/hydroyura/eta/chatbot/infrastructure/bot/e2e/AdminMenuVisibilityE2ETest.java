@@ -48,7 +48,7 @@ class AdminMenuVisibilityE2ETest extends BotE2eTestBase {
     private static final String TEMPLATE =
             "Команда %s доступна из главного меню. Отправьте /start, чтобы вернуться в главное меню.";
 
-    private static final String UNEXPECTED_ERROR_TEXT = "⚠️ Произошла ошибка. Попробуйте ещё раз.";
+    private static final String UNEXPECTED_ERROR_TEXT = "⚠️ Произошла ошибка\n\nПопробуйте ещё раз.";
 
     @Autowired
     private CommandMenuSynchronizer synchronizer;
@@ -140,9 +140,9 @@ class AdminMenuVisibilityE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ADMIN_MENU");
         var last = botTester.lastMessage();
-        assertThat(last.text()).isEqualTo("🛡 Админ-панель");
+        assertThat(last.text()).isEqualTo("🛡 Админ-панель:");
         assertThat(last.inlineButtons().stream().flatMap(List::stream).map(BotButton::label))
-                .containsExactly("👥 Учителя", "💬 Обращения", "📊 Качество упражнений", "🔙 В меню");
+                .containsExactly("👥 Учителя", "📨 Обращения", "📊 Качество упражнений", "🔙 В меню");
     }
 
     @Test

@@ -46,6 +46,9 @@ import static org.mockito.Mockito.when;
 
 class CustomTopicFlowTest {
 
+    /** Нормализованная причина отказа, когда LLM не вернул её текст (#108 F-8). */
+    private static final String DEFAULT_INVALID_REASON = "Тема не распознана как грамматическая";
+
     private ValidateCustomTopic validateCustomTopic;
 
     private TopicFlowSupport support;
@@ -206,7 +209,7 @@ class CustomTopicFlowTest {
         assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
                 TOPIC_MATCHED_SLUG.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).isEqualTo(Messages.TOPIC_INVALID.formatted(""));
+            assertThat(inline.text()).isEqualTo(Messages.TOPIC_INVALID.formatted(DEFAULT_INVALID_REASON));
             assertThat(callbackData(inline)).contains("topicconfirm:reenter", "topicconfirm:back");
         });
     }
@@ -226,7 +229,7 @@ class CustomTopicFlowTest {
         assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
                 TOPIC_MATCHED_SLUG.getValue());
         assertThat(((ActionResult.TextWithInlineKeyboard) result).text())
-                .isEqualTo(Messages.TOPIC_INVALID.formatted(""));
+                .isEqualTo(Messages.TOPIC_INVALID.formatted(DEFAULT_INVALID_REASON));
     }
 
     @Test
@@ -244,7 +247,8 @@ class CustomTopicFlowTest {
         assertThat(chat.contextView()).doesNotContainKeys(TOPIC_CANONICAL_NAME.getValue(),
                 TOPIC_MATCHED_SLUG.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
-                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_INVALID.formatted("")));
+                inline -> assertThat(inline.text()).isEqualTo(Messages.TOPIC_INVALID.formatted(
+                        DEFAULT_INVALID_REASON)));
     }
 
     @Test

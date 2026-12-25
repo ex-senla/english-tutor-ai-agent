@@ -51,7 +51,7 @@ class StudentProgressE2ETest extends BotE2eTestBase {
         var progressEdit = lastEdit();
         assertThat(progressEdit.messageId()).isEqualTo(detailsMessageId);
         assertThat(progressEdit.text())
-                .contains("Прогресс ученика: " + АННА)
+                .contains("📈 Прогресс:").contains("🧑‍🎓 Ученик: " + АННА)
                 .contains("Уровень: B1")
                 .contains("30 дней")
                 .contains(expectedRange(29))
@@ -104,8 +104,8 @@ class StudentProgressE2ETest extends BotE2eTestBase {
         assertThat(lessonEdit.messageId()).isEqualTo(detailsMessageId);
         assertThat(lessonEdit.text())
                 .contains("45 мин")
-                .contains("zebra — зебра (существительное)")
-                .contains("apple — яблоко, фрукт (существительное)");
+                .contains("zebra: зебра (существительное)")
+                .contains("apple: яблоко, фрукт (существительное)");
         assertThat(lessonEdit.text().indexOf("zebra")).isLessThan(lessonEdit.text().indexOf("apple"));
         assertThat(labels(lessonEdit.buttons())).containsExactly(Buttons.BACK_TO_STUDENT);
         assertThat(callbacks(lessonEdit.buttons())).containsExactly("prback");
@@ -125,7 +125,7 @@ class StudentProgressE2ETest extends BotE2eTestBase {
         assertThat(botTester.documents()).hasSize(1);
         var document = botTester.documents().get(0);
         assertThat(document.fileName()).startsWith("progress_").contains("анна").contains("7d").endsWith(".pdf");
-        assertThat(document.caption()).isEqualTo("Прогресс: " + АННА);
+        assertThat(document.caption()).isEqualTo("📈 Прогресс: " + АННА);
         assertThat(document.content()).isNotEmpty();
         assertThat(new String(document.content(), 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_PROGRESS");
@@ -160,7 +160,7 @@ class StudentProgressE2ETest extends BotE2eTestBase {
         botTester.command("/cancel");
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DETAILS");
-        assertThat(labelText()).contains(Messages.CANCELLED).contains("Ученик: " + АННА);
+        assertThat(labelText()).contains(Messages.CANCELLED).contains("🧑‍🎓 Ученик: " + АННА);
         assertThat(botTester.chatContextDecoded())
                 .doesNotContainKeys("progressPeriod", "progressPage")
                 .containsEntry("selectedStudentName", АННА);
@@ -172,7 +172,7 @@ class StudentProgressE2ETest extends BotE2eTestBase {
         botTester.command("/cancel");
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DETAILS");
-        assertThat(labelText()).contains(Messages.CANCELLED).contains("Ученик: " + АННА);
+        assertThat(labelText()).contains(Messages.CANCELLED).contains("🧑‍🎓 Ученик: " + АННА);
         assertThat(botTester.chatContextDecoded()).doesNotContainKeys("progressPeriod", "progressPage");
     }
 

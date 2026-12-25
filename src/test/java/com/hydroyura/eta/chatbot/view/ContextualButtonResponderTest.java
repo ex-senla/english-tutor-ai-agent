@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ContextualButtonResponderTest {
 
     private static final String EXPECTED_TEXT =
-            "ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.";
+            "ℹ️ Эта кнопка неактуальна на текущем экране\n\nОтправьте /start, чтобы вернуться в главное меню.";
 
     private final ContextualButtonResponder responder = new ContextualButtonResponder();
 

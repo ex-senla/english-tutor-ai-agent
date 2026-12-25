@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
 import com.hydroyura.eta.chatbot.view.util.ViewUtils;
+import com.hydroyura.eta.shared.api.Glyphs;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 
 import java.util.ArrayList;
@@ -21,7 +22,8 @@ public final class MenuView {
      */
     static final int MAX_ACTIVE_LESSONS = 10;
 
-    private static final String MENU_TITLE = "Главное меню";
+    /** Заголовок главного меню (класс A, единый для экранов и тестов, design D3/F9). */
+    public static final String MENU_TITLE = Glyphs.MAIN_MENU + " Главное меню:";
 
     private MenuView() {
     }
