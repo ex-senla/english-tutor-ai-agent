@@ -6,7 +6,8 @@
 
 ### Exercise (@Entity)
 - `id` (@Identity, ExerciseId), `type` (ExerciseType), `topic` (типизированная
-  `ExerciseTopic`: `CatalogTopic(slug)` либо `CustomTopic(name)`),
+  `ExerciseTopic`: `CatalogTopic(slug)`, `CustomTopic(name)` либо `ReviewTopic` — тема режима
+  «Повторение», issue #102),
   `thematicTopic` (nullable-строка предметно-контекстной тематики),
   ассоциация `wordInfoIds` (`@Association`, `Set<WordInfoId>`), `content`, `expectedAnswers`,
   `items`, `status` (ExerciseStatus).
@@ -58,10 +59,14 @@
 
 ### Контракт темы
 - `sealed interface ExerciseTopic` с `CatalogTopic(String slug)` (предустановленная тема по
-  стабильному slug) и `CustomTopic(String name)` («своя тема»).
+  стабильному slug), `CustomTopic(String name)` («своя тема») и `ReviewTopic` (тема режима
+  «Повторение»: `INSTANCE`, подпись `LABEL = "Повторение слов"`, без грамматической темы и без
+  проверки доступа; issue #102).
 - `GenerateExerciseCommand` содержит `teacherId: TeacherId` (обязателен), `topic: ExerciseTopic`
-  (вместо прежних `grammarRule`+`topic`) и опциональное nullable-поле `thematicTopic` (String;
-  null/blank = «не задана»). Флагов тарифа в команде нет: план определяет сам `exercise` по `teacherId`.
+  (вместо прежних `grammarRule`+`topic`), опциональное nullable-поле `thematicTopic` (String;
+  null/blank = «не задана») и опциональное `Integer itemCount` (переопределение числа пунктов;
+  `null` — по умолчанию `sentence-count`, значения < 1 отвергаются; issue #102, design D15).
+  Флагов тарифа в команде нет: план определяет сам `exercise` по `teacherId`.
 - `ExerciseDto` содержит `topic: ExerciseTopic` (не строку) и nullable-поле `thematicTopic`
   (тематическая тема), которое восстанавливается и при проверке ответа (`CheckExercise`).
   Отображаемое имя темы резолвится потребителем через `ExerciseTopics.displayTopic(...)`.
@@ -71,6 +76,27 @@
   (раздел, черновик, `enabled=false`, неизвестный slug).
 - `TopicAccessDeniedException extends DomainException` (не `ExerciseGenerationException`) — тема существует,
   но тарифный план преподавателя не даёт нужный `AccessTier` (`requiredTier()`).
+
+### Режим «Повторение» (issue #102)
+- Третий вид темы `ReviewTopic` (`exercise.api.exercise`): тип `FILL_IN_THE_BLANK`
+  (`ExerciseType.reviewMode()`), без грамматической и тематической темы. Персистентность:
+  `TopicKind.REVIEW`, маркер `topic = "review"` (значение при чтении игнорируется).
+- `TopicAccessPolicy.requireAccess(..., ReviewTopic)` возвращает управление немедленно (план не
+  читается; `TopicAccessDeniedException`/`TopicUnavailableException` недостижимы); `requiredTier(
+  ReviewTopic)` бросает `IllegalArgumentException`, `label = "review"`.
+- `PromptTopic.review()`: `name == null`, без спецификации; `hasGrammarTopic() == false`.
+  `PromptAssembler` не пишет секцию `Grammar topic` и слой 3; `ExerciseDraftService` логирует
+  `topic.label()`.
+- Эффективное число пунктов — `min(sentence-count, itemCount)` для режима «Повторение» и
+  `sentence-count` для обычного потока (`itemCount == null`); передаётся и в
+  `PromptContext.sentenceCount`, и в `ExerciseValidator.validate(..., requestedCount)`. Правило
+  `itemCount = 2 × dueCount` вынесено в единый хелпер `ReviewExerciseItemCount.forCommand(topic,
+  wordIds)` (chatbot) и используется как при первичной генерации «🎯 Повторить сейчас», так и при
+  регенерации «📝 Замечанием».
+- Подпись «Повторение слов»: `ExerciseReviewView` (строка `Тема: Повторение слов` только для
+  `ReviewTopic`) и оба PDF через `ExerciseTopics.displayTopic(ReviewTopic) → ReviewTopic.LABEL`
+  (имя файла содержит `повторение_слов`).
+- `ChatContextJson` сериализует `ReviewTopic` тегом `review-topic`.
 
 ### Доступ FREE/PREMIUM (issue #166, PR-2)
 - Три независимых понятия: `published`/`enabled` (видимость), `accessTier` листа и тарифный план
@@ -156,7 +182,8 @@
 - Слова для генерации берутся строго по `command.wordIds()` через
   `FindWords.findByDictionaryIdAndWordIds` (не весь словарь).
 - Грамматическая цель запроса определяется здесь (`PromptTopic`): тема каталога — `findSelectable(slug)` +
-  `topicSpec(slug)`, «своя тема» — только введённое название. Отображаемая тема каталога
+  `topicSpec(slug)`, «своя тема» — только введённое название, `ReviewTopic` — `PromptTopic.review()`
+  (без грамматической темы и слоя 3). Отображаемая тема каталога
   (`displayTopic`, путь/«раздел») в LLM **не передаётся** — в запрос уходит английское название листа.
 - Генерация делегируется `ExerciseDraftService`: `PromptAssembler` собирает запрос, порт
   `ExerciseLlmClient.complete` возвращает текст, `ExerciseTypeContract` разбирает ответ, а
@@ -169,9 +196,11 @@
   значение встречается в `item.sentence()` ИЛИ `item.options()` (whole-word без учёта
   регистра, `Pattern.quote` + `\b`) — единый критерий с PDF-блоком used words
   (`generator.GenerateExercisePdfUseCase`).
-- Использованные выбранные слова получают `currentRepetitions +1` через порт
-  `IncrementWordRepetitions` (дедуп через `Set<WordInfoId>` — ровно +1 за упражнение).
-  При ошибке генерации (`ExerciseGenerationException`) запись упражнения и инкременты не выполняются.
+- Генерация и регенерация упражнения расписание повторений не меняют (`nextReviewAt` слов не
+  изменяется); прогресс начисляется только на финальном сабмите интерактивного упражнения
+  (`SubmitInteractiveExerciseAttempt` → порт `RecordWordReview`: верные слова `+1` и дата по
+  лестнице, слова только из неверных пунктов — дата «сегодня» без инкремента, слова вне
+  упражнения не меняются; issue #102).
 
 ### RateExerciseUseCase / ExerciseFeedbackQueryUseCase
 - `RateExerciseUseCase` — доменные правила оценки (создание/переоценка/идемпотентность), см. раздел
@@ -222,10 +251,12 @@
   jsonb через `@JdbcTypeCode(SqlTypes.JSON)` + Jackson в `ExerciseJpaMapper`, `wordInfoIds` —
   `@ElementCollection` → `exercise_word_info`), `ExerciseDataRepository` (`JOIN FETCH wordInfoIds`) и
   `JpaExerciseRepository`. Тема хранится типизированно: дискриминатор `topic_kind`
-  (`catalog`/`custom`, enum `TopicKind` + `TopicKindConverter`, V7) + значение в `topic`
-  (slug или канонический текст). Легаси display-строки загружаются как `CustomTopic`.
-  Запись сгенерированного упражнения + инкременты повторений — атомарно в
-  retry write-единице `PersistGeneratedExercise` (LLM-вызов вне транзакции).
+  (`catalog`/`custom`/`review`, enum `TopicKind` + `TopicKindConverter`, V7) + значение в `topic`
+  (slug, канонический текст или маркер `review`). Легаси display-строки загружаются как `CustomTopic`.
+  Тема режима «Повторение» хранится с `topic_kind = 'review'` (`TopicKind.REVIEW`) и маркером
+  `topic = 'review'`; при чтении значение `topic` игнорируется. Запись сгенерированного
+  упражнения — в retry write-единице `PersistGeneratedExercise` (LLM-вызов вне транзакции);
+  расписание слов генерация не меняет.
 
 ## Оптимистическая блокировка и диффинг (issue #71)
 

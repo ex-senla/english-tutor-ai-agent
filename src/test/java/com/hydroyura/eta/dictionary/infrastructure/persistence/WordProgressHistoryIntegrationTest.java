@@ -5,7 +5,7 @@ import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.CreateDictionaryCommand;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
+import com.hydroyura.eta.dictionary.api.dictionary.RecordWordReview;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
@@ -39,7 +39,7 @@ class WordProgressHistoryIntegrationTest extends PostgresIntegrationTestBase {
     private AddWordToDictionary addWordToDictionary;
 
     @Autowired
-    private IncrementWordRepetitions incrementWordRepetitions;
+    private RecordWordReview recordWordReview;
 
     @Autowired
     private ResetWordLearning resetWordLearning;
@@ -65,16 +65,16 @@ class WordProgressHistoryIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(initial.get(0).status()).isEqualTo("NEW");
         assertThat(initial.get(0).occurredAt()).isEqualTo(createdAt);
 
-        incrementWordRepetitions.execute(dictionaryId, Set.of(wordId));
+        recordWordReview.execute(dictionaryId, Set.of(wordId), Set.of());
         var afterFirst = events(wordId);
         assertThat(afterFirst).extracting(EventRow::status).containsExactly("NEW", "IN_PROGRESS");
         assertThat(afterFirst.get(1).occurredAt()).isAfterOrEqualTo(createdAt);
 
-        incrementWordRepetitions.execute(dictionaryId, Set.of(wordId));
+        recordWordReview.execute(dictionaryId, Set.of(wordId), Set.of());
         var afterLearned = events(wordId);
         assertThat(afterLearned).extracting(EventRow::status).containsExactly("NEW", "IN_PROGRESS", "LEARNED");
 
-        incrementWordRepetitions.execute(dictionaryId, Set.of(wordId));
+        recordWordReview.execute(dictionaryId, Set.of(wordId), Set.of());
         assertThat(events(wordId)).hasSize(3);
 
         var snapshotBeforeReset = events(wordId);
@@ -108,7 +108,7 @@ class WordProgressHistoryIntegrationTest extends PostgresIntegrationTestBase {
             var start = new CountDownLatch(1);
             Callable<Void> increment = () -> {
                 start.await();
-                incrementWordRepetitions.execute(dictionaryId, Set.of(wordId));
+                recordWordReview.execute(dictionaryId, Set.of(wordId), Set.of());
                 return null;
             };
             var first = executor.submit(increment);

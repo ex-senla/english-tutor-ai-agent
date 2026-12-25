@@ -227,6 +227,13 @@ public final class Messages {
     public static final String DICTIONARY_PDF_ERROR =
             "⚠️ Не удалось сформировать PDF словаря. Попробуйте ещё раз.";
 
+    // --- повторение слов (#102) ---
+    public static final String REVIEW_HEADER = "🔔 К повторению сегодня";
+
+    public static final String REVIEW_EMPTY = "На сегодня всё повторено";
+
+    public static final String REVIEW_WORD_LINE = "%s — %s (%s, %s), повтор: %s";
+
     // --- прогресс ученика (#104) ---
     public static final String PROGRESS_RANGE = "%s–%s";
 

@@ -45,6 +45,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DICTIONARY
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_OPTIONS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_PROGRESS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_PROGRESS_LESSON;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_REVIEW;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_SEARCH;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENTS_LIST;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.SUPPORT;
@@ -54,7 +55,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Полная golden-таблица переходов, снятая с pre-refactor {@code StateMachineConfig}.
  *
  * <p>Каждая пара (состояние, тип триггера, триггер) проверяется через read-only introspection
- * {@link StateMachine}; суммарное число переходов сверяется с эталонным 259, поэтому потеря,
+ * {@link StateMachine}; суммарное число переходов сверяется с эталонным 266, поэтому потеря,
  * перезапись или появление постороннего перехода делают тест красным.</p>
  */
 class StateMachineTransitionSetTest {
@@ -93,7 +94,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(259);
+        assertThat(expected).as("golden table self-check").isEqualTo(266);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -141,12 +142,12 @@ class StateMachineTransitionSetTest {
                     .as("lesson callback from %s", state)
                     .isTrue();
         }
-        assertThat(EnumSet.allOf(ChatState.class)).hasSize(35);
+        assertThat(EnumSet.allOf(ChatState.class)).hasSize(36);
     }
 
     private List<Pair> commandPairs() {
         var pairs = new ArrayList<Pair>();
-        // флоу-команды, кроме /start (перечислен ниже для всех 33 состояний)
+        // флоу-команды, кроме /start (перечислен ниже для всех состояний)
         pairs.add(new Pair(INITIAL, Commands.REGISTER));
         pairs.add(new Pair(INITIAL, Commands.HELP));
         pairs.add(new Pair(ACTIVE, Commands.NEW));
@@ -169,11 +170,11 @@ class StateMachineTransitionSetTest {
             }
         }
 
-        // /start для всех 33 состояний (INITIAL — через OnboardingFlowRegistrar, остальные — StartFlowRegistrar)
+        // /start для всех состояний (INITIAL — через OnboardingFlowRegistrar, остальные — StartFlowRegistrar)
         for (var state : ChatState.values()) {
             pairs.add(new Pair(state, Commands.START));
         }
-        // /cancel для всех 33 состояний
+        // /cancel для всех состояний
         for (var state : ChatState.values()) {
             pairs.add(new Pair(state, Commands.CANCEL));
         }
@@ -206,6 +207,8 @@ class StateMachineTransitionSetTest {
                 new Pair(STUDENTS_LIST, Callbacks.BACK),
                 new Pair(STUDENTS_LIST, Callbacks.NEW_STUDENT),
                 new Pair(STUDENT_OPTIONS, Callbacks.ACTION),
+                new Pair(STUDENT_OPTIONS, Callbacks.REVIEW),
+                new Pair(STUDENT_REVIEW, Callbacks.REVIEW),
                 new Pair(STUDENT_DETAILS, Callbacks.DETAILS),
                 new Pair(STUDENT_DETAILS, Callbacks.LEVEL_CHANGE),
                 new Pair(STUDENT_DETAILS, Callbacks.STUDENT_DELETE),
@@ -256,7 +259,7 @@ class StateMachineTransitionSetTest {
                 new Pair(ADMIN_THREADS, Callbacks.ADMIN),
                 new Pair(ADMIN_THREAD_VIEW, Callbacks.ADMIN),
                 new Pair(ADMIN_FEEDBACK, Callbacks.ADMIN)));
-        // глобальный callback-префикс lesson во всех 32 не-INITIAL состояниях
+        // глобальный callback-префикс lesson во всех не-INITIAL состояниях
         for (var state : ChatState.values()) {
             if (state != INITIAL) {
                 pairs.add(new Pair(state, Callbacks.LESSON));

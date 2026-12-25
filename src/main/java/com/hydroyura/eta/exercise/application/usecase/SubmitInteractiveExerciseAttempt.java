@@ -1,7 +1,7 @@
 package com.hydroyura.eta.exercise.application.usecase;
 
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
+import com.hydroyura.eta.dictionary.api.dictionary.RecordWordReview;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
@@ -45,7 +45,7 @@ public class SubmitInteractiveExerciseAttempt {
 
     private final FindWords findWords;
 
-    private final IncrementWordRepetitions incrementWordRepetitions;
+    private final RecordWordReview recordWordReview;
 
     private final InteractiveExerciseNotifier notifier;
 
@@ -86,7 +86,7 @@ public class SubmitInteractiveExerciseAttempt {
         var finalAttempt = interactive.recordAttempt(itemResults, scorePercent, passed,
                 properties.getAttempts(), now);
         if (finalAttempt) {
-            incrementWords(interactive, exercise, itemResults);
+            recordReview(interactive, exercise, itemResults);
             registerNotifyCompleted(interactive, scorePercent, passed);
         }
         repository.save(interactive);
@@ -107,20 +107,26 @@ public class SubmitInteractiveExerciseAttempt {
                 interactive.getAttemptsUsed(), properties.getAttempts());
     }
 
-    private void incrementWords(InteractiveExercise interactive, Exercise exercise, List<Boolean> itemResults) {
+    private void recordReview(InteractiveExercise interactive, Exercise exercise, List<Boolean> itemResults) {
         var wordInfos = findWords.findByDictionaryIdAndWordIds(interactive.getDictionaryId(),
                 exercise.getWordInfoIds());
-        var ids = determineCorrectWordIds(exercise, itemResults, wordInfos);
-        if (!ids.isEmpty()) {
-            incrementWordRepetitions.execute(interactive.getDictionaryId(), ids);
+        var correctIds = determineWordIds(exercise, itemResults, wordInfos, true);
+        var incorrectIds = determineWordIds(exercise, itemResults, wordInfos, false);
+        incorrectIds.removeAll(correctIds);
+        if (!correctIds.isEmpty() || !incorrectIds.isEmpty()) {
+            recordWordReview.execute(interactive.getDictionaryId(), correctIds, incorrectIds);
         }
     }
 
-    private Set<WordInfoId> determineCorrectWordIds(Exercise exercise, List<Boolean> itemResults,
-            Set<WordProjection> words) {
+    private Set<WordInfoId> determineWordIds(Exercise exercise, List<Boolean> itemResults,
+            Set<WordProjection> words, boolean correct) {
         var ids = new HashSet<WordInfoId>();
         for (var i = 0; i < exercise.getItems().size(); i++) {
-            if (i >= itemResults.size() || !Boolean.TRUE.equals(itemResults.get(i))) {
+            if (i >= itemResults.size()) {
+                continue;
+            }
+            var answeredCorrectly = Boolean.TRUE.equals(itemResults.get(i));
+            if (correct != answeredCorrectly) {
                 continue;
             }
             var item = exercise.getItems().get(i);

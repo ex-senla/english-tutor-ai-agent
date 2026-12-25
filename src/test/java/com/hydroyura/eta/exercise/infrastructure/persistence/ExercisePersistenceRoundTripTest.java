@@ -7,6 +7,7 @@ import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
@@ -91,6 +92,27 @@ class ExercisePersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
         var loaded = repository.findById(exercise.getId()).orElseThrow();
         assertThat(loaded.getTopic()).isEqualTo(new CustomTopic("Past Simple"));
+    }
+
+    @Test
+    void shouldRoundTripReviewTopicWithMarkerAndIgnoreStoredValueOnRead() {
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                ReviewTopic.INSTANCE, null, Set.of());
+        exercise.setContent("content");
+        exercise.setExpectedAnswers(List.of("go"));
+        exercise.setItems(List.of());
+        repository.save(exercise);
+
+        assertThat(jdbcTemplate.queryForMap(
+                "SELECT topic, topic_kind FROM exercise WHERE id = ?", exercise.getId().value()))
+                .containsEntry("topic", "review")
+                .containsEntry("topic_kind", "review");
+
+        var loaded = repository.findById(exercise.getId()).orElseThrow();
+        assertThat(loaded.getTopic()).isEqualTo(ReviewTopic.INSTANCE);
+
+        jdbcTemplate.update("UPDATE exercise SET topic = 'legacy-marker' WHERE id = ?", exercise.getId().value());
+        assertThat(repository.findById(exercise.getId()).orElseThrow().getTopic()).isEqualTo(ReviewTopic.INSTANCE);
     }
 
     @Test

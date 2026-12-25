@@ -299,8 +299,8 @@ class FlywayV16MigrationTest {
                 var stmt = conn.createStatement()) {
             stmt.execute("""
                     INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,
-                            current_repetitions, reset_count, created_at)
-                    VALUES ('%s', '%s', 'temp', 'NOUN', 3, 0, 0, now())
+                            current_repetitions, reset_count, created_at, next_review_at)
+                    VALUES ('%s', '%s', 'temp', 'NOUN', 3, 0, 0, now(), CURRENT_DATE)
                     """.formatted(temporaryWord, DICT_ID));
             stmt.execute("""
                     INSERT INTO word_info_status_event (word_info_id, status, occurred_at)

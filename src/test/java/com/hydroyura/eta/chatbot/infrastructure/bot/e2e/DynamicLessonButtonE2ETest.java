@@ -35,12 +35,13 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         var menu = lastScreen();
-        assertThat(menu.buttons()).hasSize(5);
+        // #102: новый ряд «🔔 К повторению сегодня (0)» перед «🎯 Exercise» → 6 рядов
+        assertThat(menu.buttons()).hasSize(6);
         assertThat(menu.buttons().get(0)).hasSize(1);
         assertThat(firstButton(menu).label()).isEqualTo(Buttons.CONTINUE_LESSON);
         assertThat(firstButton(menu).callbackData()).isEqualTo(START_LESSON_CALLBACK);
         assertThat(labels(menu)).containsExactly(Buttons.CONTINUE_LESSON, Buttons.DETAILS, Buttons.DICTIONARY,
-                Buttons.EXERCISE, Buttons.BACK);
+                Buttons.REVIEW_DUE.formatted(0), Buttons.EXERCISE, Buttons.BACK);
         assertThat(botTester.count("lesson")).isEqualTo(1);
         assertThat(lessonStatus(firstLessonId)).isEqualTo("ACTIVE");
         assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId(АННА));

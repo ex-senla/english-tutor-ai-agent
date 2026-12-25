@@ -6,6 +6,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -68,6 +69,28 @@ class ExerciseReviewViewTest {
                 .containsExactly("exreview:approve", "exreview:remark");
         assertThat(keyboard.get(1)).extracting(ActionResult.InlineButton::callbackData)
                 .containsExactly("exreview:good", "exreview:bad");
+    }
+
+    @Test
+    void reviewShouldShowTopicLabelOnlyForReviewExercise() {
+        var review = new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, ReviewTopic.INSTANCE,
+                null, "content", List.of("eat"),
+                List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")), ExerciseStatus.GENERATED);
+
+        var result = (ActionResult.TextMessages) ExerciseReviewView.review(review);
+
+        assertThat(result.messages().getFirst().text())
+                .contains("Тема: Повторение слов")
+                .doesNotContain("present-simple");
+    }
+
+    @Test
+    void reviewShouldNotContainTopicLineForRegularExercise() {
+        var result = (ActionResult.TextMessages) ExerciseReviewView.review(exercise(2));
+
+        assertThat(result.messages().getFirst().text())
+                .doesNotContain("Тема:")
+                .doesNotContain(ReviewTopic.LABEL);
     }
 
     @Test

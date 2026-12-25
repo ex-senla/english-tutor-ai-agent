@@ -179,7 +179,8 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         var wordInfoId = UUID.randomUUID();
         jdbcTemplate.update(
                 "INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,"
-                        + " current_repetitions, reset_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, now())",
+                        + " current_repetitions, reset_count, created_at, next_review_at)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, now(), (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date)",
                 wordInfoId, dictionaryId, value, pos, target, current, 0);
         for (int position = 0; position < translations.length; position++) {
             jdbcTemplate.update(

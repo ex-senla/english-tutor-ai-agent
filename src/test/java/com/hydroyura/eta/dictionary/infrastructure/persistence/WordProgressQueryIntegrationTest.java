@@ -123,8 +123,8 @@ class WordProgressQueryIntegrationTest extends PostgresIntegrationTestBase {
         var id = UUID.randomUUID();
         jdbcTemplate.update("""
                 INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,
-                        current_repetitions, reset_count, created_at)
-                VALUES (?, ?, ?, 'NOUN', ?, ?, 0, ?)
+                        current_repetitions, reset_count, created_at, next_review_at)
+                VALUES (?, ?, ?, 'NOUN', ?, ?, 0, ?, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date)
                 """, id, dictionaryId.value(), value, target, current, timestamptz(createdAt));
         for (int i = 0; i < translations.size(); i++) {
             jdbcTemplate.update(

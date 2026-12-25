@@ -15,6 +15,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.exercise.application.port.LlmCompletion;
@@ -137,6 +138,30 @@ class GenerateExerciseUseCaseTest {
         assertThat(dto.topic()).isEqualTo(new CustomTopic("Past Simple"));
         assertThat(llm.lastUser()).contains("Grammar topic: Past Simple\n");
         assertThat(llm.lastSystem()).doesNotContain("=== GRAMMAR TOPIC");
+    }
+
+    @Test
+    void reviewTopicShouldGenerateWithoutGrammarTopicAndWithoutReadingPlan() {
+        var dictId = DictionaryId.generate();
+        var wordId = WordInfoId.generate();
+        var findWords = new StubFindWords(Set.of(
+                new WordProjection(wordId, "go", List.of("идти"), PartOfSpeech.VERB, WordStatus.NEW)));
+        var llm = new RecordingLlmClient();
+        var repository = new StubExerciseRepository();
+        var policy = new TopicAccessPolicy(id -> {
+            throw new AssertionError("plan must not be read for review topic");
+        }, CATALOG, AccessTier.PREMIUM);
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+                new PersistGeneratedExercise(repository), policy);
+
+        var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.reviewMode(), ReviewTopic.INSTANCE, null, dictId, "B1", Set.of(wordId)));
+
+        assertThat(dto.topic()).isEqualTo(ReviewTopic.INSTANCE);
+        assertThat(repository.saved.getTopic()).isEqualTo(ReviewTopic.INSTANCE);
+        assertThat(llm.lastSystem()).doesNotContain("=== GRAMMAR TOPIC");
+        assertThat(llm.lastUser()).contains("  - go (VERB): идти")
+                .doesNotContain("Grammar topic:");
     }
 
     @Test

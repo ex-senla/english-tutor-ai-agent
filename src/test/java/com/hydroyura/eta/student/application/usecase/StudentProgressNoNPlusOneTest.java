@@ -171,8 +171,8 @@ class StudentProgressNoNPlusOneTest extends PostgresIntegrationTestBase {
             wordIds.add(wordId);
             jdbcTemplate.update("""
                     INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,
-                            current_repetitions, reset_count, created_at)
-                    VALUES (?, ?, ?, 'NOUN', 3, 3, 0, ?)
+                            current_repetitions, reset_count, created_at, next_review_at)
+                    VALUES (?, ?, ?, 'NOUN', 3, 3, 0, ?, (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date)
                     """, wordId, dictionaryId, "word" + i, timestamptz(base));
             jdbcTemplate.update(
                     "INSERT INTO word_info_translation (word_info_id, translation, position) VALUES (?, ?, 0)",

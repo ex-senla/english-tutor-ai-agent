@@ -200,7 +200,9 @@ class ActionCbStudentOptionsTransitionTest {
         var studentId = StudentId.generate();
         var lessonId = LessonId.generate();
         var activeLessonSupport = activeLessonSupport(studentId, "Anna", lessonId, hasActiveLesson);
-        var optionsSupport = new StudentOptionsSupport(activeLessonSupport);
+        var optionsSupport = new StudentOptionsSupport(activeLessonSupport, mock(StudentQuery.class),
+                mock(com.hydroyura.eta.dictionary.api.dictionary.FindDueWords.class),
+                java.time.Clock.systemUTC());
         var transition = new ActionCbStudentOptionsTransition(startLesson, resolver(mock(FindTeacher.class)),
                 mock(StudentQuery.class), mock(StudentDictionarySupport.class), activeLessonSupport);
         var chat = studentOptionsChat(studentId, "Anna");

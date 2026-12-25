@@ -83,19 +83,19 @@ class ContextualCommandMatrixTest {
 
     private static final String START_HINT = "Отправьте /start";
 
-    private static final int GOLDEN_TRANSITION_COUNT = 259;
+    private static final int GOLDEN_TRANSITION_COUNT = 266;
 
     private static final int MENU_COMMANDS_COUNT = 11;
 
-    private static final int GOLDEN_STATES_COUNT = 35;
+    private static final int GOLDEN_STATES_COUNT = 36;
 
-    private static final int EXPECTED_PAIRS_WITH_TRANSITION = 111;
+    private static final int EXPECTED_PAIRS_WITH_TRANSITION = 114;
 
-    private static final int EXPECTED_PAIRS_WITHOUT_TRANSITION = 252;
+    private static final int EXPECTED_PAIRS_WITHOUT_TRANSITION = 260;
 
-    private static final int EXPECTED_REGISTER_PAIRS = 32;
+    private static final int EXPECTED_REGISTER_PAIRS = 33;
 
-    private static final int EXPECTED_CONTEXTUAL_PAIRS = 220;
+    private static final int EXPECTED_CONTEXTUAL_PAIRS = 227;
 
     private static final Set<ChatState> REGISTRATION_STATES =
             EnumSet.of(INITIAL, AWAITING_REGISTRATION_NAME);
@@ -104,11 +104,12 @@ class ContextualCommandMatrixTest {
             AWAITING_TRANSLATION_CHOICE, AWAITING_MANUAL_TRANSLATION, AWAITING_DEDUP, EXERCISE_REVIEW);
 
     private static final List<ChatState> FIND_SCREENS = List.of(STUDENT_OPTIONS, STUDENT_DETAILS, IN_LESSON,
-            AWAITING_STUDENT_NAME, STUDENT_SEARCH, EXERCISE_REVIEW, STUDENT_DICTIONARY, ACCOUNT, SUPPORT,
-            ADMIN_MENU);
+            AWAITING_STUDENT_NAME, STUDENT_SEARCH, EXERCISE_REVIEW, STUDENT_DICTIONARY,
+            com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_REVIEW, ACCOUNT, SUPPORT, ADMIN_MENU);
 
     private static final List<ChatState> REGISTER_SCREENS = List.of(STUDENT_OPTIONS, STUDENT_DETAILS, IN_LESSON,
-            ACCOUNT, SUPPORT, ADMIN_MENU, EXERCISE_REVIEW);
+            ACCOUNT, SUPPORT, ADMIN_MENU, EXERCISE_REVIEW,
+            com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_REVIEW);
 
     private static final List<ChatState> KEYBOARD_DEFAULT_STATES =
             List.of(IN_LESSON, AWAITING_EXERCISE_THEMATIC_TOPIC);

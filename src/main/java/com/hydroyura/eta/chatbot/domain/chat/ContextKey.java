@@ -37,6 +37,7 @@ public enum ContextKey {
     WORD_VALUE("wordValue", String.class),
     WORD_TRANSLATIONS("wordTranslations", List.class),
     DICTIONARY_PAGE("dictionaryPage", Integer.class),
+    REVIEW_PAGE("reviewPage", Integer.class),
     WORD_SELECTION("wordSelection", Set.class),
     WORD_FILTER("wordFilter", String.class),
     SELECTION_PAGE("selectionPage", Integer.class),
@@ -74,7 +75,8 @@ public enum ContextKey {
         ADMIN_SESSION_KEYS = EnumSet.of(ADMIN_SELECTED_TEACHER_ID, ADMIN_SELECTED_TEACHER_NAME, SUPPORT_THREAD_ID);
         PROGRESS_KEYS = EnumSet.of(PROGRESS_PERIOD, PROGRESS_PAGE);
         TEACHER_BOUND_KEYS = EnumSet.of(
-                SELECTED_STUDENT_ID, SELECTED_STUDENT_NAME, ACTIVE_LESSON_ID, PENDING_STUDENT_NAME, DICTIONARY_PAGE);
+                SELECTED_STUDENT_ID, SELECTED_STUDENT_NAME, ACTIVE_LESSON_ID, PENDING_STUDENT_NAME, DICTIONARY_PAGE,
+                REVIEW_PAGE);
         TEACHER_BOUND_KEYS.addAll(WORD_FLOW_KEYS);
         TEACHER_BOUND_KEYS.addAll(WORD_SELECTION_KEYS);
         TEACHER_BOUND_KEYS.addAll(TOPIC_NAVIGATION_KEYS);

@@ -2,6 +2,7 @@ package com.hydroyura.eta.dictionary.domain.word;
 
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import java.lang.reflect.Method;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -13,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WordInfoSpecificationsTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
 
     private WordInfoSpecifications specs;
 
@@ -27,7 +30,7 @@ class WordInfoSpecificationsTest {
     }
 
     private WordInfo wordInfo(List<String> translations, PartOfSpeech partOfSpeech, int target, int current) {
-        return new WordInfo(generate(), new Word("apple"), translations, partOfSpeech, target, current, 0);
+        return new WordInfo(generate(), new Word("apple"), translations, partOfSpeech, target, current, 0, TODAY);
     }
 
     private WordInfo validWordInfo() {
@@ -42,7 +45,7 @@ class WordInfoSpecificationsTest {
     @Test
     void shouldRejectNullTranslationsOnConstruction() {
         assertThatThrownBy(
-                () -> new WordInfo(generate(), new Word("apple"), null, PartOfSpeech.NOUN, 10, 0, 0))
+                () -> new WordInfo(generate(), new Word("apple"), null, PartOfSpeech.NOUN, 10, 0, 0, TODAY))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -60,7 +63,8 @@ class WordInfoSpecificationsTest {
 
     @Test
     void shouldAcceptTranslationWithHyphen() {
-        var wordInfo = new WordInfo(generate(), new Word("half"), List.of("пол-"), PartOfSpeech.NOUN, 10, 0, 0);
+        var wordInfo = new WordInfo(generate(), new Word("half"), List.of("пол-"), PartOfSpeech.NOUN, 10, 0, 0,
+                TODAY);
         assertThat(specs.translationsMatchPattern().isSatisfiedBy(wordInfo)).isTrue();
     }
 
@@ -119,7 +123,7 @@ class WordInfoSpecificationsTest {
     @Test
     void constructorShouldExposeUnmodifiableOrderedList() {
         var word = new WordInfo(generate(), new Word("apple"), List.of("яблоко", "фрукт"),
-                PartOfSpeech.NOUN, 10, 0, 0);
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY);
 
         assertThat(word.getTranslations()).containsExactly("яблоко", "фрукт");
         assertThatThrownBy(() -> word.getTranslations().set(0, "груша"))
@@ -143,5 +147,19 @@ class WordInfoSpecificationsTest {
         assertThat(Arrays.stream(WordInfoSpecifications.class.getMethods())
                 .map(Method::getName))
                 .doesNotContain("translationsNotNull");
+    }
+
+    @Test
+    void shouldNotDeclareNextReviewAtPredicate() {
+        assertThat(Arrays.stream(WordInfoSpecifications.class.getMethods())
+                .map(Method::getName))
+                .noneMatch(name -> name.toLowerCase().contains("nextreview"));
+    }
+
+    @Test
+    void shouldRejectNullNextReviewAtOnConstruction() {
+        assertThatThrownBy(() -> new WordInfo(generate(), new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, 10, 0, 0, null))
+                .isInstanceOf(NullPointerException.class);
     }
 }

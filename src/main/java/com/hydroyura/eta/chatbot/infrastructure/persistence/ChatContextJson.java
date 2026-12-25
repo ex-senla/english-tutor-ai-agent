@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -104,6 +105,9 @@ public final class ChatContextJson {
         if (value instanceof CustomTopic) {
             return "custom-topic";
         }
+        if (value instanceof ReviewTopic) {
+            return "review-topic";
+        }
         if (value instanceof ProgressPeriod) {
             return "progress-period";
         }
@@ -115,6 +119,7 @@ public final class ChatContextJson {
             case "exercise-id" -> ((ExerciseId) value).value().toString();
             case "catalog-topic" -> ((CatalogTopic) value).slug();
             case "custom-topic" -> ((CustomTopic) value).name();
+            case "review-topic" -> "review";
             case "part-of-speech" -> ((PartOfSpeech) value).name();
             case "exercise-type" -> ((ExerciseType) value).name();
             case "progress-period" -> ((ProgressPeriod) value).name();
@@ -137,6 +142,7 @@ public final class ChatContextJson {
             case "exercise-id" -> new ExerciseId(UUID.fromString(node.asText()));
             case "catalog-topic" -> new CatalogTopic(node.asText());
             case "custom-topic" -> new CustomTopic(node.asText());
+            case "review-topic" -> ReviewTopic.INSTANCE;
             default -> {
                 log.warn("Unknown chat context tag '{}', skipping key", tag);
                 yield null;

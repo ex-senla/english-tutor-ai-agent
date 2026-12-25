@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FeedbackRating;
 import com.hydroyura.eta.exercise.domain.feedback.ExerciseFeedback;
@@ -80,6 +81,7 @@ public class JpaExerciseFeedbackRepository implements ExerciseFeedbackRepository
         return switch (topicKind) {
             case CATALOG -> new CatalogTopic(topic);
             case CUSTOM -> new CustomTopic(topic);
+            case REVIEW -> ReviewTopic.INSTANCE;
         };
     }
 }

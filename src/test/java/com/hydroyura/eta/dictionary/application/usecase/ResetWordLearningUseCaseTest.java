@@ -1,5 +1,9 @@
 package com.hydroyura.eta.dictionary.application.usecase;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -29,6 +33,10 @@ import static org.mockito.Mockito.mock;
 
 class ResetWordLearningUseCaseTest {
 
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-10T23:30:00Z"), ZoneOffset.UTC);
+
     private StubDictionaryRepository repository;
 
     private ResetWordLearningUseCase useCase;
@@ -37,7 +45,7 @@ class ResetWordLearningUseCaseTest {
     void setUp() {
         repository = new StubDictionaryRepository();
         useCase = new ResetWordLearningUseCase(
-                new ResetWordLearningAttempt(repository, mock(WordStatusEventRepository.class)));
+                new ResetWordLearningAttempt(repository, mock(WordStatusEventRepository.class), CLOCK));
     }
 
     @Test
@@ -51,6 +59,7 @@ class ResetWordLearningUseCaseTest {
         var saved = repository.findById(dictId).orElseThrow().getWordInfos().stream().findFirst().orElseThrow();
         assertThat(saved.getCurrentRepetitions()).isZero();
         assertThat(saved.getResetCount()).isEqualTo(1);
+        assertThat(saved.getNextReviewAt()).isEqualTo(TODAY);
     }
 
     @Test
@@ -65,6 +74,22 @@ class ResetWordLearningUseCaseTest {
         var saved = repository.findById(dictId).orElseThrow().getWordInfos().stream().findFirst().orElseThrow();
         assertThat(saved.getCurrentRepetitions()).isEqualTo(5);
         assertThat(saved.getResetCount()).isZero();
+        assertThat(saved.getNextReviewAt()).isEqualTo(TODAY.plusDays(30));
+    }
+
+    @Test
+    void shouldRejectResetForNewWordWithoutMutation() {
+        var dictId = DictionaryId.generate();
+        var wordInfo = word("apple", 0);
+        repository.save(new Dictionary(dictId, new HashSet<>(Set.of(wordInfo)), "Dict"));
+
+        assertThatThrownBy(() -> useCase.execute(dictId, wordInfo.getId()))
+                .isInstanceOf(WordResetNotAllowedException.class);
+
+        var saved = repository.findById(dictId).orElseThrow().getWordInfos().stream().findFirst().orElseThrow();
+        assertThat(saved.getCurrentRepetitions()).isZero();
+        assertThat(saved.getResetCount()).isZero();
+        assertThat(saved.getNextReviewAt()).isEqualTo(TODAY);
     }
 
     @Test
@@ -90,9 +115,9 @@ class ResetWordLearningUseCaseTest {
                 /* minTranslations */ 1,
                 /* maxTargetRepetitions */ 100);
         var factory = new WordInfoFactory(specs, /* defaultTargetRepetitions */ 10);
-        var wordInfo = factory.create(new Word(value), List.of("перевод"), PartOfSpeech.NOUN);
+        var wordInfo = factory.create(new Word(value), List.of("перевод"), PartOfSpeech.NOUN, TODAY);
         for (var i = 0; i < currentRepetitions; i++) {
-            wordInfo.incrementRepetition();
+            wordInfo.recordCorrectReview(TODAY);
         }
         return wordInfo;
     }
@@ -110,6 +135,11 @@ class ResetWordLearningUseCaseTest {
         @Override
         public Optional<Dictionary> findById(DictionaryId id) {
             return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public List<WordInfo> findDueWords(DictionaryId dictionaryId, LocalDate dueDate) {
+            throw new UnsupportedOperationException("not used");
         }
     }
 }

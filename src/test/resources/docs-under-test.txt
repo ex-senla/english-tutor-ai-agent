@@ -2,6 +2,7 @@
 # Один путь (от корня репозитория) на строку; пустые строки и строки с «#» игнорируются.
 # Список расширяется в каждом следующем PR серии #166 (см. openspec/changes/166-grammar-catalog/tasks.md).
 docs/grammar-topics-catalog.md
+docs/modules/dictionary.md
 docs/modules/exercise.md
 docs/topic-examples-mcp-evaluation.md
 docs/release-policy.md

@@ -12,6 +12,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdfCommand;
 import com.hydroyura.eta.generator.application.view.AnswerItemView;
@@ -53,9 +54,26 @@ class GenerateExercisePdfUseCaseTest {
             return switch (topic) {
                 case CatalogTopic catalog -> catalog.slug();
                 case CustomTopic custom -> custom.name();
+                case ReviewTopic ignored -> ReviewTopic.LABEL;
             };
         });
         useCase = new GenerateExercisePdfUseCase(renderer, exerciseTopics, FIXED_CLOCK);
+    }
+
+    @Test
+    void reviewExerciseShouldUseReviewLabelInBothPdfsAndFileName() {
+        var reviewExercise = new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK,
+                ReviewTopic.INSTANCE, null, "1. I travel to the mountains ___", List.of("travel"),
+                List.of(new ExerciseItem("I travel to the mountains ___", List.of(), "travel")),
+                ExerciseStatus.GENERATED);
+
+        var bundle = useCase.execute(command(reviewExercise, List.of(word("travel", "путешествовать"))));
+
+        assertThat(renderer.modelFor("exercise").get("topic")).isEqualTo("Повторение слов");
+        assertThat(renderer.modelFor("answers").get("topic")).isEqualTo("Повторение слов");
+        assertThat(bundle.exercise().fileName()).startsWith("exercise_повторение_слов_b1_alice_");
+        assertThat(bundle.answers().fileName()).startsWith("answers_повторение_слов_b1_alice_");
+        assertThat(bundle.exercise().fileName()).doesNotContain("animals", "present-simple");
     }
 
     @Test

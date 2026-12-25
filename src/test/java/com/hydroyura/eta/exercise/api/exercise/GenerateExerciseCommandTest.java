@@ -52,6 +52,39 @@ class GenerateExerciseCommandTest {
     }
 
     @Test
+    void shouldKeepItemCountOptionalByDefault() {
+        var legacy = new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                new CatalogTopic("present-simple"), null, DictionaryId.generate(), "B1", Set.of());
+        var withRemark = new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.FILL_IN_THE_BLANK, new CatalogTopic("present-simple"), null, DictionaryId.generate(),
+                "B1", Set.of(), "remark");
+
+        assertThat(legacy.itemCount()).isNull();
+        assertThat(withRemark.itemCount()).isNull();
+    }
+
+    @Test
+    void shouldAcceptPositiveItemCount() {
+        var command = new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                ReviewTopic.INSTANCE, null, DictionaryId.generate(), "B1", Set.of(), null, 2);
+
+        assertThat(command.itemCount()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldRejectItemCountBelowOne() {
+        assertThatThrownBy(() -> new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.FILL_IN_THE_BLANK, ReviewTopic.INSTANCE, null, DictionaryId.generate(), "B1",
+                Set.of(), null, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("itemCount");
+        assertThatThrownBy(() -> new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.FILL_IN_THE_BLANK, ReviewTopic.INSTANCE, null, DictionaryId.generate(), "B1",
+                Set.of(), null, -1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void shouldRejectNullTopic() {
         assertThatThrownBy(() -> new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
                 ExerciseType.FILL_IN_THE_BLANK,

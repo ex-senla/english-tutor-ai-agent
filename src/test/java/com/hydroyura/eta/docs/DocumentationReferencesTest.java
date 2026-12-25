@@ -48,7 +48,8 @@ class DocumentationReferencesTest {
     private static final Set<String> EXTERNAL_NAMES = Set.of(
             "PostgreSQL", "OpenAI", "GitHub", "SpringBoot", "JavaScript", "TelegramBots", "OpenHTMLtoPDF",
             // классы JDK и внешних библиотек
-            "IllegalStateException", "ChatClient", "ChatResponseMetadata", "EnumMap", "EnumSet", "ListAppender",
+            "IllegalStateException", "LocalDate", "NullPointerException", "UnsupportedOperationException",
+            "ChatClient", "ChatResponseMetadata", "EnumMap", "EnumSet", "ListAppender",
             "OptimisticLockingFailureException", "DataIntegrityViolationException",
             "DefaultChatClient", "SpringTemplateEngine", "ClassLoaderTemplateResolver", "PdfRendererBuilder",
             // классы TelegramBots API и стартера (внешняя библиотека)

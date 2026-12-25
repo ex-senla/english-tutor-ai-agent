@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,7 +66,11 @@ public final class ExerciseReviewView {
         var type = exercise.type() == ExerciseType.FILL_IN_THE_BLANK ? FILL_IN_THE_BLANK : MULTIPLE_CHOICE;
         var sb = new StringBuilder();
         sb.append(EXERCISE_REVIEW_HEADER).append("\n");
-        sb.append(type).append("\n\n");
+        sb.append(type).append("\n");
+        if (exercise.topic() instanceof ReviewTopic) {
+            sb.append("Тема: ").append(ReviewTopic.LABEL).append("\n");
+        }
+        sb.append("\n");
 
         for (var i = 0; i < exercise.items().size(); i++) {
             var item = exercise.items().get(i);

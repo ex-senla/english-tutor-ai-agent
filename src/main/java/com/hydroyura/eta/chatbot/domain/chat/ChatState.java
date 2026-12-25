@@ -36,6 +36,7 @@ public enum ChatState {
     EXERCISE_REVIEW(ChatFlow.EXERCISE),
     AWAITING_EXERCISE_REMARK(ChatFlow.EXERCISE),
     STUDENT_DICTIONARY(ChatFlow.MAIN),
+    STUDENT_REVIEW(ChatFlow.MAIN),
     ACCOUNT(ChatFlow.MAIN),
     SUPPORT(ChatFlow.MAIN),
     ADMIN_MENU(ChatFlow.MAIN),

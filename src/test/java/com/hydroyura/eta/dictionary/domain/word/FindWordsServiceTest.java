@@ -1,5 +1,6 @@
 package com.hydroyura.eta.dictionary.domain.word;
 
+import java.time.LocalDate;
 import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
@@ -21,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class FindWordsServiceTest {
 
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
+
     private FindWordsService service;
 
     private StubDictionaryRepository repository;
@@ -36,10 +39,11 @@ class FindWordsServiceTest {
         var dictId = DictionaryId.generate();
         var words = new HashSet<WordInfo>();
         words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
-                0));
-        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
+                0, TODAY));
+        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0,
+                TODAY));
         words.add(new WordInfo(WordInfoId.generate(), new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10,
-                10, 0));
+                10, 0, TODAY));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
         var projections = service.findByDictionaryId(dictId);
@@ -54,10 +58,11 @@ class FindWordsServiceTest {
         var dictId = DictionaryId.generate();
         var words = new HashSet<WordInfo>();
         words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
-                0));
-        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
+                0, TODAY));
+        words.add(new WordInfo(WordInfoId.generate(), new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0,
+                TODAY));
         words.add(new WordInfo(WordInfoId.generate(), new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10,
-                10, 0));
+                10, 0, TODAY));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
         var stats = service.getStats(dictId);
@@ -76,9 +81,9 @@ class FindWordsServiceTest {
         var bigId = WordInfoId.generate();
 
         var words = new HashSet<WordInfo>();
-        words.add(new WordInfo(appleId, new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0, 0));
-        words.add(new WordInfo(runId, new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0));
-        words.add(new WordInfo(bigId, new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10, 10, 0));
+        words.add(new WordInfo(appleId, new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0, 0, TODAY));
+        words.add(new WordInfo(runId, new Word("run"), List.of("бежать"), PartOfSpeech.VERB, 10, 5, 0, TODAY));
+        words.add(new WordInfo(bigId, new Word("big"), List.of("большой"), PartOfSpeech.ADJECTIVE, 10, 10, 0, TODAY));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
         var projections = service.findByDictionaryIdAndWordIds(dictId, Set.of(appleId, bigId));
@@ -92,7 +97,7 @@ class FindWordsServiceTest {
         var dictId = DictionaryId.generate();
         var words = new HashSet<WordInfo>();
         words.add(new WordInfo(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, 10, 0,
-                0));
+                0, TODAY));
         repository.save(new Dictionary(dictId, words, "My Dictionary"));
 
         assertThat(service.findByDictionaryIdAndWordIds(dictId, Set.of())).isEmpty();
@@ -111,6 +116,11 @@ class FindWordsServiceTest {
         @Override
         public Optional<Dictionary> findById(DictionaryId id) {
             return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public List<WordInfo> findDueWords(DictionaryId dictionaryId, LocalDate dueDate) {
+            throw new UnsupportedOperationException("not used");
         }
     }
 }

@@ -8,6 +8,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.port.WordData;
@@ -105,6 +106,7 @@ public class GenerateExerciseUseCase implements GenerateExercise {
     private PromptTopic promptTopic(ExerciseTopic topic) {
         return switch (topic) {
             case CustomTopic custom -> PromptTopic.custom(custom.name());
+            case ReviewTopic ignored -> PromptTopic.review();
             case CatalogTopic catalog -> {
                 var grammarTopic = topicCatalog.findSelectable(catalog.slug())
                         .orElseThrow(() -> new TopicUnavailableException(catalog.slug()));

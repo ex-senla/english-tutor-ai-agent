@@ -36,6 +36,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.PENDING_STUDENT_NAME;
+import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.REVIEW_PAGE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTION_PAGE;
@@ -102,6 +103,7 @@ class StateMachineCancelTest {
                 new Case(ChatState.EXERCISE_REVIEW, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_REMARK, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.STUDENT_DICTIONARY, ChatState.STUDENT_OPTIONS),
+                new Case(ChatState.STUDENT_REVIEW, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.STUDENT_PROGRESS, ChatState.STUDENT_DETAILS),
                 new Case(ChatState.STUDENT_PROGRESS_LESSON, ChatState.STUDENT_DETAILS),
                 new Case(ChatState.ACCOUNT, ChatState.ACTIVE),
@@ -123,6 +125,19 @@ class StateMachineCancelTest {
             assertThat(textOf(result)).contains(CANCELLED);
             assertSharedKeysPreserved(chat);
         }
+    }
+
+    @Test
+    void cancelFromReviewShouldClearReviewPage() {
+        var chat = chatWithSharedKeys(ChatState.STUDENT_REVIEW);
+        chat.put(REVIEW_PAGE, 2);
+
+        var result = stateMachine.applyAction(chat, new Action.Command("/cancel"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(chat.contextView()).doesNotContainKey(REVIEW_PAGE.getValue());
+        assertSharedKeysPreserved(chat);
+        assertThat(textOf(result)).contains(CANCELLED);
     }
 
     @Test

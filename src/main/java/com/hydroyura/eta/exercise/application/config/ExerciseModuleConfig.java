@@ -1,7 +1,7 @@
 package com.hydroyura.eta.exercise.application.config;
 
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
+import com.hydroyura.eta.dictionary.api.dictionary.RecordWordReview;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackQuery;
@@ -234,10 +234,10 @@ public class ExerciseModuleConfig {
     @Bean
     SubmitInteractiveExerciseAttempt submitInteractiveExerciseAttempt(InteractiveExerciseRepository repository,
             ExerciseRepository exerciseRepository, CheckExercise checkExercise, FindWords findWords,
-            IncrementWordRepetitions incrementWordRepetitions, InteractiveExerciseNotifier notifier,
+            RecordWordReview recordWordReview, InteractiveExerciseNotifier notifier,
             InteractiveExerciseProperties properties, Clock clock) {
         return new SubmitInteractiveExerciseAttempt(repository, exerciseRepository, checkExercise, findWords,
-                incrementWordRepetitions, notifier, properties, clock);
+                recordWordReview, notifier, properties, clock);
     }
 
     @Bean

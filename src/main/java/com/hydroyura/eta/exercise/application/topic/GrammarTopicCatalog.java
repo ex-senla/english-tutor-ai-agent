@@ -5,6 +5,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import com.hydroyura.eta.exercise.domain.topic.GrammarNode;
@@ -356,6 +357,9 @@ public class GrammarTopicCatalog implements ExerciseTopics {
         }
         if (topic instanceof CatalogTopic catalog) {
             return displayCatalogTopic(catalog.slug());
+        }
+        if (topic instanceof ReviewTopic) {
+            return ReviewTopic.LABEL;
         }
         throw new IllegalArgumentException("Unsupported ExerciseTopic: " + topic.getClass());
     }

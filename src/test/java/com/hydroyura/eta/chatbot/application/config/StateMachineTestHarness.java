@@ -7,12 +7,14 @@ import com.hydroyura.eta.chatbot.application.config.flow.ExerciseFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.LessonFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.MainMenuFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.OnboardingFlowRegistrar;
+import com.hydroyura.eta.chatbot.application.config.flow.ReviewFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.StartFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.StudentsFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.SupportFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.flow.WordFlowRegistrar;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGenerationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotReviewProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.progress.ProgressPeriods;
@@ -28,6 +30,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexe
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.StudentProgressSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentreview.StudentReviewSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
@@ -35,9 +38,11 @@ import com.hydroyura.eta.chatbot.view.ContextualButtonResponder;
 import com.hydroyura.eta.chatbot.view.ContextualCommandResponder;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
 import com.hydroyura.eta.dictionary.api.dictionary.CheckWord;
+import com.hydroyura.eta.dictionary.api.dictionary.FindDueWords;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
+import com.hydroyura.eta.dictionary.api.word.DueWords;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackQuery;
@@ -98,6 +103,8 @@ public class StateMachineTestHarness {
     public final EndLesson endLesson = mock(EndLesson.class);
 
     public final FindWords findWords = mock(FindWords.class);
+
+    public final FindDueWords findDueWords = mock(FindDueWords.class, invocation -> new DueWords(List.of(), 0));
 
     public final StartLesson startLesson = mock(StartLesson.class);
 
@@ -172,13 +179,18 @@ public class StateMachineTestHarness {
     public final ChatbotExerciseGenerationProperties chatbotExerciseGenerationProperties =
             new ChatbotExerciseGenerationProperties();
 
+    public final ChatbotReviewProperties chatbotReviewProperties = new ChatbotReviewProperties();
+
     public StateMachine build(Map<ChatState, ActionResult> defaultResponses) {
         when(findTeacher.findByTelegramChatId(any())).thenReturn(Optional.of(TeacherId.generate()));
         var resolver = new ChatTeacherResolver(findTeacher);
         var activeLessonSupport = new ActiveLessonSupport(resolver, findActiveLesson, endLesson, studentQuery,
                 findWords);
         var activeMenuSupport = new ActiveMenuSupport(findTeacher, teacherDirectory, activeLessonSupport);
-        var studentOptionsSupport = new StudentOptionsSupport(activeLessonSupport);
+        var studentOptionsSupport = new StudentOptionsSupport(activeLessonSupport, studentQuery, findDueWords,
+                progressClock);
+        var studentReviewSupport = new StudentReviewSupport(studentQuery, findDueWords,
+                chatbotPaginationProperties, progressClock);
         var adminGuard = new AdminGuard(findTeacher, teacherDirectory);
         var lessonWordSupport = new LessonWordSupport(studentQuery, addWordToDictionary, findActiveLesson,
                 addWordToLesson);
@@ -221,6 +233,8 @@ public class StateMachineTestHarness {
                         findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier,
                         exerciseFeedbackQuery),
                 new CancelFlowRegistrar(studentQuery, activeMenuSupport, studentOptionsSupport),
+                new ReviewFlowRegistrar(studentReviewSupport, resolver, llmRateLimitSupport, generateExercise,
+                        chatbotExerciseGenerationProperties, chatbotReviewProperties, studentOptionsSupport),
                 new StartFlowRegistrar(activeMenuSupport));
 
         return new StateMachineConfig().stateMachine(defaultResponses, new ContextualCommandResponder(),

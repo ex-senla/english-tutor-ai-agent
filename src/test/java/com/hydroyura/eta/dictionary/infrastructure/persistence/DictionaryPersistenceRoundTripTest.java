@@ -9,6 +9,7 @@ import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,7 @@ class DictionaryPersistenceRoundTripTest extends PostgresIntegrationTestBase {
         assertThat(apple.getTargetRepetitions()).isEqualTo(3);
         assertThat(apple.getCurrentRepetitions()).isEqualTo(1);
         assertThat(apple.getResetCount()).isZero();
+        assertThat(apple.getNextReviewAt()).isEqualTo(LocalDate.of(2026, 3, 10));
 
         var run = wordById(loaded, runId);
         assertThat(run.getTranslations()).containsExactly("бежать", "бег");
@@ -179,7 +181,7 @@ class DictionaryPersistenceRoundTripTest extends PostgresIntegrationTestBase {
         repository.save(dictionary);
 
         var apple = dictionary.getWordInfos().iterator().next();
-        apple.incrementRepetition();
+        apple.recordCorrectReview(LocalDate.of(2026, 3, 10));
         repository.save(dictionary);
 
         var loaded = repository.findById(dictionary.getId()).orElseThrow();
@@ -212,6 +214,7 @@ class DictionaryPersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
     private WordInfo restoreWord(WordInfoId id, String value, List<String> translations, PartOfSpeech pos,
             int target, int current, int resetCount) {
-        return WordInfo.restore(id, new Word(value), translations, pos, target, current, resetCount);
+        return WordInfo.restore(id, new Word(value), translations, pos, target, current, resetCount,
+                LocalDate.of(2026, 3, 10));
     }
 }

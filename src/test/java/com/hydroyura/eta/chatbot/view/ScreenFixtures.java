@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
 import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.dictionary.api.word.ReviewWordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
@@ -39,6 +40,7 @@ import com.hydroyura.eta.support.api.support.SupportThreadInfo;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -78,6 +80,14 @@ final class ScreenFixtures {
                         WordStatus.LEARNED),
                 new WordProjection(WordInfoId.generate(), "run", List.of("бежать"), PartOfSpeech.VERB,
                         WordStatus.IN_PROGRESS));
+    }
+
+    static List<ReviewWordProjection> reviewWords() {
+        return List.of(
+                new ReviewWordProjection(WordInfoId.generate(), "apple", List.of("яблоко"), PartOfSpeech.NOUN,
+                        WordStatus.IN_PROGRESS, LocalDate.of(2026, 3, 10)),
+                new ReviewWordProjection(WordInfoId.generate(), "run", List.of("бежать"), PartOfSpeech.VERB,
+                        WordStatus.NEW, LocalDate.of(2026, 3, 9)));
     }
 
     static Set<String> selectedIds() {

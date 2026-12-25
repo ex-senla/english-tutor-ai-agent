@@ -16,7 +16,10 @@ import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
 import com.hydroyura.eta.dictionary.domain.word.WordSpecifications;
 import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -43,6 +46,10 @@ class WordStatusEventWritingTest {
 
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T10:00:00Z");
 
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-10T23:30:00Z"), ZoneOffset.UTC);
+
     private DictionaryRepository repository;
 
     private WordStatusEventRepository events;
@@ -68,7 +75,7 @@ class WordStatusEventWritingTest {
     void addWordShouldAppendNewEventWithCreatedAtTimestamp() {
         var dictionary = dictionary();
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary));
-        var attempt = new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory, events);
+        var attempt = new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory, events, CLOCK);
         var before = Instant.now();
 
         var wordInfoId = attempt.execute(new AddWordCommand(dictionaryId, "apple", List.of("яблоко"),
@@ -85,10 +92,10 @@ class WordStatusEventWritingTest {
         var word = word(3, 0);
         var dictionary = dictionary(word);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary));
-        var attempt = new IncrementWordRepetitionsAttempt(repository, events);
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
         var before = Instant.now();
 
-        attempt.execute(dictionaryId, Set.of(word.getId()));
+        attempt.execute(dictionaryId, Set.of(word.getId()), Set.of());
 
         assertThat(word.getCurrentRepetitions()).isEqualTo(1);
         var captor = ArgumentCaptor.forClass(Instant.class);
@@ -100,9 +107,9 @@ class WordStatusEventWritingTest {
     void incrementChangingInProgressToLearnedShouldAppendLearnedEvent() {
         var word = word(3, 2);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(word)));
-        var attempt = new IncrementWordRepetitionsAttempt(repository, events);
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
 
-        attempt.execute(dictionaryId, Set.of(word.getId()));
+        attempt.execute(dictionaryId, Set.of(word.getId()), Set.of());
 
         verify(events, times(1)).append(eq(word.getId()), eq(WordStatus.LEARNED), any(Instant.class));
     }
@@ -112,9 +119,9 @@ class WordStatusEventWritingTest {
         var inProgress = word(3, 1);
         var learned = word(3, 3);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(inProgress, learned)));
-        var attempt = new IncrementWordRepetitionsAttempt(repository, events);
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
 
-        attempt.execute(dictionaryId, Set.of(inProgress.getId(), learned.getId()));
+        attempt.execute(dictionaryId, Set.of(inProgress.getId(), learned.getId()), Set.of());
 
         assertThat(inProgress.getCurrentRepetitions()).isEqualTo(2);
         assertThat(learned.getCurrentRepetitions()).isEqualTo(4);
@@ -127,9 +134,9 @@ class WordStatusEventWritingTest {
         var second = word(3, 0);
         var unchanged = word(3, 1);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(first, second, unchanged)));
-        var attempt = new IncrementWordRepetitionsAttempt(repository, events);
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
 
-        attempt.execute(dictionaryId, Set.of(first.getId(), second.getId(), unchanged.getId()));
+        attempt.execute(dictionaryId, Set.of(first.getId(), second.getId(), unchanged.getId()), Set.of());
 
         var captor = ArgumentCaptor.forClass(Instant.class);
         verify(events, times(2)).append(any(WordInfoId.class), eq(WordStatus.IN_PROGRESS), captor.capture());
@@ -141,9 +148,9 @@ class WordStatusEventWritingTest {
     void incrementMissingWordShouldBeSkippedWithoutEvent() {
         var valid = word(3, 0);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(valid)));
-        var attempt = new IncrementWordRepetitionsAttempt(repository, events);
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
 
-        attempt.execute(dictionaryId, Set.of(valid.getId(), WordInfoId.generate()));
+        attempt.execute(dictionaryId, Set.of(valid.getId(), WordInfoId.generate()), Set.of());
 
         verify(events, times(1)).append(eq(valid.getId()), eq(WordStatus.IN_PROGRESS), any(Instant.class));
     }
@@ -152,11 +159,24 @@ class WordStatusEventWritingTest {
     void incrementEmptySetShouldNotAppendEvents() {
         var word = word(3, 1);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(word)));
-        var attempt = new IncrementWordRepetitionsAttempt(repository, events);
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
 
-        attempt.execute(dictionaryId, Set.of());
+        attempt.execute(dictionaryId, Set.of(), Set.of());
 
         assertThat(word.getCurrentRepetitions()).isEqualTo(1);
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void incorrectReviewShouldNotAppendEventAndResetOnlyDate() {
+        var word = word(3, 1);
+        when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(word)));
+        var attempt = new RecordWordReviewAttempt(repository, events, CLOCK);
+
+        attempt.execute(dictionaryId, Set.of(), Set.of(word.getId()));
+
+        assertThat(word.getCurrentRepetitions()).isEqualTo(1);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY);
         verifyNoInteractions(events);
     }
 
@@ -164,7 +184,7 @@ class WordStatusEventWritingTest {
     void resetLearnedWordShouldAppendNewEvent() {
         var word = word(3, 3);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(word)));
-        var attempt = new ResetWordLearningAttempt(repository, events);
+        var attempt = new ResetWordLearningAttempt(repository, events, CLOCK);
 
         attempt.execute(dictionaryId, word.getId());
 
@@ -176,7 +196,7 @@ class WordStatusEventWritingTest {
     void resetNotLearnedWordShouldThrowWithoutEvent() {
         var word = word(3, 1);
         when(repository.findById(dictionaryId)).thenReturn(Optional.of(dictionary(word)));
-        var attempt = new ResetWordLearningAttempt(repository, events);
+        var attempt = new ResetWordLearningAttempt(repository, events, CLOCK);
 
         assertThatThrownBy(() -> attempt.execute(dictionaryId, word.getId()))
                 .isInstanceOf(WordResetNotAllowedException.class);
@@ -198,8 +218,8 @@ class WordStatusEventWritingTest {
     void createdAtShouldStayImmutableOnWordMutations() {
         var word = word(3, 3);
 
-        word.incrementRepetition();
-        word.resetLearning();
+        word.recordCorrectReview(TODAY);
+        word.resetLearning(TODAY);
         word.updateTranslations(List.of("груша"));
         word.setPartOfSpeech(PartOfSpeech.VERB);
 
@@ -212,6 +232,6 @@ class WordStatusEventWritingTest {
 
     private static WordInfo word(int target, int current) {
         return WordInfo.restore(WordInfoId.generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
-                target, current, 0, CREATED_AT);
+                target, current, 0, TODAY, CREATED_AT);
     }
 }

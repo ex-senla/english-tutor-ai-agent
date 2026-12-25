@@ -119,6 +119,36 @@ class PromptAssemblerTest {
         assertThat(first).isEqualTo(second);
     }
 
+    @Test
+    void reviewTopicShouldOmitGrammarTopicSectionAndLayerButKeepCoreTypeCountLevelVocabulary() {
+        var request = ASSEMBLER.assemble(PromptContext.builder(ExerciseType.FILL_IN_THE_BLANK, PromptTopic.review(),
+                CefrLevel.B1).sentenceCount(2).words(words()).build());
+
+        var system = request.systemPrompt();
+        var user = request.userPrompt();
+        assertThat(system).contains("=== CORE ===")
+                .contains("=== EXERCISE TYPE: FILL IN THE BLANK ===")
+                .doesNotContain("=== GRAMMAR TOPIC");
+        assertThat(user).contains("Task: generate exactly 2 items.")
+                .contains("Language level: B1 ")
+                .contains("  - commute (NOUN): поездка на работу")
+                .doesNotContain("Grammar topic:")
+                .doesNotContain("Grammar scope");
+    }
+
+    @Test
+    void promptTopicReviewShouldHaveNoGrammarTopicAndReviewLabel() {
+        var review = PromptTopic.review();
+
+        assertThat(review.hasGrammarTopic()).isFalse();
+        assertThat(review.label()).isEqualTo("review");
+        assertThat(review.name()).isNull();
+        assertThat(review.spec()).isEmpty();
+        var catalog = catalogTopic("present-simple");
+        assertThat(catalog.hasGrammarTopic()).isTrue();
+        assertThat(catalog.label()).isEqualTo("Present Simple");
+    }
+
     // ------------------------------------------------------------------ AC-P2: 12 topics × 2 types
 
     static Stream<Arguments> publishedTopicsAndTypes() {

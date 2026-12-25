@@ -34,16 +34,17 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
   `PENDING_STUDENT_NAME`, `WORD_VALUE`, `WORD_POS`, `WORD_TRANSLATIONS`, `EXERCISE_TYPE`,
   `EXERCISE_ID`, `EXERCISE_TOPIC` (хранит `ExerciseTopic`), `EXERCISE_THEMATIC_TOPIC` (строка
   тематической темы), `TOPIC_SEARCH_QUERY`, `TOPIC_PAGE`,
-  `TOPIC_NODE`, `TOPIC_CANONICAL_NAME`, `TOPIC_MATCHED_SLUG`, `DICTIONARY_PAGE`, `WORD_SELECTION`,
+  `TOPIC_NODE`, `TOPIC_CANONICAL_NAME`, `TOPIC_MATCHED_SLUG`, `DICTIONARY_PAGE`, `REVIEW_PAGE`
+  (`Integer`, входит в `TEACHER_BOUND_KEYS`; issue #102), `WORD_SELECTION`,
   `WORD_FILTER`, `SELECTION_PAGE`, `PROGRESS_PERIOD` (enum `ProgressPeriod`), `PROGRESS_PAGE`
   (`Integer`), `PROGRESS_KEYS` (группа ключей прогресса, входит в `TEACHER_BOUND_KEYS`),
   `ACTIVE_INLINE_MENU_ID` (id активного inline-меню, `Integer`, вне групп очистки — issue #131))
 - `ofDefaults(ChatId)` — фабрика, начальное состояние `INITIAL`
 
 ### ChatState (Enum, `domain/chat`)
-35 состояний: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
+36 состояний: `INITIAL`, `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`,
 `AWAITING_STUDENT_LEVEL`, `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`,
-`STUDENT_DICTIONARY`, `STUDENT_PROGRESS`, `STUDENT_PROGRESS_LESSON`,
+`STUDENT_DICTIONARY`, `STUDENT_REVIEW`, `STUDENT_PROGRESS`, `STUDENT_PROGRESS_LESSON`,
 `AWAITING_STUDENT_LEVEL_CHANGE`, `AWAITING_STUDENT_DELETE`, `IN_LESSON`,
 `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`, `AWAITING_MANUAL_TRANSLATION`, `AWAITING_DEDUP`,
 `STUDENT_SEARCH`, `AWAITING_EXERCISE_TYPE`, `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`,
@@ -57,8 +58,8 @@ Sealed-иерархия ответов: `TextResponse`, `TextWithInlineKeyboard`
 
 ### ChatFlow (Enum, `domain/chat`)
 Флоу чата — чистая метаданная состояния: `REGISTRATION`, `MAIN`, `LESSON`, `EXERCISE`.
-Распределение состояний по флоу: `REGISTRATION` — 2, `MAIN` — 20, `LESSON` — 5,
-`EXERCISE` — 8 (итого 35). Флоу не участвует в маршрутизации, рендере, регистрации
+Распределение состояний по флоу: `REGISTRATION` — 2, `MAIN` — 21, `LESSON` — 5,
+`EXERCISE` — 8 (итого 36). Флоу не участвует в маршрутизации, рендере, регистрации
 `/start`/`/cancel` и переходах; структурный гард `ChatFlowGuardTest` запрещает его
 использование вне `domain/chat`.
 
@@ -182,7 +183,7 @@ read-only (имперсонация удалена в #149). Устаревши�
 Дефолтная реакция состояния на любой нераспознанный триггер («Введите имя ученика»,
 «Используйте кнопки ниже», ...). Задана статической картой `Map<ChatState, ActionResult>
 defaultResponses` в presentation-слое (`@Configuration com.hydroyura.eta.chatbot.view.DefaultResponsesConfig`):
-`EnumMap` на 35 состояний (по одной записи на значение `ChatState`), обёрнутая в
+`EnumMap` на 36 состояний (по одной записи на значение `ChatState`), обёрнутая в
 `Collections.unmodifiableMap`. Полнота проверяется fail-fast при создании бина
 (`DefaultResponsesConfig.requireComplete` — `IllegalStateException`, если какое-то состояние
 не покрыто). Бин инъектируется в `StateMachine`, поэтому routing-слой (`application`) не
@@ -261,7 +262,7 @@ inline-меню «⏭ Пропустить» не удаляется и его �
 информационный ответ по R8 активного inline-меню (#131): меню текущего экрана не удаляется,
 `activeInlineMenuId` не меняется, reply-клавиатура урока не снимается, состояние и контекст чата
 не мутируются, переходы и порты других модулей не задействованы. Contextual-ответ не
-регистрируется как переход: `transitionCount()` (259), `isReady()` и `has*` не меняются.
+регистрируется как переход: `transitionCount()` (266), `isReady()` и `has*` не меняются.
 `StateMachine` и `StateMachineConfig` остаются без импортов `view`. Известное ограничение —
 уровень payload композитных префиксов (проверяется только префикс): устаревшая кнопка с общим
 префиксом (`back`, `action`, `lesson`, …) в состоянии с переходом по этому префиксу пойдёт в
@@ -286,7 +287,7 @@ unmatchedButtonResponder, List<TransitionRegistrar> transitionRegistrars)` пр�
 `LessonFlowRegistrar` (ввод и `/help` в `IN_LESSON`, а также `/finishlesson`, кнопка
 `🏁 Завершить урок` и callback `lesson` в каждом из 34 не-`INITIAL` состояний),
 `WordFlowRegistrar`, `ExerciseFlowRegistrar`, `AccountFlowRegistrar`, `SupportFlowRegistrar`,
-`AdminFlowRegistrar`, `CancelFlowRegistrar` (`/cancel` для всех 35 состояний), `StartFlowRegistrar`
+`AdminFlowRegistrar`, `CancelFlowRegistrar` (`/cancel` для всех 36 состояний), `StartFlowRegistrar`
 (`/start` для всех не-`INITIAL` состояний). Переходы по-прежнему обычные объекты (`new ...Transition(deps)`), а не
 Spring-бины; регистрируемые под несколькими ключами — локальные переменные конфигуратора.
 
@@ -327,11 +328,11 @@ Spring-бины; регистрируемые под несколькими кл
 - Текст — `Messages.LLM_RATE_LIMIT_EXCEEDED`; view-хелперы `LessonView.rateLimitExceeded()` и
   `WordView.rateLimitExceededPos(messageId)`.
 
-Команда `/cancel` регистрируется для всех 35 состояний через `CancelRule`/`CancelScreenRenderer`
+Команда `/cancel` регистрируется для всех 36 состояний через `CancelRule`/`CancelScreenRenderer`
 (29 правил) + `NoCancelCmdTransition` для 6 no-op состояний (`INITIAL`, `ACTIVE`, `STUDENTS_LIST`,
 `STUDENT_OPTIONS`, `STUDENT_DETAILS`, `IN_LESSON`); рендер главного меню после отмены — одна
 реализация `activeMenuSupport::render` для целевого состояния `ACTIVE`. Команда `/start`
-регистрируется во всех 35 состояниях: в `INITIAL` — онбординг-переход приветствия, в остальных
+регистрируется во всех 36 состояниях: в `INITIAL` — онбординг-переход приветствия, в остальных
 34 — `StartCmdTransition` сброса в `ACTIVE`.
 
 ### Валидация «Своей темы» (issue #142)
@@ -412,7 +413,7 @@ chatbot только отображает результат и ловит ош�
   `requireAccess`: платная тема без доступа → `TextResponse(Messages.PREMIUM_REQUIRED)`; «✍️ Своя тема»
   (`TopicFlowSupport.enterSelf`, `Callbacks.TOPIC_SELF`) — тот же отказ; состояние и контекст чата не
   меняются, режим ввода и LLM-валидация «своей темы» не запускаются, меню дерева остаётся на экране.
-  Сообщение — только текст, **без новой кнопки**: новых переходов нет, число переходов `StateMachine` = 259.
+  Сообщение — только текст, **без новой кнопки**: новых переходов нет, число переходов `StateMachine` = 266.
 - **Генерация и регенерация.** `GenerateExerciseCommand` получает `teacherId` из `ChatTeacherResolver`;
   `requireAccess` выполняется до списания квоты (порядок `requireAccess → allowed → execute`).
 - **Тексты.** `Messages.PREMIUM_REQUIRED` и значок `Buttons.PREMIUM_MARK` — в слое представления.
@@ -505,18 +506,20 @@ chatbot только отображает результат и ловит ош�
   `InputAwaitingExerciseRemarkTransition` (ревью недоступно), `CancelFlowRegistrar` (`/cancel` из
   состояний упражнений и словаря), `BackCbStudentDictionaryTransition` («🔙 Назад» из словаря,
   #146).
-- **View.** `StudentView.optionsKeyboard(boolean)`, `options(int, String, boolean)`,
-  `optionsFresh(String, boolean)`; беспараметрических вариантов нет. Первая кнопка — `lessonButton(boolean)`
+- **View.** `StudentView.optionsKeyboard(boolean, int)`, `options(int, String, boolean, int)`,
+  `optionsFresh(String, boolean, int)` с `dueCount` (issue #102); беспараметрических вариантов нет.
+  Первая кнопка — `lessonButton(boolean)`
   (`Buttons.CONTINUE_LESSON` = «▶ Продолжить урок», U+25B6 без VS16 / `Buttons.START_LESSON`), callback
-  всегда `action:startlesson`; остальные 4 ряда и их порядок не изменились. Экран итога
+  всегда `action:startlesson`; с #102 добавлен ряд `🔔 К повторению сегодня (N)` (`review:open`) перед
+  «🎯 Exercise» — всего 6 рядов. Экран итога
   `LessonView.finishMenuWithKeyBoard` не меняется (остаётся «▶ Start Lesson» и 4 кнопки).
 - **Устаревшие кнопки.** Поведение нажатия зависит от фактического состояния (D7): старая
   «▶ Start Lesson» при идущем уроке возобновляет его, старая «▶ Продолжить урок» после завершения
   создаёт новый урок либо даёт `LESSON_NOT_AVAILABLE`.
-- **Эталоны и производительность.** Переходов 259 (по состоянию #104); `ScreenCatalog` — ключи
-  `StudentView#optionsKeyboard(boolean)`, `options(int,String,boolean)`, `optionsFresh(String,boolean)`
-  (всего фабрик 75); один рендер меню ученика — 4 SQL-запроса (teacher по chatId, id учеников, активные
-  уроки, имена), без N+1. Тесты: `StudentViewTest`, `ActiveLessonSupportTest`,
+- **Эталоны и производительность.** Переходов 266 (по состоянию #102); `ScreenCatalog` — ключи
+  `StudentView#optionsKeyboard(boolean,int)`, `options(int,String,boolean,int)`, `optionsFresh(String,boolean,int)`
+  (всего фабрик 77); один рендер меню ученика — 6 SQL-запросов (4 существующих: teacher по chatId,
+  id учеников, активные уроки, имена + `getDictionaryId` + `FindDueWords` с #102), без N+1. Тесты: `StudentViewTest`, `ActiveLessonSupportTest`,
   `StudentOptionsSupportTest`, `ActionCbStudentOptionsTransitionTest`, `StateMachineCancelTest`,
   `ActiveLessonSupportQueryCountTest`, `DynamicLessonButtonE2ETest`.
 
@@ -562,10 +565,10 @@ chatbot только отображает результат и ловит ош�
 - **Контекстный ответ (#151)**: префикс `mainmenu` известен машине по регистрации в `ACTIVE`, в
   остальных нерегистрационных состояниях устаревшая кнопка даёт `BUTTON_NOT_ACTIVE` без мутации
   чата и без удаления активного меню; в `INITIAL`/`AWAITING_REGISTRATION_NAME` — default-ответ.
-- **Эталоны** (актуальные значения #104): 259 переходов, 45 известных callback-префиксов, 89 пар
-  «состояние × префикс» с переходом, 1396 контекстных пар; ответы `defaultResponses` (35 состояний),
+- **Эталоны** (актуальные значения #102): 266 переходов, 46 известных callback-префиксов, 92 пары
+  «состояние × префикс» с переходом, 1472 контекстные пары; ответы `defaultResponses` (36 состояний),
   `Buttons.REPLY_BUTTONS` (6), `MenuCommands`/`BotCommands.adminList()` (11 команд для контекстного
-  правила; default-scope — 10 без `/admin`, #148), 75 фабрик view-слоя. Тесты: `MenuViewTest`,
+  правила; default-scope — 10 без `/admin`, #148), 77 фабрик view-слоя. Тесты: `MenuViewTest`,
   `MainMenuCbActiveTransitionTest`, `MainMenuQuickButtonsEquivalenceTest`,
   `StateMachineWiringTest#mainMenuCallbacksShouldBeWired`, `MainMenuButtonsE2ETest`.
 
@@ -597,10 +600,10 @@ chatbot только отображает результат и ловит ош�
   `totalBad > recentBad.size()`, `aggregates.size() > 10` или превышении бюджета 4096 символов.
 - **API модуля `exercise`.** `RateExercise` (с `MetricsAwareRateExercise` — счётчик
   `eta.exercise.feedback{rating,type}`), `ExerciseFeedbackQuery.overview()` — 2 SQL-проекции без N+1.
-- **Эталоны:** `StateMachineTransitionSetTest` (259 переходов), `ChatFlowTest` (35 состояний, `MAIN` 20),
-  `DefaultResponsesGoldenTest` (35 кейсов, `ADMIN_FEEDBACK` → `ADMIN_FEEDBACK_HINT`),
-  `ContextualButtonMatrixTest`/`ContextualCommandMatrixTest`, `ScreenButtonHandlerGuardTest` (75 фабрик),
-  `ReplyKeyboardPolicyTest` (35 состояний), `ExerciseReviewViewTest` (2 ряда кнопок).
+- **Эталоны:** `StateMachineTransitionSetTest` (266 переходов), `ChatFlowTest` (36 состояний, `MAIN` 21),
+  `DefaultResponsesGoldenTest` (36 кейсов, `ADMIN_FEEDBACK` → `ADMIN_FEEDBACK_HINT`),
+  `ContextualButtonMatrixTest`/`ContextualCommandMatrixTest`, `ScreenButtonHandlerGuardTest` (77 фабрик),
+  `ReplyKeyboardPolicyTest` (36 состояний), `ExerciseReviewViewTest` (2 ряда кнопок).
 
 ### View (презентация, `view/`)
 Статические билдеры `ActionResult`: `MenuView` (главное меню — всегда `TextWithInlineKeyboard` без reply-клавиатуры: при активных
@@ -610,8 +613,8 @@ chatbot только отображает результат и ловит ош�
 `StudentView` (список/опции/карточка ученика, поиск `searchPrompt`/`searchResults`,
 клавиатуры уровней CEFR: смена уровня `levelKeyboardWithBack(Optional<CefrLevel>)` помечает текущий
 уровень ученика префиксом «✓ » (`Buttons.CURRENT_LEVEL_MARK`, #130), `levelKeyboard()` (создание
-ученика) — без маркера, `optionsKeyboard(boolean)` / `options(int,String,boolean)` /
-`optionsFresh(String,boolean)` с кнопкой `▶ Продолжить урок` (`Buttons.CONTINUE_LESSON`) при активном
+ученика) — без маркера, `optionsKeyboard(boolean, int)` / `options(int,String,boolean,int)` /
+`optionsFresh(String,boolean,int)` с кнопкой `▶ Продолжить урок` (`Buttons.CONTINUE_LESSON`) при активном
 уроке выбранного ученика или `▶ Start Lesson` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
 `StudentDictionaryView` (меню «Словарь»:
@@ -839,7 +842,7 @@ chatbot только отображает результат и ловит ош�
 `LessonCbTransitionTest`, `MenuViewTest`, `LessonViewTest`, контекстные команды #129:
 `ContextualCommandResponderTest` (правило responder'а), `StateMachineCommandFallbackTest`
 (ветка `Action.Command`, приоритет перехода, NPE, неизменность чата),
-`ContextualCommandMatrixTest` (исчерпывающая матрица 33 состояний × 11 команд, регистрационные
+`ContextualCommandMatrixTest` (исчерпывающая матрица 34 состояний × 11 команд, регистрационные
 состояния, неизвестные команды), `BotCommandsMenuSourceTest` (единый источник меню),
 `StateMachineViewImportGuardTest` (импортные границы `application`/`view`).
 
@@ -861,8 +864,8 @@ chatbot только отображает результат и ловит ош�
 
 Активные кнопки и reply-клавиатура (issue #151):
 - `LessonStatesTest` (`domain/chat`) — ровно 5 состояний урока, неизменяемость, `null` → `false`;
-- `ReplyKeyboardPolicyTest` — матрица 35×35 пар `(old, new)` против литерального эталона (5
-  состояний урока + `ACTIVE`), `ChatState.values().length == 35`, `shouldRemove(s, s) == false`;
+- `ReplyKeyboardPolicyTest` — матрица 36×36 пар `(old, new)` против литерального эталона (5
+  состояний урока + `ACTIVE`), `ChatState.values().length == 36`, `shouldRemove(s, s) == false`;
 - `EnglishTutorBotReplyKeyboardTest` — шаг 7 конвейера: одно снятие при `AWAITING_POS → ACTIVE`,
   ноль внутри урока, порядок `delete(меню) → «...» → delete(служебного) → ответ`, fail-soft WARN,
   `ReplyKeyboardRemove`-markup и литерал `"..."` (ключевые красные ассерты — на существующем API);
@@ -870,18 +873,18 @@ chatbot только отображает результат и ловит ош�
   responder > default, `Input` не опрашивает, `isKnownCallback`/`isKnownButton`, NPE третьего
   аргумента, неизменность introspection и чата;
 - `ContextualButtonResponderTest` (`view`) — регистрационные состояния, типы `Action`, текст
-  `BUTTON_NOT_ACTIVE` без клавиатуры/cleanup и ≠ всех 35 default-ответов;
-- `ContextualButtonMatrixTest` (`application/config`) — исчерпывающая матрица 33 не-регистрационных
-  состояний × известные префиксы `Callbacks` (45, отфильтрованные `isKnownCallback`) и ×
+  `BUTTON_NOT_ACTIVE` без клавиатуры/cleanup и ≠ всех 36 default-ответов;
+- `ContextualButtonMatrixTest` (`application/config`) — исчерпывающая матрица 34 не-регистрационных
+  состояний × известные префиксы `Callbacks` (46, отфильтрованные `isKnownCallback`) и ×
   `REPLY_BUTTONS` (6): пары с переходом пропускаются, остальные → `BUTTON_NOT_ACTIVE` без мутации
   чата; регистрационные состояния и `bogus` → default; `lesson:unknown`/`topicconfirm:whatever` →
-  прежние fallback'и; `transitionCount() == 259`, `isReady()`;
+  прежние fallback'и; `transitionCount() == 266`, `isReady()`;
 - **структурный гард R10** (`view/ScreenButtonHandlerGuardTest`, `ScreenCatalog`, `ScreenFixtures`,
   без Spring): полнота каталога по рефлексии `src/main/java/.../chatbot/view/**` (public static
   не-synthetic/non-bridge методы с generic-возвращаемым типом `ActionResult`/подтип,
-  `List<List<InlineButton>>`, `List<List<String>>` — всего 75 фабрик), инвариант «inline-кнопка →
+  `List<List<InlineButton>>`, `List<List<String>>` — всего 77 фабрик), инвариант «inline-кнопка →
   `hasCallback(S, prefix)`, reply-кнопка → `hasButton(S, text)` и `text ∈ Buttons.REPLY_BUTTONS»,
-  default-ответы всех 35 состояний, `noButtons`-варианты, негативные self-check. При добавлении
+  default-ответы всех 36 состояний, `noButtons`-варианты, негативные self-check. При добавлении
   новой публичной фабрики экрана её нужно внести в `ScreenCatalog` (ключ
   `Class#method(ParamSimpleType,…)`) с фикстурами максимального набора кнопок либо в
   `ScreenCatalog.EXCEPTIONS` с непустым обоснованием; иначе гард падает с именем фабрики.
@@ -986,7 +989,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 ### Прогресс-отчёты ученика (issue #104)
 
 - **Состояния и вход.** `ChatState.STUDENT_PROGRESS` и `ChatState.STUDENT_PROGRESS_LESSON`
-  (`ChatFlow.MAIN`, всего 35 состояний). Кнопка «📈 Прогресс» (`Buttons.PROGRESS`, callback
+  (`ChatFlow.MAIN`, всего 36 состояний). Кнопка «📈 Прогресс» (`Buttons.PROGRESS`, callback
   `progress`) добавлена на карточку `STUDENT_DETAILS` (`StudentView.detailsKeyboard`, порядок
   кнопок `CHANGE_LEVEL`, `PROGRESS`, `DELETE_STUDENT`, `BACK`).
 - **Пресеты и границы.** `ProgressPeriod` (`SEVEN_DAYS`=`7d`, `THIRTY_DAYS`=`30d`,
@@ -1033,14 +1036,58 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   отчёт/PDF доступны на `FREE` и `PREMIUM`, без LLM-портов и без `LlmRateLimiter` (F11).
 - **Удалённый ученик.** `findReport`/`findStudentDetails` пусты → `IllegalStateException` как в
   существующих экранах (`UNEXPECTED_ERROR`, состояние и контекст не меняются).
-- **Эталоны** (актуальные значения #104): 35 состояний (`MAIN` 20), 259 переходов (команды 118,
-  кнопки 40, callback 90, input 11), 45 известных callback-префиксов, 89 пар «состояние × префикс»
-  с переходом и 1396 контекстных пар; кнопочные пары 39/159; командная матрица 111/252 = 32
-  `/register` + 220 контекстных; `defaultResponses` — 35 кейсов; 75 фабрик view-слоя.
+- **Эталоны** (актуальные значения #102): 36 состояний (`MAIN` 21), 266 переходов (команды 121,
+  кнопки 41, callback 93, input 11), 46 известных callback-префиксов, 92 пары «состояние × префикс»
+  с переходом и 1472 контекстные пары; кнопочные пары 40/164; командная матрица 114/260 = 33
+  `/register` + 227 контекстных; `defaultResponses` — 36 кейсов; 77 фабрик view-слоя.
   Тесты: `ProgressPeriodsTest`, `StudentProgressViewTest`, `StudentProgressTransitionsTest`,
   `StudentProgressE2ETest`, `StateMachineTransitionSetTest`, `ContextualButtonMatrixTest`,
   `ContextualCommandMatrixTest`, `ContextualCommandE2ETest` / `WordProgressHistoryIntegrationTest`
   (модуль `dictionary`).
+
+### Экран «к повторению сегодня» и режим «Повторение» (issue #102)
+
+- **Состояние и вход.** `ChatState.STUDENT_REVIEW` (`ChatFlow.MAIN`, всего 36 состояний). Кнопка
+  меню ученика `🔔 К повторению сегодня (N)` (`Buttons.REVIEW_DUE`, callback `review:open`)
+  добавляется в `StudentView.optionsKeyboard(boolean, int)` всегда, включая `N = 0`; `N` —
+  число слов с `nextReviewAt <= сегодня (UTC)` из `FindDueWords` (`StudentOptionsSupport.dueCount`).
+  Нет выбранного ученика/словаря → `N = 0` без вызова `getDictionaryId`/`FindDueWords`. Полный
+  рендер меню ученика — 6 SQL (4 существующих + `getDictionaryId` + `FindDueWords`), константно,
+  без N+1.
+- **Экран.** `StudentReviewSupport` (`FindDueWords` + `Clock`, пагинация
+  `eta.chatbot.pagination.page-size`, клампинг страницы) и `StudentReviewView`:
+  `list(messageId, pageWords, page, totalPages)` — строки
+  `значение — переводы (часть речи, статус), повтор: DD.MM.YYYY`, индикатор «Страница N/M» и
+  ряд «◀/▶» только при ≥ 2 страницах, кнопки «🎯 Повторить сейчас» (`review:now`) и «🔙 Назад»
+  (`review:back`); `empty(messageId)` — «На сегодня всё повторено» и только «🔙 Назад». Обе формы —
+  `EditMessageText` (одно активное inline-меню, #131).
+- **Переходы пакета `studentreview`.** `OpenCbStudentOptionsTransition` (`STUDENT_OPTIONS` +
+  `review:open` → `STUDENT_REVIEW`, `REVIEW_PAGE = 0`; иной payload → `USE_BUTTONS_BELOW` без
+  мутаций), `PageCbStudentReviewTransition` (`review:page:prev|next`), `BackCbStudentReviewTransition`
+  («🔙 Назад» → `STUDENT_OPTIONS`, ключ `REVIEW_PAGE` удаляется), `StartCbStudentReviewTransition`
+  («🎯 Повторить сейчас»: свежий `FindDueWords` → 0 due: остаёмся в `STUDENT_REVIEW` с пустым
+  экраном без квоты/генерации; квота `GENERATE` → отказ: сброс в `STUDENT_OPTIONS` с
+  `LLM_RATE_LIMIT_EXCEEDED`; контекст `EXERCISE_TYPE = FILL_IN_THE_BLANK`,
+  `EXERCISE_TOPIC = ReviewTopic.INSTANCE`, тематика удаляется, `WORD_SELECTION` = первые `N_max`
+  due-слов; `GenerateExercise` с `itemCount = ReviewExerciseItemCount.forCommand(ReviewTopic.INSTANCE,
+  wordIds)`; успех → `EXERCISE_REVIEW`; `ExerciseGenerationException` → сброс ключей флоу и
+  сообщение об ошибке с меню ученика). `ReviewCbStudentReviewTransition` диспатчит `page`/`now`/`back`
+  под префиксом `review`; неизвестный payload → `USE_BUTTONS_BELOW` (#151). Регистрация —
+  `ReviewFlowRegistrar`; `CancelFlowRegistrar` — `CancelRule(STUDENT_REVIEW → STUDENT_OPTIONS,
+  {REVIEW_PAGE})`; `DefaultResponsesConfig` — `USE_BUTTONS_BELOW` для `STUDENT_REVIEW`.
+- **Настройки.** `ChatbotReviewProperties` (`eta.chatbot.review.max-words`, default 10, ≥ 1;
+  невалидное значение отвергается при биндинге).
+- **Режим «Повторение»** (генерация): тема `ReviewTopic` («Повторение слов»), тип
+  `FILL_IN_THE_BLANK`, без грамматической темы, без `TopicAccess` (FREE/PREMIUM/админ), то же
+  правило квоты/валидации/метрик; эффективное число пунктов `min(sentence-count, 2 × dueCount)`
+  (передаётся и при первичной генерации, и в `InputAwaitingExerciseRemarkTransition` через
+  `ReviewExerciseItemCount`); «📝 Замечание» расходует 1 `GENERATE` за действие (D12), контекст
+  `WORD_SELECTION` сохраняется. `ChatContextJson` — тег `review-topic`.
+- **Эталоны #102:** 36 состояний, 266 переходов, 46 известных callback-префиксов, 92/1472 пары
+  callback, 40/164 кнопочные пары, 114/260/33/227 командная матрица, 36 default-ответов, 77 фабрик
+  view-слоя. Тесты: `StudentReviewViewTest`, `StudentReviewTransitionsTest`,
+  `ReviewExerciseItemCountTest`, `ChatbotReviewPropertiesTest`, `StudentReviewE2ETest`,
+  `DynamicLessonButtonE2ETest`, `ActiveLessonSupportQueryCountTest`, `StateMachineCancelTest`.
 
 ## Зависимости
 ```java

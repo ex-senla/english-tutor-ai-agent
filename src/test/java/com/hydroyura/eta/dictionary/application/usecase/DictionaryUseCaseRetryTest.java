@@ -61,39 +61,42 @@ class DictionaryUseCaseRetryTest {
     }
 
     @Test
-    void incrementShouldRecoverAfterOptimisticLockConflict() {
-        var attempt = mock(IncrementWordRepetitionsAttempt.class);
-        var ids = Set.of(wordInfoId);
+    void recordReviewShouldRecoverAfterOptimisticLockConflict() {
+        var attempt = mock(RecordWordReviewAttempt.class);
+        var correct = Set.of(wordInfoId);
+        var incorrect = Set.<WordInfoId>of();
         doThrow(new OptimisticLockingFailureException("conflict"))
                 .doNothing()
-                .when(attempt).execute(dictionaryId, ids);
+                .when(attempt).execute(dictionaryId, correct, incorrect);
 
-        new IncrementWordRepetitionsUseCase(attempt).execute(dictionaryId, ids);
+        new RecordWordReviewUseCase(attempt).execute(dictionaryId, correct, incorrect);
 
-        verify(attempt, times(2)).execute(dictionaryId, ids);
+        verify(attempt, times(2)).execute(dictionaryId, correct, incorrect);
     }
 
     @Test
-    void incrementShouldRethrowWhenAttemptsExhausted() {
-        var attempt = mock(IncrementWordRepetitionsAttempt.class);
-        var ids = Set.of(wordInfoId);
+    void recordReviewShouldRethrowWhenAttemptsExhausted() {
+        var attempt = mock(RecordWordReviewAttempt.class);
+        var correct = Set.of(wordInfoId);
+        var incorrect = Set.<WordInfoId>of();
         var failure = new OptimisticLockingFailureException("conflict");
-        doThrow(failure).when(attempt).execute(dictionaryId, ids);
+        doThrow(failure).when(attempt).execute(dictionaryId, correct, incorrect);
 
-        assertThatThrownBy(() -> new IncrementWordRepetitionsUseCase(attempt).execute(dictionaryId, ids))
+        assertThatThrownBy(() -> new RecordWordReviewUseCase(attempt).execute(dictionaryId, correct, incorrect))
                 .isSameAs(failure);
-        verify(attempt, times(3)).execute(dictionaryId, ids);
+        verify(attempt, times(3)).execute(dictionaryId, correct, incorrect);
     }
 
     @Test
-    void incrementShouldNotRetryNonOptimisticFailure() {
-        var attempt = mock(IncrementWordRepetitionsAttempt.class);
-        var ids = Set.of(wordInfoId);
-        doThrow(new IllegalArgumentException("bad")).when(attempt).execute(dictionaryId, ids);
+    void recordReviewShouldNotRetryNonOptimisticFailure() {
+        var attempt = mock(RecordWordReviewAttempt.class);
+        var correct = Set.of(wordInfoId);
+        var incorrect = Set.<WordInfoId>of();
+        doThrow(new IllegalArgumentException("bad")).when(attempt).execute(dictionaryId, correct, incorrect);
 
-        assertThatThrownBy(() -> new IncrementWordRepetitionsUseCase(attempt).execute(dictionaryId, ids))
+        assertThatThrownBy(() -> new RecordWordReviewUseCase(attempt).execute(dictionaryId, correct, incorrect))
                 .isInstanceOf(IllegalArgumentException.class);
-        verify(attempt, times(1)).execute(dictionaryId, ids);
+        verify(attempt, times(1)).execute(dictionaryId, correct, incorrect);
     }
 
     @Test

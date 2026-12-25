@@ -7,6 +7,7 @@ import com.hydroyura.eta.dictionary.domain.word.WordSpecifications;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +33,8 @@ class DemoWordInfoCatalogTest {
     void everyCatalogWordShouldPassValidation() {
         for (var word : DemoWordCatalog.words()) {
             assertThatCode(() -> wordInfoFactory.create(
-                    wordFactory.create(word.value()), word.translations(), word.partOfSpeech()))
+                    wordFactory.create(word.value()), word.translations(), word.partOfSpeech(),
+                    LocalDate.of(2026, 3, 10)))
                     .doesNotThrowAnyException();
         }
     }

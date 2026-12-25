@@ -17,11 +17,17 @@ import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExerciseCommand;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
+import com.hydroyura.eta.exercise.domain.interactive.TokenHasher;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -52,6 +58,16 @@ class InteractiveExerciseIntegrationTest extends PostgresIntegrationTestBase {
 
     @Autowired
     private ExerciseRepository exerciseRepository;
+
+    @Autowired
+    private SubmitInteractiveExerciseAttempt submitInteractiveExerciseAttempt;
+
+    @Autowired
+    private TokenHasher tokenHasher;
+
+    @Autowired
+    @Qualifier("dictionaryClock")
+    private Clock dictionaryClock;
 
     @Test
     void shouldRunFullPublishOpenSubmitRoundTrip() {
@@ -86,6 +102,7 @@ class InteractiveExerciseIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(result.result().canRetry()).isFalse();
         verify(interactiveExerciseNotifier).notifyCompleted(CHAT_ID, STUDENT, 100, true);
         assertThat(repetitions(travelId)).isEqualTo(1);
+        assertThat(nextReview(travelId)).isEqualTo(today().plusDays(1));
 
         var reSubmit = submitInteractiveExercise.submit(token, Map.of("answer0", "wrong"));
         assertThat(reSubmit.outcome()).isEqualTo(SubmitInteractiveExerciseResult.Outcome.RESULT);
@@ -128,6 +145,103 @@ class InteractiveExerciseIntegrationTest extends PostgresIntegrationTestBase {
         exercise.setItems(List.of(new ExerciseItem("She ___ to school every day.",
                 List.of("go", "travel", "run", "stay"), "go")));
         return exercise;
+    }
+
+    @Test
+    void finalSubmitShouldRecordCorrectAndIncorrectWordsAndLeaveOthersUnchanged() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict"));
+        var travelId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "travel", List.of("путешествовать"), PartOfSpeech.VERB));
+        var runId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "run", List.of("бежать"), PartOfSpeech.VERB));
+        var bookId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "book", List.of("книга"), PartOfSpeech.NOUN));
+        var future = today().plusDays(5);
+        jdbcTemplate.update("UPDATE word_info SET next_review_at = ? WHERE id IN (?, ?)",
+                future, travelId.value(), runId.value());
+        jdbcTemplate.update("UPDATE word_info SET next_review_at = ? WHERE id = ?", future, bookId.value());
+
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MULTIPLE_CHOICE,
+                new CatalogTopic("present-simple"), null, Set.of(travelId, runId));
+        exercise.setContent("1. I ___ every year.\n2. They ___ every morning.\n3. The sky ___ blue.");
+        exercise.setExpectedAnswers(List.of("travel", "run", "is"));
+        exercise.setItems(List.of(
+                new ExerciseItem("I ___ every year.", List.of("travel", "stay", "eat", "walk"), "travel"),
+                new ExerciseItem("They ___ every morning.", List.of("run", "read", "sit", "sleep"), "run"),
+                new ExerciseItem("The sky ___ blue.", List.of("is", "are", "am", "be"), "is")));
+        exerciseRepository.save(exercise);
+
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, STUDENT));
+        var token = tokenOf(published.url());
+        openInteractiveExercise.open(token);
+
+        // 2 из 3 верных = 66% >= 60% → финальная попытка; travel верно, run неверно, book вне упражнения
+        submitInteractiveExercise.submit(token, Map.of("answer0", "travel", "answer1", "sit", "answer2", "is"));
+
+        assertThat(repetitions(travelId)).isEqualTo(1);
+        assertThat(nextReview(travelId)).isEqualTo(today().plusDays(1));
+        assertThat(repetitions(runId)).isZero();
+        assertThat(nextReview(runId)).isEqualTo(today());
+        assertThat(repetitions(bookId)).isZero();
+        assertThat(nextReview(bookId)).isEqualTo(future);
+    }
+
+    @Test
+    void intermediateAttemptShouldNotChangeCountersOrSchedule() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict"));
+        var travelId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "travel", List.of("путешествовать"), PartOfSpeech.VERB));
+        var future = today().plusDays(4);
+        jdbcTemplate.update("UPDATE word_info SET next_review_at = ? WHERE id = ?", future, travelId.value());
+
+        var exercise = exercise(dictionaryId, travelId);
+        exerciseRepository.save(exercise);
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, STUDENT));
+        var token = tokenOf(published.url());
+        openInteractiveExercise.open(token);
+
+        var first = submitInteractiveExercise.submit(token, Map.of("answer0", "wrong"));
+        assertThat(first.result().canRetry()).isTrue();
+        assertThat(repetitions(travelId)).isZero();
+        assertThat(nextReview(travelId)).isEqualTo(future);
+    }
+
+    @Test
+    void rollbackOfFinalSubmitTransactionShouldNotChangeCountersOrSchedule() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict"));
+        var travelId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "travel", List.of("путешествовать"), PartOfSpeech.VERB));
+        var future = today().plusDays(3);
+        jdbcTemplate.update("UPDATE word_info SET next_review_at = ? WHERE id = ?", future, travelId.value());
+
+        var exercise = exercise(dictionaryId, travelId);
+        exerciseRepository.save(exercise);
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, STUDENT));
+        var token = tokenOf(published.url());
+        openInteractiveExercise.open(token);
+
+        var definition = new DefaultTransactionDefinition();
+        var status = transactionManager.getTransaction(definition);
+        try {
+            submitInteractiveExerciseAttempt.attempt(token, tokenHasher.hash(token), Map.of("answer0", "go"));
+        } finally {
+            transactionManager.rollback(status);
+        }
+
+        assertThat(repetitions(travelId)).isZero();
+        assertThat(nextReview(travelId)).isEqualTo(future);
+    }
+
+    private LocalDate today() {
+        return LocalDate.ofInstant(dictionaryClock.instant(), ZoneOffset.UTC);
+    }
+
+    private LocalDate nextReview(WordInfoId wordId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT next_review_at FROM word_info WHERE id = ?", LocalDate.class, wordId.value());
     }
 
     private int repetitions(WordInfoId wordId) {
