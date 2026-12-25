@@ -24,7 +24,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
     private static final String БОРИС = "Борис";
 
     private static final String BUTTON_NOT_ACTIVE_TEXT =
-            "ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.";
+            "ℹ️ Эта кнопка неактуальна на текущем экране\n\nОтправьте /start, чтобы вернуться в главное меню.";
 
     private static final String REPLY_KEYBOARD_REMOVE_TEXT = "...";
 
@@ -57,7 +57,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var menu = botTester.lastMessage();
-        assertThat(menu.text()).isEqualTo("Главное меню");
+        assertThat(menu.text()).isEqualTo("🏠 Главное меню:");
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertQuickRows(menu.inlineButtons());
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
@@ -85,7 +85,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId).doesNotHaveDuplicates();
         assertThat(callIndexOfDelete(menuId)).isLessThan(callIndexOfSend(listId));
         var list = botTester.lastMessage();
-        assertThat(list.text()).isEqualTo("Ваши ученики:");
+        assertThat(list.text()).isEqualTo("👥 Ваши ученики:");
         assertThat(list.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(flattenCallbacks(list.inlineButtons()))
                 .contains("student:" + studentId(АННА), "newstudent", "back:main");
@@ -122,9 +122,9 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_SEARCH");
         var prompt = botTester.lastMessage();
-        assertThat(prompt.text()).isEqualTo("🔍 Введите фрагмент имени ученика");
+        assertThat(prompt.text()).isEqualTo("Введите фрагмент имени ученика");
         assertThat(prompt.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(prompt.inlineButtons()).containsExactly(List.of(new BotButton("◀ Back", "back:main")));
+        assertThat(prompt.inlineButtons()).containsExactly(List.of(new BotButton("🔙 Назад", "back:main")));
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
                 .filteredOn(id -> id == menuId).hasSize(1);
         assertThat(callIndexOfDelete(menuId)).isLessThan(callIndexOfSend(prompt.messageId()));
@@ -142,7 +142,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
                 .filteredOn(id -> id == promptId).hasSize(1);
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).isEqualTo("Главное меню");
+        assertThat(menu.text()).isEqualTo("🏠 Главное меню:");
         assertQuickRows(menu.inlineButtons());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", menu.messageId());
@@ -174,7 +174,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
                 .filteredOn(id -> id == accountId).hasSize(1);
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).isEqualTo("Главное меню");
+        assertThat(menu.text()).isEqualTo("🏠 Главное меню:");
         assertQuickRows(menu.inlineButtons());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", menu.messageId());
@@ -192,7 +192,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: " + АННА);
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: " + АННА);
         assertThat(menu.inlineButtons()).hasSize(3);
         assertThat(menu.inlineButtons().get(0)).containsExactly(
                 new BotButton("▶ Продолжить · " + АННА, "lesson:resume:" + lessonId),
@@ -226,7 +226,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: " + АННА, "▶️ Идёт урок: " + БОРИС);
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: " + АННА, "▶ Идёт урок: " + БОРИС);
         assertThat(menu.inlineButtons()).hasSize(4);
         assertThat(menu.inlineButtons().stream().flatMap(List::stream).toList()).containsExactly(
                 new BotButton("▶ Продолжить · " + АННА, "lesson:resume:" + annaLessonId),
@@ -318,7 +318,7 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENTS_LIST");
         var list = botTester.lastMessage();
-        assertThat(list.text()).isEqualTo("Ваши ученики:");
+        assertThat(list.text()).isEqualTo("👥 Ваши ученики:");
         assertThat(list.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(botTester.liveInlineMenuId()).isEqualTo(listId);
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", listId);

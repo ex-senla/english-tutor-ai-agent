@@ -38,7 +38,7 @@ class SupportViewTest {
         var result = SupportView.sent(history);
 
         assertThat(text(result)).contains(Messages.SUPPORT_SENT)
-                .contains("Показаны последние 2 сообщений.")
+                .contains("Показаны последние 2 сообщений")
                 .contains("first")
                 .contains("second");
     }

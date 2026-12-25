@@ -47,7 +47,7 @@ class ContextualCommandE2ETest extends BotE2eTestBase {
 
     private static final String UNKNOWN_COMMAND_TEXT = "Неизвестная команда. /help — список команд";
 
-    private static final String UNEXPECTED_ERROR_TEXT = "⚠️ Произошла ошибка. Попробуйте ещё раз.";
+    private static final String UNEXPECTED_ERROR_TEXT = "⚠️ Произошла ошибка\n\nПопробуйте ещё раз.";
 
     private static final String REPLY_KEYBOARD_REMOVE_TEXT = "...";
 
@@ -161,7 +161,7 @@ class ContextualCommandE2ETest extends BotE2eTestBase {
 
         botTester.command("/find");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_SEARCH");
-        assertThat(botTester.lastMessage().text()).contains("🔍 Введите фрагмент имени ученика");
+        assertThat(botTester.lastMessage().text()).contains("Введите фрагмент имени ученика");
     }
 
     @Test

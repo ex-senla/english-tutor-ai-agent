@@ -237,7 +237,7 @@ final class ScreenCatalog {
                 screen("TopicSelectionView#confirm(String,boolean,String)", AWAITING_EXERCISE_TOPIC_CONFIRM,
                         () -> TopicSelectionView.confirm("Present Simple", true, "present-simple")),
                 screen("TopicSelectionView#invalid(String)", AWAITING_CUSTOM_TOPIC,
-                        () -> TopicSelectionView.invalid("ошибка")),
+                        () -> TopicSelectionView.invalid("Ошибка")),
                 screen("TopicSelectionView#thematicPromptFresh()", AWAITING_EXERCISE_THEMATIC_TOPIC,
                         TopicSelectionView::thematicPromptFresh),
                 screen("TopicSelectionView#thematicPrompt(String)", AWAITING_EXERCISE_THEMATIC_TOPIC,

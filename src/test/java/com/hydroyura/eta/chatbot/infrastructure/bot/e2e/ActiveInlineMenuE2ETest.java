@@ -212,7 +212,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         int menu1 = botTester.lastMessageId();
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(botTester.lastMessage().text()).contains("Главное меню", "▶️ Идёт урок: " + АННА);
+        assertThat(botTester.lastMessage().text()).contains("Главное меню", "▶ Идёт урок: " + АННА);
         assertThat(flattenLabels(botTester.lastMessage().inlineButtons()))
                 .contains(Buttons.RESUME_LESSON_FOR.formatted(АННА), Buttons.FINISH_LESSON_FOR.formatted(АННА));
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menu1);
@@ -276,7 +276,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .hasSize(1);
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: " + АННА);
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: " + АННА);
         assertThat(flattenLabels(menu.inlineButtons()))
                 .contains(Buttons.RESUME_LESSON_FOR.formatted(АННА), Buttons.FINISH_LESSON_FOR.formatted(АННА));
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
@@ -314,7 +314,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .hasSize(1);
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).isEqualTo("Главное меню");
+        assertThat(menu.text()).isEqualTo("🏠 Главное меню:");
         assertThat(flattenCallbacks(menu.inlineButtons()))
                 .containsExactly("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
         assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
@@ -726,7 +726,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         assertThat(botTester.deletes()).isEmpty();
         assertThat(lastEdit().messageId()).isEqualTo(menuId);
-        assertThat(lastEdit().text()).isEqualTo("Ученик: Пётр");
+        assertThat(lastEdit().text()).isEqualTo("🧑‍🎓 Ученик: Пётр");
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menuId);
     }
 
@@ -932,7 +932,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: " + АННА);
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: " + АННА);
         verify(responseSender, times(1)).delete(argThat(
                 (org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage delete) -> delete
                         .getMessageId() == accountId));
@@ -1045,7 +1045,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         var resumed = botTester.lastMessage();
         assertThat(resumed.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(resumed.replyButtons()).contains(Buttons.FINISH_LESSON);
-        assertThat(resumed.text()).contains("Урок продолжен для " + АННА);
+        assertThat(resumed.text()).contains("▶ Урок продолжен: " + АННА);
     }
 
     // ------------------------------------------------------------------ F1 / R7
@@ -1164,7 +1164,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).isEmpty();
         var tree = lastEdit();
         assertThat(tree.messageId()).isEqualTo(prompt.messageId());
-        assertThat(tree.text()).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(tree.text()).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(botTester.liveInlineMenuId()).isEqualTo(prompt.messageId());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(prompt.messageId());
     }
@@ -1207,7 +1207,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
         var results = botTester.lastMessage();
         assertThat(results.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(results.text()).isEqualTo("Найдено:");
+        assertThat(results.text()).isEqualTo("🔍 Найдено:");
         // каталог v2: поиск возвращает только листья (разделы вроде «Present» не ищутся)
         assertThat(flattenLabels(results.inlineButtons()))
                 .contains("Tenses and Aspects › Present › Present Simple",
@@ -1234,7 +1234,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).isEmpty();
         var edit = lastEdit();
         assertThat(edit.messageId()).isEqualTo(resultsId);
-        assertThat(edit.text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
+        assertThat(edit.text()).isEqualTo("🗂️ Tenses and Aspects › Present:\n\nВыберите подтему:");
         assertThat(flattenLabels(edit.buttons())).contains("Present Simple", "💎 Present Continuous", "🔙 Назад");
         assertThat(flattenCallbacks(edit.buttons()))
                 .contains("topic:present-simple", "topic:present-continuous",
@@ -1298,7 +1298,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
         assertThat(botTester.chatContextDecoded()).containsEntry("topicNode", "present")
                 .doesNotContainKey("exerciseTopic");
-        assertThat(lastEdit().text()).isEqualTo("Tenses and Aspects › Present — выберите подтему");
+        assertThat(lastEdit().text()).isEqualTo("🗂️ Tenses and Aspects › Present:\n\nВыберите подтему:");
 
         // тема, скрытая после обновления каталога (в v1 была активна): «тема недоступна», состояние/контекст прежние
         var contextBefore = botTester.chatContextDecoded();
@@ -1354,7 +1354,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
                 .hasSize(1);
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("▶️ Идёт урок: " + АННА);
+        assertThat(menu.text()).contains("▶ Идёт урок: " + АННА);
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
     }
 

@@ -317,7 +317,7 @@ class TopicSelectionViewTest {
 
         var edit = (ActionResult.EditMessageText) result;
         assertThat(edit.messageId()).isEqualTo(7);
-        assertThat(edit.text()).isEqualTo("Найдено:");
+        assertThat(edit.text()).isEqualTo("🔍 Найдено:");
         assertThat(edit.keyboard()).hasSize(4);
         assertThat(edit.keyboard().get(0)).containsExactly(new ActionResult.InlineButton(
                 "Tenses and Aspects › Present › Present Simple", "topic:present-simple"));
@@ -326,7 +326,7 @@ class TopicSelectionViewTest {
         assertThat(edit.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
         assertThat(edit.keyboard().get(3)).containsExactly(
-                new ActionResult.InlineButton("▶", "topicpg:next"));
+                new ActionResult.InlineButton("➡️", "topicpg:next"));
     }
 
     @Test
@@ -335,12 +335,12 @@ class TopicSelectionViewTest {
                 TopicSelectionView.AccessMarks.NONE);
 
         var edit = (ActionResult.EditMessageText) result;
-        assertThat(edit.text()).isEqualTo("Найдено:");
+        assertThat(edit.text()).isEqualTo("🔍 Найдено:");
         assertThat(edit.keyboard()).hasSize(4);
         assertThat(edit.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:"));
         assertThat(edit.keyboard().get(3)).containsExactly(
-                new ActionResult.InlineButton("◀", "topicpg:prev"));
+                new ActionResult.InlineButton("⬅️", "topicpg:prev"));
     }
 
     @Test
@@ -351,25 +351,25 @@ class TopicSelectionViewTest {
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         var screen = (ActionResult.TextWithInlineKeyboard) result;
         assertThat(screen.cleanupMessageId()).isNull();
-        assertThat(screen.text()).isEqualTo("Найдено:");
+        assertThat(screen.text()).isEqualTo("🔍 Найдено:");
         assertThat(screen.keyboard()).hasSize(4);
         assertThat(screen.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
         assertThat(screen.keyboard().get(3)).containsExactly(
-                new ActionResult.InlineButton("▶", "topicpg:next"));
+                new ActionResult.InlineButton("➡️", "topicpg:next"));
     }
 
     @Test
     void searchNothingFoundShouldKeepTextAndUseBackToListLabel() {
         var fromRoot = (ActionResult.EditMessageText) TopicSelectionView.searchNothingFound(7, null);
         assertThat(fromRoot.messageId()).isEqualTo(7);
-        assertThat(fromRoot.text()).isEqualTo("Ничего не найдено");
+        assertThat(fromRoot.text()).isEqualTo("🔍 Ничего не найдено");
         assertThat(fromRoot.keyboard()).hasSize(1);
         assertThat(fromRoot.keyboard().get(0)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:"));
 
         var fromNode = (ActionResult.EditMessageText) TopicSelectionView.searchNothingFound(7, "present");
-        assertThat(fromNode.text()).isEqualTo("Ничего не найдено");
+        assertThat(fromNode.text()).isEqualTo("🔍 Ничего не найдено");
         assertThat(fromNode.keyboard().get(0)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
     }
@@ -380,14 +380,14 @@ class TopicSelectionViewTest {
         assertThat(fromRoot).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         var rootScreen = (ActionResult.TextWithInlineKeyboard) fromRoot;
         assertThat(rootScreen.cleanupMessageId()).isNull();
-        assertThat(rootScreen.text()).isEqualTo("Ничего не найдено");
+        assertThat(rootScreen.text()).isEqualTo("🔍 Ничего не найдено");
         assertThat(rootScreen.keyboard()).hasSize(1);
         assertThat(rootScreen.keyboard().get(0)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:"));
 
         var fromNode = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.searchNothingFoundFresh("present");
         assertThat(fromNode.cleanupMessageId()).isNull();
-        assertThat(fromNode.text()).isEqualTo("Ничего не найдено");
+        assertThat(fromNode.text()).isEqualTo("🔍 Ничего не найдено");
         assertThat(fromNode.keyboard().get(0)).containsExactly(
                 new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
     }
@@ -398,9 +398,9 @@ class TopicSelectionViewTest {
                 "Present Simple", true, "present-simple");
         assertThat(withCatalog.keyboard()).hasSize(4);
         assertThat(withCatalog.keyboard().get(0)).containsExactly(
-                new ActionResult.InlineButton("✓ Использовать", "topicconfirm:use"));
+                new ActionResult.InlineButton("✅ Использовать", "topicconfirm:use"));
         assertThat(withCatalog.keyboard().get(1)).containsExactly(
-                new ActionResult.InlineButton("📚 Использовать тему каталога", "topiccatalog:present-simple"));
+                new ActionResult.InlineButton("🗂️ Использовать тему каталога", "topiccatalog:present-simple"));
         assertThat(withCatalog.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton("✍️ Ввести заново", "topicconfirm:reenter"));
         assertThat(withCatalog.keyboard().get(3)).containsExactly(
@@ -412,7 +412,7 @@ class TopicSelectionViewTest {
         assertThat(withoutCatalog.keyboard().get(2)).containsExactly(
                 new ActionResult.InlineButton(OLD_BACK, "topicconfirm:back"));
         assertThat(withoutCatalog.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::text))
-                .doesNotContain("📚 Использовать тему каталога", NEW_BACK);
+                .doesNotContain("🗂️ Использовать тему каталога", NEW_BACK);
     }
 
     @Test

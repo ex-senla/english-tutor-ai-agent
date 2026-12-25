@@ -119,7 +119,7 @@ class StudentReviewTransitionsTest {
         assertThat(chat.get(REVIEW_PAGE, Integer.class)).isZero();
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
             assertThat(edit.messageId()).isEqualTo(5);
-            assertThat(edit.text()).contains("word1 — перевод (📛 Noun, 🆕), повтор: 10.03.2026");
+            assertThat(edit.text()).contains("word1: перевод (📛 Существительное, 🆕 Новое), повтор: 10.03.2026");
             assertThat(edit.keyboard()).hasSize(2);
         });
     }

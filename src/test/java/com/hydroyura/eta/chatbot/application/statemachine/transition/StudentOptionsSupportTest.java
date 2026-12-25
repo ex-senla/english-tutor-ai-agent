@@ -51,7 +51,7 @@ class StudentOptionsSupportTest {
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
             assertThat(edit.messageId()).isEqualTo(5);
-            assertThat(edit.text()).isEqualTo("Ученик: Анна");
+            assertThat(edit.text()).isEqualTo("🧑‍🎓 Ученик: Анна");
             assertThat(edit.keyboard()).isEqualTo(StudentView.optionsKeyboard(true, 0));
         });
         verify(activeLessonSupport).hasActiveLesson(chat);
@@ -80,7 +80,7 @@ class StudentOptionsSupportTest {
         var result = support.optionsFresh(chat, "Анна");
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).isEqualTo("Ученик: Анна");
+            assertThat(inline.text()).isEqualTo("🧑‍🎓 Ученик: Анна");
             assertThat(inline.cleanupMessageId()).isNull();
         });
         assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.CONTINUE_LESSON);

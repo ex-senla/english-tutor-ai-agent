@@ -57,7 +57,7 @@ import static org.mockito.Mockito.when;
 class ContextualButtonMatrixTest {
 
     private static final String BUTTON_NOT_ACTIVE_TEXT =
-            "ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.";
+            "ℹ️ Эта кнопка неактуальна на текущем экране\n\nОтправьте /start, чтобы вернуться в главное меню.";
 
     private static final String USE_BUTTONS_BELOW_TEXT = "Используйте кнопки ниже";
 
@@ -286,7 +286,7 @@ class ContextualButtonMatrixTest {
 
         var confirmChat = chat(AWAITING_EXERCISE_TOPIC_CONFIRM);
         var confirmResult = stateMachine.applyAction(confirmChat, Action.callback("topicconfirm:whatever", 1));
-        assertThat(textOf(confirmResult)).isEqualTo(Messages.TOPIC_SELECTION);
+        assertThat(textOf(confirmResult)).isEqualTo(Messages.TOPIC_TREE_ROOT);
         assertThat(confirmResult).isNotEqualTo(new ActionResult.TextResponse(BUTTON_NOT_ACTIVE_TEXT));
         assertThat(confirmChat.getState()).isEqualTo(AWAITING_EXERCISE_TOPIC);
 

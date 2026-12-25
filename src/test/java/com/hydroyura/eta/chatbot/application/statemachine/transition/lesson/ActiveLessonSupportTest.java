@@ -147,7 +147,7 @@ class ActiveLessonSupportTest {
                 WORD_TRANSLATIONS.getValue(), EXERCISE_TYPE.getValue(), SUPPORT_THREAD_ID.getValue(),
                 ADMIN_SELECTED_TEACHER_ID.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
-            assertThat(reply.text()).contains("Урок продолжен для Анна");
+            assertThat(reply.text()).contains("▶ Урок продолжен: Анна");
             assertThat(reply.keyboard()).containsExactly(List.of("🏁 Завершить урок"));
             assertThat(reply.cleanupMessageId()).isEqualTo(9);
         });
@@ -184,8 +184,8 @@ class ActiveLessonSupportTest {
         assertThat(chat.contextView()).doesNotContainKeys(WORD_VALUE.getValue(), EXERCISE_TYPE.getValue(),
                 SUPPORT_THREAD_ID.getValue());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("🏁 Урок завершён!", "📅 Дата: 14.12.2026",
-                    "⏱ Длительность: 30 мин.", "📝 Слова: apple", "👤 Ученик: Анна")
+            assertThat(inline.text()).contains("🏁 Урок завершён", "📅 Дата: 14.12.2026",
+                    "⏱ Длительность: 30 мин", "📝 Слова: apple", "🧑‍🎓 Ученик: Анна")
                     .doesNotContain("other");
             assertThat(inline.keyboard()).hasSize(4);
             assertThat(inline.cleanupMessageId()).isEqualTo(11);

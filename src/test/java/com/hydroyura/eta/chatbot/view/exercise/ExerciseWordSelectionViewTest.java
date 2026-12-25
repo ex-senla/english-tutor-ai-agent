@@ -32,11 +32,11 @@ class ExerciseWordSelectionViewTest {
 
         var wordButtons = wordButtons(result);
         assertThat(wordButtons).anySatisfy(button -> {
-            assertThat(button.text()).startsWith("✓ apple");
+            assertThat(button.text()).startsWith("✓ apple: яблоко");
             assertThat(button.callbackData()).isEqualTo(Callbacks.EXERCISE_WORD + ":" + selectedId.value());
         });
         assertThat(wordButtons).anySatisfy(button -> {
-            assertThat(button.text()).startsWith("· run");
+            assertThat(button.text()).startsWith("○ run: бежать");
             assertThat(button.callbackData()).isEqualTo(Callbacks.EXERCISE_WORD + ":" + unselectedId.value());
         });
     }
@@ -55,7 +55,7 @@ class ExerciseWordSelectionViewTest {
         assertThat(filterButtons).anySatisfy(button -> {
             assertThat(button.callbackData()).isEqualTo(
                     Callbacks.EXERCISE_WORD_FILTER + ":" + Callbacks.WORD_FILTER_IN_PROGRESS);
-            assertThat(button.text()).startsWith("● ");
+            assertThat(button.text()).startsWith("✓ 🔄 В процессе");
         });
     }
 
@@ -77,7 +77,7 @@ class ExerciseWordSelectionViewTest {
                 ExerciseWordSelectionView.FILTER_ALL);
 
         assertThat(wordButtons(result)).isEmpty();
-        assertThat(buttonTexts(result)).contains("✔️ Готово", "🔙 Назад");
+        assertThat(buttonTexts(result)).contains("✅ Готово", "🔙 Назад");
     }
 
     @Test

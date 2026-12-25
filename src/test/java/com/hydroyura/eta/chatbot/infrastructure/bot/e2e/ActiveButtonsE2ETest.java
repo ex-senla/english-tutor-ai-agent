@@ -39,11 +39,11 @@ class ActiveButtonsE2ETest extends BotE2eTestBase {
     private static final String REPLY_KEYBOARD_REMOVE_TEXT = "...";
 
     private static final String BUTTON_NOT_ACTIVE_TEXT =
-            "ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.";
+            "ℹ️ Эта кнопка неактуальна на текущем экране\n\nОтправьте /start, чтобы вернуться в главное меню.";
 
     private static final String USE_BUTTONS_BELOW_TEXT = "Используйте кнопки ниже";
 
-    private static final String UNEXPECTED_ERROR_TEXT = "⚠️ Произошла ошибка. Попробуйте ещё раз.";
+    private static final String UNEXPECTED_ERROR_TEXT = "⚠️ Произошла ошибка\n\nПопробуйте ещё раз.";
 
     private static final String WELCOME_TEXT = "Добро пожаловать! Для начала зарегистрируйтесь: /register";
 
@@ -89,7 +89,7 @@ class ActiveButtonsE2ETest extends BotE2eTestBase {
         assertThat(botTester.rows("lesson").get(0).get("status")).isEqualTo("ENDED");
 
         var summary = botTester.messages().stream()
-                .filter(message -> message.text() != null && message.text().contains("🏁 Урок завершён!"))
+                .filter(message -> message.text() != null && message.text().contains("🏁 Урок завершён"))
                 .findFirst().orElseThrow();
         assertThat(summary.keyboard()).isEqualTo(KeyboardKind.INLINE);
         var removal = botTester.messages().stream()
@@ -221,7 +221,7 @@ class ActiveButtonsE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
                 .contains(removals.get(0).messageId());
         assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(botTester.lastMessage().text()).contains("Главное меню", "▶️ Идёт урок: " + АННА);
+        assertThat(botTester.lastMessage().text()).contains("Главное меню", "▶ Идёт урок: " + АННА);
     }
 
     // ------------------------------------------------------------------ R13

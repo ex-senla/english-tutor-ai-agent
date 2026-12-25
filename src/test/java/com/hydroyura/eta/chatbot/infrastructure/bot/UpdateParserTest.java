@@ -35,6 +35,19 @@ class UpdateParserTest {
     }
 
     @Test
+    void shouldParseAdminPanelReplyButtonAsButton() {
+        assertThat(parser.parseUpdate(textUpdate(Buttons.ADMIN_PANEL)))
+                .contains(new Action.Button(Buttons.ADMIN_PANEL));
+    }
+
+    @Test
+    void shouldParsePreviousStyleLabelsAsInput() {
+        assertThat(parser.parseUpdate(textUpdate("◀ Back"))).contains(new Action.Input("◀ Back"));
+        assertThat(parser.parseUpdate(textUpdate("▶ Start Lesson")))
+                .contains(new Action.Input("▶ Start Lesson"));
+    }
+
+    @Test
     void shouldParseCommandAsCommand() {
         var update = commandUpdate("/register");
 

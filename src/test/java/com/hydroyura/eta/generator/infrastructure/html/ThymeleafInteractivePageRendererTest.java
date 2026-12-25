@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseItemViewModel;
+import com.hydroyura.eta.exercise.api.interactive.ExerciseResultPageModel;
 import com.hydroyura.eta.exercise.api.interactive.ExerciseSolvePageModel;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -98,6 +100,26 @@ class ThymeleafInteractivePageRendererTest {
                 List.of(new ExerciseItemViewModel(0, "apple", List.of("яблоко", "кот"))), 2, 30));
 
         assertThat(html).doesNotContain("Topic:").doesNotContain("badge\">Topic");
+    }
+
+    @Test
+    void resultPageShouldRenderCanonicalVerdictGlyphsFromModel() {
+        var html = renderer.renderResult(new ExerciseResultPageModel("token", List.of(true, false), 50, false,
+                true, 1, 2));
+
+        assertThat(html).contains(Glyphs.VERDICT_CORRECT + " Верно")
+                .contains(Glyphs.VERDICT_WRONG + " Неверно")
+                .doesNotContain(">Верно</li>");
+    }
+
+    @Test
+    void resultPageShouldNotHardcodeEmojiInTemplate() throws java.io.IOException {
+        var template = java.nio.file.Files.readString(java.nio.file.Path.of("src", "main", "resources", "generator",
+                "templates", "interactive-result.html"));
+
+        assertThat(template).doesNotContain(Glyphs.VERDICT_CORRECT, Glyphs.VERDICT_WRONG)
+                .contains("${verdictCorrect}")
+                .contains("${verdictWrong}");
     }
 
     private static ExerciseSolvePageModel model(ExerciseType type, ExerciseItemViewModel item) {

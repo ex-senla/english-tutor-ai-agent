@@ -46,7 +46,8 @@ class ActiveMenuSupportTest {
         var result = support.render(chat);
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> assertThat(
-                menu.text()).isEqualTo("Главное меню").doesNotContain("Admin", "StaleName", "от имени",
+                menu.text()).isEqualTo(com.hydroyura.eta.chatbot.view.menu.MenuView.MENU_TITLE).doesNotContain("Admin",
+                        "StaleName", "от имени",
                         "Работа от имени"));
     }
 
@@ -60,7 +61,7 @@ class ActiveMenuSupportTest {
         var result = support.render(chat, 15);
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> {
-            assertThat(menu.text()).isEqualTo("Главное меню");
+            assertThat(menu.text()).isEqualTo(com.hydroyura.eta.chatbot.view.menu.MenuView.MENU_TITLE);
             assertThat(menu.cleanupMessageId()).isEqualTo(15);
             assertThat(menu.keyboard()).hasSize(2);
             assertThat(menu.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
@@ -83,7 +84,8 @@ class ActiveMenuSupportTest {
         var result = support.render(chat, 21);
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("Главное меню").contains("▶️ Идёт урок: Анна")
+            assertThat(inline.text()).contains(com.hydroyura.eta.chatbot.view.menu.MenuView.MENU_TITLE).contains(
+                    "▶ Идёт урок: Анна")
                     .doesNotContain("Работа от имени");
             assertThat(inline.cleanupMessageId()).isEqualTo(21);
             assertThat(inline.keyboard()).hasSize(3);
@@ -103,11 +105,12 @@ class ActiveMenuSupportTest {
 
         var chat = Chat.ofDefaults(new ChatId(1L));
 
-        var result = support.renderWithMessage(chat, "✅ Ученик 'Анна' добавлен!");
+        var result = support.renderWithMessage(chat, "✅ Ученик 'Анна' добавлен");
 
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("Главное меню").contains("✅ Ученик 'Анна' добавлен!")
-                    .contains("▶️ Идёт урок: Анна").doesNotContain("Работа от имени", "от имени");
+            assertThat(inline.text()).contains(com.hydroyura.eta.chatbot.view.menu.MenuView.MENU_TITLE).contains(
+                    "✅ Ученик 'Анна' добавлен")
+                    .contains("▶ Идёт урок: Анна").doesNotContain("Работа от имени", "от имени");
         });
     }
 }

@@ -53,7 +53,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         var resumed = botTester.lastMessage();
         assertThat(resumed.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(resumed.replyButtons()).contains(Buttons.FINISH_LESSON);
-        assertThat(resumed.text()).contains("Урок продолжен для Анна");
+        assertThat(resumed.text()).contains("▶ Урок продолжен: Анна");
         assertThat(botTester.chatContextDecoded().get("activeLessonId")).isEqualTo(firstLessonId);
         assertThat(botTester.count("lesson")).isEqualTo(1);
 
@@ -63,7 +63,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         assertThat(lessonStatus(firstLessonId)).isEqualTo("ENDED");
         var summary = lastScreen();
-        assertThat(summary.text()).contains("🏁 Урок завершён!");
+        assertThat(summary.text()).contains("🏁 Урок завершён");
         assertThat(labels(summary)).containsExactly(Buttons.START_LESSON, Buttons.DETAILS, Buttons.EXERCISE,
                 Buttons.BACK);
         assertThat(botTester.count("lesson")).isEqualTo(1);
@@ -72,7 +72,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         botTester.callback(START_LESSON_CALLBACK);
 
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
-        assertThat(botTester.lastMessage().text()).contains("Урок начат для Анна");
+        assertThat(botTester.lastMessage().text()).contains("▶ Урок начат: Анна");
         assertThat(botTester.count("lesson")).isEqualTo(2);
         assertThat(activeLessonCount()).isEqualTo(1);
         assertThat(lessonStatus(firstLessonId)).isEqualTo("ENDED");
@@ -95,7 +95,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         botTester.reset();
         botTester.callback(START_LESSON_CALLBACK);
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
-        assertThat(botTester.lastMessage().text()).contains("Урок продолжен для Анна");
+        assertThat(botTester.lastMessage().text()).contains("▶ Урок продолжен: Анна");
         assertThat(botTester.count("lesson")).isEqualTo(1);
 
         botTester.reset();
@@ -111,7 +111,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         botTester.callback(START_LESSON_CALLBACK);
 
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
-        assertThat(botTester.lastMessage().text()).contains("Урок начат для Борис");
+        assertThat(botTester.lastMessage().text()).contains("▶ Урок начат: Борис");
         assertThat(botTester.count("lesson")).isEqualTo(2);
         assertThat(lessonStatus(annaLessonId)).isEqualTo("ACTIVE");
     }
@@ -251,7 +251,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         botTester.callback(START_LESSON_CALLBACK);
 
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
-        assertThat(botTester.lastMessage().text()).contains("Урок начат для Анна");
+        assertThat(botTester.lastMessage().text()).contains("▶ Урок начат: Анна");
         assertThat(botTester.count("lesson")).isEqualTo(3);
         assertThat(lessonStatus(borisLessonId)).isEqualTo("ACTIVE");
         assertThat(activeLessonCount()).isEqualTo(2);
@@ -283,7 +283,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatContextDecoded().get("activeLessonId")).isEqualTo(lessonId);
         var resumed = botTester.lastMessage();
         assertThat(resumed.keyboard()).isEqualTo(KeyboardKind.REPLY);
-        assertThat(resumed.text()).contains("Урок продолжен для Анна");
+        assertThat(resumed.text()).contains("▶ Урок продолжен: Анна");
         assertThat(botTester.messages()).noneMatch(message -> message.text().contains("Урок уже идёт")
                 || Messages.UNEXPECTED_ERROR.equals(message.text()));
     }
@@ -308,7 +308,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
         botTester.callback(staleMessageId, START_LESSON_CALLBACK);
 
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
-        assertThat(botTester.lastMessage().text()).contains("Урок начат для Анна");
+        assertThat(botTester.lastMessage().text()).contains("▶ Урок начат: Анна");
         assertThat(botTester.count("lesson")).isEqualTo(2);
         assertThat(lessonStatus(firstLessonId)).isEqualTo("ENDED");
         assertThat(activeLessonCount()).isEqualTo(1);
@@ -332,7 +332,7 @@ class DynamicLessonButtonE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         var menu = lastScreen();
-        assertThat(menu.text()).isEqualTo("Ученик: ?");
+        assertThat(menu.text()).isEqualTo("🧑‍🎓 Ученик: ?");
         assertThat(firstButton(menu).label()).isEqualTo(Buttons.START_LESSON);
         assertThat(botTester.messages())
                 .noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));

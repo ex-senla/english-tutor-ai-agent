@@ -34,8 +34,8 @@ class StudentReviewViewTest {
 
         assertThat(result.messageId()).isEqualTo(5);
         assertThat(result.text())
-                .contains("travel — путешествие (🏃 Verb, 🔄), повтор: 09.03.2026")
-                .contains("apple — яблоко (📛 Noun, 🆕), повтор: 10.03.2026")
+                .contains("travel: путешествие (🏃 Глагол, 🔄 В процессе), повтор: 09.03.2026")
+                .contains("apple: яблоко (📛 Существительное, 🆕 Новое), повтор: 10.03.2026")
                 .doesNotContain("Страница");
         assertThat(result.keyboard()).containsExactly(
                 List.of(new ActionResult.InlineButton(Buttons.REVIEW_START, "review:now")),

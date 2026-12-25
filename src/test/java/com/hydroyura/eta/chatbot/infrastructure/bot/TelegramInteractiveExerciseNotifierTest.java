@@ -17,20 +17,20 @@ class TelegramInteractiveExerciseNotifierTest {
     void shouldDelegateStartedNotification() {
         notifier.notifyStarted(1L, "Anna");
 
-        verify(botNotifier).notify(1L, "✍️ Ученик Anna начал решать упражнение.");
+        verify(botNotifier).notify(1L, "✍️ Ученик Anna начал решать упражнение");
     }
 
     @Test
     void shouldDelegateCompletedPassedNotification() {
         notifier.notifyCompleted(1L, "Anna", 80, true);
 
-        verify(botNotifier).notify(1L, "🏁 Ученик Anna завершил упражнение: 80% — зачтено.");
+        verify(botNotifier).notify(1L, "🏁 Ученик Anna завершил упражнение: 80% — зачтено");
     }
 
     @Test
     void shouldDelegateCompletedFailedNotification() {
         notifier.notifyCompleted(1L, "Anna", 40, false);
 
-        verify(botNotifier).notify(1L, "🏁 Ученик Anna завершил упражнение: 40% — не зачтено.");
+        verify(botNotifier).notify(1L, "🏁 Ученик Anna завершил упражнение: 40% — не зачтено");
     }
 }

@@ -81,7 +81,7 @@ class BackCbStudentDetailsTransitionTest {
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class,
-                edit -> assertThat(edit.text()).isEqualTo("Ученик: ?"));
+                edit -> assertThat(edit.text()).isEqualTo("🧑‍🎓 Ученик: ?"));
         assertThat(StudentOptionsTestFixture.lessonButtonLabel(result)).isEqualTo(Buttons.START_LESSON);
     }
 

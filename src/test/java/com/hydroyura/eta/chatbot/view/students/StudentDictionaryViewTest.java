@@ -44,7 +44,7 @@ class StudentDictionaryViewTest {
         var result = StudentDictionaryView.dictionary(1, List.of(word), 0, 1);
 
         var text = ((ActionResult.EditMessageText) result).text();
-        assertThat(text).contains("house — дом, здание (📛 Noun, 🆕)");
+        assertThat(text).contains("house: дом, здание (📛 Существительное, 🆕 Новое)");
     }
 
     @Test
@@ -68,10 +68,10 @@ class StudentDictionaryViewTest {
                 PartOfSpeech.NOUN, WordStatus.NEW);
 
         var firstPage = StudentDictionaryView.dictionary(1, List.of(word), 0, 3);
-        assertThat(buttonTexts(firstPage)).contains("▶").doesNotContain("◀");
+        assertThat(buttonTexts(firstPage)).contains("➡️").doesNotContain("⬅️");
 
         var lastPage = StudentDictionaryView.dictionary(1, List.of(word), 2, 3);
-        assertThat(buttonTexts(lastPage)).contains("◀").doesNotContain("▶");
+        assertThat(buttonTexts(lastPage)).contains("⬅️").doesNotContain("➡️");
     }
 
     @Test
@@ -123,9 +123,9 @@ class StudentDictionaryViewTest {
         var first = (ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, List.of(word), 0, 3);
         var last = (ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, List.of(word), 2, 3);
 
-        assertThat(first.text().lines().findFirst()).contains("Страница 1/3");
-        assertThat(first.text()).isEqualTo("Страница 1/3\napple — яблоко (📛 Noun, 🆕)");
-        assertThat(last.text().lines().findFirst()).contains("Страница 3/3");
+        assertThat(first.text().lines().toList()).contains("Страница 1/3");
+        assertThat(first.text()).isEqualTo("📚 Словарь:\nСтраница 1/3\napple: яблоко (📛 Существительное, 🆕 Новое)");
+        assertThat(last.text()).contains("Страница 3/3");
     }
 
     @Test
@@ -135,7 +135,7 @@ class StudentDictionaryViewTest {
 
         var text = ((ActionResult.EditMessageText) StudentDictionaryView.dictionary(1, List.of(word), 0, 1)).text();
 
-        assertThat(text).doesNotContain("Страница").doesNotStartWith("\n").startsWith("apple");
+        assertThat(text).doesNotContain("Страница").doesNotStartWith("\n").startsWith("📚 Словарь:\napple");
     }
 
     @Test

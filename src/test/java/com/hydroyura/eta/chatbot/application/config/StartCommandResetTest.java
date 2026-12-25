@@ -75,7 +75,7 @@ class StartCommandResetTest {
 
         assertThat(chat.getState()).isEqualTo(ChatState.ACTIVE);
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
-            assertThat(inline.text()).contains("Главное меню").contains("▶️ Идёт урок: Анна");
+            assertThat(inline.text()).contains("Главное меню").contains("▶ Идёт урок: Анна");
             assertThat(inline.keyboard()).hasSize(3);
             assertThat(inline.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
                     .containsExactly("lesson:resume:" + lessonId.value(), "lesson:finish:" + lessonId.value());

@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ChatbotExerciseGenerationPropertiesTest {
 
     private static final String DEFAULT_ERROR_MESSAGE =
-            "⚠️ Не удалось сгенерировать упражнение. Попробуйте, пожалуйста, ещё раз немного позже.";
+            "⚠️ Не удалось сгенерировать упражнение\n\nПопробуйте, пожалуйста, ещё раз немного позже.";
 
     @Test
     void shouldHaveDefaultErrorMessage() {

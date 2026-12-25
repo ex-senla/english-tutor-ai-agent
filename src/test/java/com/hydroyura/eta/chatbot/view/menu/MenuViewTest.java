@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.view.menu;
 
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.action.CallbackData;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.chatbot.view.account.AccountView;
 import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MenuViewTest {
 
-    private static final String TITLE = "Главное меню";
+    private static final String TITLE = MenuView.MENU_TITLE;
 
     private static final List<ActionResult.InlineButton> QUICK_ROW_1 = List.of(
             new ActionResult.InlineButton("👥 Мои студенты", "mainmenu:list"),
@@ -135,7 +136,7 @@ class MenuViewTest {
                 List.of(new ActiveLessonEntry("lesson-1", "Анна"), new ActiveLessonEntry("lesson-2", "Борис")));
 
         var menu = inlineMenu(result);
-        assertThat(menu.text()).contains("▶️ Идёт урок: Анна", "▶️ Идёт урок: Борис");
+        assertThat(menu.text()).contains("▶ Идёт урок: Анна", "▶ Идёт урок: Борис");
         assertThat(menu.text().indexOf("Анна")).isLessThan(menu.text().indexOf("Борис"));
         assertThat(menu.keyboard()).hasSize(4);
         assertThat(menu.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
@@ -165,22 +166,22 @@ class MenuViewTest {
 
     @Test
     void shouldRenderMessageAndQuickButtonsWithoutActiveLessons() {
-        var result = MenuView.activeMenuWithMessage("✅ Ученик 'Аня' добавлен!");
+        var result = MenuView.activeMenuWithMessage("✅ Ученик 'Аня' добавлен");
 
         var menu = inlineMenu(result);
-        assertThat(menu.text()).isEqualTo("✅ Ученик 'Аня' добавлен!\n\n" + TITLE);
+        assertThat(menu.text()).isEqualTo("✅ Ученик 'Аня' добавлен\n\n" + TITLE);
         assertThat(menu.cleanupMessageId()).isNull();
         assertThat(menu.keyboard()).containsExactly(QUICK_ROW_1, QUICK_ROW_2);
     }
 
     @Test
     void shouldRenderMessageAndQuickButtonsWithActiveLesson() {
-        var result = MenuView.activeMenuWithMessage("✅ Ученик 'Аня' добавлен!", null,
+        var result = MenuView.activeMenuWithMessage("✅ Ученик 'Аня' добавлен", null,
                 List.of(new ActiveLessonEntry("lesson-1", "Анна")));
 
         var menu = inlineMenu(result);
-        assertThat(menu.text()).startsWith("✅ Ученик 'Аня' добавлен!").contains(TITLE)
-                .contains("▶️ Идёт урок: Анна");
+        assertThat(menu.text()).startsWith("✅ Ученик 'Аня' добавлен").contains(TITLE)
+                .contains("▶ Идёт урок: Анна");
         assertThat(menu.cleanupMessageId()).isNull();
         assertThat(menu.keyboard()).hasSize(3);
         assertThat(menu.keyboard().get(1)).isEqualTo(QUICK_ROW_1);
@@ -208,8 +209,8 @@ class MenuViewTest {
                 MenuView.activeMenu(7),
                 MenuView.activeMenu(null, 7),
                 MenuView.activeMenu(null, 7, List.of(new ActiveLessonEntry("lesson-1", "Анна"))),
-                MenuView.activeMenuWithMessage("✅ Ученик 'Анна' добавлен!"),
-                MenuView.activeMenuWithMessage("✅ Ученик 'Анна' добавлен!", null));
+                MenuView.activeMenuWithMessage("✅ Ученик 'Анна' добавлен"),
+                MenuView.activeMenuWithMessage("✅ Ученик 'Анна' добавлен", null));
 
         for (var result : variants) {
             assertThat(textOf(result)).doesNotContain("Работа от имени", "от имени", "👤");
@@ -231,7 +232,8 @@ class MenuViewTest {
             assertThat(callbacksOf(screen)).noneMatch(data -> data.startsWith("mainmenu"));
         }
         var prompt = inlineMenu(StudentView.searchPrompt());
-        assertThat(prompt.keyboard()).containsExactly(List.of(new ActionResult.InlineButton("◀ Back", "back:main")));
+        assertThat(prompt.keyboard()).containsExactly(List.of(new ActionResult.InlineButton(Buttons.BACK,
+                "back:main")));
     }
 
     @Test
@@ -251,12 +253,12 @@ class MenuViewTest {
 
     @Test
     void shouldRenderActiveMenuWithMessageAndBlock() {
-        var result = MenuView.activeMenuWithMessage("✅ Ученик 'Анна' добавлен!", null,
+        var result = MenuView.activeMenuWithMessage("✅ Ученик 'Анна' добавлен", null,
                 List.of(new ActiveLessonEntry("lesson-1", "Анна")));
 
         var menu = inlineMenu(result);
-        assertThat(menu.text()).startsWith("✅ Ученик 'Анна' добавлен!").contains(TITLE)
-                .contains("▶️ Идёт урок: Анна");
+        assertThat(menu.text()).startsWith("✅ Ученик 'Анна' добавлен").contains(TITLE)
+                .contains("▶ Идёт урок: Анна");
         assertQuickRowsAtEnd(menu);
     }
 

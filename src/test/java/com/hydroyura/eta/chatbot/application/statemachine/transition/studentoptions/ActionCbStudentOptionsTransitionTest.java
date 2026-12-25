@@ -101,7 +101,7 @@ class ActionCbStudentOptionsTransitionTest {
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Anna");
         assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
-            assertThat(reply.text()).contains("Урок продолжен для Anna");
+            assertThat(reply.text()).contains("▶ Урок продолжен: Anna");
             assertThat(reply.keyboard()).containsExactly(List.of("🏁 Завершить урок"));
             assertThat(reply.cleanupMessageId()).isEqualTo(13);
         });
@@ -187,7 +187,7 @@ class ActionCbStudentOptionsTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.IN_LESSON);
         assertThat(chat.get(ACTIVE_LESSON_ID, String.class)).isEqualTo(lessonId.value().toString());
         assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class, reply -> {
-            assertThat(reply.text()).contains("Урок начат для Anna");
+            assertThat(reply.text()).contains("▶ Урок начат: Anna");
             assertThat(reply.cleanupMessageId()).isEqualTo(4);
         });
     }
@@ -216,12 +216,12 @@ class ActionCbStudentOptionsTransitionTest {
             assertThat(label).isEqualTo(Buttons.CONTINUE_LESSON);
             verify(startLesson, never()).execute(any());
             assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class,
-                    reply -> assertThat(reply.text()).contains("Урок продолжен для Anna"));
+                    reply -> assertThat(reply.text()).contains("▶ Урок продолжен: Anna"));
         } else {
             assertThat(label).isEqualTo(Buttons.START_LESSON);
             verify(startLesson).execute(new StartLessonCommand(studentId, "Урок Anna"));
             assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithReplyKeyboard.class,
-                    reply -> assertThat(reply.text()).contains("Урок начат для Anna"));
+                    reply -> assertThat(reply.text()).contains("▶ Урок начат: Anna"));
         }
     }
 

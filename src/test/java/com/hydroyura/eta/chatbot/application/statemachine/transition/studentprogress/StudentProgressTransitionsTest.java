@@ -241,7 +241,7 @@ class StudentProgressTransitionsTest {
         assertThat(chat.get(PROGRESS_PAGE, Integer.class)).isEqualTo(1);
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
             assertThat(edit.messageId()).isEqualTo(42);
-            assertThat(edit.text()).contains("30 мин", "zebra — зебра (существительное)");
+            assertThat(edit.text()).contains("30 мин", "zebra: зебра (существительное)");
         });
     }
 
@@ -276,7 +276,7 @@ class StudentProgressTransitionsTest {
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Анна");
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
             assertThat(edit.messageId()).isEqualTo(42);
-            assertThat(edit.text()).contains("Ученик: Анна");
+            assertThat(edit.text()).contains("🧑‍🎓 Ученик: Анна");
             assertThat(edit.keyboard()).anySatisfy(row -> assertThat(row)
                     .anySatisfy(button -> assertThat(button.text()).isEqualTo(Buttons.PROGRESS)));
         });
@@ -320,7 +320,7 @@ class StudentProgressTransitionsTest {
         assertThat(result).isInstanceOf(ActionResult.SendDocument.class);
         var document = (ActionResult.SendDocument) result;
         assertThat(document.fileName()).startsWith("progress_").contains("7d").endsWith(".pdf");
-        assertThat(document.caption()).isEqualTo("Прогресс: Анна");
+        assertThat(document.caption()).isEqualTo("📈 Прогресс: Анна");
         assertThat(chat.getState()).isEqualTo(stateBefore);
         assertThat(chat.contextView()).isEqualTo(contextBefore);
 

@@ -90,15 +90,15 @@ class StudentDictionaryTransitionTest {
 
         var next = transition.transit(chat, Action.callback("wdpg" + ":" + "next", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(1);
-        assertThat(((ActionResult.EditMessageText) next).text()).startsWith("Страница 2/3\n");
+        assertThat(((ActionResult.EditMessageText) next).text()).startsWith("📚 Словарь:\nСтраница 2/3\n");
 
         var prev = transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
-        assertThat(((ActionResult.EditMessageText) prev).text()).startsWith("Страница 1/3\n");
+        assertThat(((ActionResult.EditMessageText) prev).text()).startsWith("📚 Словарь:\nСтраница 1/3\n");
 
         var prevAgain = transition.transit(chat, Action.callback("wdpg" + ":" + "prev", 1));
         assertThat(chat.get(DICTIONARY_PAGE, Integer.class)).isEqualTo(0);
-        assertThat(((ActionResult.EditMessageText) prevAgain).text()).startsWith("Страница 1/3\n");
+        assertThat(((ActionResult.EditMessageText) prevAgain).text()).startsWith("📚 Словарь:\nСтраница 1/3\n");
     }
 
     @Test
@@ -146,7 +146,7 @@ class StudentDictionaryTransitionTest {
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
             assertThat(edit.messageId()).isEqualTo(7);
-            assertThat(edit.text()).isEqualTo("Ученик: Anna");
+            assertThat(edit.text()).isEqualTo("🧑‍🎓 Ученик: Anna");
         });
         var labels = StudentOptionsTestFixture.keyboardOf(result).stream()
                 .flatMap(List::stream)
@@ -196,7 +196,7 @@ class StudentDictionaryTransitionTest {
 
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class,
-                edit -> assertThat(edit.text()).isEqualTo("Ученик: ?"));
+                edit -> assertThat(edit.text()).isEqualTo("🧑‍🎓 Ученик: ?"));
     }
 
     private StudentOptionsSupport optionsSupport(boolean activeLesson) {
@@ -226,7 +226,7 @@ class StudentDictionaryTransitionTest {
         var document = (ActionResult.SendDocument) result;
         assertThat(document.fileName()).startsWith("dictionary_");
         assertThat(document.content()).isNotEmpty();
-        assertThat(document.caption()).isEqualTo("Словарь: Anna");
+        assertThat(document.caption()).isEqualTo("📚 Словарь: Anna");
         assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_DICTIONARY);
         assertThat(chat.get(SELECTED_STUDENT_ID, String.class)).isEqualTo(studentId.value().toString());
         assertThat(chat.get(SELECTED_STUDENT_NAME, String.class)).isEqualTo("Anna");

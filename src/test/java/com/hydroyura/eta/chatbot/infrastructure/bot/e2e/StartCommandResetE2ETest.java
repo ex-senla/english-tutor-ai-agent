@@ -19,7 +19,7 @@ class StartCommandResetE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).hasSize(1);
         var last = botTester.lastMessage();
         assertThat(last.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(last.text()).contains("Главное меню").contains("▶️ Идёт урок: Иван");
+        assertThat(last.text()).contains("Главное меню").contains("▶ Идёт урок: Иван");
         assertThat(last.inlineButtons().stream().flatMap(java.util.List::stream).map(BotButton::label))
                 .contains("▶ Продолжить · Иван", "🏁 Завершить · Иван");
         var lessons = botTester.rows("lesson");

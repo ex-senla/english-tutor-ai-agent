@@ -106,7 +106,7 @@ class InputAwaitingExerciseTopicTransitionTest {
         assertThat(chat.get(TOPIC_PAGE, Integer.class)).isZero();
         assertThat(result).isInstanceOf(ActionResult.TextWithInlineKeyboard.class);
         var screen = (ActionResult.TextWithInlineKeyboard) result;
-        assertThat(screen.text()).isEqualTo("Найдено:");
+        assertThat(screen.text()).isEqualTo("🔍 Найдено:");
         var buttons = allButtons(screen.keyboard());
         assertThat(buttons).contains(new ActionResult.InlineButton(NEW_BACK, "topicnav:present"));
         assertThat(buttons.stream().map(ActionResult.InlineButton::text))

@@ -89,7 +89,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         var resumed = botTester.lastMessage();
         assertThat(resumed.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(resumed.replyButtons()).contains(Buttons.FINISH_LESSON);
-        assertThat(resumed.text()).contains("Урок продолжен для Анна");
+        assertThat(resumed.text()).contains("▶ Урок продолжен: Анна");
         assertThat(botTester.chatContextDecoded().get("selectedStudentId"))
                 .isEqualTo(studentId(АННА));
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
@@ -158,7 +158,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: Анна");
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: Анна");
         assertThat(menu.inlineButtons().stream().flatMap(List::stream).map(BotButton::label))
                 .contains("▶ Продолжить · Анна", "🏁 Завершить · Анна");
         assertThat(lessonStatus(lessonId)).isEqualTo("ACTIVE");
@@ -198,8 +198,8 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         assertThat(lessonStatus(lessonId)).isEqualTo("ENDED");
-        assertThat(botTester.lastMessage().text()).contains("🏁 Урок завершён!", "📝 Слова: apple",
-                "👤 Ученик: Анна");
+        assertThat(botTester.lastMessage().text()).contains("🏁 Урок завершён", "📝 Слова: apple",
+                "🧑‍🎓 Ученик: Анна");
     }
 
     @Test
@@ -219,7 +219,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
                 .contains(accountMessageId);
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: Анна");
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: Анна");
         assertThat(menu.inlineButtons().stream().flatMap(List::stream).map(BotButton::label))
                 .contains("▶ Продолжить · Анна", "🏁 Завершить · Анна");
     }
@@ -246,7 +246,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         var last = botTester.lastMessage();
         assertThat(last.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(last.replyButtons()).contains(Buttons.FINISH_LESSON);
-        assertThat(last.text()).contains("Урок продолжен для Анна");
+        assertThat(last.text()).contains("▶ Урок продолжен: Анна");
         assertThat(botTester.messages()).noneMatch(message -> message.text().contains("Урок уже идёт"));
     }
 
@@ -340,7 +340,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("▶️ Идёт урок: Анна", "▶️ Идёт урок: Борис");
+        assertThat(menu.text()).contains("▶ Идёт урок: Анна", "▶ Идёт урок: Борис");
         var menuButtons = menu.inlineButtons().stream().flatMap(List::stream).toList();
         assertThat(menuButtons).extracting(BotButton::label)
                 .containsExactly("▶ Продолжить · Анна", "🏁 Завершить · Анна",
@@ -366,7 +366,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         assertThat(lessonStatus(annaLessonId)).isEqualTo("ENDED");
         assertThat(lessonStatus(borisLessonId)).isEqualTo("ACTIVE");
-        assertThat(botTester.lastMessage().text()).contains("🏁 Урок завершён!", "👤 Ученик: Анна");
+        assertThat(botTester.lastMessage().text()).contains("🏁 Урок завершён", "🧑‍🎓 Ученик: Анна");
         assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId(АННА));
     }
 
@@ -438,7 +438,7 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         assertThat(lesson.get("ended_at")).isNull();
         var menu = botTester.lastMessage();
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(menu.text()).contains("Главное меню", "▶️ Идёт урок: Анна");
+        assertThat(menu.text()).contains("Главное меню", "▶ Идёт урок: Анна");
         assertThat(menu.inlineButtons().stream().flatMap(List::stream).map(BotButton::label))
                 .contains("▶ Продолжить · Анна", "🏁 Завершить · Анна");
     }
@@ -475,10 +475,10 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         assertThat(endedAt(lessonId)).isNotNull();
         var summary = botTester.lastMessage();
         assertThat(summary.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(summary.text()).contains("🏁 Урок завершён!", "📅 Дата:", "⏱ Длительность:",
-                "📝 Слова: apple", "👤 Ученик: Анна");
+        assertThat(summary.text()).contains("🏁 Урок завершён", "📅 Дата:", "⏱ Длительность:",
+                "📝 Слова: apple", "🧑‍🎓 Ученик: Анна");
         assertThat(summary.inlineButtons().stream().flatMap(List::stream).map(BotButton::label))
-                .containsExactly("▶ Start Lesson", "📋 Details", "🎯 Exercise", "◀ Back");
+                .containsExactly(Buttons.START_LESSON, Buttons.DETAILS, Buttons.EXERCISE, Buttons.BACK);
         assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId(АННА));
     }
 
