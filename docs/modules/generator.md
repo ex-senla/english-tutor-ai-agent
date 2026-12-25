@@ -52,7 +52,12 @@ whole-word-совпадения значения слова в `item.sentence()`
 Данные типа упражнения (метка для бейджа, инструкция ученику, признак строки для письма — по
 `ExerciseType.answerFormat()`) кладутся в модель шаблонов ключами `typeLabel`, `studentDirections`, `writeIn`:
 шаблоны `exercise.html` и `answers.html` не сравнивают имена типов, а новый тип с существующим форматом
-ответа не требует правок шаблонов (`docs/exercise-types.md`).
+ответа не требует правок шаблонов (`docs/exercise-types.md`). Для типа без грамматической темы
+(`MATCHING`, `NoTopic`) `displayTopic` даёт пустую строку: бейдж темы в шаблонах скрывается
+(`th:if="${topic != null and !topic.isEmpty()}"`), сегмент темы в имени файла отсутствует, имя остаётся
+детерминированным (вид документа, уровень, имя ученика, метка времени). Блок «Used vocabulary» содержит
+слова словаря, вошедшие в пункты (для `MATCHING` — слова, вошедшие в пары; исключённые из пар слова
+остаются в `exercise_word_info`, но в блок не выводятся).
 Строит `ExercisePdfBundle`. Имя файла собирается детерминированно по шаблону
 `<kind>[_<topic>][_<cefr>][_<student>]_<utc-timestamp>.pdf` через `PdfFileNames` (санитизация
 не-буквенно-цифровых символов, UTC-timestamp по инъектированному `Clock`).
@@ -104,7 +109,10 @@ OpenHTMLtoPDF (`PdfRendererBuilder`) рендерят HTML в PDF; встраи�
 рендерит HTML-страницы решения (`interactive-page`), результата (`interactive-result`) и
 служебные страницы «ссылка недействительна» (`link-invalid`) и «время истекло»
 (`time-expired`). Бейдж и инструкция берутся из `ExerciseType` (`ExerciseSolvePageModel.exerciseType`); тип
-поля ввода — по `AnswerFormat`: `WRITE_IN` — текстовое поле на месте `___`, `SELECT_OPTION` — radio-кнопки.
+поля ввода — по `AnswerFormat`: `WRITE_IN` — текстовое поле на месте `___`, а если пропуска в тексте нет
+(пункт Sentence transformation) — поле `answer<i>` добавляется после текста пункта; `SELECT_OPTION` —
+radio-кнопки со всеми вариантами пункта (для `MATCHING` — пул переводов, верный ответ в разметке не
+раскрывается). Бейдж темы при пустой теме (`topic` пуст) не выводится.
 
 ## Ресурсы
 

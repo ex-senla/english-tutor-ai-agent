@@ -9,7 +9,10 @@
 ## 1. Десять проверок и коды нарушений
 
 Проверки выполняются в `exercise.application.validation.ExerciseValidator` (общий конвейер) плюс
-правила типа из `ExerciseTypeContract` (`GapFillContract`, `MultipleChoiceContract`). Нарушения
+правила типа из `ExerciseTypeContract` (`GapFillContract`, `MultipleChoiceContract`,
+`OpenClozeContract`, `SentenceTransformationContract`, `MatchingContract`). Валидатор спрашивает
+применимость проверок у контракта: `validatesSentenceShape()`, `validatesCefrLength()`,
+`levelBasisSentence(...)` (issue #103) — ветвлений по значениям `ExerciseType` нет. Нарушения
 собираются сразу (не fail-first); каждое нарушение — `Violation(code, itemIndex, message)`, результат —
 `ValidationReport`. Нормализация ответа — `AnswerNormalizer` (trim, lowercase, сжатие пробелов,
 `’ → '`, срез конечных `.?!`).
@@ -19,16 +22,27 @@
 | 1 | Корректность структуры | `INVALID_RESPONSE` (не разобран JSON), `EMPTY_ITEMS` (пустой `items`) | `ExerciseDraftService` + валидатор |
 | 2 | Обязательные поля | `MISSING_FIELD` (пустые sentence/answer; для MC — options) | валидатор + контракт |
 | 3 | Количество | `WRONG_COUNT` (число пунктов ≠ запрошенному) | валидатор |
-| 4 | Соответствие типу | `TYPE_MISMATCH`, `BLANK_COUNT`, `HINT_MISSING`, `HINT_FORBIDDEN` | контракт типа |
-| 5 | Корректные ответы | `ANSWER_INVALID` (GF: >4 слов, `/`, ` or `, скобки), `ANSWER_NOT_IN_OPTIONS` (MC) | контракт типа |
-| 6 | Дубликаты | `DUPLICATE_SENTENCE`, `DUPLICATE_ANSWER` (служебные ответы по `FunctionWords` не считаются) | валидатор |
-| 7 | Пустые/короткие предложения | `SENTENCE_TOO_SHORT`, `SENTENCE_NO_PUNCTUATION`, `NON_ENGLISH` | валидатор |
-| 8 | Соответствие теме | `TOPIC_MISMATCH` (regex `answerMustNotMatch`) | валидатор + спецификация |
-| 9 | Соответствие CEFR | `LEVEL_TOO_COMPLEX` (длина предложения) | валидатор + свойства |
-| 10 | Однозначность ответа | `AMBIGUOUS_OPTIONS` (MC: эквивалентные варианты) | контракт типа |
+| 4 | Соответствие типу | `TYPE_MISMATCH`, `BLANK_COUNT`, `HINT_MISSING`, `HINT_FORBIDDEN` (GF/MC/Open Cloze/Sentence Transformation/Matching) | контракт типа |
+| 5 | Корректные ответы | `ANSWER_INVALID` (GF: >4 слов; Open Cloze: >3 слов; Sentence Transformation: <2 слов; `/`, ` or `, скобки, `___`), `ANSWER_NOT_IN_OPTIONS` (MC и Matching: ровно один раз в `options`) | контракт типа |
+| 6 | Дубликаты | `DUPLICATE_SENTENCE`, `DUPLICATE_ANSWER` (служебные ответы по `FunctionWords` не считаются; Matching — строгая уникальность слов и переводов) | валидатор + контракт Matching |
+| 7 | Пустые/короткие предложения | `SENTENCE_TOO_SHORT`, `SENTENCE_NO_PUNCTUATION`, `NON_ENGLISH` — только при `validatesSentenceShape()` (не для Matching) | валидатор (признак контракта) |
+| 8 | Соответствие теме | `TOPIC_MISMATCH` (regex `answerMustNotMatch`; не проверяется при `topicSpec == null`, в т. ч. для Matching/«своей темы»/повторения) | валидатор + спецификация |
+| 9 | Соответствие CEFR | `LEVEL_TOO_COMPLEX` (длина `contract.levelBasisSentence(sentence)`; только при `validatesCefrLength()`; не для Matching) | валидатор + свойства + признак контракта |
+| 10 | Однозначность ответа | `AMBIGUOUS_OPTIONS` (MC и Matching: эквивалентные варианты пула) | контракт типа |
 
 Правило `POSITION_SKEW` намеренно отсутствует: позиция правильного варианта MC не отбраковывается,
 а выравнивается кодом (раздел «Выравнивание позиций Multiple Choice» ниже).
+
+**Правила новых типов (issue #103).** Open Cloze: ровно один `___`, любые скобки запрещены
+(`HINT_FORBIDDEN`), варианты запрещены (`TYPE_MISMATCH`), один канонический ответ ≤ 3 слов без
+альтернатив (`ANSWER_INVALID`). Sentence Transformation: `___` и варианты запрещены
+(`TYPE_MISMATCH`), ответ — полное предложение ≥ 2 слов без альтернатив; длина по CEFR считается по
+тексту после первого `:` (`levelBasisSentence`), поэтому длинная формулировка задания не даёт
+`LEVEL_TOO_COMPLEX`. Matching: предложенческие проверки (форма и CEFR) отключены признаками контракта,
+проверяются непустые слово/перевод (`MISSING_FIELD`), число пар ≥ 4 (`WRONG_COUNT`), уникальность слов
+(`DUPLICATE_SENTENCE`) и переводов (`DUPLICATE_ANSWER`), наличие ответа в пуле ровно один раз
+(`ANSWER_NOT_IN_OPTIONS`) и неэквивалентность вариантов пула (`AMBIGUOUS_OPTIONS`); порог `< 4` в потоке
+дополнительно отсекается доменным `InsufficientMatchingPairsException` до валидатора.
 
 ## 2. Коды нарушений (enum ViolationCode)
 

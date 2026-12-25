@@ -45,7 +45,8 @@
 
 ```
 AWAITING_EXERCISE_TYPE
-  └─ exercise:<type> → AWAITING_EXERCISE_TOPIC (дерево каталога)
+  ├─ exercise:<fillintheblank|multiplechoice|opencloze|sentencetransformation> → AWAITING_EXERCISE_TOPIC (дерево каталога)
+  └─ exercise:matching → EXERCISE_TOPIC=NoTopic, EXERCISE_THEMATIC_TOPIC удаляется → AWAITING_EXERCISE_WORD_SELECTION (тема и тематика пропускаются, issue #103)
         ├─ topicnav:<slug> → дерево (спуск/назад)
         ├─ topicnav: (пустой payload) → корневой список тем («Назад» из корневого раздела)
         ├─ topic:<slug> (лист) → сохранить CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
@@ -87,12 +88,13 @@ AWAITING_EXERCISE_WORD_SELECTION
   ├─ exdone/excont → генерация упражнения (GenerateExercise) → EXERCISE_REVIEW
   │     └─ сохранённая тема стала недоступной (скрыта после обновления каталога) → «Эта тема больше недоступна…» → STUDENT_OPTIONS, квота `generate` не списана
   │     └─ платная тема при плане FREE (устаревшая кнопка/смена плана) → «💎 Эта тема доступна в платном тарифе…» → STUDENT_OPTIONS, квота `generate` не списана
+  │     └─ matching (usesLlm=false): квота `generate` не проверяется и не расходуется; «Готово» с 0 слов → предупреждение `WORD_SELECTION_EMPTY_WARNING` (кнопки «Продолжить»/«Вернуться к выбору»); 1–3 валидные пары или «Продолжить» после пустого выбора → `InsufficientMatchingPairsException` перехватывается до общего исключения генерации: сообщение `MATCHING_NOT_ENOUGH_PAIRS` (русский, с числами) + экран выбора слов, состояние и контекст сохраняются (сброса в `STUDENT_OPTIONS` нет)
   ├─ exselback/exback → возврат (к тематике / к опциям ученика)
   └─ /cancel → STUDENT_OPTIONS
 
 EXERCISE_REVIEW
   ├─ exreview:approve → публикация интерактивной ссылки + PDF (ученик + ответы учителя) → STUDENT_OPTIONS
-  ├─ exreview:remark → AWAITING_EXERCISE_REMARK
+  ├─ exreview:remark → AWAITING_EXERCISE_REMARK (кнопки «📝 Замечание» нет для детерминированного типа matching; подсказка ревью без упоминания замечания)
   ├─ exreview:good → оценка GOOD (upsert, идемпотентно) + подтверждение; состояние/контекст и меню ревью не меняются
   ├─ exreview:bad → оценка BAD (upsert, идемпотентно) + подтверждение; состояние/контекст и меню ревью не меняются
   ├─ exreview:<неизвестный> → USE_BUTTONS_BELOW; состояние/контекст не меняются
@@ -319,7 +321,7 @@ no-op: «Нет активного действия для отмены», со�
 | `poschange` | — | «🔁 Изменить часть речи» |
 | `pos` | `noun`/`verb`/`adjective`/`expression` | ручной выбор части речи |
 | `translation` | `index`/`own` | выбор/свой перевод |
-| `exercise` | `fillintheblank`/`multiplechoice` | выбор типа упражнения |
+| `exercise` | `fillintheblank`/`multiplechoice`/`opencloze`/`sentencetransformation`/`matching` | выбор типа упражнения (5 кнопок; callback-данные каждого типа ≤ 64 байт; `matching` ведёт сразу к выбору слов) |
 | `exreview` | `approve`/`remark`/`good`/`bad` | ревью упражнения: «✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо» |
 | `exword`/`exfilter`/`expg`/`exdone`/`excont`/`exback`/`exselback` | — | шаг выбора слов |
 | `dedup` | `update`/`skip` | дубль слова: «обновить переводы» / «пропустить» |
