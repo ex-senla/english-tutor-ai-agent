@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
@@ -360,6 +361,9 @@ public class GrammarTopicCatalog implements ExerciseTopics {
         }
         if (topic instanceof ReviewTopic) {
             return ReviewTopic.LABEL;
+        }
+        if (topic instanceof NoTopic) {
+            return "";
         }
         throw new IllegalArgumentException("Unsupported ExerciseTopic: " + topic.getClass());
     }

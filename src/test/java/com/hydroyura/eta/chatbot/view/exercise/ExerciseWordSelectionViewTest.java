@@ -189,6 +189,22 @@ class ExerciseWordSelectionViewTest {
                 });
     }
 
+    @Test
+    void shouldRenderSelectionWithNoticeAndSameKeyboard() {
+        var words = words(2);
+        var notice = "⚠️ Для Matching нужно минимум 4 пары.";
+
+        var withNotice = ExerciseWordSelectionView.selectionWithNotice(1, notice, words, 0, 1, Set.of(),
+                ExerciseWordSelectionView.FILTER_ALL);
+        var plain = ExerciseWordSelectionView.selection(1, words, 0, 1, Set.of(),
+                ExerciseWordSelectionView.FILTER_ALL);
+
+        var noticeEdit = (ActionResult.EditMessageText) withNotice;
+        var plainEdit = (ActionResult.EditMessageText) plain;
+        assertThat(noticeEdit.text()).isEqualTo(notice + "\n\n" + Messages.WORD_SELECTION_PROMPT);
+        assertThat(noticeEdit.keyboard()).isEqualTo(plainEdit.keyboard());
+    }
+
     private static List<WordProjection> words(int count) {
         return IntStream.range(0, count)
                 .mapToObj(i -> new WordProjection(WordInfoId.generate(), "word" + i, List.of("слово"),

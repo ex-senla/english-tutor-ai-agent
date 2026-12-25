@@ -6,6 +6,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackOverview;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackQuery;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.FeedbackAggregateView;
@@ -74,6 +75,7 @@ public class ExerciseFeedbackQueryUseCase implements ExerciseFeedbackQuery {
             case CatalogTopic catalog -> "c:" + catalog.slug();
             case CustomTopic custom -> "u:" + custom.name();
             case ReviewTopic ignored -> "r:review";
+            case NoTopic ignored -> "n:none";
         };
     }
 

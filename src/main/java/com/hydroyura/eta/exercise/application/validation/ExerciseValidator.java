@@ -62,8 +62,12 @@ public class ExerciseValidator {
         for (var i = 0; i < items.size(); i++) {
             var item = items.get(i);
             violations.addAll(checkRequiredFields(item, i));
-            violations.addAll(checkSentenceShape(item, i));
-            violations.addAll(checkLevel(item, i, level));
+            if (contract.validatesSentenceShape()) {
+                violations.addAll(checkSentenceShape(item, i));
+            }
+            if (contract.validatesCefrLength()) {
+                violations.addAll(checkLevel(item, i, level, contract.levelBasisSentence(item.sentence())));
+            }
             violations.addAll(contract.validateItem(item, i));
             if (topicSpec != null) {
                 violations.addAll(checkTopic(item, i, topicSpec));
@@ -107,9 +111,9 @@ public class ExerciseValidator {
         return violations;
     }
 
-    private List<Violation> checkLevel(CandidateItem item, int index, CefrLevel level) {
+    private List<Violation> checkLevel(CandidateItem item, int index, CefrLevel level, String levelBasisSentence) {
         var limit = properties.maxSentenceWords(level);
-        var count = contentWordCount(item.sentence());
+        var count = contentWordCount(levelBasisSentence);
         if (count <= limit) {
             return List.of();
         }

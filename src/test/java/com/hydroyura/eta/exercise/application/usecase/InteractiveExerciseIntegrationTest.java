@@ -12,6 +12,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.interactive.InteractiveExerciseAlreadyPublishedException;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExerciseCommand;
@@ -233,6 +234,89 @@ class InteractiveExerciseIntegrationTest extends PostgresIntegrationTestBase {
 
         assertThat(repetitions(travelId)).isZero();
         assertThat(nextReview(travelId)).isEqualTo(future);
+    }
+
+    @Test
+    void matchingFinalSubmitShouldIncrementOnlyWordsOfCorrectItems() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict-matching"));
+        var appleId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN));
+        var catId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "cat", List.of("кот"), PartOfSpeech.NOUN));
+        var dogId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "dog", List.of("собака"), PartOfSpeech.NOUN));
+        var bookId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "book", List.of("книга"), PartOfSpeech.NOUN));
+        var sunId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "sun", List.of("солнце"), PartOfSpeech.NOUN));
+
+        var pool = List.of("яблоко", "кот", "собака", "книга", "солнце");
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                Set.of(appleId, catId, dogId, bookId, sunId));
+        exercise.setContent("1. apple\n2. cat\n3. dog\n4. book\n5. sun");
+        exercise.setExpectedAnswers(pool);
+        exercise.setItems(List.of(
+                new ExerciseItem("apple", pool, "яблоко"),
+                new ExerciseItem("cat", pool, "кот"),
+                new ExerciseItem("dog", pool, "собака"),
+                new ExerciseItem("book", pool, "книга"),
+                new ExerciseItem("sun", pool, "солнце")));
+        exerciseRepository.save(exercise);
+
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, STUDENT));
+        var token = tokenOf(published.url());
+        openInteractiveExercise.open(token);
+
+        // генерация/публикация/открытие не меняют счётчики (контракт #97)
+        for (var id : List.of(appleId, catId, dogId, bookId, sunId)) {
+            assertThat(repetitions(id)).isZero();
+        }
+
+        // 3 из 5 верных = 60% (порог пройден) → финальный сабмит
+        submitInteractiveExercise.submit(token, Map.of(
+                "answer0", "яблоко", "answer1", "кот", "answer2", "собака",
+                "answer3", "солнце", "answer4", "яблоко"));
+
+        assertThat(repetitions(appleId)).isEqualTo(1);
+        assertThat(repetitions(catId)).isEqualTo(1);
+        assertThat(repetitions(dogId)).isEqualTo(1);
+        assertThat(repetitions(bookId)).isZero();
+        assertThat(repetitions(sunId)).isZero();
+    }
+
+    @Test
+    void matchingPartialSubmitShouldKeepPerItemVerdictAndProgress() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict-matching-partial"));
+        var appleId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "apple", List.of("яблоко"), PartOfSpeech.NOUN));
+        var catId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "cat", List.of("кот"), PartOfSpeech.NOUN));
+
+        var pool = List.of("яблоко", "кот");
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                Set.of(appleId, catId));
+        exercise.setContent("1. apple\n2. cat");
+        exercise.setExpectedAnswers(pool);
+        exercise.setItems(List.of(
+                new ExerciseItem("apple", pool, "яблоко"),
+                new ExerciseItem("cat", pool, "кот")));
+        exerciseRepository.save(exercise);
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, STUDENT));
+        var token = tokenOf(published.url());
+        openInteractiveExercise.open(token);
+
+        var first = submitInteractiveExercise.submit(token, Map.of(
+                "answer0", "яблоко", "answer1", "яблоко"));
+
+        assertThat(first.result().itemResults()).containsExactly(true, false);
+        assertThat(first.result().scorePercent()).isEqualTo(50);
+        assertThat(first.result().passed()).isFalse();
+        assertThat(first.result().canRetry()).isTrue();
+        // промежуточная попытка не начисляет повторения
+        assertThat(repetitions(appleId)).isZero();
+        assertThat(repetitions(catId)).isZero();
     }
 
     private LocalDate today() {

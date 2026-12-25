@@ -72,7 +72,7 @@ class TopicAccessIntegrationTest extends PostgresIntegrationTestBase {
             return ExerciseLlmFixtures.completionForTopic(ExerciseType.FILL_IN_THE_BLANK,
                     ExerciseLlmFixtures.DEFAULT_COUNT, slug);
         };
-        useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, catalog, persist,
+        useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, catalog), findWords, persist,
                 topicAccessPolicy);
         llmCalls.set(0);
     }

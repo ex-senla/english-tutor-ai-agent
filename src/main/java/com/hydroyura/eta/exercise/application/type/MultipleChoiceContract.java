@@ -7,6 +7,7 @@ import com.hydroyura.eta.exercise.application.validation.ViolationCode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
@@ -40,8 +41,8 @@ public class MultipleChoiceContract implements ExerciseTypeContract {
     }
 
     @Override
-    public String promptResource() {
-        return "/exercise/prompts/types/multiple-choice.txt";
+    public Optional<String> promptResource() {
+        return Optional.of("/exercise/prompts/types/multiple-choice.txt");
     }
 
     @Override

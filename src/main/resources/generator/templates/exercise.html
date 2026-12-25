@@ -123,7 +123,7 @@
         </div>
         <div class="meta">
             <span class="badge" th:text="${typeLabel}">Fill in the blank</span>
-            <span class="badge" th:text="|Topic: ${topic}|">Topic</span>
+            <span class="badge" th:if="${topic != null and !topic.isEmpty()}" th:text="|Topic: ${topic}|">Topic</span>
             <span class="badge" th:if="${thematicTopic != null}" th:text="|Context: ${thematicTopic}|">Context</span>
         </div>
         <table class="details">

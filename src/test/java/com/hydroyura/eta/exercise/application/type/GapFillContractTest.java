@@ -19,7 +19,7 @@ class GapFillContractTest {
     @Test
     void shouldDeclareItsTypeAndPromptResource() {
         assertThat(contract.type()).isEqualTo(ExerciseType.FILL_IN_THE_BLANK);
-        assertThat(contract.promptResource()).isEqualTo("/exercise/prompts/types/gap-fill.txt");
+        assertThat(contract.promptResource()).contains("/exercise/prompts/types/gap-fill.txt");
     }
 
     @Test

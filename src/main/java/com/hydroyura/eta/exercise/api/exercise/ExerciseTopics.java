@@ -32,7 +32,7 @@ public interface ExerciseTopics {
     /**
      * Строит отображаемое имя по типизированной теме: путь каталога (для не-листа — с пометкой
      * «раздел» и перечнем видимых подтем) для {@link CatalogTopic}, канонический текст для
-     * {@link CustomTopic}.
+     * {@link CustomTopic}, пустая строка для {@link NoTopic}.
      */
     String displayTopic(ExerciseTopic topic);
 }

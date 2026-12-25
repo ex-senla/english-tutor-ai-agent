@@ -38,6 +38,7 @@ class ExerciseTypeDataTest {
     @Test
     void enumValueNamesShouldStayStableBecauseTheyArePersisted() {
         assertThat(ExerciseType.values()).extracting(Enum::name)
-                .containsExactly("FILL_IN_THE_BLANK", "MULTIPLE_CHOICE");
+                .containsExactly("FILL_IN_THE_BLANK", "MULTIPLE_CHOICE", "MATCHING",
+                        "SENTENCE_TRANSFORMATION", "OPEN_CLOZE");
     }
 }

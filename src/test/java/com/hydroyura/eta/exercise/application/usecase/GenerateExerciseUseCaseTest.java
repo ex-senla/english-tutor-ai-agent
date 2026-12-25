@@ -15,11 +15,14 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.InsufficientMatchingPairsException;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.exercise.application.port.LlmCompletion;
 import com.hydroyura.eta.exercise.application.port.LlmRequest;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
@@ -73,7 +76,7 @@ class GenerateExerciseUseCaseTest {
 
         var llm = new RecordingLlmClient();
         var repository = new StubExerciseRepository();
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         var command = new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
@@ -93,7 +96,7 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var llm = new RecordingLlmClient();
         var repository = new StubExerciseRepository();
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
@@ -109,7 +112,7 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var llm = new RecordingLlmClient();
         var repository = new StubExerciseRepository();
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
@@ -128,7 +131,7 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var llm = new RecordingLlmClient();
         var repository = new StubExerciseRepository();
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
@@ -151,7 +154,7 @@ class GenerateExerciseUseCaseTest {
         var policy = new TopicAccessPolicy(id -> {
             throw new AssertionError("plan must not be read for review topic");
         }, CATALOG, AccessTier.PREMIUM);
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), policy);
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
@@ -170,7 +173,7 @@ class GenerateExerciseUseCaseTest {
         var findWords = new StubFindWords(Set.of());
         var llm = new RecordingLlmClient();
         var repository = new StubExerciseRepository();
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
@@ -191,7 +194,7 @@ class GenerateExerciseUseCaseTest {
 
         var llm = new RecordingLlmClient();
         var repository = new StubExerciseRepository();
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         var command = new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
@@ -210,7 +213,7 @@ class GenerateExerciseUseCaseTest {
         var llm = spy(new RecordingLlmClient());
         var repository = mock(ExerciseRepository.class);
 
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
         useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, dictId, "A2", Set.of()));
@@ -230,7 +233,7 @@ class GenerateExerciseUseCaseTest {
                 .doNothing()
                 .when(failingAttempt).execute(any());
 
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 failingAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
         useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
                 new CatalogTopic("present-simple"), null, dictId, "A2", Set.of()));
@@ -247,7 +250,7 @@ class GenerateExerciseUseCaseTest {
         when(llm.complete(any())).thenThrow(new ExerciseGenerationException("AI down"));
         var repository = mock(ExerciseRepository.class);
 
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
@@ -257,6 +260,82 @@ class GenerateExerciseUseCaseTest {
                 .hasMessage("AI down");
 
         verify(repository, never()).save(any());
+    }
+
+    // ------------------------------------------------------------------ matching (deterministic, issue #103)
+
+    private static Set<WordProjection> matchingProjections(int count) {
+        var words = new java.util.LinkedHashSet<WordProjection>();
+        for (var i = 1; i <= count; i++) {
+            words.add(new WordProjection(WordInfoId.generate(), "word" + i, List.of("перевод" + i),
+                    PartOfSpeech.NOUN, WordStatus.IN_PROGRESS));
+        }
+        return words;
+    }
+
+    @Test
+    void matchingShouldBeBuiltFromDictionaryWithoutCallingLlm() {
+        var projections = matchingProjections(5);
+        var selectedIds = projections.stream().map(WordProjection::id).collect(Collectors.toSet());
+        var registry = new SimpleMeterRegistry();
+        var llm = mock(ExerciseLlmClient.class);
+        var repository = new StubExerciseRepository();
+        var useCase = new GenerateExerciseUseCase(
+                ExerciseLlmFixtures.composer(ExerciseLlmFixtures.draftService(llm, registry), CATALOG),
+                new StubFindWords(projections), new PersistGeneratedExercise(repository),
+                ExerciseAccessFixtures.premiumAccess(CATALOG));
+
+        var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.MATCHING, NoTopic.INSTANCE, null, DictionaryId.generate(), "B1", selectedIds));
+
+        assertThat(dto.type()).isEqualTo(ExerciseType.MATCHING);
+        assertThat(dto.topic()).isEqualTo(NoTopic.INSTANCE);
+        assertThat(dto.items()).hasSize(5);
+        assertThat(dto.expectedAnswers()).containsExactlyInAnyOrder("перевод1", "перевод2", "перевод3",
+                "перевод4", "перевод5");
+        verifyNoInteractions(llm);
+        assertThat(repository.saved).isNotNull();
+        assertThat(repository.saved.getType()).isEqualTo(ExerciseType.MATCHING);
+        assertThat(repository.saved.getTopic()).isEqualTo(NoTopic.INSTANCE);
+        assertThat(repository.saved.getWordInfoIds()).containsExactlyInAnyOrderElementsOf(selectedIds);
+        assertThat(registry.find("eta.llm.call").meters()).isEmpty();
+        assertThat(registry.find("eta.llm.call.errors").meters()).isEmpty();
+    }
+
+    @Test
+    void matchingShouldUseOneItemPerPairRegardlessOfSentenceCount() {
+        var projections = matchingProjections(6);
+        var selectedIds = projections.stream().map(WordProjection::id).collect(Collectors.toSet());
+        var useCase = new GenerateExerciseUseCase(
+                ExerciseLlmFixtures.composer(mock(ExerciseLlmClient.class), CATALOG),
+                new StubFindWords(projections), new PersistGeneratedExercise(new StubExerciseRepository()),
+                ExerciseAccessFixtures.premiumAccess(CATALOG));
+
+        var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
+                ExerciseType.MATCHING, NoTopic.INSTANCE, null, DictionaryId.generate(), "B1", selectedIds));
+
+        assertThat(dto.items()).hasSize(6);
+    }
+
+    @Test
+    void matchingWithLessThanFourPairsShouldThrowAndNotPersist() {
+        var projections = matchingProjections(3);
+        var selectedIds = projections.stream().map(WordProjection::id).collect(Collectors.toSet());
+        var llm = mock(ExerciseLlmClient.class);
+        var repository = mock(ExerciseRepository.class);
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG),
+                new StubFindWords(projections), new PersistGeneratedExercise(repository),
+                ExerciseAccessFixtures.premiumAccess(CATALOG));
+
+        assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(
+                ExerciseAccessFixtures.TEACHER_ID, ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                DictionaryId.generate(), "B1", selectedIds)))
+                .isInstanceOf(InsufficientMatchingPairsException.class)
+                .isInstanceOfSatisfying(InsufficientMatchingPairsException.class, e -> {
+                    assertThat(e.availablePairs()).isEqualTo(3);
+                    assertThat(e.requiredPairs()).isEqualTo(4);
+                });
+        verifyNoInteractions(llm, repository);
     }
 
     private static final GrammarTopicCatalog VISIBILITY_CATALOG = new GrammarTopicCatalog(
@@ -280,7 +359,7 @@ class GenerateExerciseUseCaseTest {
         var llm = mock(ExerciseLlmClient.class);
         var findWords = mock(FindWords.class);
         var repository = mock(ExerciseRepository.class);
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, catalog,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, catalog), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(catalog));
 
         assertThatThrownBy(() -> useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,
@@ -305,12 +384,13 @@ class GenerateExerciseUseCaseTest {
 
     private static GenerateExerciseUseCase useCase(SubscriptionPlan plan, ExerciseLlmClient llm,
             FindWords findWords, ExerciseRepository repository) {
-        return new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, REAL_CATALOG,
+        return new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, REAL_CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.accessFor(plan, REAL_CATALOG));
     }
 
     static Stream<Arguments> freeSlugsAndTypes() {
         return Stream.of("present-simple", "past-simple").flatMap(slug -> Stream.of(ExerciseType.values())
+                .filter(ExerciseType::usesLlm)
                 .map(type -> Arguments.of(slug, type)));
     }
 
@@ -465,7 +545,7 @@ class GenerateExerciseUseCaseTest {
             order.add("llm");
             return ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, 5);
         };
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, REAL_CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, REAL_CATALOG), findWords,
                 new PersistGeneratedExercise(mock(ExerciseRepository.class)), access);
 
         useCase.execute(command("present-simple"));
@@ -477,8 +557,8 @@ class GenerateExerciseUseCaseTest {
     @Test
     void teacherNotFoundShouldPropagateAndNotBeTurnedIntoSuccess() {
         var llm = mock(ExerciseLlmClient.class);
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), mock(FindWords.class),
-                REAL_CATALOG,
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, REAL_CATALOG), mock(
+                FindWords.class),
                 new PersistGeneratedExercise(mock(ExerciseRepository.class)),
                 new TopicAccessPolicy(id -> {
                     throw new TeacherNotFoundException(id);

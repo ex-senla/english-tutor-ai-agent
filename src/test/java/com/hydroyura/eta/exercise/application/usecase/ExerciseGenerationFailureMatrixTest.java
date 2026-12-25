@@ -45,7 +45,7 @@ class ExerciseGenerationFailureMatrixTest {
 
     private GenerateExerciseUseCase useCaseWith(ExerciseLlmClient llm) {
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
-        return new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords, CATALOG,
+        return new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), findWords,
                 new PersistGeneratedExercise(repository), ExerciseAccessFixtures.premiumAccess(CATALOG));
     }
 

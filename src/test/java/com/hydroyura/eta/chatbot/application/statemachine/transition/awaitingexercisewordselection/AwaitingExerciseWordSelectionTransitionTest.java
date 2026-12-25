@@ -28,6 +28,8 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.InsufficientMatchingPairsException;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
@@ -576,8 +578,8 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 ExerciseLlmFixtures.DEFAULT_COUNT);
         when(llm.complete(any())).thenReturn(new LlmCompletion(invalid)).thenReturn(new LlmCompletion(valid));
 
-        var generateExercise = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), findWords,
-                TopicsHolder.CATALOG, new PersistGeneratedExercise(mock(ExerciseRepository.class)), topicAccess());
+        var generateExercise = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, TopicsHolder.CATALOG),
+                findWords, new PersistGeneratedExercise(mock(ExerciseRepository.class)), topicAccess());
 
         var appleId = WordInfoId.generate();
         when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
@@ -641,6 +643,145 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 inline -> assertThat(inline.text()).isEqualTo("Генерация не удалась"));
     }
 
+    // ------------------------------------------------------------------ matching (issue #103)
+
+    private Set<WordProjection> wordProjections(int count) {
+        var words = new java.util.LinkedHashSet<WordProjection>();
+        for (var i = 1; i <= count; i++) {
+            words.add(new WordProjection(WordInfoId.generate(), "word" + i, List.of("перевод" + i),
+                    PartOfSpeech.NOUN, WordStatus.IN_PROGRESS));
+        }
+        return words;
+    }
+
+    @Test
+    void shouldGenerateMatchingWithoutCheckingQuotaAndEnterReview() {
+        var generateExercise = mock(GenerateExercise.class);
+        var rateLimit = rejectingSupport();
+        var words = wordProjections(4);
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(words);
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(generateExercise.execute(any())).thenReturn(matchingExercise());
+        var selection = words.stream().map(word -> word.id().value().toString())
+                .collect(Collectors.toSet());
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
+                AccessTestFixtures.resolver());
+        var chat = chatWithSelection(selection);
+        chat.put(EXERCISE_TYPE, ExerciseType.MATCHING);
+        chat.put(EXERCISE_TOPIC, NoTopic.INSTANCE);
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(result).isInstanceOf(ActionResult.TextMessages.class);
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isNotNull();
+        verifyNoInteractions(rateLimit);
+        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        verify(generateExercise).execute(captor.capture());
+        assertThat(captor.getValue().type()).isEqualTo(ExerciseType.MATCHING);
+        assertThat(captor.getValue().topic()).isEqualTo(NoTopic.INSTANCE);
+        assertThat(captor.getValue().wordIds()).hasSize(4);
+    }
+
+    @Test
+    void shouldKeepSelectionAndShowNoticeWhenMatchingHasThreePairs() {
+        var generateExercise = mock(GenerateExercise.class);
+        var rateLimit = allowingSupport();
+        var words = wordProjections(4);
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(words);
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(generateExercise.execute(any())).thenThrow(new InsufficientMatchingPairsException(3, 4));
+        var selected = words.stream().limit(3).map(word -> word.id().value().toString())
+                .collect(Collectors.toSet());
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
+                AccessTestFixtures.resolver());
+        var chat = chatWithSelection(selected);
+        chat.put(EXERCISE_TYPE, ExerciseType.MATCHING);
+        chat.put(EXERCISE_TOPIC, NoTopic.INSTANCE);
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        var edit = (ActionResult.EditMessageText) result;
+        assertThat(edit.text()).contains(Messages.MATCHING_NOT_ENOUGH_PAIRS.formatted(3, 4))
+                .contains("Подходящих пар: 3 из 4");
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
+        assertThat(chat.getStringSet(WORD_SELECTION)).isEqualTo(selected);
+        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.MATCHING);
+        assertThat(chat.get(EXERCISE_TOPIC, com.hydroyura.eta.exercise.api.exercise.ExerciseTopic.class))
+                .isEqualTo(NoTopic.INSTANCE);
+        assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isNull();
+        verifyNoInteractions(rateLimit);
+        verify(generateExercise).execute(any());
+    }
+
+    @Test
+    void shouldKeepSelectionAndShowNoticeWhenMatchingContinuedWithoutWords() {
+        var generateExercise = mock(GenerateExercise.class);
+        var rateLimit = allowingSupport();
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(wordProjections(2));
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(generateExercise.execute(any())).thenThrow(new InsufficientMatchingPairsException(0, 4));
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
+                AccessTestFixtures.resolver());
+        var chat = chatWithSelection(Set.of());
+        chat.put(EXERCISE_TYPE, ExerciseType.MATCHING);
+        chat.put(EXERCISE_TOPIC, NoTopic.INSTANCE);
+
+        var result = transition.transit(chat, Action.callback("excont", 1));
+
+        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        assertThat(((ActionResult.EditMessageText) result).text()).contains("Подходящих пар: 0 из 4");
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
+        assertThat(chat.contextView()).containsKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
+                WORD_SELECTION.getValue());
+        assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isNull();
+        verifyNoInteractions(rateLimit);
+    }
+
+    @Test
+    void shouldShowExistingEmptyWarningForMatchingDoneWithNoSelection() {
+        var generateExercise = mock(GenerateExercise.class);
+        var rateLimit = mock(LlmRateLimitSupport.class);
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
+                AccessTestFixtures.resolver());
+        var chat = chatWithSelection(Set.of());
+        chat.put(EXERCISE_TYPE, ExerciseType.MATCHING);
+        chat.put(EXERCISE_TOPIC, NoTopic.INSTANCE);
+
+        var result = transition.transit(chat, Action.callback("exdone", 1));
+
+        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
+        assertThat(((ActionResult.EditMessageText) result).text())
+                .isEqualTo(Messages.WORD_SELECTION_EMPTY_WARNING);
+        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
+        verifyNoInteractions(rateLimit, generateExercise);
+    }
+
+    @Test
+    void shouldKeepLlmTypesQuotaAndContinueWithoutWordsBehaviour() {
+        var generateExercise = mock(GenerateExercise.class);
+        var rateLimit = allowingSupport();
+        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
+        when(generateExercise.execute(any())).thenReturn(exercise());
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
+                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
+                AccessTestFixtures.resolver());
+        var chat = chatWithSelection(Set.of());
+        chat.put(EXERCISE_TYPE, ExerciseType.OPEN_CLOZE);
+        chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
+
+        transition.transit(chat, Action.callback("excont", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        verify(rateLimit, times(1)).allowed(any(), any());
+        verify(generateExercise).execute(any());
+    }
+
     private static TopicAccess topicAccess() {
         return topicAccess(SubscriptionPlan.PREMIUM);
     }
@@ -682,5 +823,14 @@ class AwaitingExerciseWordSelectionTransitionTest {
         return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, new CustomTopic("Animals"), null,
                 "content", List.of("answer"), List.of(new ExerciseItem("I travel ___", List.of(), "travelled")),
                 ExerciseStatus.GENERATED);
+    }
+
+    private ExerciseDto matchingExercise() {
+        var pool = List.of("перевод1", "перевод2", "перевод3", "перевод4");
+        return new ExerciseDto(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null, "content",
+                List.of("перевод1", "перевод2", "перевод3", "перевод4"),
+                List.of(new ExerciseItem("word1", pool, "перевод1"), new ExerciseItem("word2", pool, "перевод2"),
+                        new ExerciseItem("word3", pool, "перевод3"),
+                        new ExerciseItem("word4", pool, "перевод4")), ExerciseStatus.GENERATED);
     }
 }

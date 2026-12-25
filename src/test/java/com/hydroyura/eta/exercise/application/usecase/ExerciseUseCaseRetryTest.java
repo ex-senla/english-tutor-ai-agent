@@ -78,8 +78,8 @@ class ExerciseUseCaseRetryTest {
         var failure = new OptimisticLockingFailureException("conflict");
         doThrow(failure).when(persistAttempt).execute(any());
 
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), new StubFindWords(),
-                CATALOG, persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), new StubFindWords(),
+                persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         assertThatThrownBy(() -> useCase.execute(command()))
                 .isSameAs(failure);
@@ -95,8 +95,8 @@ class ExerciseUseCaseRetryTest {
         var persistAttempt = mock(PersistGeneratedExercise.class);
         doThrow(new RuntimeException("boom")).when(persistAttempt).execute(any());
 
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), new StubFindWords(),
-                CATALOG, persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), new StubFindWords(),
+                persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         assertThatThrownBy(() -> useCase.execute(command()))
                 .isInstanceOf(RuntimeException.class);
@@ -116,8 +116,8 @@ class ExerciseUseCaseRetryTest {
                 .thenReturn(new LlmCompletion(ExerciseLlmFixtures.gapFillJson(5)));
         var persistAttempt = mock(PersistGeneratedExercise.class);
 
-        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.draftService(llm), new StubFindWords(),
-                CATALOG, persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
+        var useCase = new GenerateExerciseUseCase(ExerciseLlmFixtures.composer(llm, CATALOG), new StubFindWords(),
+                persistAttempt, ExerciseAccessFixtures.premiumAccess(CATALOG));
 
         useCase.execute(command());
 

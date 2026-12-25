@@ -46,6 +46,16 @@ class TopicCallbackPayloadLimitTest extends PostgresIntegrationTestBase {
                 .isEmpty();
     }
 
+    @Test
+    void allExerciseTypeSelectionCallbacksShouldFitTelegramPayloadLimit() {
+        for (var payload : List.of(Callbacks.FILL_IN_THE_BLANK, Callbacks.MULTIPLE_CHOICE, Callbacks.MATCHING,
+                Callbacks.SENTENCE_TRANSFORMATION, Callbacks.OPEN_CLOZE)) {
+            var data = ViewUtils.createCallbackData(Callbacks.EXERCISE, payload);
+            assertThat(data.getBytes(StandardCharsets.UTF_8).length)
+                    .as("callback data %s", data).isLessThanOrEqualTo(64);
+        }
+    }
+
     private void collectActiveSlugs(List<TopicView> nodes, List<String> slugs) {
         for (var node : nodes) {
             slugs.add(node.slug());

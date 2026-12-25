@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import java.util.stream.Stream;
@@ -121,6 +122,13 @@ class GrammarTopicCatalogTest {
 
         assertThat(catalog.displayTopic(ReviewTopic.INSTANCE)).isEqualTo("Повторение слов");
         assertThat(ReviewTopic.LABEL).isEqualTo("Повторение слов");
+    }
+
+    @Test
+    void shouldDisplayNoTopicAsEmptyStringWithoutTouchingCatalog() {
+        var catalog = new GrammarTopicCatalog(STANDARD);
+
+        assertThat(catalog.displayTopic(NoTopic.INSTANCE)).isEmpty();
     }
 
     @Test

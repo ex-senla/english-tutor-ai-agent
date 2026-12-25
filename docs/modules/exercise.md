@@ -6,8 +6,9 @@
 
 ### Exercise (@Entity)
 - `id` (@Identity, ExerciseId), `type` (ExerciseType), `topic` (типизированная
-  `ExerciseTopic`: `CatalogTopic(slug)`, `CustomTopic(name)` либо `ReviewTopic` — тема режима
-  «Повторение», issue #102),
+  `ExerciseTopic`: `CatalogTopic(slug)`, `CustomTopic(name)`, `ReviewTopic` — тема режима
+  «Повторение» (issue #102) либо `NoTopic` — «без темы» детерминированного типа `MATCHING`,
+  issue #103),
   `thematicTopic` (nullable-строка предметно-контекстной тематики),
   ассоциация `wordInfoIds` (`@Association`, `Set<WordInfoId>`), `content`, `expectedAnswers`,
   `items`, `status` (ExerciseStatus).
@@ -31,7 +32,8 @@
   только по листьям. Дополнительно: `findSelectable(slug)` (лист `published ∧ enabled`, иначе пусто),
   `topicSpec(slug)`, `visibleLeaves()` (список тем для LLM-валидации «своей темы»), `allNodes()`.
   `path(slug)`/`displayTopic(ExerciseTopic)` строятся по **полному** каталогу (включая черновики), чтобы
-  упражнения по снятым с публикации темам отображались названием, а не slug'ом.
+  упражнения по снятым с публикации темам отображались названием, а не slug'ом; `displayTopic(NoTopic)`
+  возвращает пустую строку без обращения к каталогу.
 - `config.properties.ExerciseTopicsProperties` — `eta.exercise.topics.path` (default
   `/exercise/topics/grammar-topics.json`); каталог спецификаций выводится из пути (`specs/` рядом).
 
@@ -59,9 +61,11 @@
 
 ### Контракт темы
 - `sealed interface ExerciseTopic` с `CatalogTopic(String slug)` (предустановленная тема по
-  стабильному slug), `CustomTopic(String name)` («своя тема») и `ReviewTopic` (тема режима
+  стабильному slug), `CustomTopic(String name)` («своя тема»), `ReviewTopic` (тема режима
   «Повторение»: `INSTANCE`, подпись `LABEL = "Повторение слов"`, без грамматической темы и без
-  проверки доступа; issue #102).
+  проверки доступа; issue #102) и `NoTopic` (`INSTANCE` — типизированное «без темы» для
+  детерминированного `MATCHING`; `TopicAccessPolicy.requireAccess` не читает план и каталог,
+  `requiredTier(NoTopic)` — `IllegalStateException`; issue #103, design D4).
 - `GenerateExerciseCommand` содержит `teacherId: TeacherId` (обязателен), `topic: ExerciseTopic`
   (вместо прежних `grammarRule`+`topic`), опциональное nullable-поле `thematicTopic` (String;
   null/blank = «не задана») и опциональное `Integer itemCount` (переопределение числа пунктов;
@@ -96,7 +100,7 @@
 - Подпись «Повторение слов»: `ExerciseReviewView` (строка `Тема: Повторение слов` только для
   `ReviewTopic`) и оба PDF через `ExerciseTopics.displayTopic(ReviewTopic) → ReviewTopic.LABEL`
   (имя файла содержит `повторение_слов`).
-- `ChatContextJson` сериализует `ReviewTopic` тегом `review-topic`.
+- `ChatContextJson` сериализует `ReviewTopic` тегом `review-topic`, `NoTopic` — тегом `no-topic`.
 
 ### Доступ FREE/PREMIUM (issue #166, PR-2)
 - Три независимых понятия: `published`/`enabled` (видимость), `accessTier` листа и тарифный план
@@ -111,15 +115,44 @@
 - Метрика `eta.exercise.access.denied{tier}` (`MetricsAwareGenerateExercise`): отказ по плану не считается
   ни успешной генерацией, ни ошибкой `eta.exercise.generation`.
 
-### Типы упражнений и контракты (issue #166, PR-3)
+### Типы упражнений и контракты (issue #166, PR-3; issue #103)
 - `ExerciseType` хранит представление типа: `label()`, `studentDirections()`, `AnswerFormat`
-  (`WRITE_IN` | `SELECT_OPTION`); шаблоны `generator` читают эти данные, а не сравнивают имена типов.
-- `application.type.ExerciseTypeContract` — поведение типа: `promptResource()` (файл правил),
-  `parse(text)` → `CandidateItem`, `validateItem(item, itemIndex)`/`validateSet(items)` (правила типа
-  в виде нарушений `Violation`), `normalize(items)` (выравнивание позиций MC) и `renderContent(items)`.
-  Реализации: `GapFillContract`, `MultipleChoiceContract`; реестр
-  `ExerciseTypeContracts` при старте требует ровно один контракт на каждое значение `ExerciseType`.
-- Подробности, сравнение типов, оценка форматов и инструкция «как добавить тип» — `docs/exercise-types.md`.
+  (`WRITE_IN` | `SELECT_OPTION`) и `usesLlm()` (детерминированный тип возвращает `false`); шаблоны
+  `generator` читают эти данные, а не сравнивают имена типов. Значения (5): `FILL_IN_THE_BLANK`,
+  `MULTIPLE_CHOICE`, `MATCHING`, `SENTENCE_TRANSFORMATION`, `OPEN_CLOZE` (имена хранятся в БД/контексте,
+  ≤ 32 символов — схема не меняется, миграция #103 не требуется).
+- `application.type.ExerciseTypeContract` — поведение типа: `promptResource()` (`Optional` — у
+  детерминированного типа пусто), `parse(text)` → `CandidateItem` (по умолчанию
+  `UnsupportedOperationException`), `validateItem(item, itemIndex)`/`validateSet(items)` (правила типа
+  в виде нарушений `Violation`), `normalize(items)` (выравнивание позиций MC), `renderContent(items)` и
+  контрактные признаки для общего потока: `usesLlm()`, `validatesSentenceShape()`,
+  `validatesCefrLength()`, `levelBasisSentence(String)`, `composeDeterministic(Set<WordData>)`.
+  Реализации: `GapFillContract`, `MultipleChoiceContract`, `OpenClozeContract`,
+  `SentenceTransformationContract`, `MatchingContract`; реестр `ExerciseTypeContracts` при старте
+  требует ровно один контракт на каждое значение `ExerciseType`, а `PromptResources` грузит файлы
+  правил только для контрактов с `promptResource().isPresent()` (`typeRules(MATCHING)` бросает
+  `IllegalStateException`).
+- `NoTopic` + `TopicKind.NONE` (`topic_kind='none'`, пустая строка `topic`): `MATCHING` не имеет темы и
+  тематики, доступ не гейтится тарифом (`TopicAccessPolicy` не читает план и каталог), `displayTopic`
+  возвращает `""`, бейдж темы в PDF/HTML скрыт, имя PDF-файла без сегмента темы.
+- `MatchingContract` собирает пары детерминированно из `Set<WordData>` (первый перевод — эталон,
+  общий пул первых переводов, исключение дублей/эквивалентов/слов без перевода, минимум 4 пары,
+  `InsufficientMatchingPairsException`, детерминированный шаффл по seed'у и де-коллизия позиций).
+  Подробности, сравнение типов, оценка форматов и инструкция «как добавить тип» — `docs/exercise-types.md`.
+
+### Сборка черновика ExerciseDraftComposer (issue #103)
+- `application.usecase.ExerciseDraftComposer` — единая точка `compose(command, words)`: ветка выбирается
+  признаком `contract.usesLlm()`. LLM-ветка резолвит `PromptTopic` (каталог/«своя тема»/
+  `PromptTopic.review()`; `NoTopic` недостижим и даёт `IllegalStateException`) и вызывает
+  `ExerciseDraftService.generate(...)`. Детерминированная ветка вызывает
+  `contract.composeDeterministic(words)` и проверяет набор `ExerciseValidator.validate(type, items, null,
+  level, items.size())`; невалидный набор — `ExerciseGenerationException`.
+- `GenerateExerciseUseCase` зависит от `ExerciseDraftComposer` (не от `ExerciseDraftService` и каталога):
+  `TopicAccess.requireAccess` → `FindWords` → `Exercise.create` → `composer.compose` → setters →
+  `PersistGeneratedExercise`. Резолв `PromptTopic` перенесён из use case в композер.
+- `ExerciseValidator` спрашивает применимость общих проверок у контракта: `checkSentenceShape` — только
+  при `validatesSentenceShape()`, `checkLevel` — только при `validatesCefrLength()` и по
+  `contentWordCount(contract.levelBasisSentence(sentence))`; ветвлений по значениям типа нет.
 
 ### Промпты и порт LLM (issue #166, PR-3)
 - Запрос = system (Core + правила типа + спецификация темы) + user (контекст ученика); сборка —
@@ -181,11 +214,14 @@
   исключения раньше общей `ExerciseGenerationException` без списания квоты.
 - Слова для генерации берутся строго по `command.wordIds()` через
   `FindWords.findByDictionaryIdAndWordIds` (не весь словарь).
-- Грамматическая цель запроса определяется здесь (`PromptTopic`): тема каталога — `findSelectable(slug)` +
+- Сборка черновика делегируется `ExerciseDraftComposer.compose(command, words)`: грамматическая цель
+  запроса (`PromptTopic`) резолвится внутри композера: тема каталога — `findSelectable(slug)` +
   `topicSpec(slug)`, «своя тема» — только введённое название, `ReviewTopic` — `PromptTopic.review()`
-  (без грамматической темы и слоя 3). Отображаемая тема каталога
-  (`displayTopic`, путь/«раздел») в LLM **не передаётся** — в запрос уходит английское название листа.
-- Генерация делегируется `ExerciseDraftService`: `PromptAssembler` собирает запрос, порт
+  (без грамматической темы и слоя 3). Отображаемая тема каталога (`displayTopic`, путь/«раздел») в LLM
+  **не передаётся** — в запрос уходит английское название листа. Для детерминированного типа
+  (`MATCHING`) LLM-порт не вызывается, пункты собирает `MatchingContract.composeDeterministic`, а
+  `ExerciseValidator` проверяет их с `requestedCount = items.size()` и `topicSpec = null`.
+- LLM-ветка композера делегирует `ExerciseDraftService`: `PromptAssembler` собирает запрос, порт
   `ExerciseLlmClient.complete` возвращает текст, `ExerciseTypeContract` разбирает ответ, а
   `ExerciseValidator` проверяет его (с повторными попытками при невалидном ответе — design D8),
   результат — `ExerciseDraft(content, expectedAnswers, items)` без идентичности/статуса/темы; агрегат получает

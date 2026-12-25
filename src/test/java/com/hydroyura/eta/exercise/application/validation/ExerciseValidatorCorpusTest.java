@@ -1,14 +1,13 @@
 package com.hydroyura.eta.exercise.application.validation;
 
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.application.type.CandidateItem;
-import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
-import com.hydroyura.eta.exercise.application.type.GapFillContract;
-import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import com.hydroyura.eta.exercise.domain.topic.GrammarTopic;
 import java.io.IOException;
@@ -32,7 +31,7 @@ class ExerciseValidatorCorpusTest {
 
     private static ExerciseValidator validator() {
         var properties = new ExerciseGenerationProperties();
-        var contracts = new ExerciseTypeContracts(List.of(new GapFillContract(), new MultipleChoiceContract()));
+        var contracts = ExerciseLlmFixtures.allContracts();
         return new ExerciseValidator(contracts, properties);
     }
 

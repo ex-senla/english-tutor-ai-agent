@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,6 +88,22 @@ class ChatContextJsonTest {
         assertThat(restored.get(ContextKey.EXERCISE_TOPIC, com.hydroyura.eta.exercise.api.exercise.ExerciseTopic.class))
                 .isEqualTo(ReviewTopic.INSTANCE);
         assertThat(restored.get(ContextKey.REVIEW_PAGE, Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void shouldRoundTripNoTopicWithDedicatedTag() {
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.put(ContextKey.EXERCISE_TOPIC, NoTopic.INSTANCE);
+
+        var json = converter.write(chat.contextView());
+        assertThat(json).contains("\"no-topic\"");
+        var restored = Chat.ofDefaults(new ChatId(1L));
+        restored.restoreContext(converter.read(json));
+
+        assertThat(restored.get(ContextKey.EXERCISE_TOPIC,
+                com.hydroyura.eta.exercise.api.exercise.ExerciseTopic.class)).isEqualTo(NoTopic.INSTANCE);
+        assertThat(converter.read("{\"exerciseTopic\":{\"t\":\"no-topic\",\"v\":true}}")
+                .get("exerciseTopic")).isEqualTo(NoTopic.INSTANCE);
     }
 
     @Test

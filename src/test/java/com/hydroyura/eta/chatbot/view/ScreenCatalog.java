@@ -256,6 +256,11 @@ final class ScreenCatalog {
                                 ExerciseWordSelectionView.FILTER_ALL)),
                 screen("ExerciseWordSelectionView#warning(int)", AWAITING_EXERCISE_WORD_SELECTION,
                         () -> ExerciseWordSelectionView.warning(1)),
+                screen("ExerciseWordSelectionView#selectionWithNotice(int,String,List,int,int,Set,String)",
+                        AWAITING_EXERCISE_WORD_SELECTION,
+                        () -> ExerciseWordSelectionView.selectionWithNotice(1, "notice", ScreenFixtures.pageWords(),
+                                ScreenFixtures.PAGE, ScreenFixtures.TOTAL_PAGES, ScreenFixtures.selectedIds(),
+                                ExerciseWordSelectionView.FILTER_ALL)),
 
                 // ExerciseReviewView
                 screen("ExerciseReviewView#review(ExerciseDto)", EXERCISE_REVIEW,

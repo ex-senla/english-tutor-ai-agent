@@ -568,7 +568,7 @@ chatbot только отображает результат и ловит ош�
 - **Эталоны** (актуальные значения #102): 266 переходов, 46 известных callback-префиксов, 92 пары
   «состояние × префикс» с переходом, 1472 контекстные пары; ответы `defaultResponses` (36 состояний),
   `Buttons.REPLY_BUTTONS` (6), `MenuCommands`/`BotCommands.adminList()` (11 команд для контекстного
-  правила; default-scope — 10 без `/admin`, #148), 77 фабрик view-слоя. Тесты: `MenuViewTest`,
+  правила; default-scope — 10 без `/admin`, #148), 78 фабрик view-слоя. Тесты: `MenuViewTest`,
   `MainMenuCbActiveTransitionTest`, `MainMenuQuickButtonsEquivalenceTest`,
   `StateMachineWiringTest#mainMenuCallbacksShouldBeWired`, `MainMenuButtonsE2ETest`.
 
@@ -602,7 +602,7 @@ chatbot только отображает результат и ловит ош�
   `eta.exercise.feedback{rating,type}`), `ExerciseFeedbackQuery.overview()` — 2 SQL-проекции без N+1.
 - **Эталоны:** `StateMachineTransitionSetTest` (266 переходов), `ChatFlowTest` (36 состояний, `MAIN` 21),
   `DefaultResponsesGoldenTest` (36 кейсов, `ADMIN_FEEDBACK` → `ADMIN_FEEDBACK_HINT`),
-  `ContextualButtonMatrixTest`/`ContextualCommandMatrixTest`, `ScreenButtonHandlerGuardTest` (77 фабрик),
+  `ContextualButtonMatrixTest`/`ContextualCommandMatrixTest`, `ScreenButtonHandlerGuardTest` (78 фабрик),
   `ReplyKeyboardPolicyTest` (36 состояний), `ExerciseReviewViewTest` (2 ряда кнопок).
 
 ### View (презентация, `view/`)
@@ -625,7 +625,8 @@ chatbot только отображает результат и ловит ош�
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
 `LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения с опциональным
 `cleanupMessageId`, экран выбора урока для завершения `finishChoice`),
-`ExerciseView` (выбор типа), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
+`ExerciseView` (выбор типа — 5 кнопок и 5-блочная подсказка `CHOOSE_EXERCISE_TYPE_HINT` для всех
+типов), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
 `searchPrompt`/`searchPromptFresh` с кнопкой «🔙 Назад к списку тем», результаты/пустой результат,
 «✍️ Своя тема», подтверждение, шаг тематической темы с кнопкой «⏭ Пропустить»),
 `ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/·;
@@ -882,7 +883,7 @@ chatbot только отображает результат и ловит ош�
 - **структурный гард R10** (`view/ScreenButtonHandlerGuardTest`, `ScreenCatalog`, `ScreenFixtures`,
   без Spring): полнота каталога по рефлексии `src/main/java/.../chatbot/view/**` (public static
   не-synthetic/non-bridge методы с generic-возвращаемым типом `ActionResult`/подтип,
-  `List<List<InlineButton>>`, `List<List<String>>` — всего 77 фабрик), инвариант «inline-кнопка →
+  `List<List<InlineButton>>`, `List<List<String>>` — всего 78 фабрик), инвариант «inline-кнопка →
   `hasCallback(S, prefix)`, reply-кнопка → `hasButton(S, text)` и `text ∈ Buttons.REPLY_BUTTONS»,
   default-ответы всех 36 состояний, `noButtons`-варианты, негативные self-check. При добавлении
   новой публичной фабрики экрана её нужно внести в `ScreenCatalog` (ключ
@@ -1039,7 +1040,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 - **Эталоны** (актуальные значения #102): 36 состояний (`MAIN` 21), 266 переходов (команды 121,
   кнопки 41, callback 93, input 11), 46 известных callback-префиксов, 92 пары «состояние × префикс»
   с переходом и 1472 контекстные пары; кнопочные пары 40/164; командная матрица 114/260 = 33
-  `/register` + 227 контекстных; `defaultResponses` — 36 кейсов; 77 фабрик view-слоя.
+  `/register` + 227 контекстных; `defaultResponses` — 36 кейсов; 78 фабрик view-слоя.
   Тесты: `ProgressPeriodsTest`, `StudentProgressViewTest`, `StudentProgressTransitionsTest`,
   `StudentProgressE2ETest`, `StateMachineTransitionSetTest`, `ContextualButtonMatrixTest`,
   `ContextualCommandMatrixTest`, `ContextualCommandE2ETest` / `WordProgressHistoryIntegrationTest`
@@ -1084,7 +1085,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   `ReviewExerciseItemCount`); «📝 Замечание» расходует 1 `GENERATE` за действие (D12), контекст
   `WORD_SELECTION` сохраняется. `ChatContextJson` — тег `review-topic`.
 - **Эталоны #102:** 36 состояний, 266 переходов, 46 известных callback-префиксов, 92/1472 пары
-  callback, 40/164 кнопочные пары, 114/260/33/227 командная матрица, 36 default-ответов, 77 фабрик
+  callback, 40/164 кнопочные пары, 114/260/33/227 командная матрица, 36 default-ответов, 78 фабрик
   view-слоя. Тесты: `StudentReviewViewTest`, `StudentReviewTransitionsTest`,
   `ReviewExerciseItemCountTest`, `ChatbotReviewPropertiesTest`, `StudentReviewE2ETest`,
   `DynamicLessonButtonE2ETest`, `ActiveLessonSupportQueryCountTest`, `StateMachineCancelTest`.
@@ -1158,3 +1159,9 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   не сохраняется (переход не повторяется).
 - После #70 `OptimisticLockingFailureException` классифицируется как `UNEXPECTED`: ERROR-лог +
   уведомление пользователя `UNEXPECTED_ERROR`, без повторного перехода (решение Q1=B сохраняется).
+
+
+## Новые типы упражнений в боте (issue #103)
+Экран выбора типа — 5 кнопок и 5-блочная подсказка; `matching` ведёт сразу к выбору слов (`NoTopic`),
+LLM-квота для него не проверяется; при < 4 парах показывается `MATCHING_NOT_ENOUGH_PAIRS` без смены состояния;
+на ревью у matching нет кнопки «📝 Замечание»; `NoTopic` сериализуется тегом `no-topic`.

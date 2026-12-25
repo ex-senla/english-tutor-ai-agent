@@ -126,6 +126,12 @@ public final class Callbacks {
 
     public static final String MULTIPLE_CHOICE = "multiplechoice";
 
+    public static final String MATCHING = "matching";
+
+    public static final String SENTENCE_TRANSFORMATION = "sentencetransformation";
+
+    public static final String OPEN_CLOZE = "opencloze";
+
     public static final String START_LESSON = "startlesson";
 
     public static final String RESUME = "resume";

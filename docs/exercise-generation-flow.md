@@ -13,8 +13,10 @@
 (`EXERCISE_REVIEW`): «✅ Одобрить» отправляет два PDF, «📝 Замечание» перегенерирует упражнение с замечанием
 (`InputAwaitingExerciseRemarkTransition`).
 
-Тема в контракте — `ExerciseTopic` (`CatalogTopic(slug)`, `CustomTopic(name)` или `ReviewTopic` —
-режим «Повторение» с подписью «Повторение слов», issue #102). Тематика передаётся как
+Тема в контракте — `ExerciseTopic` (`CatalogTopic(slug)`, `CustomTopic(name)`, `ReviewTopic` —
+режим «Повторение» с подписью «Повторение слов», issue #102, или `NoTopic` — «без темы» для
+детерминированного `MATCHING`, issue #103; шаги темы и тематики для него пропускаются, выбор слов
+открывается сразу). Тематика передаётся как
 nullable-поле `thematicTopic` в `GenerateExerciseCommand`/`ExerciseDto`; при непустом значении запрос к LLM
 содержит секцию `General topic`, а оба PDF показывают бейдж `Context: <тематика>` (имя PDF-файла строится
 только из грамматической темы).
@@ -23,22 +25,35 @@ nullable-поле `thematicTopic` в `GenerateExerciseCommand`/`ExerciseDto`; п
 
 ```
 GenerateExerciseUseCase.execute(command)
-  1. TopicAccess.requireAccess(teacherId, topic)       ← доступность темы, затем тарифный план; до любых затрат
+  1. TopicAccess.requireAccess(teacherId, topic)       ← доступность темы, затем тарифный план; для NoTopic сразу разрешено
   2. FindWords.findByDictionaryIdAndWordIds(...)       ← только выбранные слова
-  3. PromptTopic = тема каталога (findSelectable + topicSpec) | «своя тема» (только название)
-  4. ExerciseDraftService.generate(command, promptTopic, words)   ← validation-retry (max-attempts, D8)
-        PromptAssembler.assemble(...)          → LlmRequest(system, user)       (слои Core + тип + тема, контекст)
-        ExerciseLlmClient.complete(request)    → LlmCompletion(text)            (порт; SpringAiExerciseLlmClient)
-        ExerciseTypeContract.parse(text)       → List<CandidateItem>            (не JSON → invalid_response, retry)
-        ExerciseValidator.validate(...)        → ValidationReport               (нарушения → validation_failed, retry)
-        ExerciseTypeContract.normalize(items)  → выравнивание позиций MC (D24)
-        ExerciseTypeContract.renderContent     → ExerciseDraft(content, expectedAnswers, items)
-  5. Exercise.create(...) + setContent/setExpectedAnswers/setItems
+  3. Exercise.create(...) (тип, тема, тематика, wordIds)
+  4. ExerciseDraftComposer.compose(command, words)     ← единая точка сборки черновика (issue #103)
+       ветка по contract.usesLlm():
+       A) LLM-тип (Gap Fill / MC / Open Cloze / Sentence Transformation):
+            PromptTopic = тема каталога (findSelectable + topicSpec) | «своя тема» | review
+            ExerciseDraftService.generate(command, promptTopic, words)    ← validation-retry (max-attempts, D8)
+                 PromptAssembler.assemble(...)          → LlmRequest(system, user)   (Core + тип + тема, контекст)
+                 ExerciseLlmClient.complete(request)    → LlmCompletion(text)        (порт; SpringAiExerciseLlmClient)
+                 ExerciseTypeContract.parse(text)       → List<CandidateItem>        (не JSON → invalid_response, retry)
+                 ExerciseValidator.validate(...)        → ValidationReport           (нарушения → validation_failed, retry)
+                 ExerciseTypeContract.normalize(items)  → выравнивание позиций MC (D24)
+                 ExerciseTypeContract.renderContent     → ExerciseDraft(content, expectedAnswers, items)
+       B) детерминированный тип (Matching, usesLlm() == false):
+            ExerciseTypeContract.composeDeterministic(words) → List<CandidateItem> | InsufficientMatchingPairsException
+            ExerciseValidator.validate(type, items, null, level, items.size())   ← без LLM, без темы, без квоты
+            ExerciseTypeContract.renderContent → ExerciseDraft(content, expectedAnswers, items)
+  5. setContent/setExpectedAnswers/setItems
   6. PersistGeneratedExercise (повтор записи при конфликте оптимистичной блокировки, LLM не вызывается заново)
 ```
 
 - Отображаемое имя темы (`ExerciseTopics.displayTopic`) в LLM **не передаётся**: в запросе — английское название
   листа каталога. Путь каталога используется только для PDF и ревью.
+- **Детерминированный `MATCHING` (#103).** Команда несёт `NoTopic.INSTANCE`; `TopicAccess` не читает план
+  и каталог; `ExerciseLlmClient`, `PromptAssembler`, LLM-метрики и квота `GENERATE` не затрагиваются;
+  пункты собираются из выбранных слов словаря (первый перевод — эталон, пул переводов, минимум 4 пары);
+  при нехватке пар композер бросает `InsufficientMatchingPairsException`, бот показывает
+  `MATCHING_NOT_ENOUGH_PAIRS` и сохраняет выбор слов.
 - **Режим «Повторение» (#102).** `ReviewTopic`: `TopicAccess` не применяется, `PromptTopic.review()`
   (без грамматической темы и слоя 3), эффективное число пунктов
   `min(sentence-count, itemCount)` где `itemCount = 2 × dueCount` (`ReviewExerciseItemCount`),
@@ -77,8 +92,9 @@ GenerateExerciseUseCase.execute(command)
 | `CheckExercise` | API: `execute(CheckExerciseCommand) → CheckExerciseResult` |
 | `GenerateExerciseCommand` | Record: `teacherId`, `type`, `topic`, `thematicTopic`, `dictionaryId`, `cefrLevel`, `wordIds`, `remark` |
 | `ExerciseDto` | Record: `id`, `type`, `topic`, `thematicTopic`, `content`, `expectedAnswers`, `items`, `status` |
-| `ExerciseType` | Enum: `FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE` + метка, инструкция ученику, `AnswerFormat` |
-| `GenerateExerciseUseCase` | Доступ → слова → `ExerciseDraftService` → сохранение |
+| `ExerciseType` | Enum: `FILL_IN_THE_BLANK`, `MULTIPLE_CHOICE`, `MATCHING`, `SENTENCE_TRANSFORMATION`, `OPEN_CLOZE` + метка, инструкция ученику, `AnswerFormat`, `usesLlm()` |
+| `GenerateExerciseUseCase` | Доступ → слова → `ExerciseDraftComposer` → сохранение |
+| `ExerciseDraftComposer` | Диспетчер сборки черновика: LLM-ветка (`ExerciseDraftService`) или детерминированная (`composeDeterministic` + `ExerciseValidator`) |
 | `ExerciseDraftService` | Сборка запроса → вызов LLM → разбор и валидация (с retry при невалидном ответе) → `ExerciseDraft` |
 | `PromptAssembler`, `PromptResources`, `TopicSpecRenderer` | Сборка слоёв запроса (Core, тип, тема, контекст) |
 | `ExerciseLlmClient` | Исходящий порт: `complete(LlmRequest) → LlmCompletion(text)` |

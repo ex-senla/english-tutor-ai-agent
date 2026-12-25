@@ -7,6 +7,7 @@ import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
@@ -113,6 +114,55 @@ class ExercisePersistenceRoundTripTest extends PostgresIntegrationTestBase {
 
         jdbcTemplate.update("UPDATE exercise SET topic = 'legacy-marker' WHERE id = ?", exercise.getId().value());
         assertThat(repository.findById(exercise.getId()).orElseThrow().getTopic()).isEqualTo(ReviewTopic.INSTANCE);
+    }
+
+    @Test
+    void shouldRoundTripMatchingExerciseWithoutTopicAndWithSharedPool() {
+        var wordA = WordInfoId.generate();
+        var wordB = WordInfoId.generate();
+        var pool = List.of("яблоко", "кот");
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                Set.of(wordA, wordB));
+        exercise.setContent("1. apple\nA) кот\nB) яблоко\n2. cat\nA) кот\nB) яблоко");
+        exercise.setExpectedAnswers(List.of("яблоко", "кот"));
+        exercise.setItems(List.of(new ExerciseItem("apple", pool, "яблоко"),
+                new ExerciseItem("cat", pool, "кот")));
+        repository.save(exercise);
+
+        assertThat(jdbcTemplate.queryForMap(
+                "SELECT topic, topic_kind, exercise_type FROM exercise WHERE id = ?", exercise.getId().value()))
+                .containsEntry("topic", "")
+                .containsEntry("topic_kind", "none")
+                .containsEntry("exercise_type", "MATCHING");
+
+        var loaded = repository.findById(exercise.getId()).orElseThrow();
+        assertThat(loaded.getType()).isEqualTo(ExerciseType.MATCHING);
+        assertThat(loaded.getTopic()).isEqualTo(NoTopic.INSTANCE);
+        assertThat(loaded.getItems()).hasSize(2);
+        assertThat(loaded.getItems().get(0).sentence()).isEqualTo("apple");
+        assertThat(loaded.getItems().get(0).options()).containsExactly("яблоко", "кот");
+        assertThat(loaded.getItems().get(0).correctAnswer()).isEqualTo("яблоко");
+        assertThat(loaded.getExpectedAnswers()).containsExactly("яблоко", "кот");
+        assertThat(loaded.getWordInfoIds()).containsExactlyInAnyOrder(wordA, wordB);
+    }
+
+    @Test
+    void shouldRoundTripNewLlmTypesWithoutSchemaChange() {
+        for (var type : List.of(ExerciseType.OPEN_CLOZE, ExerciseType.SENTENCE_TRANSFORMATION)) {
+            var exercise = Exercise.create(ExerciseId.generate(), type, new CatalogTopic("present-simple"), null,
+                    Set.of());
+            exercise.setContent("content");
+            exercise.setExpectedAnswers(List.of("walks"));
+            exercise.setItems(List.of(new ExerciseItem("She ___ to school every morning.", List.of(), "walks")));
+            repository.save(exercise);
+
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT exercise_type FROM exercise WHERE id = ?", String.class, exercise.getId().value()))
+                    .isEqualTo(type.name());
+            var loaded = repository.findById(exercise.getId()).orElseThrow();
+            assertThat(loaded.getType()).isEqualTo(type);
+            assertThat(loaded.getExpectedAnswers()).containsExactly("walks");
+        }
     }
 
     @Test

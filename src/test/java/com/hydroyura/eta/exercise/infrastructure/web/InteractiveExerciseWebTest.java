@@ -10,6 +10,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExerciseCommand;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
@@ -83,6 +84,90 @@ class InteractiveExerciseWebTest extends PostgresIntegrationTestBase {
 
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT status FROM interactive_exercise", String.class)).isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void matchingPageShouldRenderRadiosAndScoreSubmittedTranslations() throws Exception {
+        var token = publishMatching();
+
+        mockMvc.perform(get("/exercises/" + token))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Matching")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "<input type=\"radio\" name=\"answer0\" value=\"яблоко\"/>")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(
+                        "Topic:"))));
+
+        mockMvc.perform(post("/exercises/" + token + "/submit")
+                .param("answer0", "яблоко").param("answer1", "кот"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("100%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Пройдено")));
+    }
+
+    @Test
+    void matchingPartialSubmitShouldGivePerItemVerdict() throws Exception {
+        var token = publishMatching();
+
+        mockMvc.perform(get("/exercises/" + token));
+        mockMvc.perform(post("/exercises/" + token + "/submit")
+                .param("answer0", "яблоко").param("answer1", "яблоко"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("50%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("✅ Верно")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("❌ Неверно")));
+    }
+
+    @Test
+    void sentenceTransformationPageShouldRenderTextInputWithoutBlank() throws Exception {
+        var token = publishSentenceTransformation();
+
+        mockMvc.perform(get("/exercises/" + token))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Sentence transformation")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "<input type=\"text\" name=\"answer0\">")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(
+                        "I went to school."))));
+
+        mockMvc.perform(post("/exercises/" + token + "/submit")
+                .param("answer0", "i went to school").param("answer1", "wrong answer"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("50%")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("✅ Верно")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("❌ Неверно")));
+    }
+
+    private String publishMatching() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict-matching"));
+        var pool = List.of("яблоко", "кот");
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                Set.of());
+        exercise.setContent("1. apple\n2. cat");
+        exercise.setExpectedAnswers(List.of("яблоко", "кот"));
+        exercise.setItems(List.of(new ExerciseItem("apple", pool, "яблоко"),
+                new ExerciseItem("cat", pool, "кот")));
+        exerciseRepository.save(exercise);
+
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, "Anna"));
+        return tokenOf(published.url());
+    }
+
+    private String publishSentenceTransformation() {
+        var dictionaryId = createDictionary.execute(new CreateDictionaryCommand("dict-st"));
+        var exercise = Exercise.create(ExerciseId.generate(), ExerciseType.SENTENCE_TRANSFORMATION,
+                new CatalogTopic("present-simple"), null, Set.of());
+        exercise.setContent("1. Rewrite: I go to school.\n2. Rewrite: She likes tea.");
+        exercise.setExpectedAnswers(List.of("I went to school.", "She does not like tea."));
+        exercise.setItems(List.of(
+                new ExerciseItem("Rewrite: I go to school.", List.of(), "I went to school."),
+                new ExerciseItem("Rewrite: She likes tea.", List.of(), "She does not like tea.")));
+        exerciseRepository.save(exercise);
+
+        var published = publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(exercise.getId(), dictionaryId, CHAT_ID, "Anna"));
+        return tokenOf(published.url());
     }
 
     private String publishExercise(String expectedAnswer) {

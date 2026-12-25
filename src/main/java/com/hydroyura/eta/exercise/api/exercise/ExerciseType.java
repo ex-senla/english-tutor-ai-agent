@@ -5,16 +5,23 @@ import java.util.Objects;
 /**
  * Тип упражнения. Значения (имена) хранятся в БД и callback-данных — не переименовывать.
  *
- * <p>Представление типа (метка, инструкция для ученика, формат ответа) живёт здесь, чтобы
- * {@code generator} и шаблоны не сравнивали имена типов; поведение типа (правила промпта, разбор и
- * проверка пунктов) — в {@code exercise.application.type}.</p>
+ * <p>Представление типа (метка, инструкция для ученика, формат ответа, признак «генерируется LLM»)
+ * живёт здесь, чтобы {@code generator} и шаблоны не сравнивали имена типов; поведение типа (правила
+ * промпта, разбор и проверка пунктов) — в {@code exercise.application.type}.</p>
  */
 public enum ExerciseType {
 
     FILL_IN_THE_BLANK("Fill in the blank", "Complete each sentence with the missing word or phrase.",
-            AnswerFormat.WRITE_IN),
+            AnswerFormat.WRITE_IN, true),
     MULTIPLE_CHOICE("Multiple choice", "Read each sentence and select the correct option.",
-            AnswerFormat.SELECT_OPTION);
+            AnswerFormat.SELECT_OPTION, true),
+    MATCHING("Matching", "Match each word with its translation.",
+            AnswerFormat.SELECT_OPTION, false),
+    SENTENCE_TRANSFORMATION("Sentence transformation",
+            "Rewrite each sentence so that it means the same, using the task in the item.",
+            AnswerFormat.WRITE_IN, true),
+    OPEN_CLOZE("Open cloze", "Complete each sentence with the missing word or phrase. There is no hint.",
+            AnswerFormat.WRITE_IN, true);
 
     private final String label;
 
@@ -22,13 +29,16 @@ public enum ExerciseType {
 
     private final AnswerFormat answerFormat;
 
-    ExerciseType(String label, String studentDirections, AnswerFormat answerFormat) {
+    private final boolean usesLlm;
+
+    ExerciseType(String label, String studentDirections, AnswerFormat answerFormat, boolean usesLlm) {
         this.label = Objects.requireNonNull(label, "label must not be null");
         this.studentDirections = Objects.requireNonNull(studentDirections, "studentDirections must not be null");
         this.answerFormat = Objects.requireNonNull(answerFormat, "answerFormat must not be null");
+        this.usesLlm = usesLlm;
     }
 
-    /** Название типа для бейджа в PDF и на интерактивной странице. */
+    /** Название типа для бейджа в PDF, на интерактивной странице и в ревью. */
     public String label() {
         return label;
     }
@@ -40,6 +50,14 @@ public enum ExerciseType {
 
     public AnswerFormat answerFormat() {
         return answerFormat;
+    }
+
+    /**
+     * Генерируется ли тип через LLM. {@code false} — детерминированная сборка из данных словаря
+     * (без грамматической темы, без LLM-метрик и без квоты {@code GENERATE}).
+     */
+    public boolean usesLlm() {
+        return usesLlm;
     }
 
     /** Тип упражнения режима «Повторение» (issue #102): {@link #FILL_IN_THE_BLANK}. */

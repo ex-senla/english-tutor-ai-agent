@@ -6,6 +6,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.nio.charset.StandardCharsets;
@@ -99,6 +100,87 @@ class ExerciseReviewViewTest {
 
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
         assertThat(((ActionResult.TextResponse) result).text()).contains("замечание");
+    }
+
+    @Test
+    void reviewShouldRenderCorrectTypeLabelForAllFiveTypes() {
+        for (var entry : List.of(
+                java.util.Map.entry(ExerciseType.FILL_IN_THE_BLANK, "✏️ Fill in the blank"),
+                java.util.Map.entry(ExerciseType.MULTIPLE_CHOICE, "🔤 Multiple choice"),
+                java.util.Map.entry(ExerciseType.OPEN_CLOZE, "✏️ Open cloze"),
+                java.util.Map.entry(ExerciseType.SENTENCE_TRANSFORMATION, "✏️ Sentence transformation"),
+                java.util.Map.entry(ExerciseType.MATCHING, "🔗 Matching"))) {
+            var dto = new ExerciseDto(ExerciseId.generate(), entry.getKey(), new CatalogTopic("present-simple"), null,
+                    "content", List.of("eat"),
+                    List.of(new ExerciseItem("I ___ an apple.", List.of(), "eat")), ExerciseStatus.GENERATED);
+
+            var result = (ActionResult.TextMessages) ExerciseReviewView.review(dto);
+
+            var text = result.messages().getFirst().text();
+            assertThat(text).as("label of %s", entry.getKey()).contains(entry.getValue());
+            for (var other : List.of("🔤 Multiple choice", "✏️ Fill in the blank", "✏️ Open cloze",
+                    "✏️ Sentence transformation", "🔗 Matching")) {
+                if (!other.equals(entry.getValue())) {
+                    assertThat(text).as("label of %s must not contain %s", entry.getKey(), other)
+                            .doesNotContain(other);
+                }
+            }
+        }
+    }
+
+    @Test
+    void matchingReviewShouldHideRemarkAndOptionsAndTopic() {
+        var pool = List.of("яблоко", "кот");
+        var matching = new ExerciseDto(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                "content", List.of("яблоко", "кот"),
+                List.of(new ExerciseItem("apple", pool, "яблоко"), new ExerciseItem("cat", pool, "кот")),
+                ExerciseStatus.GENERATED);
+
+        var result = (ActionResult.TextMessages) ExerciseReviewView.review(matching);
+
+        var message = result.messages().getFirst();
+        assertThat(message.text()).contains("🔗 Matching")
+                .contains("1. apple").contains("✅ Ответ: яблоко")
+                .contains("2. cat").contains("✅ Ответ: кот")
+                .doesNotContain("Варианты:")
+                .doesNotContain("Замечание")
+                .doesNotContain("Тема:");
+        assertThat(message.keyboard()).hasSize(2);
+        assertThat(message.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
+                .containsExactly("exreview:approve");
+        assertThat(message.keyboard().get(1)).extracting(ActionResult.InlineButton::callbackData)
+                .containsExactly("exreview:good", "exreview:bad");
+    }
+
+    @Test
+    void matchingReviewWithMessageShouldAlsoHideRemark() {
+        var matching = new ExerciseDto(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                "content", List.of("яблоко"),
+                List.of(new ExerciseItem("apple", List.of("яблоко", "кот"), "яблоко")), ExerciseStatus.GENERATED);
+
+        var result = (ActionResult.TextMessages) ExerciseReviewView.reviewWithMessage(matching, "Готово");
+
+        var keyboard = result.messages().getLast().keyboard();
+        assertThat(keyboard.get(0)).extracting(ActionResult.InlineButton::callbackData)
+                .containsExactly("exreview:approve");
+        assertThat(result.messages().getFirst().text()).contains("Готово").doesNotContain("Замечание");
+    }
+
+    @Test
+    void llmTypesShouldKeepApproveAndRemarkAndShowOptionsWhenPresent() {
+        for (var type : List.of(ExerciseType.FILL_IN_THE_BLANK, ExerciseType.MULTIPLE_CHOICE,
+                ExerciseType.OPEN_CLOZE, ExerciseType.SENTENCE_TRANSFORMATION)) {
+            var dto = new ExerciseDto(ExerciseId.generate(), type, new CatalogTopic("present-simple"), null,
+                    "content", List.of("goes"),
+                    List.of(new ExerciseItem("She ___ to school.", List.of("goes", "go"), "goes")),
+                    ExerciseStatus.GENERATED);
+
+            var message = ((ActionResult.TextMessages) ExerciseReviewView.review(dto)).messages().getFirst();
+
+            assertThat(message.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("exreview:approve", "exreview:remark");
+            assertThat(message.text()).contains("Варианты:").contains("goes", "go");
+        }
     }
 
     private ExerciseDto exercise(int itemCount) {
