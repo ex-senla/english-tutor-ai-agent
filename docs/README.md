@@ -58,6 +58,8 @@
   Type + Topic) и контекст ученика.
 - [`exercise-validation.md`](exercise-validation.md) — 10 проверок валидатора, retry и таймауты.
 - [`exercise-access-model.md`](exercise-access-model.md) — модель FREE/PREMIUM и проверка доступа.
+- [`exercise-content-revision.md`](exercise-content-revision.md) — цикл ревизии контента генерации
+  (триггеры, объекты, обязательные проверки, журнал ревизий).
 - [`grammar-taxonomy-research.md`](grammar-taxonomy-research.md) — исследование таксономии (источники).
 - [`topic-examples-mcp-evaluation.md`](topic-examples-mcp-evaluation.md) — оценка MCP-сервера
   примеров vs курируемые промпты (решение #57, follow-up #91).

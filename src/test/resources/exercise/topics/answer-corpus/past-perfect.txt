@@ -1,0 +1,41 @@
+# Корпус ответов для answerMustNotMatch темы 'past-perfect'.
+# Past Perfect: had plus past participle and closed sets of present perfect, modal and simple forms.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ had finished
++ had gone
++ had seen
++ had eaten
++ hadn't arrived
++ Had
++ had already left
++ had never been
++ had written
++ had taken
++ had done
++ had had
++ had broken
++ had chosen
++ had flown
++ had spoken
++ hadn't seen
++ had just finished
++ had lived
++ had worked
+- has finished
+- have gone
+- hasn't arrived
+- have been
+- will have finished
+- will work
+- was working
+- is going
+- finished
+- went
+- gone
+- had went
+- had saw
+- had ate
+- had working
+- had being
+- did finish

@@ -31,11 +31,12 @@ class AdminCallbackDispatchTest {
     }
 
     @Test
-    void adminMenuShouldDispatchTeachersThreadsAndBackMain() {
+    void adminMenuShouldDispatchTeachersThreadsFeedbackAndBackMain() {
         var teachers = mock(TeachersCbAdminTransition.class);
         var threads = mock(ThreadsCbAdminTransition.class);
         var back = mock(BackCbAdminTransition.class);
-        var transition = new AdminMenuCbTransition(teachers, threads, back);
+        var transition = new AdminMenuCbTransition(teachers, threads,
+                mock(FeedbackCbAdminMenuTransition.class), back);
 
         var teachersCallback = Action.callback("adm:teachers", 1);
         transition.transit(chat, teachersCallback);
@@ -44,6 +45,12 @@ class AdminCallbackDispatchTest {
         var threadsCallback = Action.callback("adm:threads", 1);
         transition.transit(chat, threadsCallback);
         verify(threads).transit(chat, threadsCallback);
+
+        var feedback = mock(FeedbackCbAdminMenuTransition.class);
+        var feedbackDispatcher = new AdminMenuCbTransition(teachers, threads, feedback, back);
+        var feedbackCallback = Action.callback("adm:feedback", 1);
+        feedbackDispatcher.transit(chat, feedbackCallback);
+        verify(feedback).transit(chat, feedbackCallback);
 
         var backMainCallback = Action.callback("adm:back:main", 1);
         transition.transit(chat, backMainCallback);
@@ -55,7 +62,8 @@ class AdminCallbackDispatchTest {
         var teachers = mock(TeachersCbAdminTransition.class);
         var threads = mock(ThreadsCbAdminTransition.class);
         var back = mock(BackCbAdminTransition.class);
-        var transition = new AdminMenuCbTransition(teachers, threads, back);
+        var transition = new AdminMenuCbTransition(teachers, threads,
+                mock(FeedbackCbAdminMenuTransition.class), back);
 
         var result = transition.transit(chat, Action.callback("adm:back:menu", 1));
 
@@ -118,7 +126,8 @@ class AdminCallbackDispatchTest {
     void admImpCallbackShouldFallBackInEveryAdminState() {
         var transitions = List.of(
                 new AdminMenuCbTransition(mock(TeachersCbAdminTransition.class),
-                        mock(ThreadsCbAdminTransition.class), mock(BackCbAdminTransition.class)),
+                        mock(ThreadsCbAdminTransition.class), mock(FeedbackCbAdminMenuTransition.class),
+                        mock(BackCbAdminTransition.class)),
                 new AdminTeachersCbTransition(mock(TeacherCbAdminTeachersTransition.class),
                         mock(BackCbAdminTransition.class)),
                 new AdminTeacherStudentsCbTransition(mock(BackCbAdminTransition.class)),

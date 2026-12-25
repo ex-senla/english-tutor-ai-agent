@@ -83,19 +83,19 @@ class ContextualCommandMatrixTest {
 
     private static final String START_HINT = "Отправьте /start";
 
-    private static final int GOLDEN_TRANSITION_COUNT = 236;
+    private static final int GOLDEN_TRANSITION_COUNT = 242;
 
     private static final int MENU_COMMANDS_COUNT = 11;
 
-    private static final int GOLDEN_STATES_COUNT = 32;
+    private static final int GOLDEN_STATES_COUNT = 33;
 
-    private static final int EXPECTED_PAIRS_WITH_TRANSITION = 102;
+    private static final int EXPECTED_PAIRS_WITH_TRANSITION = 105;
 
-    private static final int EXPECTED_PAIRS_WITHOUT_TRANSITION = 228;
+    private static final int EXPECTED_PAIRS_WITHOUT_TRANSITION = 236;
 
-    private static final int EXPECTED_REGISTER_PAIRS = 29;
+    private static final int EXPECTED_REGISTER_PAIRS = 30;
 
-    private static final int EXPECTED_CONTEXTUAL_PAIRS = 199;
+    private static final int EXPECTED_CONTEXTUAL_PAIRS = 206;
 
     private static final Set<ChatState> REGISTRATION_STATES =
             EnumSet.of(INITIAL, AWAITING_REGISTRATION_NAME);

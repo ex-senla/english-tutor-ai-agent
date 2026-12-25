@@ -13,6 +13,7 @@ import java.util.EnumSet;
 import java.util.Map;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ACCOUNT_HINT;
+import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_FEEDBACK_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_MENU_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_TEACHERS_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_TEACHER_STUDENTS_HINT;
@@ -83,6 +84,7 @@ public class DefaultResponsesConfig {
         responses.put(ChatState.ADMIN_TEACHER_STUDENTS, new ActionResult.TextResponse(ADMIN_TEACHER_STUDENTS_HINT));
         responses.put(ChatState.ADMIN_THREADS, new ActionResult.TextResponse(ADMIN_THREADS_HINT));
         responses.put(ChatState.ADMIN_THREAD_VIEW, new ActionResult.TextResponse(ADMIN_THREAD_VIEW_HINT));
+        responses.put(ChatState.ADMIN_FEEDBACK, new ActionResult.TextResponse(ADMIN_FEEDBACK_HINT));
 
         requireComplete(responses);
 

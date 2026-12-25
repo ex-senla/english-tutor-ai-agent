@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Контентные guard-тесты методических спецификаций 12 опубликованных тем: полнота обязательных
+ * Контентные guard-тесты методических спецификаций 22 опубликованных тем: полнота обязательных
  * полей, покрытие уровней и главное — корпусные тесты якорных шаблонов {@code answerMustNotMatch}
  * (R6, F7): ни один шаблон не отбрасывает слово корпуса «верных ответов» (включая слова-ловушки с
  * тем же суффиксом/началом) и каждая «чужая форма» отбрасывается.
@@ -64,8 +64,8 @@ class TopicSpecificationContentTest {
     }
 
     @Test
-    void shouldCoverExactlyTheTwelvePublishedTopics() {
-        assertThat(publishedSlugs()).hasSize(12);
+    void shouldCoverExactlyTheTwentyTwoPublishedTopics() {
+        assertThat(publishedSlugs()).hasSize(22);
     }
 
     @Test

@@ -63,23 +63,23 @@ class ContextualButtonMatrixTest {
 
     private static final String START_HINT = "Отправьте /start";
 
-    private static final int GOLDEN_TRANSITION_COUNT = 236;
+    private static final int GOLDEN_TRANSITION_COUNT = 242;
 
-    private static final int GOLDEN_STATES_COUNT = 32;
+    private static final int GOLDEN_STATES_COUNT = 33;
 
-    private static final int NON_REGISTRATION_STATES_COUNT = 30;
+    private static final int NON_REGISTRATION_STATES_COUNT = 31;
 
     private static final int KNOWN_CALLBACK_PREFIXES_COUNT = 39;
 
     private static final int REPLY_BUTTONS_COUNT = 6;
 
-    private static final int EXPECTED_CALLBACK_PAIRS_WITH_TRANSITION = 78;
+    private static final int EXPECTED_CALLBACK_PAIRS_WITH_TRANSITION = 80;
 
-    private static final int EXPECTED_CALLBACK_CONTEXTUAL_PAIRS = 1092;
+    private static final int EXPECTED_CALLBACK_CONTEXTUAL_PAIRS = 1129;
 
-    private static final int EXPECTED_BUTTON_PAIRS_WITH_TRANSITION = 36;
+    private static final int EXPECTED_BUTTON_PAIRS_WITH_TRANSITION = 37;
 
-    private static final int EXPECTED_BUTTON_CONTEXTUAL_PAIRS = 144;
+    private static final int EXPECTED_BUTTON_CONTEXTUAL_PAIRS = 149;
 
     private static final Set<ChatState> REGISTRATION_STATES = EnumSet.of(INITIAL,
             AWAITING_REGISTRATION_NAME);

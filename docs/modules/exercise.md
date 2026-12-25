@@ -35,9 +35,9 @@
   `/exercise/topics/grammar-topics.json`); каталог спецификаций выводится из пути (`specs/` рядом).
 
 ### Состав и доступ каталога
-- 9 корней, 38 подразделов, 157 тем; опубликованы 12 тем: 2 FREE (`present-simple`, `past-simple`) и
-  10 PREMIUM; 145 тем — заготовки (`published=false`, `enabled=false`). Идентификаторы 42 активных тем
-  v1 сохранены; 12 из 24 листьев v1 сняты с публикации (остались в дереве черновиками).
+- 9 корней, 38 подразделов, 157 тем; опубликованы 22 темы: 2 FREE (`present-simple`, `past-simple`) и
+  20 PREMIUM; 135 тем — заготовки (`published=false`, `enabled=false`). Идентификаторы 42 активных тем
+  v1 сохранены; 5 из 24 листьев v1 сняты с публикации (остались в дереве черновиками).
 - Таксономия, иерархия, формат индекса и спецификации, перечни FREE/PREMIUM, инструкция «как добавить
   тему» и операторский запрос — в `docs/grammar-topics-catalog.md`. Состав закреплён автотестом
   `GrammarCatalogContentTest` (plain unit, без Spring-контекста); текстовых промпт-фрагментов тем
@@ -53,6 +53,8 @@
 | `CheckExercise` | `CheckExerciseResult execute(CheckExerciseCommand)` |
 | `ExerciseTopics` | read-порт каталога для chatbot (только видимые узлы): `roots()`, `children(slug)`, `search(query)` (только листья), `exists(slug)`, `find(slug)`, `parent(slug)`, `path(slug)`, `displayTopic(ExerciseTopic)` |
 | `ValidateCustomTopic` | `TopicValidationResult validate(ValidateCustomTopicCommand)` |
+| `RateExercise` | `RateExerciseResult execute(RateExerciseCommand)` — оценка упражнения (`GOOD`/`BAD`) на экране ревью; upsert, идемпотентность, `changed` |
+| `ExerciseFeedbackQuery` | `ExerciseFeedbackOverview overview()` — read-порт витрины `/admin`: последние 👎 (≤ 10) + `totalBad` + полный агрегат по темам/типам (2 SQL-запроса, без N+1) |
 
 ### Контракт темы
 - `sealed interface ExerciseTopic` с `CatalogTopic(String slug)` (предустановленная тема по
@@ -114,6 +116,33 @@
   `max-retries`). Нормализация ответов с раскрытием стяжений — `AnswerNormalizer` (используется и в
   `CheckExerciseAttempt`). Подробно — `docs/exercise-validation.md`.
 
+### Оценка упражнений (issue #106)
+- Домен `exercise.domain.feedback`: агрегат `ExerciseFeedback` (`@Entity`, `@Identity ExerciseId`,
+  `TeacherId`, `FeedbackRating`, `Instant ratedAt`; `create(...)`, `changeRating(...)`), проекции
+  `ExerciseFeedbackEntry` (последние оценки рейтинга + `totalForRating` из `COUNT(*) OVER ()`) и
+  `ExerciseFeedbackAggregate` (полный агрегат по теме и типу), порт `ExerciseFeedbackRepository`
+  (`findByExerciseId`, `save` — семантически upsert, `findRecentByRating`, `aggregateByTopicAndType`).
+- API (`exercise.api.exercise`): `FeedbackRating` (`GOOD`/`BAD`), `RateExerciseCommand`,
+  `RateExerciseResult(rating, type, changed)`, `RateExercise`; read-модели витрины `FeedbackBadView`,
+  `FeedbackAggregateView`, `ExerciseFeedbackOverview(recentBad, totalBad, aggregates)`,
+  `ExerciseFeedbackQuery`. Тему для витрины форматирует `ExerciseTopics.displayTopic` (полный каталог,
+  «своя тема» — текст, slug вне каталога v2 — как есть).
+- `application.usecase.RateExerciseUseCase`: нет упражнения → `ExerciseNotFoundException`; нет оценки →
+  создать (`changed=true`); та же оценка → без записи (`changed=false`, метрика не растёт); другая →
+  `changeRating` (`changed=true`). Время — от `Clock` (бин `ExerciseModuleConfig`).
+- `MetricsAwareRateExercise` (декоратор `@Primary` бина `RateExercise`): Counter `eta.exercise.feedback`
+  с тегами `rating` (`good`/`bad`) и `type` (lowercase-имя `ExerciseType`), инкремент только при
+  `changed=true`; экспорт — `eta_exercise_feedback_total` на `/actuator/prometheus`.
+- `ExerciseFeedbackQueryUseCase`: 2 SQL-проекции (последние 👎 с `LIMIT 10` и `COUNT(*) OVER ()`; полный
+  агрегат `GROUP BY topic_kind, topic, exercise_type`), сортировка агрегата по доле 👎 убыв., затем
+  `topicDisplay`, затем типу; отображаемое имя темы — через in-memory каталог (SQL не порождает).
+- Персистентность: Flyway `V15__exercise_feedback.sql` — таблица `exercise_feedback` (PK `exercise_id`,
+  FK на `exercise(id) ON DELETE CASCADE`, `teacher_id`, `rating VARCHAR(8)`, `rated_at TIMESTAMPTZ`,
+  индекс `ix_exercise_feedback_rating_rated_at`); `ExerciseFeedbackJpa`, `ExerciseFeedbackDataRepository`
+  (native upsert `ON CONFLICT (exercise_id) DO UPDATE`, проекции `BadRow`/`AggregateRow`),
+  `ExerciseFeedbackJpaMapper`, `JpaExerciseFeedbackRepository`. Упражнения без оценок валидны;
+  регенерация создаёт новый `exercise_id` со своей независимой оценкой.
+
 ## Use Cases (Application)
 
 ### GenerateExerciseUseCase
@@ -143,6 +172,12 @@
 - Использованные выбранные слова получают `currentRepetitions +1` через порт
   `IncrementWordRepetitions` (дедуп через `Set<WordInfoId>` — ровно +1 за упражнение).
   При ошибке генерации (`ExerciseGenerationException`) запись упражнения и инкременты не выполняются.
+
+### RateExerciseUseCase / ExerciseFeedbackQueryUseCase
+- `RateExerciseUseCase` — доменные правила оценки (создание/переоценка/идемпотентность), см. раздел
+  «Оценка упражнений» выше. `ExerciseFeedbackQueryUseCase` — витрина `/admin` (read-only, без N+1).
+- Метрика `eta.exercise.feedback` считается по событиям сохранения (создание/изменение); агрегат
+  витрины — по текущим оценкам из БД (переоценка не «откатывает» счётчик).
 
 ### CheckExerciseUseCase
 - Проверка ответа по `CheckExerciseCommand`; при отсутствии упражнения бросает
@@ -181,7 +216,9 @@
 - Ресурсы: `exercise/topics/grammar-topics.json` (индекс каталога), `exercise/topics/specs/<slug>.json`
   (спецификации тем — слой 3 промпта), `exercise/prompts/core.txt` и `exercise/prompts/types/*.txt`
   (слои 1–2 промпта).
-- Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `ExerciseJpa` (`expectedAnswers`/`items` —
+- Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `ExerciseFeedbackJpa` (таблица
+  `exercise_feedback`, PK = `exercise_id`, без ассоциаций — без дополнительных SELECT), `JpaExerciseFeedbackRepository`
+  (upsert `ON CONFLICT (exercise_id) DO UPDATE`), `ExerciseJpa` (`expectedAnswers`/`items` —
   jsonb через `@JdbcTypeCode(SqlTypes.JSON)` + Jackson в `ExerciseJpaMapper`, `wordInfoIds` —
   `@ElementCollection` → `exercise_word_info`), `ExerciseDataRepository` (`JOIN FETCH wordInfoIds`) и
   `JpaExerciseRepository`. Тема хранится типизированно: дискриминатор `topic_kind`

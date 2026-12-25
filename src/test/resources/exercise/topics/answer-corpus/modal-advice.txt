@@ -1,0 +1,48 @@
+# Корпус ответов для answerMustNotMatch темы 'modal-advice'.
+# Modal advice: should/ought to against to and -ing errors, other modals and should of.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ should
++ shouldn't
++ should not
++ ought to
++ ought not to
++ should go
++ should rest
++ should study
++ should see
++ should take
++ should eat
++ should drink
++ should sleep
++ should tell
++ should ask
++ should read
++ should work
++ shouldn't go
++ shouldn't eat
++ ought to go
++ ought to rest
++ ought to study
++ ought to see
++ ought to take
++ ought to tell
++ ought to work
++ ought to read
++ ought not to go
++ ought not to work
+- should to go
+- shouldn't to eat
+- ought go
+- ought rest
+- must go
+- can rest
+- will study
+- should going
+- should went
+- ought to went
+- should studied
+- should of
+- should of gone
+- could of told
+- must study

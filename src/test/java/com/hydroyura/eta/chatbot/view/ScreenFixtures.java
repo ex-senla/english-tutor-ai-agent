@@ -11,9 +11,12 @@ import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackOverview;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.FeedbackAggregateView;
+import com.hydroyura.eta.exercise.api.exercise.FeedbackBadView;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
@@ -91,6 +94,15 @@ final class ScreenFixtures {
                 new CatalogTopic("present-simple"), "Travel", "content", List.of("goes"),
                 List.of(new ExerciseItem("She ___ to school.", List.of("goes", "go"), "goes")),
                 ExerciseStatus.GENERATED);
+    }
+
+    static ExerciseFeedbackOverview feedbackOverview() {
+        return new ExerciseFeedbackOverview(
+                List.of(new FeedbackBadView(ExerciseId.generate(), "Tenses and Aspects › Present › Present Simple",
+                        ExerciseType.FILL_IN_THE_BLANK, Instant.parse("2026-01-01T10:00:00Z"))),
+                1L,
+                List.of(new FeedbackAggregateView("Tenses and Aspects › Present › Present Simple",
+                        ExerciseType.FILL_IN_THE_BLANK, 3L, 1L)));
     }
 
     static List<ActiveLessonEntry> activeLessons() {

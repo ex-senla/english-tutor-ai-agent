@@ -1,0 +1,89 @@
+{
+  "slug": "some-any",
+  "description": "Some and any with plural countable and uncountable nouns, and the compounds somebody, something, anybody and anything.",
+  "learningObjectives": [
+    "Choose some for affirmative sentences and offers or requests, and any for negatives and most questions.",
+    "Use some and any with plural countable nouns (some books) and uncountable nouns (some water).",
+    "Use the compounds somebody, someone, something, anybody, anyone and anything."
+  ],
+  "grammarRules": [
+    "Some is typical in affirmative sentences (I have some friends); any is typical in negatives and questions (I don't have any money, Do you have any money?).",
+    "Both some and any combine with plural countable nouns (some apples) and uncountable nouns (some milk).",
+    "Use some in offers and requests (Would you like some tea?).",
+    "Compounds with some and any are written as one word: somebody, something, anybody, anything.",
+    "Uncountable nouns have no plural form (some bread, some money, some information)."
+  ],
+  "examples": [
+    {
+      "text": "I have some apples in my bag.",
+      "note": "affirmative with a plural countable noun"
+    },
+    {
+      "text": "We don't have any milk in the fridge.",
+      "note": "negative with an uncountable noun"
+    },
+    {
+      "text": "Do you have any questions?",
+      "note": "question with a plural countable noun"
+    },
+    {
+      "text": "Would you like some water?",
+      "note": "offer with some"
+    },
+    {
+      "text": "There is somebody at the door.",
+      "note": "compound somebody"
+    },
+    {
+      "text": "I didn't buy anything at the shop.",
+      "note": "compound anything"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I have a some apples.",
+      "correct": "I have some apples.",
+      "explanation": "Use one determiner, not a plus some."
+    },
+    {
+      "incorrect": "She doesn't have some friends here.",
+      "correct": "She doesn't have any friends here.",
+      "explanation": "Use any in negative sentences."
+    },
+    {
+      "incorrect": "I need some breads from the shop.",
+      "correct": "I need some bread from the shop.",
+      "explanation": "Bread is uncountable and has no plural form."
+    },
+    {
+      "incorrect": "There is some milks in the fridge.",
+      "correct": "There is some milk in the fridge.",
+      "explanation": "Milk is uncountable and has no plural form."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Some and any with plural countable and uncountable nouns.",
+      "Compounds somebody, someone, something, anybody, anyone and anything.",
+      "Short answers with some or any and a noun."
+    ],
+    "forbidden": [
+      "Indefinite articles a or an before plural countable or uncountable nouns.",
+      "Plural forms of uncountable nouns such as breads or milks.",
+      "Combinations with another determiner such as a some or some much."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:a|an|the|no)\\s+(?:some|any)(?:\\s+\\w+)?$",
+      "(?i)^(?:a|an)\\s+(?:apples|books|water|money|milk|bread|people|sugar|rice|tea|coffee|information|advice|furniture|news|fruits|vegetables|friends|cars)$",
+      "(?i)^(?:some|any)\\s+(?:much|many|few|little|a\\s+few|a\\s+little)$",
+      "(?i)^(?:some|any)\\s+of\\s+(?:apples|books|water|people|students|friends|money|cars|days)$",
+      "(?i)^(?:some|any)\\s+(?:breads|milks|moneys|informations|advices|furnitures|rices|sugars|coffees|teas)$",
+      "(?i)^(?:someting|somthing|some\\s+thing|anyting|anythink|any\\s+thing)$",
+      "(?i)^(?:some|any)\\s+(?:apple|book|car|student|friend|day|pen|chair|table|egg|orange|banana)$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Some and any with common plural and uncountable nouns, and the compounds somebody and anything.",
+    "A2": "Choice between some and any in statements, negatives and questions, offers and requests, and uncountable nouns."
+  }
+}

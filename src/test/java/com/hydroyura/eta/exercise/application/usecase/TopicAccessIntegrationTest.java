@@ -120,7 +120,7 @@ class TopicAccessIntegrationTest extends PostgresIntegrationTestBase {
         useCase.execute(command(teacherId, new CatalogTopic("present-perfect")));
         assertThat(llmCalls).hasValue(1);
 
-        assertThatThrownBy(() -> useCase.execute(command(teacherId, new CatalogTopic("modal-ability"))))
+        assertThatThrownBy(() -> useCase.execute(command(teacherId, new CatalogTopic("wh-questions"))))
                 .isInstanceOf(TopicUnavailableException.class);
         assertThat(llmCalls).hasValue(1);
     }

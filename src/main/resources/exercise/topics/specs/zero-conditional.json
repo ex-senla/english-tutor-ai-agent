@@ -1,0 +1,87 @@
+{
+  "slug": "zero-conditional",
+  "description": "Facts, rules and general truths with if or when and the present simple in both clauses.",
+  "learningObjectives": [
+    "Use the present simple in both the if or when clause and the main clause.",
+    "Use the zero conditional for facts, scientific truths, rules and habits.",
+    "Keep a comma after the if clause when it comes first."
+  ],
+  "grammarRules": [
+    "Form: if or when + subject + present simple, subject + present simple (If you heat ice, it melts).",
+    "Both clauses use the present simple: never will, would or a past form.",
+    "Use when for every time a condition happens and if for a general condition.",
+    "The order of the clauses can change: the rule stays the same (Ice melts if you heat it).",
+    "Use the present simple third-person -s form in both clauses where needed."
+  ],
+  "examples": [
+    {
+      "text": "If you heat ice, it melts.",
+      "note": "general truth with the present simple in both clauses"
+    },
+    {
+      "text": "When it rains, the roads get wet.",
+      "note": "when with a repeated result"
+    },
+    {
+      "text": "If she studies every day, she learns faster.",
+      "note": "third-person present simple in both clauses"
+    },
+    {
+      "text": "Water boils if you heat it to one hundred degrees.",
+      "note": "if clause after the main clause"
+    },
+    {
+      "text": "If it is cold, we stay at home.",
+      "note": "general rule with the verb be"
+    },
+    {
+      "text": "Plants die when they do not get enough water.",
+      "note": "negative present simple in the if clause"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "If you heat ice, it will melt.",
+      "correct": "If you heat ice, it melts.",
+      "explanation": "Use the present simple in both clauses, not will."
+    },
+    {
+      "incorrect": "When it rains, the roads would get wet.",
+      "correct": "When it rains, the roads get wet.",
+      "explanation": "Do not use would in a zero conditional."
+    },
+    {
+      "incorrect": "If she studies every day, she learned faster.",
+      "correct": "If she studies every day, she learns faster.",
+      "explanation": "Keep the second clause in the present simple."
+    },
+    {
+      "incorrect": "If he will come, we start the game.",
+      "correct": "If he comes, we start the game.",
+      "explanation": "Do not use will after if in a general condition."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Facts, rules, scientific truths and repeated results with the present simple in both clauses.",
+      "if and when clauses in either order and with all persons.",
+      "Common present simple forms including third-person -s, do not and does not."
+    ],
+    "forbidden": [
+      "will, would or other modal verbs in either clause.",
+      "Past forms and perfect forms as the tested verb.",
+      "Present Continuous forms in place of the present simple."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:will|would|shall|should|can|could|may|might|must)(?:\\s+(?:not|n't))?(?:\\s+be)?(?:\\s+\\w+)?$",
+      "(?i)^(?:was|were|did|had|didn't|wasn't|weren't)(?:\\s+\\w+)?$",
+      "(?i)^(?:boiled|melted|froze|frozen|got|went|came|became|needed|made|arrived|stayed|turned|rose|fell|died|grew|worked|played|rained)$",
+      "(?i)^(?:boiling|melting|freezing|getting|turning|rising|falling|dying|growing|needing|making|becoming|arriving|staying|working|raining|is\\s+\\w+ing|are\\s+\\w+ing|am\\s+\\w+ing)$",
+      "(?i)^(?:have|has|had)\\s+\\w+$"
+    ]
+  },
+  "levelScope": {
+    "A2": "Simple facts and rules with if or when and the present simple in both clauses.",
+    "B1": "General truths and habits with all persons, clause order changes and short explanations of the result."
+  }
+}

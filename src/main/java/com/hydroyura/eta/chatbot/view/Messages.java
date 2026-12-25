@@ -94,6 +94,10 @@ public final class Messages {
     public static final String EXERCISE_REVIEW_HINT =
             "Проверьте пункты и ответы ниже и нажмите «✅ Одобрить» или «📝 Замечание».";
 
+    public static final String EXERCISE_FEEDBACK_SAVED_GOOD = "👍 Оценка сохранена: Хорошо";
+
+    public static final String EXERCISE_FEEDBACK_SAVED_BAD = "👎 Оценка сохранена: Плохо";
+
     public static final String EXERCISE_REMARK_PROMPT =
             "✍️ Напишите замечание к упражнению — сгенерирую новую версию с учётом текста.";
 
@@ -302,6 +306,14 @@ public final class Messages {
     public static final String ADMIN_THREADS_HINT = "Выберите обращение из списка или вернитесь назад";
 
     public static final String ADMIN_THREAD_VIEW_HINT = "Введите текст ответа или вернитесь к списку обращений";
+
+    public static final String ADMIN_FEEDBACK_HINT = "Раздел качества упражнений. Используйте кнопку «🔙 Назад»";
+
+    public static final String ADMIN_FEEDBACK_EMPTY = "Оценок упражнений пока нет";
+
+    public static final String ADMIN_FEEDBACK_NO_BAD = "👎-оценок пока нет";
+
+    public static final String ADMIN_FEEDBACK_TRUNCATED = "… показаны не все записи (список обрезан)";
 
     public static final String ADMIN_ACCESS_DENIED = "❌ Недостаточно прав для доступа к админ-панели";
 

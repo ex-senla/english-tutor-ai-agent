@@ -38,9 +38,11 @@ import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.dictionary.api.dictionary.UpdateWordInDictionary;
 import com.hydroyura.eta.dictionary.api.word.WordTranslator;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackQuery;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.RateExercise;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
@@ -109,6 +111,10 @@ public class StateMachineTestHarness {
     public final GenerateExercise generateExercise = mock(GenerateExercise.class);
 
     public final FindExercise findExercise = mock(FindExercise.class);
+
+    public final RateExercise rateExercise = mock(RateExercise.class);
+
+    public final ExerciseFeedbackQuery exerciseFeedbackQuery = mock(ExerciseFeedbackQuery.class);
 
     public final PublishInteractiveExercise publishInteractiveExercise = mock(PublishInteractiveExercise.class);
 
@@ -189,12 +195,13 @@ public class StateMachineTestHarness {
                 new ExerciseFlowRegistrar(topicFlowSupport, validateCustomTopic, exerciseWordSelectionSupport,
                         generateExercise, findExercise, publishInteractiveExercise, generateExercisePdf,
                         chatbotExerciseGenerationProperties, llmRateLimitSupport, studentOptionsSupport,
-                        topicAccess, resolver),
+                        topicAccess, resolver, rateExercise),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport,
                         teacherDirectory, studentQuery),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
-                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier),
+                        findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier,
+                        exerciseFeedbackQuery),
                 new CancelFlowRegistrar(studentQuery, activeMenuSupport, studentOptionsSupport),
                 new StartFlowRegistrar(activeMenuSupport));
 

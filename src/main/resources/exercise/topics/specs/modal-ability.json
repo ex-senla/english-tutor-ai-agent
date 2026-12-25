@@ -1,0 +1,89 @@
+{
+  "slug": "modal-ability",
+  "description": "Ability and possibility in the present and past with can, could and be able to.",
+  "learningObjectives": [
+    "Use can and can't for present ability and could and couldn't for past ability.",
+    "Form questions and short answers with Can ...? and Could ...?.",
+    "Use be able to when a form of can is not possible, for example after another modal.",
+    "Put the base form of the verb after can and could without to and without -s."
+  ],
+  "grammarRules": [
+    "Present ability: subject + can/can't + base verb (I can swim, she can't drive).",
+    "Past ability: subject + could/couldn't + base verb (He could swim at five).",
+    "Question: Can/Could + subject + base verb? (Could you read before school?).",
+    "Use be able to with am, is, are, was and were when a full verb form is needed.",
+    "The verb after can or could never takes to or -ing."
+  ],
+  "examples": [
+    {
+      "text": "I can swim very well.",
+      "note": "present ability with can"
+    },
+    {
+      "text": "She couldn't ride a bike at four.",
+      "note": "past negative ability with couldn't"
+    },
+    {
+      "text": "Can you speak English?",
+      "note": "question with Can"
+    },
+    {
+      "text": "My grandfather was able to walk ten kilometres.",
+      "note": "past ability with be able to"
+    },
+    {
+      "text": "They can play chess well.",
+      "note": "plural subject with can and a base verb"
+    },
+    {
+      "text": "We couldn't drive in the snow.",
+      "note": "past negative with a base verb"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I can to swim very well.",
+      "correct": "I can swim very well.",
+      "explanation": "Use the base verb without to after can."
+    },
+    {
+      "incorrect": "She can swimming well.",
+      "correct": "She can swim well.",
+      "explanation": "Use the base verb, not the -ing form, after can."
+    },
+    {
+      "incorrect": "He could went home early.",
+      "correct": "He could go home early.",
+      "explanation": "After could use the base form of the verb."
+    },
+    {
+      "incorrect": "Did you can find the keys?",
+      "correct": "Could you find the keys?",
+      "explanation": "Do not use did together with could for past ability."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Can, can't, could and couldn't with the base form of the verb.",
+      "Questions Can ...? and Could ...? and short answers.",
+      "be able to with am, is, are, was and were for present and past ability."
+    ],
+    "forbidden": [
+      "to or the -ing form after can and could.",
+      "Third-person singular endings and past forms of the main verb after a modal.",
+      "Two modal verbs together or be able to without a form of be."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:can|could|can't|couldn't)\\s+(?:can|could|will|would|should|must|may|might)(?:\\s+\\w+)?$",
+      "(?i)^(?:can|could|can't|couldn't|cannot)\\s+(?:to\\s+\\w+|swimming|playing|speaking|driving|cooking|riding|writing|reading|running|singing|dancing|drawing|flying|swum|played|spoke|drove|went|came|saw|plays|swims|speaks|drives|cooks|rides|writes|reads|runs|sings|dances|draws|flies)$",
+      "(?i)^(?:do|does|did|will|would|shall|should|must|may|might|am|is|are|was|were|have|has|had)\\s+(?:can|could)(?:\\s+\\w+)?$",
+      "(?i)^(?:can|could|can't|couldn't|cannot)\\s+(?:of|to)$",
+      "(?i)^(?:able\\s+to\\s+\\w+|can\\s+able\\s+to\\s+\\w+|could\\s+able\\s+to\\s+\\w+)$",
+      "(?i)^(?:cud|culd|canot|cann't|couln't|coudn't)(?:\\s+\\w+)?$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Can and can't with common action verbs for present ability, and simple Can ...? questions.",
+    "A2": "Could and couldn't for past ability, short answers and be able to in present and past forms."
+  }
+}

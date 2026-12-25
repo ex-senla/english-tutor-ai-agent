@@ -38,6 +38,7 @@ class TestDatabaseCleanerTest {
                         "teacher",
                         "dictionary",
                         "interactive_exercise",
+                        "exercise_feedback",
                         "exercise",
                         "support_message",
                         "support_thread",

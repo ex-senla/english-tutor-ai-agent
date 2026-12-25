@@ -110,6 +110,8 @@ public class CancelFlowRegistrar implements TransitionRegistrar {
                 new CancelRule(ChatState.ADMIN_MENU, ContextKey.ADMIN_SESSION_KEYS));
         cancelRules.put(ChatState.ADMIN_MENU,
                 new CancelRule(ChatState.ADMIN_MENU, ContextKey.ADMIN_SESSION_KEYS));
+        cancelRules.put(ChatState.ADMIN_FEEDBACK,
+                new CancelRule(ChatState.ADMIN_MENU, ContextKey.ADMIN_SESSION_KEYS));
 
         cancelRules.forEach((state, rule) -> stateMachine.onCommand(state, Commands.CANCEL,
                 new CancelCmdTransition(rule, renderers.get(rule.target()))));

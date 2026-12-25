@@ -1,0 +1,89 @@
+{
+  "slug": "superlative-adjectives",
+  "description": "The superlative form of adjectives for comparing one person or thing with all others in a group.",
+  "learningObjectives": [
+    "Form short superlatives with the and -est, including spelling changes such as biggest, happiest and nicest.",
+    "Form long superlatives with the most and the adjective (the most beautiful).",
+    "Use the correct superlative form of common irregular adjectives (the best, the worst)."
+  ],
+  "grammarRules": [
+    "Short adjectives take the + -est (the tallest, the oldest); consonant + y becomes -iest (the happiest).",
+    "Long adjectives take the most + adjective (the most interesting); never add -est to them.",
+    "Irregular superlatives are the best and the worst.",
+    "Use the before the superlative when one item is compared with the whole group.",
+    "Do not combine most with an -est superlative."
+  ],
+  "examples": [
+    {
+      "text": "She is the tallest student in the class.",
+      "note": "regular short superlative with the"
+    },
+    {
+      "text": "This is the most interesting museum in the city.",
+      "note": "long superlative with the most"
+    },
+    {
+      "text": "It was the best film of the year.",
+      "note": "irregular superlative"
+    },
+    {
+      "text": "Monday is the busiest day at the office.",
+      "note": "consonant plus y becomes -iest"
+    },
+    {
+      "text": "He is the nicest person I know.",
+      "note": "superlative ending in -est"
+    },
+    {
+      "text": "That was the worst trip of my life.",
+      "note": "irregular superlative with the"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She is the most tallest girl in the class.",
+      "correct": "She is the tallest girl in the class.",
+      "explanation": "Do not combine most with an adjective ending in -est."
+    },
+    {
+      "incorrect": "This is the beautifulest park here.",
+      "correct": "This is the most beautiful park here.",
+      "explanation": "Long adjectives use the most, not -est."
+    },
+    {
+      "incorrect": "He is more tall than his brother.",
+      "correct": "He is the tallest of his brothers.",
+      "explanation": "Use the superlative form to compare one item with the whole group."
+    },
+    {
+      "incorrect": "It is a biggest house on the street.",
+      "correct": "It is the biggest house on the street.",
+      "explanation": "Use the definite article the before a superlative."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Short and long superlative forms of common adjectives, including spelling changes.",
+      "The best and the worst for irregular adjectives.",
+      "The definite article the before the superlative."
+    ],
+    "forbidden": [
+      "Comparative forms with -er or more as the form being tested.",
+      "Double superlatives such as most biggest or most best.",
+      "Base adjectives without a superlative ending."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:better|worse|bigger|smaller|taller|shorter|faster|slower|older|younger|newer|larger|longer|hotter|colder|happier|easier|heavier|busier|nicer|more\\s+\\w+)$",
+      "(?i)^(?:big|small|tall|short|fast|slow|old|young|new|large|long|hot|cold|happy|easy|heavy|busy|nice|good|bad|beautiful|interesting|expensive|famous|important|difficult|boring|exciting)$",
+      "(?i)^most\\s+(?:biggest|smallest|tallest|shortest|fastest|slowest|oldest|youngest|newest|largest|longest|hottest|coldest|happiest|easiest|heaviest|busiest|nicest|best|worst)$",
+      "(?i)^(?:a|an)\\s+\\w+$",
+      "(?i)^more\\s+(?:bigger|smaller|taller|shorter|faster|slower|older|younger|newer|larger|longer|hotter|colder|happier|easier|heavier|busier|nicer)$",
+      "(?i)^(?:beautifulest|interestingest|expensivest|famousest|importantest|difficultest|boringest|excitingest)$",
+      "(?i)^(?:goodest|baddest|badest|worsest|bestest)$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Regular short superlatives with the (the biggest, the oldest) and the irregular best and worst.",
+    "A2": "Spelling changes (happiest, nicest), the most with long adjectives and short comparisons in simple sentences."
+  }
+}

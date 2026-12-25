@@ -142,7 +142,7 @@ class AdminMenuVisibilityE2ETest extends BotE2eTestBase {
         var last = botTester.lastMessage();
         assertThat(last.text()).isEqualTo("🛡 Админ-панель");
         assertThat(last.inlineButtons().stream().flatMap(List::stream).map(BotButton::label))
-                .containsExactly("👥 Учителя", "💬 Обращения", "🔙 В меню");
+                .containsExactly("👥 Учителя", "💬 Обращения", "📊 Качество упражнений", "🔙 В меню");
     }
 
     @Test

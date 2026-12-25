@@ -1,0 +1,38 @@
+# Корпус ответов для answerMustNotMatch темы 'adverbs-of-frequency'.
+# Adverbs of frequency: frequency adverbs and expressions against closed sets of misspellings and time forms.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ always
++ usually
++ often
++ sometimes
++ never
++ rarely
++ seldom
++ occasionally
++ frequently
++ normally
++ generally
++ regularly
++ hardly ever
++ every day
++ every morning
++ once a week
++ twice a month
++ three times a year
+- usualy
+- allways
+- somtimes
+- ofent
+- everyday
+- yesterday
+- tomorrow
+- already
+- still
+- more always
+- oftenest
+- always of
+- once in a week
+- twice for a month
+- in the morning
+- at night

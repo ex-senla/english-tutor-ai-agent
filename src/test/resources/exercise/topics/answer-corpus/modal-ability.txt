@@ -1,0 +1,51 @@
+# Корпус ответов для answerMustNotMatch темы 'modal-ability'.
+# Modal ability: can/could/be able to against double modals, to and -ing, and wrong auxiliaries.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ can
++ can't
++ cannot
++ could
++ couldn't
++ can swim
++ can play
++ can speak
++ can drive
++ can cook
++ can ride
++ can write
++ can read
++ can run
++ can sing
++ can dance
++ can't swim
++ can't drive
++ could swim
++ could play
++ could speak
++ could read
++ could write
++ could run
++ could sing
++ couldn't swim
++ couldn't play
++ is able to swim
++ am able to swim
++ was able to swim
++ are able to swim
++ were able to swim
+- can could
+- can will swim
+- can to swim
+- can swimming
+- could went
+- could plays
+- did can
+- will can swim
+- could of
+- can to
+- able to swim
+- can able to swim
+- cud swim
+- canot swim
+- can drives

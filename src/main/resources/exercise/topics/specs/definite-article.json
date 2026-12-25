@@ -1,0 +1,90 @@
+{
+  "slug": "definite-article",
+  "description": "The definite article the for a specific thing known to both speaker and listener, unique objects and fixed expressions.",
+  "learningObjectives": [
+    "Use the when the noun is specific or already known to the listener.",
+    "Use the with unique things and places (the sun, the moon, the sky), groups of islands or countries with a plural name and musical instruments.",
+    "Use the in common fixed expressions such as the same, the best, in the morning and on the internet."
+  ],
+  "grammarRules": [
+    "Use the for a specific countable or uncountable noun (the book on the table, the water in the glass).",
+    "Use the with unique natural things and places: the sun, the moon, the sky, the sea, the world.",
+    "Use the with musical instruments (play the piano, play the guitar) and with the same and superlatives.",
+    "Use the with country names that contain a plural or a common noun (the USA, the UK, the Alps).",
+    "Do not use a or an before a specific noun; do not use an article before most single country names, meals, sports or languages."
+  ],
+  "examples": [
+    {
+      "text": "The sun rises in the east.",
+      "note": "unique object with the"
+    },
+    {
+      "text": "Please close the window in the classroom.",
+      "note": "specific known object"
+    },
+    {
+      "text": "She plays the piano very well.",
+      "note": "musical instrument with the"
+    },
+    {
+      "text": "We have the same idea.",
+      "note": "fixed expression with the"
+    },
+    {
+      "text": "The USA is a large country.",
+      "note": "country name with the"
+    },
+    {
+      "text": "I read the news on the internet every morning.",
+      "note": "fixed expression with the"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "Sun rises in the east.",
+      "correct": "The sun rises in the east.",
+      "explanation": "A unique object needs the definite article."
+    },
+    {
+      "incorrect": "She plays a piano very well.",
+      "correct": "She plays the piano very well.",
+      "explanation": "Musical instruments take the definite article."
+    },
+    {
+      "incorrect": "I have a same car as you.",
+      "correct": "I have the same car as you.",
+      "explanation": "The fixed expression the same always uses the."
+    },
+    {
+      "incorrect": "The France is a beautiful country.",
+      "correct": "France is a beautiful country.",
+      "explanation": "Most single country names take no article."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "The definite article before a specific or already known noun.",
+      "Unique things and places, musical instruments, plural country names and fixed expressions with the.",
+      "Single-word answers the as well as the plus a noun or a short phrase."
+    ],
+    "forbidden": [
+      "Indefinite articles a or an and other determiners before the tested noun.",
+      "Nouns without any article when the definite article is required.",
+      "The definite article before plural names of countries, meals, sports or languages that take no article."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:a|an)$",
+      "(?i)^(?:a|an)\\s+(?:sun|moon|sky|sea|river|ocean|world|piano|guitar|violin|same|best|worst|USA|UK|Alps|Amazon|morning|evening|afternoon|weather|internet)$",
+      "(?i)^(?:this|that|these|those|my|your|his|her|its|our|their)\\s+(?:sun|moon|sky|sea|world|river|ocean|piano|guitar|same|best|worst)$",
+      "(?i)^(?:sun|moon|sky|sea|river|ocean|world|piano|guitar|violin|same|best|worst|USA|UK|Alps|Amazon|weather|internet)$",
+      "(?i)^the\\s+(?:France|England|Spain|Italy|Germany|China|Japan|breakfast|dinner|lunch|tennis|football|basketball|chess)$",
+      "(?i)^(?:a|an)\\s+\\w+$",
+      "(?i)^(?:some|any|no)\\s+(?:sun|moon|sky|sea|river|piano|guitar|same|best|worst|weather)$"
+    ]
+  },
+  "levelScope": {
+    "A1": "The for unique things (the sun, the moon), specific objects and the same.",
+    "A2": "Musical instruments, plural country names and common fixed expressions with the.",
+    "B1": "Contrast between the and no article or a/an, fixed expressions and short explanations of the choice."
+  }
+}

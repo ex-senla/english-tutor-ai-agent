@@ -29,9 +29,12 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexe
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexerciseremark.InputAwaitingExerciseRemarkTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ApproveCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ExerciseReviewCbExerciseReviewTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RateCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RemarkCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.exercise.api.exercise.FeedbackRating;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
+import com.hydroyura.eta.exercise.api.exercise.RateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
@@ -48,6 +51,8 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.EXERCISE_REVIEW;
+import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_FEEDBACK_SAVED_BAD;
+import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_FEEDBACK_SAVED_GOOD;
 
 @Component
 @RequiredArgsConstructor
@@ -76,6 +81,8 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
     private final TopicAccess topicAccess;
 
     private final ChatTeacherResolver teacherResolver;
+
+    private final RateExercise rateExercise;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -128,7 +135,11 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
         var exerciseReview = new ExerciseReviewCbExerciseReviewTransition(
                 new ApproveCbExerciseReviewTransition(publishInteractiveExercise, exerciseWordSelectionSupport,
                         findExercise, generateExercisePdf, studentOptionsSupport),
-                new RemarkCbExerciseReviewTransition());
+                new RemarkCbExerciseReviewTransition(),
+                new RateCbExerciseReviewTransition(FeedbackRating.GOOD, rateExercise, teacherResolver,
+                        EXERCISE_FEEDBACK_SAVED_GOOD),
+                new RateCbExerciseReviewTransition(FeedbackRating.BAD, rateExercise, teacherResolver,
+                        EXERCISE_FEEDBACK_SAVED_BAD));
         stateMachine.onCallback(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW, exerciseReview);
         stateMachine.onInput(AWAITING_EXERCISE_REMARK,
                 new InputAwaitingExerciseRemarkTransition(generateExercise, exerciseWordSelectionSupport,

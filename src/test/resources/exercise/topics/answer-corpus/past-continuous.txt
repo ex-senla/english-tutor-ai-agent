@@ -1,0 +1,40 @@
+# Корпус ответов для answerMustNotMatch темы 'past-continuous'.
+# Past Continuous: was/were + verb-ing and closed sets of present, perfect, modal and simple forms.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ was working
++ were playing
++ was reading
++ wasn't sleeping
++ weren't listening
++ Was
++ Were
++ was watching
++ were talking
++ was raining
++ were studying
++ was cooking
++ wasn't watching
++ weren't playing
++ was going
++ were doing
++ was sitting
++ were standing
++ was walking
++ was running
+- is working
+- are playing
+- am working
+- has worked
+- have played
+- had gone
+- will work
+- will be working
+- would go
+- did work
+- didn't work
+- was work
+- were go
+- worked
+- played
+- went

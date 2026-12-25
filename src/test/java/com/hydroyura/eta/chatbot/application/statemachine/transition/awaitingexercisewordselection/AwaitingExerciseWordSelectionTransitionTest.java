@@ -435,7 +435,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"modal-ability",
+    @ValueSource(strings = {"wh-questions",
             "tenses-and-aspects",
             "no-such-topic"})
     void shouldShowTopicUnavailableBeforeRateLimitWhenSavedTopicIsHiddenSectionOrUnknown(String slug) {

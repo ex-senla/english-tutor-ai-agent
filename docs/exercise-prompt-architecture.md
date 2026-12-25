@@ -123,7 +123,7 @@ Target vocabulary (context only, NOT the answer):
 ресурсов промптов и правок Java (инструкция — `docs/grammar-topics-catalog.md`).
 Правила `answerMustNotMatch` в запрос не попадают: это правило проверки результата, а не инструкция.
 
-Чистота слоя защищена тестом `PromptLayersConsistencyTest`: в отрендеренном слое темы для каждой из 12
+Чистота слоя защищена тестом `PromptLayersConsistencyTest`: в отрендеренном слое темы для каждой из 22
 опубликованных тем нет названий типов, `JSON`, фигурных скобок и повторов общих правил Core.
 
 ## 5. Как подключается тип
@@ -160,7 +160,7 @@ GenerateExerciseUseCase → ExerciseDraftService → PromptAssembler → LlmRequ
 
 | Что | Тест |
 |---|---|
-| порядок слоёв, подстановки, 12 тем × 2 типа без плейсхолдеров и пустых секций, зажим уровня, словарь, «своя тема» | `PromptAssemblerTest`, `TopicSpecRendererTest` |
+| порядок слоёв, подстановки, 22 темы × 2 типа без плейсхолдеров и пустых секций, зажим уровня, словарь, «своя тема» | `PromptAssemblerTest`, `TopicSpecRendererTest` |
 | непротиворечивость слоёв, обязательные инструкции | `PromptLayersConsistencyTest` |
 | формат ответа в файле типа разбирается контрактом типа | `PromptTypeResourcesTest` |
 | адаптер LLM: `.system()`, скобки, метрики, usage | `SpringAiExerciseLlmClientTest` |

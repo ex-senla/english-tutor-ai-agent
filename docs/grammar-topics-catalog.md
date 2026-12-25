@@ -5,10 +5,10 @@
 иерархия, формат хранения, доступность FREE/PREMIUM и инструкция «как добавить тему».
 
 > **Статус.** Каталог v2 — 9 разделов верхнего уровня, 38 подразделов и 157 тем (листьев);
-> **опубликованы 12 тем**: 2 FREE и 10 PREMIUM. Остальные 145 тем — заготовки (черновики):
+> **опубликованы 22 темы**: 2 FREE и 20 PREMIUM. Остальные 135 тем — заготовки (черновики):
 > они лежат в дереве, но не видны в боте и не принимаются генерацией, пока не получат
 > методическую спецификацию и не будут опубликованы изменением данных.
-> **Paywall ещё не реализован** (PR-2 серии #166): `accessTier` пока — данные без рантайм-эффекта.
+> Paywall реализован (PR-2 серии #166): `accessTier` и тарифный план проверяет `TopicAccessPolicy`.
 
 ## 1. Таксономия
 
@@ -27,7 +27,7 @@
   разделы — разделами); 103 неактивных id v1 удалены/слиты и никогда не были выбираемы
   (`legacy-active-ids.txt`, `removed-ids.txt`, `v1-ids.txt` в `src/test/resources/exercise/topics/`).
 
-**Итого:** 9 корней, 38 подразделов, 157 тем, 12 опубликованных тем.
+**Итого:** 9 корней, 38 подразделов, 157 тем, 22 опубликованных тем.
 
 ## 2. Иерархия
 
@@ -46,8 +46,8 @@
     - Stative (non-progressive) verbs — B1–B2 · PREMIUM · черновик (`stative-verbs`)
   - **Past** — Прошедшее время (`past`)
     - Past Simple — A1–B1 · FREE · ✅ опубликована (`past-simple`)
-    - Past Continuous — A2–B1 · PREMIUM · черновик (`past-continuous`)
-    - Past Perfect Simple — B1–B2 · PREMIUM · черновик (`past-perfect`)
+    - Past Continuous — A2–B1 · PREMIUM · ✅ опубликована (`past-continuous`)
+    - Past Perfect Simple — B1–B2 · PREMIUM · ✅ опубликована (`past-perfect`)
     - Past Perfect Continuous — B2 · PREMIUM · черновик (`past-perfect-continuous`)
     - Past habits: used to and would — B1 · PREMIUM · черновик (`used-to-and-would`)
   - **Future** — Будущее время (`future`)
@@ -83,14 +83,14 @@
     - Adjectives ending in -ed and -ing — A2–B1 · PREMIUM · черновик (`adjectives-ed-ing`)
     - Adjective order — B1 · PREMIUM · черновик (`adjective-order`)
     - Comparative adjectives — A1–A2 · PREMIUM · ✅ опубликована (`comparative-adjectives`)
-    - Superlative adjectives — A1–A2 · PREMIUM · черновик (`superlative-adjectives`)
+    - Superlative adjectives — A1–A2 · PREMIUM · ✅ опубликована (`superlative-adjectives`)
     - Gradable and non-gradable adjectives — B2 · PREMIUM · черновик (`gradable-and-non-gradable-adjectives`)
     - Adjectives with prepositions — B1–B2 · PREMIUM · черновик (`adjectives-with-prepositions`)
   - **Adverbs** — Наречия (`adverbs`)
     - Adverbs of manner — A2 · PREMIUM · черновик (`adverbs-of-manner`)
     - Adverbs of time — A2 · PREMIUM · черновик (`adverbs-of-time`)
     - Adverbs of place — A2 · PREMIUM · черновик (`adverbs-of-place`)
-    - Adverbs of frequency — A1–A2 · PREMIUM · черновик (`adverbs-of-frequency`)
+    - Adverbs of frequency — A1–A2 · PREMIUM · ✅ опубликована (`adverbs-of-frequency`)
     - Adverbs of degree — B1 · PREMIUM · черновик (`adverbs-of-degree`)
     - Adverbs of certainty and opinion — B2 · PREMIUM · черновик (`adverbs-of-certainty`)
     - Position of adverbs — B1–B2 · PREMIUM · черновик (`adverb-position`)
@@ -105,11 +105,11 @@
 - **Determiners and Articles** — Артикли и определители (`articles-and-determiners`)
   - **Articles** — Артикли (`articles`)
     - Indefinite article (a / an) — A1–A2 · PREMIUM · ✅ опубликована (`indefinite-article`)
-    - Definite article (the) — A1–B1 · PREMIUM · черновик (`definite-article`)
+    - Definite article (the) — A1–B1 · PREMIUM · ✅ опубликована (`definite-article`)
     - Zero article — A2–B1 · PREMIUM · черновик (`zero-article`)
     - Articles with geographical names — B1–B2 · PREMIUM · черновик (`articles-with-geographical-names`)
   - **Quantifiers** — Количественные определители (`quantifiers`)
-    - Some and any — A1–A2 · PREMIUM · черновик (`some-any`)
+    - Some and any — A1–A2 · PREMIUM · ✅ опубликована (`some-any`)
     - Much, many, a lot of — A1–A2 · PREMIUM · черновик (`much-many`)
     - Few and a few — B1 · PREMIUM · черновик (`few-a-few`)
     - Little and a little — B1 · PREMIUM · черновик (`little-a-little`)
@@ -130,10 +130,10 @@
     - Transitive and intransitive verbs — B2 · PREMIUM · черновик (`transitive-and-intransitive-verbs`)
     - Present and past participles — B1–B2 · PREMIUM · черновик (`participles`)
   - **Modal verbs** — Модальные глаголы (`modal-verbs`)
-    - Ability: can, could, be able to — A1–A2 · PREMIUM · черновик (`modal-ability`)
+    - Ability: can, could, be able to — A1–A2 · PREMIUM · ✅ опубликована (`modal-ability`)
     - Permission and requests — A2–B1 · PREMIUM · черновик (`permission`)
     - Obligation: must, have to, don't have to — A2–B1 · PREMIUM · ✅ опубликована (`modal-obligation`)
-    - Advice: should, ought to — A2–B1 · PREMIUM · черновик (`modal-advice`)
+    - Advice: should, ought to — A2–B1 · PREMIUM · ✅ опубликована (`modal-advice`)
     - Possibility: may, might, could — B1 · PREMIUM · черновик (`possibility`)
     - Deduction: must, can't — B1–B2 · PREMIUM · черновик (`probability`)
     - Modal perfect (should have, might have) — B2 · PREMIUM · черновик (`modal-perfect`)
@@ -162,7 +162,7 @@
     - Statements and basic word order — A1 · PREMIUM · черновик (`declarative-sentences`)
     - Imperatives — A1–A2 · PREMIUM · черновик (`imperative-sentences`)
     - Exclamations (What a…! How…!) — B1 · PREMIUM · черновик (`exclamatory-sentences`)
-    - There is / there are — A1–A2 · PREMIUM · черновик (`there-is-there-are`)
+    - There is / there are — A1–A2 · PREMIUM · ✅ опубликована (`there-is-there-are`)
     - Introductory it — B1–B2 · PREMIUM · черновик (`introductory-it`)
     - Direct and indirect objects — B1 · PREMIUM · черновик (`direct-and-indirect-objects`)
     - Complements — B2 · PREMIUM · черновик (`complements`)
@@ -198,7 +198,7 @@
     - Participle clauses — C1 · PREMIUM · черновик (`participle-clauses`)
 - **Conditionals and Unreal Situations** — Условные предложения и нереальные ситуации (`conditional-sentences`)
   - **Conditionals** — Условные предложения (`conditionals`)
-    - Zero conditional — A2–B1 · PREMIUM · черновик (`zero-conditional`)
+    - Zero conditional — A2–B1 · PREMIUM · ✅ опубликована (`zero-conditional`)
     - First conditional — A2–B1 · PREMIUM · ✅ опубликована (`first-conditional`)
     - Second conditional — B1–B2 · PREMIUM · ✅ опубликована (`second-conditional`)
     - Third conditional — B2 · PREMIUM · черновик (`third-conditional`)
@@ -301,12 +301,12 @@
 
 ## 4. Доступность FREE / PREMIUM
 
-Опубликованы 12 тем. **FREE — 2 темы** (бесплатные для любого преподавателя):
+Опубликованы 22 темы. **FREE — 2 темы** (бесплатные для любого преподавателя):
 
 - `present-simple`
 - `past-simple`
 
-**PREMIUM, опубликованные — 10 тем:**
+**PREMIUM, опубликованные — 20 тем:**
 
 - `present-continuous`
 - `present-perfect`
@@ -318,13 +318,22 @@
 - `modal-obligation`
 - `first-conditional`
 - `second-conditional`
+- `past-continuous`
+- `past-perfect`
+- `superlative-adjectives`
+- `adverbs-of-frequency`
+- `definite-article`
+- `some-any`
+- `modal-ability`
+- `modal-advice`
+- `there-is-there-are`
+- `zero-conditional`
 
-Остальные 145 тем — PREMIUM-заготовки (`published=false`, `enabled=false`). Состав опубликованных тем
+Остальные 135 тем — PREMIUM-заготовки (`published=false`, `enabled=false`). Состав опубликованных тем
 и деление на FREE/PREMIUM закреплены тестом `GrammarCatalogContentTest` (заменил прежний ActiveTopicCatalogTest):
-изменение состава — осознанное изменение эталона в том же PR. Из 24 листьев v1 с публикации сняты 12
-(остались в дереве как заготовки): `singular-plural-nouns`, `superlative-adjectives`,
-`adverbs-of-frequency`, `prepositions-of-time`, `modal-ability`, `modal-advice`, `definite-article`,
-`some-any`, `much-many`, `yes-no-questions`, `wh-questions`, `zero-conditional`.
+изменение состава — осознанное изменение эталона в том же PR. Из 24 листьев v1 с публикации сняты 5
+(остались в дереве как заготовки): `singular-plural-nouns`, `prepositions-of-time`, `much-many`,
+`yes-no-questions`, `wh-questions`.
 
 ## 5. Как добавить тему
 
@@ -370,7 +379,7 @@ SELECT DISTINCT topic FROM exercise WHERE topic_kind='catalog';
 |---|---|
 | `GrammarTopicCatalogTest` | fail-fast загрузчика: по фикстуре на каждое нарушение контракта |
 | `GrammarTopicCatalogVisibilityTest` | видимость `published ∧ enabled`, поиск только по листьям, путь по полному каталогу |
-| `GrammarCatalogContentTest` | счётчики 9/38/157/12, ровно 2 FREE, список 12 опубликованных, размер payload |
+| `GrammarCatalogContentTest` | счётчики 9/38/157/22, ровно 2 FREE, список 22 опубликованных, размер payload |
 | `LegacyTopicIdsTest` | сохранность 42 id v1, `v1 ∖ v2 == removed` |
 | `TopicSpecificationContentTest` | полнота спецификаций, regex-запреты против корпусов |
 | `TopicSpecificationPurityTest` | в спецификациях нет названий типов, плейсхолдеров, `JSON` |

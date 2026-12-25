@@ -1,0 +1,47 @@
+# Корпус ответов для answerMustNotMatch темы 'zero-conditional'.
+# Zero conditional: present simple forms against future, modal, past, continuous and perfect forms.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ boils
++ melts
++ freezes
++ gets
++ turns
++ rises
++ falls
++ dies
++ grows
++ needs
++ makes
++ becomes
++ arrives
++ stays
++ works
++ rains
++ is
++ are
++ does
++ doesn't
++ do
++ don't
++ if it rains
++ when it rains
++ if you heat ice
+- will boil
+- would melt
+- will not freeze
+- should get
+- was
+- were
+- did
+- had boiled
+- boiled
+- froze
+- got
+- went
+- is boiling
+- boiling
+- are melting
+- has boiled
+- have melted
+- had got

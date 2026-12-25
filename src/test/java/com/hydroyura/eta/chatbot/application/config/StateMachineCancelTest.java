@@ -108,6 +108,7 @@ class StateMachineCancelTest {
                 new Case(ChatState.ADMIN_TEACHER_STUDENTS, ChatState.ADMIN_MENU),
                 new Case(ChatState.ADMIN_THREADS, ChatState.ADMIN_MENU),
                 new Case(ChatState.ADMIN_THREAD_VIEW, ChatState.ADMIN_MENU),
+                new Case(ChatState.ADMIN_FEEDBACK, ChatState.ADMIN_MENU),
                 new Case(ChatState.ADMIN_MENU, ChatState.ADMIN_MENU));
 
         for (var dialog : dialogStates) {
@@ -295,7 +296,8 @@ class StateMachineCancelTest {
         assertThat(supportChat.contextView()).doesNotContainKey(SUPPORT_THREAD_ID.getValue());
 
         for (var state : List.of(ChatState.ADMIN_TEACHERS, ChatState.ADMIN_TEACHER_STUDENTS,
-                ChatState.ADMIN_THREADS, ChatState.ADMIN_THREAD_VIEW, ChatState.ADMIN_MENU)) {
+                ChatState.ADMIN_THREADS, ChatState.ADMIN_THREAD_VIEW, ChatState.ADMIN_MENU,
+                ChatState.ADMIN_FEEDBACK)) {
             var chat = chatWithSharedKeys(state);
             chat.put(ADMIN_SELECTED_TEACHER_ID, "teacher-1");
             chat.put(ADMIN_SELECTED_TEACHER_NAME, "Teacher");

@@ -21,13 +21,17 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.FeedbackRating;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
+import com.hydroyura.eta.exercise.api.exercise.RateExercise;
+import com.hydroyura.eta.exercise.api.exercise.RateExerciseResult;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.AccessTestFixtures;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
@@ -42,6 +46,7 @@ import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -183,6 +188,85 @@ class ExerciseReviewTransitionTest {
     }
 
     @Test
+    void compositeShouldDispatchRatingCallbacksToRatingTransitions() {
+        var approve = mock(ApproveCbExerciseReviewTransition.class);
+        var remark = mock(RemarkCbExerciseReviewTransition.class);
+        var good = mock(RateCbExerciseReviewTransition.class);
+        var bad = mock(RateCbExerciseReviewTransition.class);
+        when(approve.transit(any(), any())).thenReturn(new ActionResult.TextResponse("approve"));
+        when(remark.transit(any(), any())).thenReturn(new ActionResult.TextResponse("remark"));
+        when(good.transit(any(), any())).thenReturn(new ActionResult.TextResponse("good"));
+        when(bad.transit(any(), any())).thenReturn(new ActionResult.TextResponse("bad"));
+        var transition = new ExerciseReviewCbExerciseReviewTransition(approve, remark, good, bad);
+
+        var chat = reviewChat();
+        for (var entry : List.of(
+                Map.entry("exreview:approve", "approve"),
+                Map.entry("exreview:remark", "remark"),
+                Map.entry("exreview:good", "good"),
+                Map.entry("exreview:bad", "bad"))) {
+            var callback = Action.callback(entry.getKey(), 1);
+            var result = transition.transit(chat, callback);
+            assertThat(((ActionResult.TextResponse) result).text()).isEqualTo(entry.getValue());
+        }
+
+        verify(approve).transit(any(), any());
+        verify(remark).transit(any(), any());
+        verify(good).transit(any(), any());
+        verify(bad).transit(any(), any());
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+    }
+
+    @Test
+    void compositeShouldKeepFallbackForUnknownReviewPayload() {
+        var approve = mock(ApproveCbExerciseReviewTransition.class);
+        var remark = mock(RemarkCbExerciseReviewTransition.class);
+        var good = mock(RateCbExerciseReviewTransition.class);
+        var bad = mock(RateCbExerciseReviewTransition.class);
+        var transition = new ExerciseReviewCbExerciseReviewTransition(approve, remark, good, bad);
+        var chat = reviewChat();
+        var contextBefore = chat.contextView();
+
+        var result = transition.transit(chat, Action.callback("exreview:bogus", 1));
+
+        assertThat(result).isEqualTo(new ActionResult.TextResponse(Messages.USE_BUTTONS_BELOW));
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+        verifyNoInteractions(approve, remark, good, bad);
+    }
+
+    @Test
+    void approveAndRemarkShouldStillWorkAfterRatingWithSameChatInstance() {
+        var approve = mock(ApproveCbExerciseReviewTransition.class);
+        var remark = mock(RemarkCbExerciseReviewTransition.class);
+        when(approve.transit(any(), any())).thenReturn(new ActionResult.TextResponse("approve"));
+        when(remark.transit(any(), any())).thenReturn(new ActionResult.TextResponse("remark"));
+        var rateExercise = mock(RateExercise.class);
+        when(rateExercise.execute(any())).thenAnswer(invocation -> new RateExerciseResult(FeedbackRating.GOOD,
+                ExerciseType.FILL_IN_THE_BLANK, true));
+        var findTeacher = mock(com.hydroyura.eta.teacher.api.teacher.FindTeacher.class);
+        when(findTeacher.findByTelegramChatId(1L)).thenReturn(Optional.of(
+                com.hydroyura.eta.teacher.api.teacher.TeacherId.generate()));
+        var resolver = new ChatTeacherResolver(findTeacher);
+        var transition = new ExerciseReviewCbExerciseReviewTransition(approve, remark,
+                new RateCbExerciseReviewTransition(FeedbackRating.GOOD, rateExercise, resolver,
+                        Messages.EXERCISE_FEEDBACK_SAVED_GOOD),
+                new RateCbExerciseReviewTransition(FeedbackRating.BAD, rateExercise, resolver,
+                        Messages.EXERCISE_FEEDBACK_SAVED_BAD));
+        var chat = reviewChat();
+        var contextBefore = chat.contextView();
+
+        var rated = transition.transit(chat, Action.callback("exreview:good", 1));
+        var approved = transition.transit(chat, Action.callback("exreview:approve", 1));
+        var remarked = transition.transit(chat, Action.callback("exreview:remark", 1));
+
+        assertThat(rated).isEqualTo(new ActionResult.TextResponse(Messages.EXERCISE_FEEDBACK_SAVED_GOOD));
+        assertThat(((ActionResult.TextResponse) approved).text()).isEqualTo("approve");
+        assertThat(((ActionResult.TextResponse) remarked).text()).isEqualTo("remark");
+        assertThat(chat.contextView()).isEqualTo(contextBefore);
+    }
+
+    @Test
     void remarkShouldEnterAwaitingRemark() {
         var chat = reviewChat();
 
@@ -297,7 +381,7 @@ class ExerciseReviewTransitionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"modal-ability",
+    @ValueSource(strings = {"wh-questions",
             "tenses-and-aspects",
             "no-such-topic"})
     void remarkInputShouldShowTopicUnavailableBeforeRateLimitWhenSavedTopicIsHiddenSectionOrUnknown(String slug) {
