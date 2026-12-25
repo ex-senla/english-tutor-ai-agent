@@ -20,6 +20,11 @@
   (`dictionary :: word`) и данные ученика.
 - `GenerateDictionaryPdfCommand(String studentName, String cefrLevel,
   List<WordProjection> words)` — команда генерации PDF словаря.
+- `GenerateProgressPdfCommand(String studentName, String cefrLevel, String periodToken,
+  String periodLabel, String periodRange, Instant generatedAt, ProgressDynamicsData dynamics,
+  List<ProgressWordItem> learnedWords, List<ProgressLessonItem> lessons)` — нейтральная команда
+  PDF-отчёта о прогрессе ученика (#104) без зависимостей от `student`/`chatbot`; вложенные
+  `ProgressDynamicsData`, `ProgressWordItem`, `ProgressLessonItem`.
 - `PdfRenderException` — исключение рендера; наследник `DomainException` (`shared :: shared`).
 
 ### Доменный порт (`domain/document`)
@@ -35,6 +40,7 @@ Named interface `document` (`api/document`):
 |-----------|-------|-----------|
 | `GenerateExercisePdf` | `execute(GenerateExercisePdfCommand)` | `ExercisePdfBundle` |
 | `GenerateDictionaryPdf` | `execute(GenerateDictionaryPdfCommand)` | `PdfDocument` |
+| `GenerateProgressPdf` | `execute(GenerateProgressPdfCommand)` | `PdfDocument` |
 
 ## Use Cases (Application)
 
@@ -55,6 +61,17 @@ whole-word-совпадения значения слова в `item.sentence()`
 Реализует `GenerateDictionaryPdf`: группирует слова по статусам (`NEW`/`IN_PROGRESS`/`LEARNED`)
 и внутри статуса по частям речи, формирует сводку и секции и рендерит `PdfDocument` из
 шаблона `dictionary`. Имя файла — `dictionary[_<student>][_<cefr>]_<utc-timestamp>.pdf`.
+
+### GenerateProgressPdfUseCase (issue #104)
+Реализует `GenerateProgressPdf`: рендерит шаблон `progress` с русскими подписями — титул (имя,
+CEFR, период и диапазон, дата формирования), сводка динамики с «было → стало», «Выучено за
+период» (слово — переводы — часть речи), «Уроки за период» (дата `dd.MM.yyyy`, длительность,
+число слов и список слов урока), явные тексты пустого состояния. Имя файла —
+`progress[_<student>][_<periodToken>]_<utc-timestamp>.pdf` (`periodToken` = `7d`/`30d`/`all`).
+Ошибка рендера (включая неожиданное RuntimeException рендерера) → `PdfRenderException`.
+PDF пересчитывается на момент нажатия кнопки (`from` из периода в контексте, `to = now`), поэтому
+цифры PDF могут отличаться от ранее показанного экрана при событиях между рендерами (F10).
+LLM/квоты не затрагиваются.
 
 Оба use case инъектируют `Clock` и порт `ExercisePdfRenderer`; `GenerateExercisePdfUseCase`
 дополнительно инъектирует `ExerciseTopics` (`exercise :: exercise`, для `displayTopic(...)`
@@ -93,6 +110,6 @@ OpenHTMLtoPDF (`PdfRendererBuilder`) рендерят HTML в PDF; встраи�
 
 Корень ресурсов: `src/main/resources/generator/`.
 
-- Шаблоны `generator/templates/*.html` (7 файлов): `exercise`, `answers`, `dictionary`,
-  `interactive-page`, `interactive-result`, `link-invalid`, `time-expired`.
+- Шаблоны `generator/templates/*.html` (8 файлов): `exercise`, `answers`, `dictionary`,
+  `progress`, `interactive-page`, `interactive-result`, `link-invalid`, `time-expired`.
 - Шрифт: `generator/fonts/DejaVuSans.ttf`.

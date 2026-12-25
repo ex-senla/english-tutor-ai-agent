@@ -52,9 +52,10 @@ installed; use `curl`).
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)
 - Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in migrations
-  `src/main/resources/db/migration/V1__init.sql` … `V15__exercise_feedback.sql` (17 таблиц; V15 добавляет
+  `src/main/resources/db/migration/V1__init.sql` … `V16__word_info_status_event.sql` (18 таблиц; V16
+  (#104) добавляет `word_info.created_at` и append-only журнал `word_info_status_event`, V15 (#106) —
   таблицу `exercise_feedback`, V14 — колонку `teacher.subscription_plan` FREE/PREMIUM; далее по бэклогу:
-  `#104` = V16 → 18 таблиц, `#102` = V17 → 18 таблиц), Hibernate runs in `ddl-auto: validate`.
+  `#102` = V17 → 18 таблиц), Hibernate runs in `ddl-auto: validate`.
   JPA-entities (`*Jpa`), Spring Data interfaces (`*DataRepository`) and domain↔JPA mappers live
   only in each module's `infrastructure/persistence`; domain stays framework-free.
   Integration/N+1 tests run against real PostgreSQL via Testcontainers (Docker is required).
@@ -90,7 +91,7 @@ Tests do not require Telegram/AI credentials (the bot/LLM are disabled with dumm
 - В bot-e2e исходящий порт `ResponseSender` перехватывается `@Bean @Primary`-моком через nested
   `@TestConfiguration` при сохранении реального `TelegramResponseSender` бином (тест
   `TelegramResponseSenderIntegrationTest` инъектирует конкретный тип и проверяет реальный бин).
-- Изоляция данных — единым каноническим `TestDatabaseCleaner` (17 (16 доменных + `chat`), `DELETE FROM`
+- Изоляция данных — единым каноническим `TestDatabaseCleaner` (18 (17 доменных + `chat`), `DELETE FROM`
   в `@BeforeEach`, транзакция строго `PROPAGATION_REQUIRES_NEW`); собственные копии списков
   таблиц в тестах запрещены.
 - Бюджет контекстов пинится Maven-property `eta.test.expected-contexts` в `pom.xml` и охраняется
@@ -157,18 +158,19 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   - `Chat` aggregate (`chatbot.domain.chat`): `ChatId`, `ChatState`, key-value `context` for
     multi-step flows with typed `ContextKey` enum keys (`SELECTED_STUDENT_ID`, `WORD_VALUE`,
     `EXERCISE_TYPE`, `EXERCISE_TOPIC`, `EXERCISE_THEMATIC_TOPIC`, ...).
-  - `ChatState` enum — 33 states, each declaring a `ChatFlow`: `INITIAL`,
+  - `ChatState` enum — 35 states, each declaring a `ChatFlow`: `INITIAL`,
     `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`, `AWAITING_STUDENT_LEVEL`,
     `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`, `AWAITING_STUDENT_LEVEL_CHANGE`,
     `AWAITING_STUDENT_DELETE`, `IN_LESSON`, `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`,
     `AWAITING_MANUAL_TRANSLATION`, `AWAITING_DEDUP`, `STUDENT_SEARCH`, `AWAITING_EXERCISE_TYPE`,
     `AWAITING_EXERCISE_TOPIC`, `AWAITING_CUSTOM_TOPIC`, `AWAITING_EXERCISE_TOPIC_CONFIRM`,
     `AWAITING_EXERCISE_THEMATIC_TOPIC`, `AWAITING_EXERCISE_WORD_SELECTION`, `EXERCISE_REVIEW`,
-    `AWAITING_EXERCISE_REMARK`, `STUDENT_DICTIONARY`,
+    `AWAITING_EXERCISE_REMARK`, `STUDENT_DICTIONARY`, `STUDENT_PROGRESS`,
+    `STUDENT_PROGRESS_LESSON`,
     `ACCOUNT`, `SUPPORT`, `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`,
     `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`, `ADMIN_FEEDBACK`.
   - `ChatFlow` enum (`chatbot.domain.chat`) — чистая метаданная состояния:
-    `REGISTRATION` (2), `MAIN` (18), `LESSON` (5), `EXERCISE` (8); не читается
+    `REGISTRATION` (2), `MAIN` (20), `LESSON` (5), `EXERCISE` (8); не читается
     маршрутизацией/рендером/переходами.
   - `Action` / `ActionResult` sealed types (`chatbot.domain.action`): inputs are `Command`,
     `Input`, `Callback`, `Button`; outputs are `TextResponse`, `TextWithInlineKeyboard`,
@@ -200,6 +202,13 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   `ExerciseFeedbackQuery` (2 SQL-проекции витрины `/admin`), Telegram-кнопки оценки на `EXERCISE_REVIEW`
   (`exreview:good`/`bad`), состояние `ADMIN_FEEDBACK` и документ цикла ревизии
   `docs/exercise-content-revision.md`.
+- Student progress reports (#104): `word_info.created_at` + append-only `word_info_status_event`
+  (Flyway V16), `WordStatusEventRepository` (record events in `AddWordToDictionaryAttempt`/
+  `IncrementWordRepetitionsAttempt`/`ResetWordLearningAttempt`) and read port `FindWordProgress`
+  (`dictionary`); report read-model `FindStudentProgress`/`StudentProgressQueryService` (`student`,
+  constant SQL, no N+1); Telegram states `STUDENT_PROGRESS`/`STUDENT_PROGRESS_LESSON` with presets
+  `7d`/`30d`/`all` (`ProgressPeriods`), pagination, lesson details, `prback`/`/cancel`; PDF report
+  `GenerateProgressPdf` (`generator :: document`, template `progress.html`) recalculated at click time.
 - Validation & retry (`docs/exercise-validation.md`): `ExerciseValidator` (10 checks → `ViolationCode`),
   `ExerciseDraftService` validation-retry (`eta.exercise.generation.max-attempts`, default 2; retries do not
   consume `GENERATE` quota), explicit `spring.ai.openai.timeout`/`max-retries` (transport retry disabled),
