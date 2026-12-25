@@ -220,6 +220,12 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   constant SQL, no N+1); Telegram states `STUDENT_PROGRESS`/`STUDENT_PROGRESS_LESSON` with presets
   `7d`/`30d`/`all` (`ProgressPeriods`), pagination, lesson details, `prback`/`/cancel`; PDF report
   `GenerateProgressPdf` (`generator :: document`, template `progress.html`) recalculated at click time.
+- Learning videos (#113): 6-topic catalog (`chatbot.view.videos.VideoTopic`), Telegram `file_id` per topic
+  from `eta.chatbot.videos.file-ids.<topic>` (`ETA_VIDEO_*`, empty by default; no video files in git),
+  delivery `ActionResult.SendVideo` → `ResponseSender.send(SendVideo)` (no bytes, no `video_note`),
+  `videos`-callback (`menu`/`back`/`<topic-id>`) in `ACTIVE`/`ACCOUNT`, entry button in the onboarding
+  message, account reference and `/help` in `ACTIVE` (`HelpView.reference`, return via `mainmenu:main`);
+  fail-soft WARN + `VIDEO_UNAVAILABLE` on empty `file_id` or Telegram API failure (no `UNEXPECTED_ERROR`).
 - Validation & retry (`docs/exercise-validation.md`): `ExerciseValidator` (10 checks → `ViolationCode`),
   `ExerciseDraftService` validation-retry (`eta.exercise.generation.max-attempts`, default 2; retries do not
   consume `GENERATE` quota), explicit `spring.ai.openai.timeout`/`max-retries` (transport retry disabled),
