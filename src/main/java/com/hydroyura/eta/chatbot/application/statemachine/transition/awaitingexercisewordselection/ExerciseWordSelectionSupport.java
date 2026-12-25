@@ -46,6 +46,16 @@ public final class ExerciseWordSelectionSupport {
                 selectedIdStrings(chat), currentFilter(chat));
     }
 
+    public ActionResult renderWithNotice(Chat chat, int messageId, String notice) {
+        var words = sortedFilteredWords(chat);
+        var totalPages = ViewUtils.pageCount(words.size(), paginationProperties.getPageSize());
+        var page = clampPage(currentPage(chat), totalPages);
+        var pageWords = ViewUtils.pageSlice(words, page, paginationProperties.getPageSize());
+
+        return ExerciseWordSelectionView.selectionWithNotice(messageId, notice, pageWords, page, totalPages,
+                selectedIdStrings(chat), currentFilter(chat));
+    }
+
     public ActionResult renderFresh(Chat chat) {
         var words = sortedFilteredWords(chat);
         var totalPages = ViewUtils.pageCount(words.size(), paginationProperties.getPageSize());

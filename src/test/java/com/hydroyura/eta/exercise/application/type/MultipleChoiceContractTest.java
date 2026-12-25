@@ -19,7 +19,7 @@ class MultipleChoiceContractTest {
     @Test
     void shouldDeclareItsTypeAndPromptResource() {
         assertThat(contract.type()).isEqualTo(ExerciseType.MULTIPLE_CHOICE);
-        assertThat(contract.promptResource()).isEqualTo("/exercise/prompts/types/multiple-choice.txt");
+        assertThat(contract.promptResource()).contains("/exercise/prompts/types/multiple-choice.txt");
     }
 
     @Test

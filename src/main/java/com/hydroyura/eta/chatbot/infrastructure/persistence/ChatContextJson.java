@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -108,6 +109,9 @@ public final class ChatContextJson {
         if (value instanceof ReviewTopic) {
             return "review-topic";
         }
+        if (value instanceof NoTopic) {
+            return "no-topic";
+        }
         if (value instanceof ProgressPeriod) {
             return "progress-period";
         }
@@ -120,6 +124,7 @@ public final class ChatContextJson {
             case "catalog-topic" -> ((CatalogTopic) value).slug();
             case "custom-topic" -> ((CustomTopic) value).name();
             case "review-topic" -> "review";
+            case "no-topic" -> Boolean.TRUE;
             case "part-of-speech" -> ((PartOfSpeech) value).name();
             case "exercise-type" -> ((ExerciseType) value).name();
             case "progress-period" -> ((ProgressPeriod) value).name();
@@ -143,6 +148,7 @@ public final class ChatContextJson {
             case "catalog-topic" -> new CatalogTopic(node.asText());
             case "custom-topic" -> new CustomTopic(node.asText());
             case "review-topic" -> ReviewTopic.INSTANCE;
+            case "no-topic" -> NoTopic.INSTANCE;
             default -> {
                 log.warn("Unknown chat context tag '{}', skipping key", tag);
                 yield null;

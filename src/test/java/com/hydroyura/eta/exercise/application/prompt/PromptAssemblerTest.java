@@ -1,5 +1,7 @@
 package com.hydroyura.eta.exercise.application.prompt;
 
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
@@ -8,8 +10,6 @@ import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.exercise.application.port.WordData;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
-import com.hydroyura.eta.exercise.application.type.GapFillContract;
-import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,8 +27,7 @@ class PromptAssemblerTest {
 
     private static final GrammarTopicCatalog CATALOG = new GrammarTopicCatalog("/exercise/topics/grammar-topics.json");
 
-    private static final ExerciseTypeContracts CONTRACTS = new ExerciseTypeContracts(
-            List.of(new GapFillContract(), new MultipleChoiceContract()));
+    private static final ExerciseTypeContracts CONTRACTS = ExerciseLlmFixtures.allContracts();
 
     private static final PromptAssembler ASSEMBLER = new PromptAssembler(new PromptResources(CONTRACTS),
             new ExerciseGenerationProperties());
@@ -153,6 +152,7 @@ class PromptAssemblerTest {
 
     static Stream<Arguments> publishedTopicsAndTypes() {
         return CATALOG.visibleLeaves().stream().flatMap(topic -> Stream.of(ExerciseType.values())
+                .filter(ExerciseType::usesLlm)
                 .map(type -> Arguments.of(topic.slug(), type)));
     }
 
@@ -271,7 +271,10 @@ class PromptAssemblerTest {
     // ------------------------------------------------------------------ AC-P7: no Russian, no "(раздел: …)"
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(ExerciseType.class)
+    @EnumSource(value = ExerciseType.class, names = {"FILL_IN_THE_BLANK",
+            "MULTIPLE_CHOICE",
+            "OPEN_CLOZE",
+            "SENTENCE_TRANSFORMATION"})
     void shouldNotContainSectionNoteOrCyrillicOutsideVocabulary(ExerciseType type) {
         var request = ASSEMBLER.assemble(context(type, catalogTopic("present-simple"), CefrLevel.A2)
                 .thematicTopic("Daily routine").words(words()).build());

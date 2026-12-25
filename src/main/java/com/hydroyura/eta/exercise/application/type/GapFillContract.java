@@ -1,11 +1,11 @@
 package com.hydroyura.eta.exercise.application.type;
 
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
-import com.hydroyura.eta.exercise.application.validation.AnswerNormalizer;
 import com.hydroyura.eta.exercise.application.validation.Violation;
 import com.hydroyura.eta.exercise.application.validation.ViolationCode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -24,8 +24,8 @@ public class GapFillContract implements ExerciseTypeContract {
     }
 
     @Override
-    public String promptResource() {
-        return "/exercise/prompts/types/gap-fill.txt";
+    public Optional<String> promptResource() {
+        return Optional.of("/exercise/prompts/types/gap-fill.txt");
     }
 
     @Override
@@ -75,32 +75,7 @@ public class GapFillContract implements ExerciseTypeContract {
     }
 
     private static List<Violation> checkAnswer(CandidateItem item, int itemIndex) {
-        var answer = item.answer();
-        var violations = new ArrayList<Violation>();
-        if (answer.isBlank()) {
-            return violations; // MISSING_FIELD — общая проверка
-        }
-        if (AnswerNormalizer.wordCount(answer) > 4) {
-            violations.add(Violation.of(ViolationCode.ANSWER_INVALID, itemIndex,
-                    label(itemIndex) + "the answer must be at most 4 words"));
-        }
-        if (answer.contains("/")) {
-            violations.add(Violation.of(ViolationCode.ANSWER_INVALID, itemIndex,
-                    label(itemIndex) + "the answer must not contain '/'"));
-        }
-        if (answer.contains(" or ")) {
-            violations.add(Violation.of(ViolationCode.ANSWER_INVALID, itemIndex,
-                    label(itemIndex) + "the answer must not contain alternatives (' or ')"));
-        }
-        if (answer.contains("(") || answer.contains(")")) {
-            violations.add(Violation.of(ViolationCode.ANSWER_INVALID, itemIndex,
-                    label(itemIndex) + "the answer must not contain parentheses"));
-        }
-        if (answer.contains("___")) {
-            violations.add(Violation.of(ViolationCode.ANSWER_INVALID, itemIndex,
-                    label(itemIndex) + "the answer must not contain a blank"));
-        }
-        return violations;
+        return ContractItemChecks.answerShape(item.answer(), 4, itemIndex);
     }
 
     private static int count(String text, char symbol) {
@@ -114,6 +89,6 @@ public class GapFillContract implements ExerciseTypeContract {
     }
 
     private static String label(int itemIndex) {
-        return "item " + (itemIndex + 1) + ": ";
+        return ContractItemChecks.label(itemIndex);
     }
 }

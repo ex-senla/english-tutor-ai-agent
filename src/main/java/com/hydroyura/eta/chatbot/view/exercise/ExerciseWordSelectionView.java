@@ -40,6 +40,13 @@ public final class ExerciseWordSelectionView {
                 selectionKeyboard(pageWords, page, totalPages, selectedIds, filter));
     }
 
+    /** Экран выбора слов с предупреждением над подсказкой (например, нехватка пар Matching). */
+    public static ActionResult selectionWithNotice(int messageId, String notice, List<WordProjection> pageWords,
+            int page, int totalPages, Set<String> selectedIds, String filter) {
+        return new ActionResult.EditMessageText(messageId, notice + "\n\n" + selectionText(page, totalPages),
+                selectionKeyboard(pageWords, page, totalPages, selectedIds, filter));
+    }
+
     public static ActionResult warning(int messageId) {
         return new ActionResult.EditMessageText(messageId, WORD_SELECTION_EMPTY_WARNING, List.of(
                 List.of(new ActionResult.InlineButton(Buttons.CONTINUE,

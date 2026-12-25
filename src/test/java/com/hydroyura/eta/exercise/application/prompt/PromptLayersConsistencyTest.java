@@ -1,28 +1,31 @@
 package com.hydroyura.eta.exercise.application.prompt;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
+import com.hydroyura.eta.exercise.application.type.ExerciseTypeContract;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
-import com.hydroyura.eta.exercise.application.type.GapFillContract;
-import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
+import com.hydroyura.eta.exercise.application.type.OpenClozeContract;
+import com.hydroyura.eta.exercise.application.type.SentenceTransformationContract;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * T-P3-05 / AC-P3, P4, P5: слои промпта непротиворечивы. Core не содержит правил типа, файлы типов не повторяют
  * Core, слой темы не знает о типах/плейсхолдерах/формате; обязательные инструкции issue §7 закреплены
- * (pins) в соответствующих слоях.
+ * (pins) в соответствующих слоях. Файлы правил детерминированного типа не существует.
  */
 class PromptLayersConsistencyTest {
 
-    private static final ExerciseTypeContracts CONTRACTS = new ExerciseTypeContracts(
-            List.of(new GapFillContract(), new MultipleChoiceContract()));
+    private static final ExerciseTypeContracts CONTRACTS = ExerciseLlmFixtures.allContracts();
 
     private static final PromptResources RESOURCES = new PromptResources(CONTRACTS);
 
@@ -45,6 +48,12 @@ class PromptLayersConsistencyTest {
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[A-Za-z_][\\w.]*}");
+
+    private static final List<String> NEW_TYPE_NAMES = List.of("open cloze", "sentence transformation", "matching");
+
+    static Stream<ExerciseTypeContract> llmContracts() {
+        return CONTRACTS.all().stream().filter(ExerciseTypeContract::usesLlm);
+    }
 
     // ------------------------------------------------------------------ Core
 
@@ -76,13 +85,23 @@ class PromptLayersConsistencyTest {
     // ------------------------------------------------------------------ Type layer
 
     @ParameterizedTest
-    @EnumSource(ExerciseType.class)
-    void typeRulesShouldNotRepeatCoreKeyPhrases(ExerciseType type) {
-        var rules = RESOURCES.typeRules(type);
+    @MethodSource("llmContracts")
+    void typeRulesShouldNotRepeatCoreKeyPhrases(ExerciseTypeContract contract) {
+        var rules = RESOURCES.typeRules(contract.type());
 
         for (var phrase : CORE_KEY_PHRASES) {
-            assertThat(rules).as("type %s repeats core phrase '%s'", type, phrase).doesNotContainIgnoringCase(phrase);
+            assertThat(rules).as("type %s repeats core phrase '%s'", contract.type(), phrase)
+                    .doesNotContainIgnoringCase(phrase);
         }
+    }
+
+    @Test
+    void deterministicTypeHasNoPromptRules() {
+        assertThat(CONTRACTS.forType(ExerciseType.MATCHING).usesLlm()).isFalse();
+        assertThat(CONTRACTS.forType(ExerciseType.MATCHING).promptResource()).isEmpty();
+        assertThatThrownBy(() -> RESOURCES.typeRules(ExerciseType.MATCHING))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("MATCHING");
     }
 
     @Test
@@ -114,6 +133,59 @@ class PromptLayersConsistencyTest {
                 .as("expected answer check").contains("exact text of the correct option");
     }
 
+    @Test
+    void openClozeRulesShouldDescribeHintlessBlankAndCanonicalAnswer() {
+        var rules = RESOURCES.typeRules(ExerciseType.OPEN_CLOZE);
+
+        assertThat(rules)
+                .as("one blank").contains("exactly ONE blank")
+                .as("hint forbidden").contains("no parentheses")
+                .as("answer length").contains("at most three words")
+                .as("single canonical answer").contains("canonical answer")
+                .as("no choices").contains("Do not attach a list of choices");
+        assertThat(TYPE_WORDS.matcher(rules).find()).as("banned type vocabulary").isFalse();
+    }
+
+    @Test
+    void sentenceTransformationRulesShouldDescribeTaskColonAndFullSentence() {
+        var rules = RESOURCES.typeRules(ExerciseType.SENTENCE_TRANSFORMATION);
+
+        assertThat(rules)
+                .as("convention").contains("colon")
+                .as("original sentence").contains("original sentence")
+                .as("answer length").contains("at least two words")
+                .as("single version").contains("single version")
+                .as("no blank").contains("no three underscores");
+        assertThat(TYPE_WORDS.matcher(rules).find()).as("banned type vocabulary").isFalse();
+    }
+
+    @ParameterizedTest
+    @MethodSource("llmContracts")
+    void typeRulesShouldNotNameNewExerciseTypes(ExerciseTypeContract contract) {
+        if (!(contract instanceof OpenClozeContract) && !(contract instanceof SentenceTransformationContract)) {
+            return;
+        }
+        var rules = RESOURCES.typeRules(contract.type()).toLowerCase(Locale.ROOT);
+
+        for (var name : NEW_TYPE_NAMES) {
+            assertThat(rules).as("type file %s names a type", contract.type()).doesNotContain(name);
+        }
+    }
+
+    @Test
+    void newTypeRulesShouldNotMentionCatalogTopics() {
+        for (var type : List.of(ExerciseType.OPEN_CLOZE, ExerciseType.SENTENCE_TRANSFORMATION)) {
+            var rules = RESOURCES.typeRules(type).toLowerCase(Locale.ROOT);
+            for (var node : CATALOG.allNodes()) {
+                var name = node.name().toLowerCase(Locale.ROOT);
+                assertThat(containsPhrase(rules, name))
+                        .as("type %s mentions catalog topic '%s'", type, node.name()).isFalse();
+                assertThat(containsPhrase(rules, node.slug()))
+                        .as("type %s mentions catalog slug '%s'", type, node.slug()).isFalse();
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ Topic layer
 
     @Test
@@ -131,5 +203,13 @@ class PromptLayersConsistencyTest {
                         .doesNotContain(phrase.toLowerCase(Locale.ROOT));
             }
         }
+    }
+
+    private static boolean containsPhrase(String text, String phrase) {
+        if (phrase.isBlank()) {
+            return false;
+        }
+        var pattern = Pattern.compile("(?<![a-z0-9])" + Pattern.quote(phrase) + "(?![a-z0-9])");
+        return pattern.matcher(text).find();
     }
 }

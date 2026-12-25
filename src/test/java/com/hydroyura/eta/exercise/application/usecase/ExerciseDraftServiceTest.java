@@ -26,9 +26,6 @@ import com.hydroyura.eta.exercise.application.prompt.PromptAssembler;
 import com.hydroyura.eta.exercise.application.prompt.PromptResources;
 import com.hydroyura.eta.exercise.application.prompt.PromptTopic;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
-import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
-import com.hydroyura.eta.exercise.application.type.GapFillContract;
-import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
 import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -161,7 +158,7 @@ class ExerciseDraftServiceTest {
     private ExerciseDraftService serviceWithMaxAttempts(int maxAttempts) {
         var properties = new ExerciseGenerationProperties();
         properties.setMaxAttempts(maxAttempts);
-        var contracts = new ExerciseTypeContracts(List.of(new GapFillContract(), new MultipleChoiceContract()));
+        var contracts = ExerciseLlmFixtures.allContracts();
         var assembler = new PromptAssembler(new PromptResources(contracts), properties);
         return new ExerciseDraftService(assembler, llm, contracts, new ExerciseValidator(contracts, properties),
                 properties, meterRegistry);

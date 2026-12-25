@@ -335,6 +335,97 @@ class ThymeleafPdfRendererTest {
         assertThat(html).doesNotContain("Tom &amp;amp;").doesNotContain("перевод &amp;amp;");
     }
 
+    @Test
+    void openClozeStudentSheetShouldShowBadgeDirectionsAndWritingLine() {
+        var renderer = new ThymeleafPdfRenderer();
+        var model = Map.<String, Object>of(
+                "typeLabel", "Open cloze",
+                "studentDirections", "Complete each sentence with the missing word or phrase. There is no hint.",
+                "writeIn", true,
+                "topic", "Animals",
+                "items", List.of(new ExerciseItemView("She ___ to school every morning.", List.of())));
+
+        var html = renderer.renderHtml("exercise", model);
+
+        assertThat(html).contains("Open cloze")
+                .contains("Complete each sentence with the missing word or phrase. There is no hint.")
+                .contains("Topic: Animals")
+                .contains("class=\"writing-line\"")
+                .contains("She ___ to school every morning.")
+                .doesNotContain("class=\"options\"");
+    }
+
+    @Test
+    void sentenceTransformationStudentSheetShouldShowBadgeDirectionsAndWritingLine() {
+        var renderer = new ThymeleafPdfRenderer();
+        var model = Map.<String, Object>of(
+                "typeLabel", "Sentence transformation",
+                "studentDirections",
+                "Rewrite each sentence so that it means the same, using the task in the item.",
+                "writeIn", true,
+                "topic", "Animals",
+                "items", List.of(new ExerciseItemView("Rewrite as a negative statement: She likes tea.",
+                        List.of())));
+
+        var html = renderer.renderHtml("exercise", model);
+
+        assertThat(html).contains("Sentence transformation")
+                .contains("Rewrite each sentence so that it means the same, using the task in the item.")
+                .contains("class=\"writing-line\"")
+                .contains("Rewrite as a negative statement: She likes tea.");
+    }
+
+    @Test
+    void matchingStudentAndTeacherSheetsShouldHideTopicBadgeAndShowWordAndOptions() {
+        var renderer = new ThymeleafPdfRenderer();
+        var studentModel = Map.<String, Object>of(
+                "typeLabel", "Matching",
+                "studentDirections", "Match each word with its translation.",
+                "writeIn", false,
+                "topic", "",
+                "items", List.of(new ExerciseItemView("apple", List.of("A) яблоко", "B) кот"))));
+        var teacherModel = Map.<String, Object>of(
+                "typeLabel", "Matching",
+                "studentDirections", "Match each word with its translation.",
+                "writeIn", false,
+                "topic", "",
+                "answers", List.of(new AnswerItemView(1, "яблоко")),
+                "usedWords", List.of(new UsedWordView("apple", "яблоко")));
+
+        var studentHtml = renderer.renderHtml("exercise", studentModel);
+        var teacherHtml = renderer.renderHtml("answers", teacherModel);
+
+        assertThat(studentHtml).contains("Matching")
+                .contains("Match each word with its translation.")
+                .contains("apple").contains("A) яблоко").contains("B) кот")
+                .doesNotContain("Topic:")
+                .doesNotContain("class=\"writing-line\">");
+        assertThat(teacherHtml).contains("Matching")
+                .contains("яблоко").contains("Used vocabulary")
+                .doesNotContain("Topic:");
+    }
+
+    @Test
+    void matchingPdfShouldNotContainEmptyTopicBadgeWithBlankTopic() {
+        var renderer = new ThymeleafPdfRenderer();
+        var student = renderer.render("exercise", Map.<String, Object>of(
+                "typeLabel", "Matching",
+                "studentDirections", "Match each word with its translation.",
+                "writeIn", false,
+                "topic", "",
+                "items", List.of(new ExerciseItemView("apple", List.of("A) яблоко", "B) кот")))));
+        var teacher = renderer.render("answers", Map.<String, Object>of(
+                "typeLabel", "Matching",
+                "studentDirections", "Match each word with its translation.",
+                "writeIn", false,
+                "topic", "",
+                "answers", List.of(new AnswerItemView(1, "яблоко")),
+                "usedWords", List.of(new UsedWordView("apple", "яблоко"))));
+
+        assertThat(extractPdfText(student)).doesNotContain("Topic:");
+        assertThat(extractPdfText(teacher)).doesNotContain("Topic:");
+    }
+
     private static String extractPdfText(byte[] pdf) {
         try (var document = PDDocument.load(pdf)) {
             return new PDFTextStripper().getText(document);

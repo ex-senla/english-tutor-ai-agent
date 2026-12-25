@@ -1,0 +1,8 @@
+The learner rewrites the original sentence so that it keeps the same meaning and uses the form named in the task.
+- Each item starts with a short task that names the target form, followed by a colon and the original sentence, for example "Rewrite as a negative statement: She likes tea."
+- "answer" is one complete transformed sentence of at least two words that keeps the meaning of the original.
+- The original sentence must make the target form the only natural way to complete the task.
+- "answer" is a single version, not a list: no slash, no "or", no brackets, no blank and no alternate versions.
+- Never leave a gap in the sentence: no three underscores anywhere in the item.
+- Do not attach a list of choices to an item.
+Format: {"items":[{"sentence":"Rewrite as a negative statement: She likes tea.","answer":"She does not like tea."},{"sentence":"Rewrite in the plural: The child is in the garden.","answer":"The children are in the garden."}]}

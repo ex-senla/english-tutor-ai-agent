@@ -28,25 +28,32 @@ class ExerciseTypeBranchingGuardTest {
             "exercise/api/exercise/ExerciseType.java",
             "exercise/application/type/GapFillContract.java",
             "exercise/application/type/MultipleChoiceContract.java",
+            "exercise/application/type/OpenClozeContract.java",
+            "exercise/application/type/SentenceTransformationContract.java",
+            "exercise/application/type/MatchingContract.java",
             // UI выбора типа в боте: callback ↔ тип
             "chatbot/application/statemachine/transition/awaitingexercisetype/ExerciseCbAwaitingExerciseTypeTransition.java",
             // UI: эмодзи-подпись типа в сообщении ревью
             "chatbot/view/exercise/ExerciseReviewView.java");
 
     private static final Pattern TYPE_CONSTANT_REFERENCE =
-            Pattern.compile("\\bExerciseType\\s*\\.\\s*(?:FILL_IN_THE_BLANK|MULTIPLE_CHOICE)\\b");
+            Pattern.compile(
+                    "\\bExerciseType\\s*\\.\\s*(?:FILL_IN_THE_BLANK|MULTIPLE_CHOICE|MATCHING|SENTENCE_TRANSFORMATION|OPEN_CLOZE)\\b");
 
     private static final Pattern CASE_LABEL =
-            Pattern.compile("\\bcase\\s+(?:ExerciseType\\s*\\.\\s*)?(?:FILL_IN_THE_BLANK|MULTIPLE_CHOICE)\\b");
+            Pattern.compile(
+                    "\\bcase\\s+(?:ExerciseType\\s*\\.\\s*)?(?:FILL_IN_THE_BLANK|MULTIPLE_CHOICE|MATCHING|SENTENCE_TRANSFORMATION|OPEN_CLOZE)\\b");
 
     private static final Pattern TYPE_NAME_LITERAL =
-            Pattern.compile("[\"'](?:FILL_IN_THE_BLANK|MULTIPLE_CHOICE)[\"']");
+            Pattern.compile(
+                    "[\"'](?:FILL_IN_THE_BLANK|MULTIPLE_CHOICE|MATCHING|SENTENCE_TRANSFORMATION|OPEN_CLOZE)[\"']");
 
     private static final Pattern TYPE_COMPARISON =
             Pattern.compile("[!=]=\\s*ExerciseType\\b|\\.equals\\(\\s*ExerciseType\\b|\\btype\\s*==\\s*'");
 
     private static final Pattern RESOURCE_TYPE_BRANCH =
-            Pattern.compile("FILL_IN_THE_BLANK|MULTIPLE_CHOICE|\\btype\\s*==|\\$\\{type\\b");
+            Pattern.compile("FILL_IN_THE_BLANK|MULTIPLE_CHOICE|MATCHING|SENTENCE_TRANSFORMATION|OPEN_CLOZE"
+                    + "|\\btype\\s*==|\\$\\{type\\b");
 
     @Test
     void javaSourcesShouldNotBranchOnConcreteExerciseTypeOutsideAllowedFiles() throws IOException {

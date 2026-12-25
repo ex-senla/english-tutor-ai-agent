@@ -21,6 +21,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.InsufficientMatchingPairsException;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
@@ -35,6 +36,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION_KEYS;
 import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
+import static com.hydroyura.eta.chatbot.view.Messages.MATCHING_NOT_ENOUGH_PAIRS;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -63,10 +65,10 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
             return ExerciseWordSelectionView.warning(callback.messageId());
         }
 
-        return generate(chat, withWords ? selected : Set.of());
+        return generate(chat, withWords ? selected : Set.of(), callback.messageId());
     }
 
-    private ActionResult generate(Chat chat, Set<WordInfoId> wordIds) {
+    private ActionResult generate(Chat chat, Set<WordInfoId> wordIds, int messageId) {
         var topic = chat.get(EXERCISE_TOPIC, ExerciseTopic.class);
         var teacherId = teacherResolver.teacherId(chat.getId().chatId());
         // Доступность темы → тариф: до списания квоты GENERATE (design D21).
@@ -75,14 +77,16 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
         if (rejection.isPresent()) {
             return rejection.get();
         }
-        if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
+        var exerciseType = chat.get(EXERCISE_TYPE, ExerciseType.class);
+        // Детерминированный тип (matching) не расходует LLM-квоту GENERATE (issue #103, design D10).
+        if ((exerciseType == null || exerciseType.usesLlm())
+                && !rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             reset(chat);
             return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED,
                     studentOptionsSupport.keyboard(chat));
         }
 
         var thematicTopic = chat.get(EXERCISE_THEMATIC_TOPIC, String.class);
-        var exerciseType = chat.get(EXERCISE_TYPE, ExerciseType.class);
 
         var studentId = StudentSupport.selectedStudentId(chat);
         var dictionaryId = support.dictionaryId(chat);
@@ -101,6 +105,13 @@ public class GenerateCbAwaitingExerciseWordSelectionTransition implements Transi
         } catch (TopicAccessDeniedException e) {
             log.warn("Exercise generation rejected, topic requires {} access", e.requiredTier());
             return ExerciseTopicAvailability.rejectPremiumRequired(chat, studentOptionsSupport);
+        } catch (InsufficientMatchingPairsException e) {
+            // Перехват строго до общего ExerciseGenerationException (F7): выбор слов и контекст
+            // сохраняются, сброса в STUDENT_OPTIONS нет.
+            log.info("Matching generation rejected, not enough pairs: {}/{}", e.availablePairs(),
+                    e.requiredPairs());
+            return support.renderWithNotice(chat, messageId,
+                    MATCHING_NOT_ENOUGH_PAIRS.formatted(e.availablePairs(), e.requiredPairs()));
         } catch (ExerciseGenerationException e) {
             log.warn("Exercise generation failed: {}", e.getMessage());
             reset(chat);

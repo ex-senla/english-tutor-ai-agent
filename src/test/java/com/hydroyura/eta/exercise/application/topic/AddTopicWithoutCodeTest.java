@@ -48,9 +48,9 @@ class AddTopicWithoutCodeTest {
         var findWords = mock(FindWords.class);
         when(findWords.findByDictionaryIdAndWordIds(any(), any())).thenReturn(Set.of());
         var useCase = new GenerateExerciseUseCase(
-                ExerciseLlmFixtures.draftService(
-                        request -> ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, 5)),
-                findWords, catalog, new PersistGeneratedExercise(mock(ExerciseRepository.class)),
+                ExerciseLlmFixtures.composer(
+                        request -> ExerciseLlmFixtures.completion(ExerciseType.FILL_IN_THE_BLANK, 5), catalog),
+                findWords, new PersistGeneratedExercise(mock(ExerciseRepository.class)),
                 ExerciseAccessFixtures.premiumAccess(catalog));
 
         var dto = useCase.execute(new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID,

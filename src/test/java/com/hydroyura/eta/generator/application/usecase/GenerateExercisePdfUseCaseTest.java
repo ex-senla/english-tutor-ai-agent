@@ -12,6 +12,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdfCommand;
@@ -55,6 +56,7 @@ class GenerateExercisePdfUseCaseTest {
                 case CatalogTopic catalog -> catalog.slug();
                 case CustomTopic custom -> custom.name();
                 case ReviewTopic ignored -> ReviewTopic.LABEL;
+                case NoTopic ignored -> "";
             };
         });
         useCase = new GenerateExercisePdfUseCase(renderer, exerciseTopics, FIXED_CLOCK);
@@ -310,6 +312,76 @@ class GenerateExercisePdfUseCaseTest {
         assertThat(bundle.exercise().fileName()).doesNotContain("travel");
         assertThat(bundle.answers().fileName()).doesNotContain("travel");
         assertThat(bundle.exercise().fileName()).startsWith("exercise_animals_b1_alice_");
+    }
+
+    @Test
+    void shouldPassTypeDataAndEmptyTopicForMatching() {
+        var matching = new ExerciseDto(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                "1. apple", List.of("яблоко"),
+                List.of(new ExerciseItem("apple", List.of("яблоко", "кот"), "яблоко")),
+                ExerciseStatus.GENERATED);
+
+        var bundle = useCase.execute(command(matching, List.of(word("apple", "яблоко"))));
+
+        for (var template : List.of("exercise", "answers")) {
+            var model = renderer.modelFor(template);
+            assertThat(model.get("typeLabel")).isEqualTo("Matching");
+            assertThat(model.get("studentDirections")).isEqualTo("Match each word with its translation.");
+            assertThat(model.get("writeIn")).isEqualTo(false);
+            assertThat(model.get("topic")).isEqualTo("");
+        }
+        assertThat(bundle.exercise().fileName()).startsWith("exercise_b1_alice_")
+                .contains("20261021-203000-123").endsWith(".pdf")
+                .doesNotContain("none").doesNotContain("no_topic");
+        assertThat(bundle.answers().fileName()).startsWith("answers_b1_alice_")
+                .doesNotContain("none").doesNotContain("no_topic");
+    }
+
+    @Test
+    void shouldListOnlyPairedWordsInUsedVocabularyForMatching() {
+        var pool = List.of("яблоко", "кот");
+        var matching = new ExerciseDto(ExerciseId.generate(), ExerciseType.MATCHING, NoTopic.INSTANCE, null,
+                "1. apple\n2. cat", List.of("яблоко", "кот"),
+                List.of(new ExerciseItem("apple", pool, "яблоко"), new ExerciseItem("cat", pool, "кот")),
+                ExerciseStatus.GENERATED);
+        var vocabulary = List.of(
+                new WordProjection(WordInfoId.generate(), "apple", List.of("яблоко", "плод"), PartOfSpeech.NOUN,
+                        WordStatus.IN_PROGRESS),
+                new WordProjection(WordInfoId.generate(), "cat", List.of("кот"), PartOfSpeech.NOUN,
+                        WordStatus.NEW),
+                new WordProjection(WordInfoId.generate(), "book", List.of("книга"), PartOfSpeech.NOUN,
+                        WordStatus.NEW));
+
+        useCase.execute(command(matching, vocabulary));
+
+        var used = (List<UsedWordView>) renderer.modelFor("answers").get("usedWords");
+        assertThat(used).extracting(UsedWordView::getValue).containsExactlyInAnyOrder("apple", "cat")
+                .doesNotContain("book");
+        assertThat(used.stream().filter(word -> word.getValue().equals("apple")).findFirst().orElseThrow()
+                .getTranslations()).isEqualTo("яблоко, плод");
+    }
+
+    @Test
+    void shouldPassTypeDataForNewLlmTypes() {
+        for (var entry : List.of(
+                Map.entry(ExerciseType.OPEN_CLOZE, "Open cloze"),
+                Map.entry(ExerciseType.SENTENCE_TRANSFORMATION, "Sentence transformation"))) {
+            var exercise = new ExerciseDto(ExerciseId.generate(), entry.getKey(), new CatalogTopic("animals"),
+                    null, "1. item", List.of("walks"),
+                    List.of(new ExerciseItem("She ___ to school every morning.", List.of(), "walks")),
+                    ExerciseStatus.GENERATED);
+
+            var localRenderer = new RecordingRenderer();
+            new GenerateExercisePdfUseCase(localRenderer, exerciseTopics, FIXED_CLOCK)
+                    .execute(command(exercise, List.of()));
+
+            for (var template : List.of("exercise", "answers")) {
+                var model = localRenderer.modelFor(template);
+                assertThat(model.get("typeLabel")).as("label of %s", entry.getKey()).isEqualTo(entry.getValue());
+                assertThat(model.get("studentDirections")).isEqualTo(entry.getKey().studentDirections());
+                assertThat(model.get("writeIn")).isEqualTo(true);
+            }
+        }
     }
 
     private ExerciseDto exercise(String sentence) {

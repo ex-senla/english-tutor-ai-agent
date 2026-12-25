@@ -12,7 +12,16 @@ public final class Messages {
 
             🔤 Multiple choice — предложение с пропуском и 4 вариантами, из которых верный только один.
             Пример: She ___ to school every day.
-            goes / go / going / gone""";
+            goes / go / going / gone
+
+            ✏️ Open cloze — предложение с пропуском без подсказки и вариантов, нужное слово ученик вспоминает сам.
+            Пример: She ___ to school every morning.
+
+            ✏️ Sentence transformation — исходное предложение и задание переписать его в нужной форме.
+            Пример: Rewrite as a negative statement: She likes tea.
+
+            🔗 Matching — пары «слово — перевод» из словаря ученика, без грамматической темы.
+            Пример: apple — яблоко""";
 
     public static final String TOPIC_SELECTION = "Выберите грамматическую тему:";
 
@@ -94,6 +103,9 @@ public final class Messages {
     public static final String EXERCISE_REVIEW_HINT =
             "Проверьте пункты и ответы ниже и нажмите «✅ Одобрить» или «📝 Замечание».";
 
+    public static final String EXERCISE_REVIEW_HINT_NO_REMARK =
+            "Проверьте пункты и ответы ниже и нажмите «✅ Одобрить».";
+
     public static final String EXERCISE_FEEDBACK_SAVED_GOOD = "👍 Оценка сохранена: Хорошо";
 
     public static final String EXERCISE_FEEDBACK_SAVED_BAD = "👎 Оценка сохранена: Плохо";
@@ -121,6 +133,12 @@ public final class Messages {
             "⚠️ Лимит AI-запросов на сегодня исчерпан. Попробуйте, пожалуйста, завтра.";
 
     public static final String FILL_IN_THE_BLANK = "✏️ Fill in the blank";
+
+    public static final String OPEN_CLOZE = "✏️ Open cloze";
+
+    public static final String SENTENCE_TRANSFORMATION = "✏️ Sentence transformation";
+
+    public static final String MATCHING = "🔗 Matching";
 
     public static final String CHOOSE_LEVEL = "Выберите уровень ученика (CEFR):";
 
@@ -287,6 +305,10 @@ public final class Messages {
 
     public static final String WORD_SELECTION_EMPTY_WARNING =
             "⚠️ Вы не выбрали ни одного слова. Упражнение будет сгенерировано только по теме, без слов из словаря.";
+
+    public static final String MATCHING_NOT_ENOUGH_PAIRS =
+            "⚠️ Для Matching нужно минимум 4 пары «слово — перевод» с разными переводами. "
+                    + "Подходящих пар: %d из %d. Выберите больше слов и нажмите «✅ Готово».";
 
     public static final String WORD_POS_TRANSLATIONS = """
             ✅ Слово '%s' (%s)

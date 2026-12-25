@@ -18,6 +18,7 @@ import com.hydroyura.eta.student.api.student.StudentQuery;
 import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
 import io.cucumber.java.ru.Тогда;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -69,6 +70,8 @@ public class ExerciseSteps {
 
     private String addedWord;
 
+    private final List<String> addedWordIds = new ArrayList<>();
+
     /** Первый ожидаемый ответ ревью для сильного ассерта (задаётся каждым stub-шагом). */
     private String stubbedFirstAnswer = "";
 
@@ -81,7 +84,32 @@ public class ExerciseSteps {
                 .value()
                 .toString();
         state.setWordInfoId(wordInfoId);
+        addedWordIds.add(wordInfoId);
         addedWord = word;
+    }
+
+    @И("мок генератора возвращает сгенерированное упражнение типа {string}")
+    public void мокГенератораВозвращаетУпражнениеТипа(String typeName) {
+        var type = ExerciseType.valueOf(typeName);
+        when(exerciseLlmClient.complete(any(LlmRequest.class))).thenAnswer(invocation -> {
+            var request = (LlmRequest) invocation.getArgument(0);
+            var slug = ExerciseLlmFixtures.topicSlug(request, topicCatalog);
+            stubbedFirstAnswer = switch (type) {
+                case OPEN_CLOZE -> ExerciseLlmFixtures.firstOpenClozeAnswerForTopic(slug);
+                case SENTENCE_TRANSFORMATION ->
+                        ExerciseLlmFixtures.firstSentenceTransformationAnswerForTopic(slug);
+                default -> ExerciseLlmFixtures.firstAnswerForTopic(slug);
+            };
+            return new LlmCompletion(ExerciseLlmFixtures.jsonForTopic(type,
+                    ExerciseLlmFixtures.DEFAULT_COUNT, slug));
+        });
+    }
+
+    @Когда("учитель выбирает все добавленные слова")
+    public void учительВыбираетВсеДобавленныеСлова() {
+        for (var id : addedWordIds) {
+            state.getBotTester().callback("exword:" + id);
+        }
     }
 
     @И("мок генератора возвращает сгенерированное упражнение")
@@ -223,6 +251,78 @@ public class ExerciseSteps {
                 .doesNotContain("General topic")
                 .contains("  - " + addedWord + " (NOUN)");
         assertThat(request.userPrompt().lines().filter(line -> line.startsWith("  - "))).hasSize(1);
+    }
+
+    @Тогда("подпись типа в ревью равна {string}")
+    public void подписьТипаВРевьюРавна(String label) {
+        assertThat(state.getBotTester().lastMessage().text()).contains(label);
+    }
+
+    @И("в ревью нет кнопки {string}")
+    public void вРевьюНетКнопки(String label) {
+        assertThat(reviewButtonLabels()).doesNotContain(label);
+    }
+
+    @И("в ревью есть кнопка {string}")
+    public void вРевьюЕстьКнопка(String label) {
+        assertThat(reviewButtonLabels()).contains(label);
+    }
+
+    @Тогда("бот показал сообщение о нехватке пар {int} из {int}")
+    public void ботПоказалСообщениеОНехваткеПар(int available, int required) {
+        var edits = state.getBotTester().edits();
+        assertThat(edits).isNotEmpty();
+        assertThat(edits.get(edits.size() - 1).text())
+                .contains(com.hydroyura.eta.chatbot.view.Messages.MATCHING_NOT_ENOUGH_PAIRS
+                        .formatted(available, required));
+    }
+
+    @Тогда("бот отправил два PDF и интерактивную ссылку")
+    public void ботОтправилДваPdfИСсылку() {
+        var botTester = state.getBotTester();
+        assertThat(botTester.documents()).hasSize(2);
+        assertThat(botTester.lastMessage().text()).contains("/exercises/");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+    }
+
+    @И("в контексте чата сохранён тип {string} и {int} выбранных слов")
+    public void вКонтекстеСохранёнТипИВыбор(String typeName, int selectedCount) {
+        var context = state.getBotTester().chatContextDecoded();
+        assertThat(context.get("exerciseType")).isEqualTo(ExerciseType.valueOf(typeName));
+        assertThat((java.util.Collection<?>) context.get("wordSelection")).hasSize(selectedCount);
+    }
+
+    @И("последний запрос к LLM содержит тип {string} и замечание {string}")
+    public void последнийЗапросСодержитТипИЗамечание(String typeName, String remark) {
+        var captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(exerciseLlmClient, org.mockito.Mockito.atLeastOnce()).complete(captor.capture());
+        var request = captor.getValue();
+        var type = ExerciseType.valueOf(typeName);
+        assertThat(request.systemPrompt())
+                .contains("=== EXERCISE TYPE: " + type.label().toUpperCase(Locale.ROOT) + " ===");
+        assertThat(request.userPrompt())
+                .contains("Teacher revision feedback (apply to the new version): " + remark);
+    }
+
+    @Тогда("бот показывает предупреждение о пустом выборе")
+    public void ботПоказываетПредупреждениеОПустомВыборе() {
+        var edits = state.getBotTester().edits();
+        assertThat(edits).isNotEmpty();
+        assertThat(edits.get(edits.size() - 1).text())
+                .isEqualTo(com.hydroyura.eta.chatbot.view.Messages.WORD_SELECTION_EMPTY_WARNING);
+    }
+
+    @И("в базе у строки {string} поле {string} пустое")
+    public void вБазеУСтрокиПолеПустое(String table, String field) {
+        var rows = state.getBotTester().rows(table);
+        assertThat(rows).hasSize(1);
+        assertThat(String.valueOf(rows.get(0).get(field))).isEmpty();
+    }
+
+    private List<String> reviewButtonLabels() {
+        var last = state.getBotTester().lastMessage();
+        assertThat(last.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        return last.inlineButtons().stream().flatMap(List::stream).map(BotButton::label).toList();
     }
 
     private List<String> lastMenuLabels() {

@@ -10,8 +10,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Текстовые ресурсы промптов: Core (слой 1) и правила каждого типа (слой 2). Читаются один раз при
- * создании — отсутствующий ресурс ломает старт приложения, а не первый запрос пользователя.
+ * Текстовые ресурсы промптов: Core (слой 1) и правила каждого LLM-типа (слой 2). Читаются один раз при
+ * создании — отсутствующий ресурс ломает старт приложения, а не первый запрос пользователя. Для
+ * детерминированных типов ({@code promptResource()} пусто) файл правил не требуется и не загружается.
  */
 public class PromptResources {
 
@@ -25,7 +26,7 @@ public class PromptResources {
         Objects.requireNonNull(contracts, "contracts must not be null");
         this.core = load(CORE_RESOURCE);
         for (ExerciseTypeContract contract : contracts.all()) {
-            typeRules.put(contract.type(), load(contract.promptResource()));
+            contract.promptResource().ifPresent(path -> typeRules.put(contract.type(), load(path)));
         }
     }
 
@@ -34,9 +35,18 @@ public class PromptResources {
         return core;
     }
 
-    /** Правила типа упражнения, включая формат ответа (слой 2). */
+    /**
+     * Правила типа упражнения, включая формат ответа (слой 2).
+     *
+     * @throws IllegalStateException у типа нет правил LLM-формата (детерминированный тип)
+     */
     public String typeRules(ExerciseType type) {
-        return Objects.requireNonNull(typeRules.get(type), () -> "No prompt rules for type " + type);
+        Objects.requireNonNull(type, "type must not be null");
+        var rules = typeRules.get(type);
+        if (rules == null) {
+            throw new IllegalStateException("No prompt rules for type " + type);
+        }
+        return rules;
     }
 
     private static String load(String path) {

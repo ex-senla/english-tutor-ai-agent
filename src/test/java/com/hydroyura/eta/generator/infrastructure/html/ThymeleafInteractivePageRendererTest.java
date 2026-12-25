@@ -44,7 +44,69 @@ class ThymeleafInteractivePageRendererTest {
                 .doesNotContain("&amp;amp;");
     }
 
+    @Test
+    void sentenceTransformationPageShouldAppendTextInputWithoutBlank() {
+        var html = renderer.renderSolve(model(ExerciseType.SENTENCE_TRANSFORMATION,
+                new ExerciseItemViewModel(0, "Rewrite as a negative statement: She likes tea.", List.of()),
+                new ExerciseItemViewModel(1, "Rewrite in the plural: The child is in the garden.", List.of())));
+
+        assertThat(html).contains("Sentence transformation")
+                .contains("Rewrite as a negative statement: She likes tea.")
+                .contains("<input type=\"text\" name=\"answer0\">")
+                .contains("<input type=\"text\" name=\"answer1\">")
+                .doesNotContain("type=\"radio\"");
+    }
+
+    @Test
+    void sentenceTransformationWithBlankShouldStillReplaceBlankWithInput() {
+        var html = renderer.renderSolve(model(ExerciseType.SENTENCE_TRANSFORMATION,
+                new ExerciseItemViewModel(0, "Rewrite ___ home.", List.of())));
+
+        assertThat(html).contains("Rewrite <input type=\"text\" name=\"answer0\"> home.");
+    }
+
+    @Test
+    void matchingPageShouldUseRadiosWithoutRevealingCorrectAnswer() {
+        var items = List.of(
+                new ExerciseItemViewModel(0, "apple", List.of("яблоко", "кот")),
+                new ExerciseItemViewModel(1, "cat", List.of("яблоко", "кот")));
+
+        var html = renderer.renderSolve(new ExerciseSolvePageModel("token", ExerciseType.MATCHING, "", null,
+                items, 2, 30));
+
+        assertThat(html).contains("Matching").contains("Match each word with its translation.")
+                .contains("<input type=\"radio\" name=\"answer0\" value=\"яблоко\"/>")
+                .contains("<input type=\"radio\" name=\"answer1\" value=\"кот\"/>")
+                .doesNotContain("<input type=\"text\"")
+                .doesNotContain("Topic:");
+        assertThat(html.split("type=\"radio\"", -1)).hasSize(5);
+    }
+
+    @Test
+    void openClozePageShouldReplaceBlankWithInput() {
+        var html = renderer.renderSolve(model(ExerciseType.OPEN_CLOZE,
+                new ExerciseItemViewModel(0, "She ___ to school every morning.", List.of())));
+
+        assertThat(html).contains("Open cloze")
+                .contains("Complete each sentence with the missing word or phrase. There is no hint.")
+                .contains("She <input type=\"text\" name=\"answer0\"> to school every morning.");
+    }
+
+    @Test
+    void emptyTopicShouldHideTopicBadge() {
+        var html = renderer.renderSolve(new ExerciseSolvePageModel("token", ExerciseType.MATCHING, "", null,
+                List.of(new ExerciseItemViewModel(0, "apple", List.of("яблоко", "кот"))), 2, 30));
+
+        assertThat(html).doesNotContain("Topic:").doesNotContain("badge\">Topic");
+    }
+
     private static ExerciseSolvePageModel model(ExerciseType type, ExerciseItemViewModel item) {
-        return new ExerciseSolvePageModel("token", type, "Topic", null, List.of(item), 2, 30);
+        return model(type, item, null);
+    }
+
+    private static ExerciseSolvePageModel model(ExerciseType type, ExerciseItemViewModel item,
+            ExerciseItemViewModel second) {
+        var items = second == null ? List.of(item) : List.of(item, second);
+        return new ExerciseSolvePageModel("token", type, "Topic", null, items, 2, 30);
     }
 }

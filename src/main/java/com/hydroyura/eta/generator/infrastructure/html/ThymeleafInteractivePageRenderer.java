@@ -92,7 +92,12 @@ public class ThymeleafInteractivePageRenderer implements InteractivePageRenderer
         if (!writeIn) {
             return escaped;
         }
-        return escaped.replace("___", "<input type=\"text\" name=\"answer" + index + "\">");
+        var input = "<input type=\"text\" name=\"answer" + index + "\">";
+        if (escaped.contains("___")) {
+            return escaped.replace("___", input);
+        }
+        // WRITE_IN без пропуска (sentence transformation): поле ввода добавляется после текста пункта.
+        return escaped + " " + input;
     }
 
     private static String escapeHtml(String value) {

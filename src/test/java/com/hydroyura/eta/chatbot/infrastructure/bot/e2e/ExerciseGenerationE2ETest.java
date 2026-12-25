@@ -8,16 +8,21 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.exercise.ExerciseLlmFixtures;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.interactive.InteractivePageRenderer;
 import com.hydroyura.eta.exercise.application.port.LlmCompletion;
 import com.hydroyura.eta.exercise.application.port.LlmRequest;
 import com.hydroyura.eta.exercise.application.port.TopicValidationVerdict;
+import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExercise;
+import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExercise;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionaryCommand;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +48,15 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
 
     @Autowired
     private StudentQuery studentQuery;
+
+    @Autowired
+    private OpenInteractiveExercise openInteractiveExercise;
+
+    @Autowired
+    private SubmitInteractiveExercise submitInteractiveExercise;
+
+    @Autowired
+    private InteractivePageRenderer interactivePageRenderer;
 
     private String studentId;
 
@@ -187,6 +201,149 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatContextDecoded())
                 .containsEntry("exerciseTopic", new CustomTopic("Reported Speech"));
         assertThat(botTester.messages()).noneMatch(message -> Messages.UNEXPECTED_ERROR.equals(message.text()));
+    }
+
+    @Test
+    void shouldGenerateMatchingWithoutLlmAndSubmitInteractiveAttempt() {
+        var dictionaryId = studentQuery.getDictionaryId(new StudentId(UUID.fromString(studentId))).orElseThrow();
+        var catId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "cat", List.of("кот"), PartOfSpeech.NOUN)).value().toString();
+        var dogId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "dog", List.of("собака"), PartOfSpeech.NOUN)).value().toString();
+        var bookId = addWordToDictionary.execute(
+                new AddWordCommand(dictionaryId, "book", List.of("книга"), PartOfSpeech.NOUN)).value().toString();
+
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:matching");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_WORD_SELECTION");
+
+        for (var id : List.of(wordInfoId, catId, dogId, bookId)) {
+            botTester.callback("exword:" + id);
+        }
+        botTester.callback("exdone");
+
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        var review = botTester.lastMessage();
+        assertThat(review.text()).contains("🔗 Matching").doesNotContain("Варианты:");
+        var reviewButtons = review.inlineButtons().stream().flatMap(List::stream).map(BotButton::label).toList();
+        assertThat(reviewButtons).contains("✅ Одобрить").doesNotContain("📝 Замечание");
+        assertThat(botTester.documents()).isEmpty();
+        assertThat(botTester.count("exercise")).isEqualTo(1);
+        assertThat(botTester.count("exercise_word_info")).isEqualTo(4);
+        var saved = botTester.rows("exercise").get(0);
+        assertThat(saved.get("exercise_type")).isEqualTo(ExerciseType.MATCHING.name());
+        assertThat(saved.get("topic")).isEqualTo("");
+        assertThat(saved.get("topic_kind")).isEqualTo("none");
+        org.mockito.Mockito.verifyNoInteractions(exerciseLlmClient);
+
+        botTester.callback("exreview:approve");
+        assertThat(botTester.documents()).hasSize(2);
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        var token = tokenFromLink(botTester.lastMessage().text());
+
+        var page = openInteractiveExercise.open(token);
+        assertThat(page).isPresent();
+        assertThat(page.get().items()).hasSize(4);
+        var html = interactivePageRenderer.renderSolve(page.get());
+        assertThat(html).contains("<input type=\"radio\" name=\"answer0\"").doesNotContain("Topic:");
+
+        var translations = Map.of("apple", "яблоко", "cat", "кот", "dog", "собака", "book", "книга");
+        var answers = new LinkedHashMap<String, String>();
+        for (var item : page.get().items()) {
+            answers.put("answer" + item.index(), translations.get(item.sentence()));
+        }
+        var result = submitInteractiveExercise.submit(token, answers);
+        assertThat(result.outcome()).isEqualTo(
+                com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExerciseResult.Outcome.RESULT);
+        assertThat(result.result().scorePercent()).isEqualTo(100);
+        assertThat(result.result().passed()).isTrue();
+    }
+
+    @Test
+    void shouldGenerateSentenceTransformationAndSubmitInteractiveAttempt() {
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(ExerciseLlmFixtures.completion(ExerciseType.SENTENCE_TRANSFORMATION,
+                        ExerciseLlmFixtures.DEFAULT_COUNT));
+
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:sentencetransformation");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
+        botTester.callback("topic:present-simple");
+        botTester.callback("topicskip");
+        botTester.callback("exword:" + wordInfoId);
+        botTester.callback("exdone");
+
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        assertThat(botTester.lastMessage().text()).contains("✏️ Sentence transformation");
+        var saved = botTester.rows("exercise").get(0);
+        assertThat(saved.get("exercise_type")).isEqualTo(ExerciseType.SENTENCE_TRANSFORMATION.name());
+        assertThat(saved.get("topic")).isEqualTo("present-simple");
+
+        botTester.callback("exreview:approve");
+        assertThat(botTester.documents()).hasSize(2);
+        var token = tokenFromLink(botTester.lastMessage().text());
+
+        var page = openInteractiveExercise.open(token);
+        assertThat(page).isPresent();
+        assertThat(page.get().items()).hasSize(5).allSatisfy(item -> assertThat(item.sentence()).doesNotContain("___"));
+        var html = interactivePageRenderer.renderSolve(page.get());
+        assertThat(html).contains("<input type=\"text\" name=\"answer0\">");
+
+        var result = submitInteractiveExercise.submit(token, Map.of(
+                "answer0", "She does not like tea.",
+                "answer1", "wrong answer",
+                "answer2", "The children are in the garden.",
+                "answer3", "The books are on the table.",
+                "answer4", "He does not read books."));
+        assertThat(result.result().itemResults()).containsExactly(true, false, true, true, true);
+        assertThat(result.result().scorePercent()).isEqualTo(80);
+        assertThat(result.result().passed()).isTrue();
+    }
+
+    @Test
+    void shouldGenerateOpenClozeOnCustomTopic() {
+        when(customTopicValidator.validate("Reported Speech")).thenReturn(Optional.of(
+                new TopicValidationVerdict(true, "Reported Speech", null, null)));
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(ExerciseLlmFixtures.completion(ExerciseType.OPEN_CLOZE,
+                        ExerciseLlmFixtures.DEFAULT_COUNT));
+
+        botTester.command("/list");
+        botTester.callback("student:" + studentId);
+        botTester.callback("action:exercise");
+        botTester.callback("exercise:opencloze");
+        botTester.callback("topicself");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_CUSTOM_TOPIC");
+        botTester.text("Reported Speech");
+        botTester.callback("topicconfirm:use");
+        botTester.callback("topicskip");
+        botTester.callback("exword:" + wordInfoId);
+        botTester.callback("exdone");
+
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        assertThat(botTester.lastMessage().text()).contains("✏️ Open cloze");
+
+        var captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(exerciseLlmClient).complete(captor.capture());
+        var request = captor.getValue();
+        assertThat(request.systemPrompt())
+                .contains("=== EXERCISE TYPE: OPEN CLOZE ===")
+                .doesNotContain("=== GRAMMAR TOPIC");
+        assertThat(request.userPrompt())
+                .contains("Grammar topic: Reported Speech")
+                .doesNotContain("Grammar scope");
+        assertThat(botTester.rows("exercise").get(0).get("topic_kind")).isEqualTo("custom");
+    }
+
+    private String tokenFromLink(String text) {
+        var marker = "/exercises/";
+        var index = text.indexOf(marker);
+        assertThat(index).as("link in '%s'", text).isGreaterThanOrEqualTo(0);
+        return text.substring(index + marker.length()).trim();
     }
 
     private void reachCustomTopicInput() {

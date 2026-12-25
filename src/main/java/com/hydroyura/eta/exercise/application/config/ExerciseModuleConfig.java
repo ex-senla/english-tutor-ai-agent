@@ -25,10 +25,14 @@ import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContract;
 import com.hydroyura.eta.exercise.application.type.ExerciseTypeContracts;
 import com.hydroyura.eta.exercise.application.type.GapFillContract;
+import com.hydroyura.eta.exercise.application.type.MatchingContract;
 import com.hydroyura.eta.exercise.application.type.MultipleChoiceContract;
+import com.hydroyura.eta.exercise.application.type.OpenClozeContract;
+import com.hydroyura.eta.exercise.application.type.SentenceTransformationContract;
 import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.ExerciseDraftComposer;
 import com.hydroyura.eta.exercise.application.usecase.ExerciseDraftService;
 import com.hydroyura.eta.exercise.application.usecase.ExerciseFeedbackQueryUseCase;
 import com.hydroyura.eta.exercise.application.usecase.FindExerciseUseCase;
@@ -93,6 +97,21 @@ public class ExerciseModuleConfig {
         return new MultipleChoiceContract();
     }
 
+    @Bean
+    ExerciseTypeContract openClozeContract() {
+        return new OpenClozeContract();
+    }
+
+    @Bean
+    ExerciseTypeContract sentenceTransformationContract() {
+        return new SentenceTransformationContract();
+    }
+
+    @Bean
+    ExerciseTypeContract matchingContract() {
+        return new MatchingContract();
+    }
+
     /** Старт падает, если у какого-либо значения {@code ExerciseType} нет ровно одного контракта. */
     @Bean
     ExerciseTypeContracts exerciseTypeContracts(List<ExerciseTypeContract> contracts) {
@@ -122,12 +141,17 @@ public class ExerciseModuleConfig {
     }
 
     @Bean
-    GenerateExerciseUseCase generateExerciseUseCase(ExerciseDraftService draftService,
+    ExerciseDraftComposer exerciseDraftComposer(ExerciseTypeContracts contracts, ExerciseDraftService draftService,
+            ExerciseValidator validator, GrammarTopicCatalog topicCatalog) {
+        return new ExerciseDraftComposer(contracts, draftService, validator, topicCatalog);
+    }
+
+    @Bean
+    GenerateExerciseUseCase generateExerciseUseCase(ExerciseDraftComposer composer,
             FindWords findWords,
-            GrammarTopicCatalog topicCatalog,
             PersistGeneratedExercise persist,
             TopicAccess topicAccess) {
-        return new GenerateExerciseUseCase(draftService, findWords, topicCatalog, persist, topicAccess);
+        return new GenerateExerciseUseCase(composer, findWords, persist, topicAccess);
     }
 
     @Bean

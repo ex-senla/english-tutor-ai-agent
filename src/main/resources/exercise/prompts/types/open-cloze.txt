@@ -1,0 +1,8 @@
+The learner writes the missing word or short phrase into one blank with no hint about its form.
+- Each item is one complete sentence with exactly ONE blank written as ___ (three underscores). The blank replaces one word or a short phrase of no more than three words.
+- Do not add a base form, a synonym or any bracketed text next to the blank; no parentheses anywhere in the sentence.
+- The sentence must give enough context (subject, time expression, polarity) for exactly one natural answer.
+- "answer" is exactly the text that fits the blank and contains at most three words: no alternatives, no slash, no "or", no brackets and no blank.
+- Every item has one canonical answer; avoid items where two different forms are equally natural.
+- Do not attach a list of choices to an item.
+Format: {"items":[{"sentence":"She ___ to school every weekday morning.","answer":"walks"},{"sentence":"They ___ football on Sundays.","answer":"play"}]}

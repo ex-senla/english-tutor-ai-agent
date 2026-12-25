@@ -27,6 +27,7 @@ import com.hydroyura.eta.exercise.api.exercise.RateExercise;
 import com.hydroyura.eta.exercise.api.exercise.RateExerciseResult;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.NoTopic;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
@@ -568,6 +569,98 @@ class ExerciseReviewTransitionTest {
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
         inOrder.verify(generate).execute(captor.capture());
         assertThat(captor.getValue().teacherId()).isEqualTo(AccessTestFixtures.TEACHER_ID);
+    }
+
+    @Test
+    void approveShouldPublishTwoPdfsAndLinkForMatchingExercise() {
+        var publish = mock(PublishInteractiveExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var generateExercisePdf = mock(GenerateExercisePdf.class);
+
+        when(publish.execute(any())).thenReturn(new PublishedInteractiveExercise(
+                "http://localhost:8080/exercises/tok"));
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWords(any())).thenReturn(List.of());
+        var chat = reviewChat();
+        var previousId = chat.get(EXERCISE_ID, ExerciseId.class);
+        var pool = List.of("яблоко", "кот");
+        var matching = new ExerciseDto(previousId, ExerciseType.MATCHING, NoTopic.INSTANCE, null, "content",
+                List.of("яблоко", "кот"), List.of(new ExerciseItem("apple", pool, "яблоко"),
+                        new ExerciseItem("cat", pool, "кот")), ExerciseStatus.GENERATED);
+        when(findExercise.findById(previousId)).thenReturn(Optional.of(matching));
+        when(generateExercisePdf.execute(any())).thenReturn(new ExercisePdfBundle(
+                new ExercisePdfDocument("exercise.pdf", new byte[]{1}),
+                new ExercisePdfDocument("answers.pdf", new byte[]{2})));
+
+        var result = new ApproveCbExerciseReviewTransition(publish, support, findExercise, generateExercisePdf,
+                optionsSupport(false)).transit(chat, Action.callback("exreview:approve", 1));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.STUDENT_OPTIONS);
+        assertThat(result).isInstanceOf(ActionResult.SendDocuments.class);
+        assertThat(((ActionResult.SendDocuments) result).documents()).hasSize(2);
+        assertThat(((ActionResult.SendDocuments) result).text()).contains("http://localhost:8080/exercises/tok");
+    }
+
+    @Test
+    void remarkInputForOpenClozeShouldRegenerateSameTypeAndShowItsLabel() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        var regenerated = new ExerciseDto(ExerciseId.generate(), ExerciseType.OPEN_CLOZE,
+                new CatalogTopic("present-simple"), null, "content", List.of("walks"),
+                List.of(new ExerciseItem("She ___ to school every morning.", List.of(), "walks")),
+                ExerciseStatus.GENERATED);
+        when(generate.execute(any())).thenReturn(regenerated);
+        var chat = reviewChat();
+        chat.put(EXERCISE_TYPE, ExerciseType.OPEN_CLOZE);
+
+        var result = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver())
+                .transit(chat, new Action.Input("сделай сложнее"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        assertThat(((ActionResult.TextMessages) result).messages().getFirst().text())
+                .contains("✏️ Open cloze")
+                .doesNotContain("🔤 Multiple choice");
+        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        verify(generate).execute(captor.capture());
+        assertThat(captor.getValue().type()).isEqualTo(ExerciseType.OPEN_CLOZE);
+        assertThat(captor.getValue().remark()).isEqualTo("сделай сложнее");
+    }
+
+    @Test
+    void remarkInputForSentenceTransformationShouldRegenerateSameTypeAndShowItsLabel() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of());
+        var regenerated = new ExerciseDto(ExerciseId.generate(), ExerciseType.SENTENCE_TRANSFORMATION,
+                new CatalogTopic("present-simple"), null, "content", List.of("She does not like tea."),
+                List.of(new ExerciseItem("Rewrite as a negative statement: She likes tea.", List.of(),
+                        "She does not like tea.")), ExerciseStatus.GENERATED);
+        when(generate.execute(any())).thenReturn(regenerated);
+        var chat = reviewChat();
+        chat.put(EXERCISE_TYPE, ExerciseType.SENTENCE_TRANSFORMATION);
+
+        var result = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver())
+                .transit(chat, new Action.Input("другие пункты"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        assertThat(((ActionResult.TextMessages) result).messages().getFirst().text())
+                .contains("✏️ Sentence transformation");
+        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        verify(generate).execute(captor.capture());
+        assertThat(captor.getValue().type()).isEqualTo(ExerciseType.SENTENCE_TRANSFORMATION);
     }
 
     private static TopicAccess topicAccess() {
