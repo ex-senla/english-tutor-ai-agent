@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Пины продового каталога v2 (замена {@code ActiveTopicCatalogTest}): состав 9/38/157, ровно 12
- * опубликованных тем (2 FREE + 10 PREMIUM), инварианты данных и размер callback-payload'ов.
+ * Пины продового каталога v2 (замена {@code ActiveTopicCatalogTest}): состав 9/38/157, ровно 22
+ * опубликованных темы (2 FREE + 20 PREMIUM), инварианты данных и размер callback-payload'ов.
  *
  * <p>Осознанная правка относительно v1: 42 активных узла → 12 видимых листьев, 5 → 2 бесплатных
  * (требование issue #166 §5; D6). Изменение состава опубликованных тем требует обновления
@@ -48,7 +48,10 @@ class GrammarCatalogContentTest {
             "present-simple", "past-simple",
             "present-continuous", "present-perfect", "future-simple", "be-going-to",
             "countable-uncountable-nouns", "comparative-adjectives", "indefinite-article",
-            "modal-obligation", "first-conditional", "second-conditional");
+            "modal-obligation", "first-conditional", "second-conditional",
+            "past-continuous", "past-perfect", "superlative-adjectives", "adverbs-of-frequency",
+            "definite-article", "some-any", "modal-ability", "modal-advice", "there-is-there-are",
+            "zero-conditional");
 
     private static final Set<String> CEFR_TOKENS = Set.of("a1", "a2", "b1", "b2", "c1", "c2");
 
@@ -96,13 +99,13 @@ class GrammarCatalogContentTest {
     @Test
     void shouldPinLeafAndPublishedCountsPerRoot() {
         var expected = List.of(
-                new RootCounts("tenses-and-aspects", 23, 6),
-                new RootCounts("parts-of-speech", 31, 2),
-                new RootCounts("articles-and-determiners", 15, 1),
-                new RootCounts("verb-forms-and-structures", 28, 1),
-                new RootCounts("sentence-structure", 16, 0),
+                new RootCounts("tenses-and-aspects", 23, 8),
+                new RootCounts("parts-of-speech", 31, 4),
+                new RootCounts("articles-and-determiners", 15, 3),
+                new RootCounts("verb-forms-and-structures", 28, 3),
+                new RootCounts("sentence-structure", 16, 1),
                 new RootCounts("clauses", 13, 0),
-                new RootCounts("conditional-sentences", 12, 2),
+                new RootCounts("conditional-sentences", 12, 3),
                 new RootCounts("reported-speech", 5, 0),
                 new RootCounts("comparison-linking-and-usage", 14, 0));
 
@@ -127,7 +130,7 @@ class GrammarCatalogContentTest {
     }
 
     @Test
-    void shouldPublishExactlyTheTwelveMvpTopics() {
+    void shouldPublishExactlyTheTwentyTwoMvpTopics() {
         var published = leaves().stream().filter(GrammarTopic::visible).map(GrammarTopic::slug)
                 .collect(Collectors.toSet());
 
@@ -137,7 +140,7 @@ class GrammarCatalogContentTest {
     }
 
     @Test
-    void shouldHaveExactlyTwoFreeTopicsAndTenPremiumPublished() {
+    void shouldHaveExactlyTwoFreeTopicsAndTwentyPremiumPublished() {
         var visible = leaves().stream().filter(GrammarTopic::visible).toList();
 
         var free = visible.stream().filter(leaf -> leaf.accessTier() == AccessTier.FREE).map(GrammarTopic::slug)
@@ -146,14 +149,14 @@ class GrammarCatalogContentTest {
                 .map(GrammarTopic::slug).collect(Collectors.toSet());
 
         assertThat(free).isEqualTo(EXPECTED_FREE);
-        assertThat(premium).hasSize(10).doesNotContainAnyElementsOf(EXPECTED_FREE);
+        assertThat(premium).hasSize(20).doesNotContainAnyElementsOf(EXPECTED_FREE);
     }
 
     @Test
-    void remaining145LeavesShouldBePremiumDrafts() {
+    void remaining135LeavesShouldBePremiumDrafts() {
         var drafts = leaves().stream().filter(leaf -> !EXPECTED_PUBLISHED.contains(leaf.slug())).toList();
 
-        assertThat(drafts).hasSize(145).allSatisfy(leaf -> {
+        assertThat(drafts).hasSize(135).allSatisfy(leaf -> {
             assertThat(leaf.accessTier()).as(leaf.slug()).isEqualTo(AccessTier.PREMIUM);
             assertThat(leaf.published()).as(leaf.slug()).isFalse();
             assertThat(leaf.enabled()).as(leaf.slug()).isFalse();
@@ -232,7 +235,7 @@ class GrammarCatalogContentTest {
     @Test
     void shouldHaveSpecificationForEverySelectableSlug() {
         // слой 3 промпта строится из спецификации (текстовых фрагментов тем больше нет, #166 PR-3):
-        // для каждой из 12 опубликованных тем спецификация обязательна
+        // для каждой из 22 опубликованных тем спецификация обязательна
         var missing = CATALOG.visibleLeaves().stream()
                 .map(GrammarTopic::slug)
                 .filter(slug -> CATALOG.topicSpec(slug).isEmpty())

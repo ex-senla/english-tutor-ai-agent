@@ -127,8 +127,8 @@ class PromptAssemblerTest {
     }
 
     @Test
-    void shouldCoverTheTwelvePublishedTopics() {
-        assertThat(CATALOG.visibleLeaves()).hasSize(12);
+    void shouldCoverTheTwentyTwoPublishedTopics() {
+        assertThat(CATALOG.visibleLeaves()).hasSize(22);
     }
 
     @ParameterizedTest(name = "{0} × {1}")

@@ -95,7 +95,8 @@ class LegacyTopicIdsTest {
                 .filter(slug -> CATALOG.findSelectable(slug).isEmpty())
                 .toList();
 
-        assertThat(hiddenLegacyLeaves).hasSize(12).contains("modal-ability", "zero-conditional", "wh-questions");
+        assertThat(hiddenLegacyLeaves).hasSize(5).contains("wh-questions")
+                .doesNotContain("modal-ability", "zero-conditional");
         assertThat(hiddenLegacyLeaves).allSatisfy(slug -> assertThat(CATALOG.displayTopic(new CatalogTopic(slug)))
                 .contains(" › "));
     }
@@ -136,12 +137,12 @@ class LegacyTopicIdsTest {
     }
 
     @Test
-    void shouldHaveExactly12SelectableAmongLegacyLeaves() {
-        // из 24 листьев v1 опубликованы 12; остальные 12 остаются узлами-заготовками (данные не теряются)
+    void shouldHaveExactly19SelectableAmongLegacyLeaves() {
+        // из 24 листьев v1 опубликованы 19; остальные 5 остаются узлами-заготовками (данные не теряются)
         var legacyLeaves = legacyActive().stream().filter(legacy -> "leaf".equals(legacy.kind())).toList();
         var selectable = legacyLeaves.stream().filter(legacy -> CATALOG.findSelectable(legacy.slug()).isPresent())
                 .toList();
 
-        assertThat(selectable).hasSize(12);
+        assertThat(selectable).hasSize(19);
     }
 }

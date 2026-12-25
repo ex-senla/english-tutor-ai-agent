@@ -352,7 +352,7 @@ class GenerateExerciseUseCaseTest {
     @ValueSource(strings = {"unknown-slug",
             "tenses-and-aspects",
             "past-perfect-continuous",
-            "modal-ability"})
+            "wh-questions"})
     void premiumTeacherShouldStillGetTopicUnavailableForHiddenTopics(String slug) {
         var llm = mock(ExerciseLlmClient.class);
         var findWords = mock(FindWords.class);
@@ -370,7 +370,7 @@ class GenerateExerciseUseCaseTest {
         var llm = mock(ExerciseLlmClient.class);
         var useCase = useCase(SubscriptionPlan.FREE, llm, mock(FindWords.class), mock(ExerciseRepository.class));
 
-        assertThatThrownBy(() -> useCase.execute(command("modal-ability")))
+        assertThatThrownBy(() -> useCase.execute(command("wh-questions")))
                 .isInstanceOf(TopicUnavailableException.class)
                 .isNotInstanceOf(TopicAccessDeniedException.class);
         verifyNoInteractions(llm);

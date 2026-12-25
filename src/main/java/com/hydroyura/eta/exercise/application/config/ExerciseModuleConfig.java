@@ -4,8 +4,10 @@ import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
 import com.hydroyura.eta.exercise.api.exercise.CheckExercise;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackQuery;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
+import com.hydroyura.eta.exercise.api.exercise.RateExercise;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.InteractiveExerciseNotifier;
@@ -28,19 +30,23 @@ import com.hydroyura.eta.exercise.application.validation.ExerciseValidator;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.CheckExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.ExerciseDraftService;
+import com.hydroyura.eta.exercise.application.usecase.ExerciseFeedbackQueryUseCase;
 import com.hydroyura.eta.exercise.application.usecase.FindExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.GenerateExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.MetricsAwareGenerateExercise;
+import com.hydroyura.eta.exercise.application.usecase.MetricsAwareRateExercise;
 import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExercise;
 import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.OpenInteractiveExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.PersistGeneratedExercise;
 import com.hydroyura.eta.exercise.application.usecase.PublishInteractiveExerciseUseCase;
+import com.hydroyura.eta.exercise.application.usecase.RateExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExercise;
 import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExerciseAttempt;
 import com.hydroyura.eta.exercise.application.usecase.SubmitInteractiveExerciseUseCase;
 import com.hydroyura.eta.exercise.application.usecase.ValidateCustomTopicUseCase;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
+import com.hydroyura.eta.exercise.domain.feedback.ExerciseFeedbackRepository;
 import com.hydroyura.eta.exercise.domain.interactive.InteractiveExerciseRepository;
 import com.hydroyura.eta.exercise.domain.interactive.TokenGenerator;
 import com.hydroyura.eta.exercise.domain.interactive.TokenHasher;
@@ -148,6 +154,24 @@ public class ExerciseModuleConfig {
     @Bean
     FindExercise findExercise(ExerciseRepository repository) {
         return new FindExerciseUseCase(repository);
+    }
+
+    @Bean
+    RateExerciseUseCase rateExerciseUseCase(ExerciseRepository exerciseRepository,
+            ExerciseFeedbackRepository feedbackRepository, Clock clock) {
+        return new RateExerciseUseCase(exerciseRepository, feedbackRepository, clock);
+    }
+
+    @Bean
+    @Primary
+    RateExercise rateExercise(RateExerciseUseCase useCase, MeterRegistry meterRegistry) {
+        return new MetricsAwareRateExercise(useCase, meterRegistry);
+    }
+
+    @Bean
+    ExerciseFeedbackQuery exerciseFeedbackQuery(ExerciseFeedbackRepository feedbackRepository,
+            ExerciseTopics exerciseTopics) {
+        return new ExerciseFeedbackQueryUseCase(feedbackRepository, exerciseTopics);
     }
 
     @Bean
