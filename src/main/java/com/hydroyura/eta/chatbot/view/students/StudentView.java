@@ -64,15 +64,18 @@ public class StudentView {
 
     /**
      * Клавиатура меню ученика ({@code STUDENT_OPTIONS}): подпись кнопки запуска урока зависит от того,
-     * есть ли у выбранного ученика активный урок (design D1).
+     * есть ли у выбранного ученика активный урок (design D1); кнопка «к повторению сегодня (N)»
+     * присутствует всегда, включая {@code N = 0} (issue #102, design D10).
      */
-    public static List<List<ActionResult.InlineButton>> optionsKeyboard(boolean hasActiveLesson) {
+    public static List<List<ActionResult.InlineButton>> optionsKeyboard(boolean hasActiveLesson, int dueCount) {
         return List.of(
                 List.of(lessonButton(hasActiveLesson)),
                 List.of(new ActionResult.InlineButton(Buttons.DETAILS, createCallbackData(Callbacks.ACTION,
                         Callbacks.DETAILS))),
                 List.of(new ActionResult.InlineButton(Buttons.DICTIONARY, createCallbackData(Callbacks.ACTION,
                         Callbacks.DICTIONARY))),
+                List.of(new ActionResult.InlineButton(Buttons.REVIEW_DUE.formatted(dueCount),
+                        createCallbackData(Callbacks.REVIEW, Callbacks.REVIEW_OPEN))),
                 List.of(new ActionResult.InlineButton(Buttons.EXERCISE, createCallbackData(Callbacks.ACTION,
                         Callbacks.EXERCISE))),
                 List.of(new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.ACTION,
@@ -80,14 +83,14 @@ public class StudentView {
         );
     }
 
-    public static ActionResult options(int messageId, String name, boolean hasActiveLesson) {
+    public static ActionResult options(int messageId, String name, boolean hasActiveLesson, int dueCount) {
         return new ActionResult.EditMessageText(messageId, "Ученик: " + name,
-                optionsKeyboard(hasActiveLesson));
+                optionsKeyboard(hasActiveLesson, dueCount));
     }
 
-    public static ActionResult optionsFresh(String name, boolean hasActiveLesson) {
+    public static ActionResult optionsFresh(String name, boolean hasActiveLesson, int dueCount) {
         return new ActionResult.TextWithInlineKeyboard("Ученик: " + name,
-                optionsKeyboard(hasActiveLesson));
+                optionsKeyboard(hasActiveLesson, dueCount));
     }
 
     private static ActionResult.InlineButton lessonButton(boolean hasActiveLesson) {

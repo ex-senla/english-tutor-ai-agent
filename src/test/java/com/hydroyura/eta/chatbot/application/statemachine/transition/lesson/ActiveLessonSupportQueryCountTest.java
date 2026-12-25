@@ -29,6 +29,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.domain.teacher.Teacher;
 import com.hydroyura.eta.teacher.domain.teacher.TeacherRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -109,7 +110,8 @@ class ActiveLessonSupportQueryCountTest extends PostgresIntegrationTestBase {
 
         assertThat(largeWindow.prepare()).isEqualTo(smallWindow.prepare());
         assertThat(largeWindow.queryExecution()).isEqualTo(smallWindow.queryExecution());
-        assertThat(smallWindow.prepare()).isEqualTo(4);
+        // #102: 4 существующих запроса hasActiveLesson + getDictionaryId + FindDueWords = 6
+        assertThat(smallWindow.prepare()).isEqualTo(6);
         assertThat(smallWindow.lazyFetches()).isZero();
         assertThat(largeWindow.lazyFetches()).isZero();
         assertThat(smallChat.contextView()).isEqualTo(smallContextBefore);
@@ -215,7 +217,7 @@ class ActiveLessonSupportQueryCountTest extends PostgresIntegrationTestBase {
             var wordId = WordInfoId.generate();
             wordIds.add(wordId);
             dictionary.addWord(WordInfo.restore(wordId, new Word("word" + i),
-                    List.of("перевод" + i), PartOfSpeech.NOUN, 2, 0, 0));
+                    List.of("перевод" + i), PartOfSpeech.NOUN, 2, 0, 0, LocalDate.of(2026, 3, 10)));
         }
         dictionaryRepository.save(dictionary);
         var student = Student.create(StudentId.generate(), dictionary.getId(), "Student" + chatId, CefrLevel.A2);

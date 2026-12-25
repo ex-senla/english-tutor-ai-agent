@@ -44,7 +44,7 @@ public final class StudentSupport {
         return selectedStudentIdTolerant(chat).flatMap(studentQuery::getCefrLevel);
     }
 
-    private static Optional<StudentId> selectedStudentIdTolerant(Chat chat) {
+    static Optional<StudentId> selectedStudentIdTolerant(Chat chat) {
         String raw;
         try {
             raw = chat.get(SELECTED_STUDENT_ID, String.class);

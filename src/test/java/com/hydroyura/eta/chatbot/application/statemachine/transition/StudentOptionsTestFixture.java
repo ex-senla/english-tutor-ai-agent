@@ -2,7 +2,14 @@ package com.hydroyura.eta.chatbot.application.statemachine.transition;
 
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
+import com.hydroyura.eta.dictionary.api.dictionary.FindDueWords;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.dictionary.api.word.DueWords;
+import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
+import com.hydroyura.eta.dictionary.api.word.ReviewWordProjection;
+import com.hydroyura.eta.dictionary.api.word.WordInfoId;
+import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.student.api.lesson.ActiveLessonSummary;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
@@ -10,13 +17,18 @@ import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.student.api.student.StudentQuery;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -68,6 +80,14 @@ public final class StudentOptionsTestFixture {
 
         private final Map<StudentId, LessonId> activeLessons = new LinkedHashMap<>();
 
+        private final Map<StudentId, Integer> dueCounts = new LinkedHashMap<>();
+
+        private final StudentQuery studentQuery = mock(StudentQuery.class);
+
+        private final FindDueWords findDueWords = mock(FindDueWords.class);
+
+        private final Clock clock = Clock.fixed(Instant.parse("2026-03-10T23:30:00Z"), ZoneOffset.UTC);
+
         private Builder(long chatId) {
             this.chatId = chatId;
         }
@@ -90,14 +110,21 @@ public final class StudentOptionsTestFixture {
             return this;
         }
 
+        /**
+         * Число слов к повторению на сегодня для ученика (мок {@code FindDueWords}).
+         */
+        public Builder dueCount(StudentId studentId, int count) {
+            dueCounts.put(studentId, count);
+            return this;
+        }
+
         public StudentOptionsSupport build() {
-            return new StudentOptionsSupport(activeLessonSupport());
+            return new StudentOptionsSupport(activeLessonSupport(), studentQuery, findDueWords, clock);
         }
 
         public ActiveLessonSupport activeLessonSupport() {
             var resolver = mock(ChatTeacherResolver.class);
             var findActiveLesson = mock(FindActiveLesson.class);
-            var studentQuery = mock(StudentQuery.class);
             when(resolver.studentIds(chatId)).thenReturn(Set.copyOf(teacherStudents.keySet()));
             when(findActiveLesson.findActiveByStudentIds(any())).thenReturn(activeLessons.entrySet().stream()
                     .map(entry -> new ActiveLessonSummary(entry.getValue(), entry.getKey(),
@@ -106,8 +133,21 @@ public final class StudentOptionsTestFixture {
             when(studentQuery.findStudentsByIds(any())).thenReturn(teacherStudents.entrySet().stream()
                     .map(entry -> new StudentInfo(entry.getKey(), entry.getValue()))
                     .toList());
+            dueCounts.forEach((studentId, count) -> {
+                var dictionaryId = DictionaryId.generate();
+                when(studentQuery.getDictionaryId(studentId)).thenReturn(Optional.of(dictionaryId));
+                when(findDueWords.execute(eq(dictionaryId), any(LocalDate.class)))
+                        .thenReturn(new DueWords(dueWords(count), count));
+            });
             return new ActiveLessonSupport(resolver, findActiveLesson, mock(EndLesson.class), studentQuery,
                     mock(FindWords.class));
+        }
+
+        private static List<ReviewWordProjection> dueWords(int count) {
+            return java.util.stream.IntStream.range(0, count)
+                    .mapToObj(i -> new ReviewWordProjection(WordInfoId.generate(), "word" + i, List.of("перевод"),
+                            PartOfSpeech.NOUN, WordStatus.NEW, LocalDate.of(2026, 3, 10)))
+                    .toList();
         }
     }
 }

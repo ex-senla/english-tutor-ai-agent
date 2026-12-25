@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateGroup;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseTopicAvailability;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ReviewExerciseItemCount;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
@@ -82,7 +83,8 @@ public class InputAwaitingExerciseRemarkTransition implements Transition<Action.
 
         try {
             var exercise = generateExercise.execute(new GenerateExerciseCommand(teacherId, exerciseType, topic,
-                    thematicTopic, dictionaryId, cefrLevel.code(), wordIds, remark));
+                    thematicTopic, dictionaryId, cefrLevel.code(), wordIds, remark,
+                    ReviewExerciseItemCount.forCommand(topic, wordIds)));
 
             chat.put(EXERCISE_ID, exercise.id());
             chat.updateState(ChatState.EXERCISE_REVIEW);

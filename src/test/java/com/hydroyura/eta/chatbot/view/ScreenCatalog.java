@@ -12,6 +12,7 @@ import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.chatbot.view.students.StudentDictionaryView;
 import com.hydroyura.eta.chatbot.view.students.StudentProgressView;
+import com.hydroyura.eta.chatbot.view.students.StudentReviewView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.chatbot.view.support.SupportView;
 import com.hydroyura.eta.chatbot.view.word.WordView;
@@ -97,6 +98,8 @@ final class ScreenCatalog {
 
     static final Set<ChatState> STUDENT_DICTIONARY = Set.of(ChatState.STUDENT_DICTIONARY);
 
+    static final Set<ChatState> STUDENT_REVIEW = Set.of(ChatState.STUDENT_REVIEW);
+
     static final Set<ChatState> STUDENT_PROGRESS = Set.of(ChatState.STUDENT_PROGRESS);
 
     static final Set<ChatState> STUDENT_PROGRESS_LESSON = Set.of(ChatState.STUDENT_PROGRESS_LESSON);
@@ -152,12 +155,12 @@ final class ScreenCatalog {
                 screen("StudentView#searchResults(List,int)", STUDENT_SEARCH,
                         () -> StudentView.searchResults(ScreenFixtures.students(), ScreenFixtures.PAGE_SIZE_LIMIT)),
                 screen("StudentView#searchNothingFound()", STUDENT_SEARCH, StudentView::searchNothingFound),
-                screen("StudentView#optionsKeyboard(boolean)", STUDENT_OPTIONS,
-                        () -> StudentView.optionsKeyboard(true)),
-                screen("StudentView#options(int,String,boolean)", STUDENT_OPTIONS,
-                        () -> StudentView.options(1, "Анна", true)),
-                screen("StudentView#optionsFresh(String,boolean)", STUDENT_OPTIONS,
-                        () -> StudentView.optionsFresh("Анна", true)),
+                screen("StudentView#optionsKeyboard(boolean,int)", STUDENT_OPTIONS,
+                        () -> StudentView.optionsKeyboard(true, 3)),
+                screen("StudentView#options(int,String,boolean,int)", STUDENT_OPTIONS,
+                        () -> StudentView.options(1, "Анна", true, 3)),
+                screen("StudentView#optionsFresh(String,boolean,int)", STUDENT_OPTIONS,
+                        () -> StudentView.optionsFresh("Анна", true, 3)),
                 screen("StudentView#studentDetails(int,StudentDetails)", STUDENT_DETAILS,
                         () -> StudentView.studentDetails(1, ScreenFixtures.studentDetails())),
                 screen("StudentView#studentDetailsFresh(StudentDetails)", STUDENT_DETAILS,
@@ -266,6 +269,13 @@ final class ScreenCatalog {
                                 ScreenFixtures.TOTAL_PAGES)),
                 screen("StudentDictionaryView#empty(int)", STUDENT_DICTIONARY,
                         () -> StudentDictionaryView.empty(1)),
+
+                // StudentReviewView (#102)
+                screen("StudentReviewView#list(int,List,int,int)", STUDENT_REVIEW,
+                        () -> StudentReviewView.list(1, ScreenFixtures.reviewWords(), ScreenFixtures.PAGE,
+                                ScreenFixtures.TOTAL_PAGES)),
+                screen("StudentReviewView#empty(int)", STUDENT_REVIEW,
+                        () -> StudentReviewView.empty(1)),
 
                 // StudentProgressView
                 screen("StudentProgressView#progress(int,ProgressScreenModel)", STUDENT_PROGRESS,

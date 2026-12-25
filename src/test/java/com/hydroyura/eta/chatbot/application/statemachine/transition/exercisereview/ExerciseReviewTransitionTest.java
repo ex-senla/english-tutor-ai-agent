@@ -27,6 +27,7 @@ import com.hydroyura.eta.exercise.api.exercise.RateExercise;
 import com.hydroyura.eta.exercise.api.exercise.RateExerciseResult;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
@@ -299,6 +300,77 @@ class ExerciseReviewTransitionTest {
         var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
         verify(generate).execute(captor.capture());
         assertThat(captor.getValue().remark()).isEqualTo("сделай про путешествия");
+        assertThat(captor.getValue().itemCount()).isNull();
+    }
+
+    @Test
+    void remarkInputForReviewExerciseShouldPassTwiceDueWordsAsItemCount() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        var wordA = com.hydroyura.eta.dictionary.api.word.WordInfoId.generate();
+        var wordB = com.hydroyura.eta.dictionary.api.word.WordInfoId.generate();
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of(wordA));
+        when(generate.execute(any())).thenReturn(exercise(ReviewTopic.INSTANCE));
+
+        var chat = reviewChat();
+        chat.put(EXERCISE_TOPIC, ReviewTopic.INSTANCE);
+        chat.putStringSet(WORD_SELECTION, Set.of(wordA.value().toString()));
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
+
+        var result = transition.transit(chat, new Action.Input("сделай проще"));
+
+        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
+        assertThat(result).isInstanceOf(ActionResult.TextMessages.class);
+        assertThat(((ActionResult.TextMessages) result).messages().getFirst().text())
+                .contains("Тема: Повторение слов");
+        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        verify(generate).execute(captor.capture());
+        assertThat(captor.getValue().topic()).isEqualTo(ReviewTopic.INSTANCE);
+        assertThat(captor.getValue().itemCount()).isEqualTo(2);
+
+        // два due-слова → itemCount = 4
+        var generateTwo = mock(GenerateExercise.class);
+        when(support.selectedWordIds(any())).thenReturn(Set.of(wordA, wordB));
+        when(generateTwo.execute(any())).thenReturn(exercise(ReviewTopic.INSTANCE));
+        var chatTwo = reviewChat();
+        chatTwo.put(EXERCISE_TOPIC, ReviewTopic.INSTANCE);
+        chatTwo.putStringSet(WORD_SELECTION,
+                Set.of(wordA.value().toString(), wordB.value().toString()));
+        new InputAwaitingExerciseRemarkTransition(generateTwo, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver())
+                .transit(chatTwo, new Action.Input("сделай проще"));
+        var captorTwo = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        verify(generateTwo).execute(captorTwo.capture());
+        assertThat(captorTwo.getValue().itemCount()).isEqualTo(4);
+    }
+
+    @Test
+    void remarkInputForCustomTopicShouldKeepItemCountNull() {
+        var generate = mock(GenerateExercise.class);
+        var support = mock(ExerciseWordSelectionSupport.class);
+        var findExercise = mock(FindExercise.class);
+        var properties = new ChatbotExerciseGenerationProperties();
+        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
+        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
+        when(support.selectedWordIds(any())).thenReturn(Set.of(
+                com.hydroyura.eta.dictionary.api.word.WordInfoId.generate()));
+        when(generate.execute(any())).thenReturn(exercise(new CustomTopic("Past Simple")));
+
+        var chat = reviewChat();
+        chat.put(EXERCISE_TOPIC, new CustomTopic("Past Simple"));
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
+
+        transition.transit(chat, new Action.Input("сделай проще"));
+
+        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
+        verify(generate).execute(captor.capture());
+        assertThat(captor.getValue().itemCount()).isNull();
     }
 
     @Test
@@ -536,6 +608,12 @@ class ExerciseReviewTransitionTest {
         var support = mock(LlmRateLimitSupport.class);
         when(support.allowed(any(), any())).thenReturn(true);
         return support;
+    }
+
+    private static ExerciseDto exercise(com.hydroyura.eta.exercise.api.exercise.ExerciseTopic topic) {
+        return new ExerciseDto(ExerciseId.generate(), ExerciseType.FILL_IN_THE_BLANK, topic, null, "content",
+                List.of("go"), List.of(new ExerciseItem("I ___ to school.", List.of(), "go")),
+                ExerciseStatus.GENERATED);
     }
 
     private ExerciseDto exercise() {

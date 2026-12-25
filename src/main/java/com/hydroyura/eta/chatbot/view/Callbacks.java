@@ -82,6 +82,21 @@ public final class Callbacks {
 
     public static final String ADMIN = "adm";
 
+    // ---- student review (к повторению) - prefix (#102) ----
+    public static final String REVIEW = "review";
+
+    public static final String REVIEW_OPEN = "open";
+
+    /** Составной префикс пагинации экрана к повторению ({@code review:page:prev|next}). */
+    public static final String REVIEW_PAGE = "review:page";
+
+    /** Payload-токен страницы экрана к повторению (вторая часть {@code review:page:<dir>}). */
+    public static final String REVIEW_PAGE_TOKEN = "page";
+
+    public static final String REVIEW_NOW = "now";
+
+    public static final String REVIEW_BACK = "back";
+
     // ---- student progress - prefix (#104) ----
     public static final String PROGRESS = "progress";
 

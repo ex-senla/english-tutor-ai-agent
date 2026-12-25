@@ -224,7 +224,7 @@ class MenuViewTest {
                 StudentView.searchPrompt(),
                 StudentView.searchResults(List.of(student), 10),
                 StudentView.searchNothingFound(),
-                StudentView.optionsFresh("Анна", false),
+                StudentView.optionsFresh("Анна", false, 0),
                 AccountView.profile("Иван", 0));
 
         for (var screen : screens) {

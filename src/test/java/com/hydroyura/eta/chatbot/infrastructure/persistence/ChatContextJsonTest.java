@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,27 @@ class ChatContextJsonTest {
         assertThat(converter.write(context)).isEqualTo("{\"activeInlineMenuId\":{\"t\":\"int\",\"v\":42}}");
         assertThat(converter.read("{\"activeInlineMenuId\":{\"t\":\"int\",\"v\":42}}").get("activeInlineMenuId"))
                 .isEqualTo(42);
+    }
+
+    @Test
+    void shouldRoundTripReviewTopicAndReviewPage() {
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.put(ContextKey.EXERCISE_TOPIC, ReviewTopic.INSTANCE);
+        chat.put(ContextKey.REVIEW_PAGE, 2);
+
+        var restored = Chat.ofDefaults(new ChatId(1L));
+        restored.restoreContext(converter.read(converter.write(chat.contextView())));
+
+        assertThat(restored.get(ContextKey.EXERCISE_TOPIC, com.hydroyura.eta.exercise.api.exercise.ExerciseTopic.class))
+                .isEqualTo(ReviewTopic.INSTANCE);
+        assertThat(restored.get(ContextKey.REVIEW_PAGE, Integer.class)).isEqualTo(2);
+    }
+
+    @Test
+    void shouldReadOldContextWithoutReviewTopicTag() {
+        var result = converter.read("{\"exerciseTopic\":{\"t\":\"catalog-topic\",\"v\":\"present-simple\"}}");
+
+        assertThat(result.get("exerciseTopic")).isEqualTo(new CatalogTopic("present-simple"));
     }
 
     @Test

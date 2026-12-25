@@ -80,6 +80,11 @@ public final class Buttons {
 
     public static final String EXPORT_PDF = "📄 Экспорт в PDF";
 
+    // ---- student review (к повторению) (#102) ----
+    public static final String REVIEW_DUE = "🔔 К повторению сегодня (%d)";
+
+    public static final String REVIEW_START = "🎯 Повторить сейчас";
+
     // ---- student progress (#104) ----
     public static final String PROGRESS = "📈 Прогресс";
 

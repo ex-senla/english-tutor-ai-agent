@@ -121,6 +121,7 @@ class DefaultResponsesGoldenTest {
                 text(ChatState.EXERCISE_REVIEW, USE_BUTTONS_BELOW),
                 text(ChatState.AWAITING_EXERCISE_REMARK, USE_BUTTONS_BELOW),
                 text(ChatState.STUDENT_DICTIONARY, USE_BUTTONS_BELOW),
+                text(ChatState.STUDENT_REVIEW, USE_BUTTONS_BELOW),
                 text(ChatState.ACCOUNT, ACCOUNT_HINT),
                 text(ChatState.SUPPORT, SUPPORT_HINT),
                 text(ChatState.ADMIN_MENU, ADMIN_MENU_HINT),

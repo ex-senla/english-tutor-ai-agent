@@ -153,25 +153,35 @@ class StudentViewTest {
     }
 
     @Test
-    void optionsKeyboardWithoutActiveLessonShouldKeepFiveRowsAndStartLessonLabel() {
-        var keyboard = StudentView.optionsKeyboard(false);
+    void optionsKeyboardWithoutActiveLessonShouldKeepRowsAndStartLessonLabel() {
+        var keyboard = StudentView.optionsKeyboard(false, 0);
 
-        assertThat(keyboard).hasSize(5);
+        // 6 рядов: урок, детали, словарь, «к повторению сегодня (N)» (#102), упражнение, назад
+        assertThat(keyboard).hasSize(6);
         assertThat(keyboard).containsExactly(
                 List.of(new ActionResult.InlineButton(Buttons.START_LESSON, "action:startlesson")),
                 List.of(new ActionResult.InlineButton(Buttons.DETAILS, "action:details")),
                 List.of(new ActionResult.InlineButton(Buttons.DICTIONARY, "action:dictionary")),
+                List.of(new ActionResult.InlineButton("🔔 К повторению сегодня (0)", "review:open")),
                 List.of(new ActionResult.InlineButton(Buttons.EXERCISE, "action:exercise")),
                 List.of(new ActionResult.InlineButton(Buttons.BACK, "action:back")));
         assertCallbacksWithinLimit(keyboard);
     }
 
     @Test
-    void optionsKeyboardWithActiveLessonShouldOnlyChangeFirstButtonLabel() {
-        var keyboard = StudentView.optionsKeyboard(true);
-        var withoutLesson = StudentView.optionsKeyboard(false);
+    void optionsKeyboardShouldRenderDueCountInReviewButton() {
+        var keyboard = StudentView.optionsKeyboard(false, 3);
 
-        assertThat(keyboard).hasSize(5);
+        assertThat(keyboard.get(3)).containsExactly(
+                new ActionResult.InlineButton("🔔 К повторению сегодня (3)", "review:open"));
+    }
+
+    @Test
+    void optionsKeyboardWithActiveLessonShouldOnlyChangeFirstButtonLabel() {
+        var keyboard = StudentView.optionsKeyboard(true, 0);
+        var withoutLesson = StudentView.optionsKeyboard(false, 0);
+
+        assertThat(keyboard).hasSize(6);
         assertThat(keyboard.get(0)).containsExactly(
                 new ActionResult.InlineButton(Buttons.CONTINUE_LESSON, "action:startlesson"));
         assertThat(keyboard.subList(1, keyboard.size())).isEqualTo(withoutLesson.subList(1, withoutLesson.size()));
@@ -180,31 +190,31 @@ class StudentViewTest {
 
     @Test
     void optionsShouldRenderKeyboardByFlag() {
-        var withLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", true);
-        var withoutLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", false);
+        var withLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", true, 2);
+        var withoutLesson = (ActionResult.EditMessageText) StudentView.options(1, "Анна", false, 0);
 
         assertThat(withLesson.messageId()).isEqualTo(1);
         assertThat(withLesson.text()).isEqualTo("Ученик: Анна");
-        assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true));
-        assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false));
+        assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true, 2));
+        assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false, 0));
     }
 
     @Test
     void optionsFreshShouldRenderKeyboardByFlag() {
-        var withLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", true);
-        var withoutLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", false);
+        var withLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", true, 1);
+        var withoutLesson = (ActionResult.TextWithInlineKeyboard) StudentView.optionsFresh("Анна", false, 0);
 
         assertThat(withLesson.text()).isEqualTo("Ученик: Анна");
         assertThat(withLesson.cleanupMessageId()).isNull();
-        assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true));
-        assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false));
+        assertThat(withLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(true, 1));
+        assertThat(withoutLesson.keyboard()).isEqualTo(StudentView.optionsKeyboard(false, 0));
     }
 
     private static void assertCallbacksWithinLimit(List<List<ActionResult.InlineButton>> keyboard) {
         var callbacks = keyboard.stream().flatMap(List::stream).map(ActionResult.InlineButton::callbackData).toList();
         assertThat(callbacks).allSatisfy(data -> assertThat(data.getBytes(StandardCharsets.UTF_8).length)
                 .isLessThanOrEqualTo(64));
-        assertThat(callbacks).allMatch(data -> data.startsWith(Callbacks.ACTION));
+        assertThat(callbacks).allMatch(data -> data.startsWith(Callbacks.ACTION) || data.startsWith(Callbacks.REVIEW));
     }
 
     @Test

@@ -90,7 +90,7 @@ class CancelCmdTransitionTest {
     @Test
     void shouldRemoveExerciseFlowKeysAndPreserveSelection() {
         var rule = new CancelRule(ChatState.STUDENT_OPTIONS, List.of(EXERCISE_TYPE, EXERCISE_TOPIC));
-        var renderer = (CancelScreenRenderer) chat -> StudentView.optionsFresh("Anna", false);
+        var renderer = (CancelScreenRenderer) chat -> StudentView.optionsFresh("Anna", false, 0);
         var transition = new CancelCmdTransition(rule, renderer);
 
         var chat = chat(ChatState.AWAITING_EXERCISE_TOPIC);

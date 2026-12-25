@@ -78,7 +78,8 @@ class ContextKeyTest {
                 ContextKey.SELECTED_STUDENT_NAME,
                 ContextKey.ACTIVE_LESSON_ID,
                 ContextKey.PENDING_STUDENT_NAME,
-                ContextKey.DICTIONARY_PAGE);
+                ContextKey.DICTIONARY_PAGE,
+                ContextKey.REVIEW_PAGE);
         expected.addAll(ContextKey.WORD_FLOW_KEYS);
         expected.addAll(ContextKey.WORD_SELECTION_KEYS);
         expected.addAll(ContextKey.TOPIC_NAVIGATION_KEYS);
@@ -86,7 +87,8 @@ class ContextKeyTest {
         expected.addAll(ContextKey.PROGRESS_KEYS);
 
         assertThat(ContextKey.TEACHER_BOUND_KEYS).containsExactlyInAnyOrderElementsOf(expected);
-        assertThat(ContextKey.TEACHER_BOUND_KEYS).contains(ContextKey.PROGRESS_PERIOD, ContextKey.PROGRESS_PAGE);
+        assertThat(ContextKey.TEACHER_BOUND_KEYS).contains(ContextKey.PROGRESS_PERIOD, ContextKey.PROGRESS_PAGE,
+                ContextKey.REVIEW_PAGE);
         assertThat(ContextKey.TEACHER_BOUND_KEYS).doesNotContain(ContextKey.SUPPORT_THREAD_ID);
     }
 
