@@ -127,6 +127,20 @@ public final class Buttons {
 
     public static final String HELP = Glyphs.HELP + " Справка";
 
+    /**
+     * Кнопка входа в меню обучающих роликов (issue #113). В {@link #REPLY_BUTTONS} не входит:
+     * inline-маршрутизация идёт по {@code callbackData}.
+     */
+    public static final String LEARNING_VIDEOS = Glyphs.VIDEO + " Обучающие ролики";
+
+    /**
+     * Кнопка возврата в меню роликов и на экране справки {@code ACTIVE} (issue #113). Семантически
+     * отдельная константа от {@link #TOPIC_BACK}/{@link #BACK_TO_STUDENT} (значение совпадает
+     * осознанно): inline-маршрутизация идёт по {@code callbackData}, в {@link #REPLY_BUTTONS} не
+     * входит.
+     */
+    public static final String NAV_BACK = Glyphs.BACK + " Назад";
+
     public static final String SUPPORT = Glyphs.SUPPORT + " Поддержка";
 
     public static final String ADMIN_PANEL = Glyphs.ADMIN + " Админка";

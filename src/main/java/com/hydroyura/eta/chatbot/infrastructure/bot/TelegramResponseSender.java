@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendVideo;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -38,6 +39,11 @@ public class TelegramResponseSender implements ResponseSender {
     @Override
     public void send(SendDocument document) throws TelegramApiException {
         botProvider.getObject().execute(document);
+    }
+
+    @Override
+    public void send(SendVideo video) throws TelegramApiException {
+        botProvider.getObject().execute(video);
     }
 
     @Override

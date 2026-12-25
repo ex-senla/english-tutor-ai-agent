@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotReviewProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotVideoProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.progress.ProgressPeriods;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimitProperties;
@@ -28,6 +29,7 @@ import org.springframework.context.annotation.Configuration;
         ChatbotPaginationProperties.class,
         ChatbotExerciseGenerationProperties.class,
         ChatbotReviewProperties.class,
+        ChatbotVideoProperties.class,
         LlmRateLimitProperties.class})
 public class StateMachineConfig {
 

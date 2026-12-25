@@ -17,7 +17,8 @@ import java.util.Objects;
  * <p>Обозначения таблицы D3: {@code T} — отслеживаемый id активного меню до перехода,
  * {@code C} — {@code cleanupMessageId} результата (сигнал «Назад»). «Новое сообщение» —
  * {@code TextResponse}, {@code TextWithInlineKeyboard}, {@code TextWithReplyKeyboard},
- * {@code SendDocument}, {@code SendDocuments}, {@code TextMessages}. «Замена экрана» —
+ * {@code SendDocument}, {@code SendDocuments}, {@code SendVideo}, {@code TextMessages}.
+ * «Замена экрана» —
  * новое сообщение, у которого изменилось состояние чата или есть непустая inline- или
  * reply-клавиатура.</p>
  */
@@ -48,6 +49,8 @@ final class InlineMenuPolicy {
             case ActionResult.SendDocument ignored -> planNewMessage(trackedId, cleanupId, stateChanged
                     || carriesKeyboard(result));
             case ActionResult.SendDocuments ignored -> planNewMessage(trackedId, cleanupId, stateChanged
+                    || carriesKeyboard(result));
+            case ActionResult.SendVideo ignored -> planNewMessage(trackedId, cleanupId, stateChanged
                     || carriesKeyboard(result));
             case ActionResult.TextMessages ignored -> planNewMessage(trackedId, cleanupId, stateChanged
                     || carriesKeyboard(result));

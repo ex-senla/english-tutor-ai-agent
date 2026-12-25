@@ -7,11 +7,13 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.Messages;
+import com.hydroyura.eta.chatbot.view.videos.VideoView;
 import com.hydroyura.eta.teacher.api.teacher.CompleteOnboarding;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacherCommand;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import java.util.List;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TEACHER_NAME;
 
 @Slf4j
@@ -32,6 +34,8 @@ public class InputAwaitingRegistrationNameTransition implements Transition<Actio
         chat.updateState(ChatState.ACTIVE);
         completeOnboarding.execute(teacherId);
         log.info("Teacher registered: chatId={}, name={}", chat.getId().chatId(), name);
-        return activeMenuSupport.renderWithMessage(chat, Messages.ONBOARDING_REVIEW);
+        // Онбординг-сообщение получает ряд «🎬 Обучающие ролики» после быстрых кнопок (issue #113)
+        return activeMenuSupport.renderWithMessage(chat, Messages.ONBOARDING_REVIEW,
+                List.of(List.of(VideoView.entryButton())));
     }
 }

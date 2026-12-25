@@ -110,6 +110,9 @@ public final class Callbacks {
 
     public static final String PROGRESS_BACK = "prback";
 
+    // ---- learning videos (обучающие ролики) - prefix (#113) ----
+    public static final String VIDEOS = "videos";
+
     // ---- any ----
     public static final String BACK = "back";
 

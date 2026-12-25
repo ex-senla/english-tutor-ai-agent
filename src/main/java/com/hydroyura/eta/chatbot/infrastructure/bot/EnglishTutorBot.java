@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendVideo;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -33,6 +34,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_EXERCISE;
 import static com.hydroyura.eta.chatbot.view.Messages.PLEASE_SEND_TEXT;
 import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATING_WORD;
 import static com.hydroyura.eta.chatbot.view.Messages.UNEXPECTED_ERROR;
+import static com.hydroyura.eta.chatbot.view.Messages.VIDEO_UNAVAILABLE;
 
 @Slf4j
 @Component
@@ -244,8 +246,38 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
                 responseSender.send(doc);
                 yield null;
             }
+            case SendVideo video -> {
+                deliverVideo(video, chatId);
+                yield null;
+            }
             default -> throw new IllegalStateException("Unexpected response type: " + response.getClass());
         };
+    }
+
+    /**
+     * Доставляет обучающий ролик (issue #113, design D3). Сбой отправки обрабатывается локально:
+     * WARN и информационный ответ {@code VIDEO_UNAVAILABLE} без {@code ERROR}, без уведомления
+     * {@code UNEXPECTED_ERROR}, без re-render и без изменения отслеживания активного inline-меню.
+     * Сбой самого информационного сообщения тоже локален (WARN, без исключения наружу).
+     */
+    private void deliverVideo(SendVideo video, Long chatId) {
+        try {
+            responseSender.send(video);
+        } catch (Exception e) {
+            log.warn("chatId={}: failed to deliver learning video: {}", chatId, e.getMessage());
+            sendVideoUnavailable(chatId);
+        }
+    }
+
+    private void sendVideoUnavailable(Long chatId) {
+        try {
+            responseSender.send(SendMessage.builder()
+                    .chatId(chatId.toString())
+                    .text(VIDEO_UNAVAILABLE)
+                    .build());
+        } catch (Exception e) {
+            log.warn("chatId={}: failed to send video unavailable notice: {}", chatId, e.getMessage());
+        }
     }
 
     private static Integer messageId(Message sent) {

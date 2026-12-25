@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotVideoProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
@@ -9,16 +10,18 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentList
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch.StudentSearchTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.AccountBtnActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.AccountCmdActiveTransition;
-import com.hydroyura.eta.chatbot.application.statemachine.transition.active.DefaultCmdActiveTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.active.HelpCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.active.MainMenuCbActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.active.NewCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.active.RegisterCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminCmdActiveTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.admin.AdminGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.support.SupportCmdTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.videos.VideosCbTransition;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Commands;
+import com.hydroyura.eta.chatbot.view.help.HelpView;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.OpenSupportThread;
@@ -46,9 +49,10 @@ public class MainMenuFlowRegistrar implements TransitionRegistrar {
 
     private final TeacherDirectory teacherDirectory;
 
+    private final ChatbotVideoProperties chatbotVideoProperties;
+
     @Override
     public void register(StateMachine stateMachine) {
-        var defaultCmdActiveTransition = new DefaultCmdActiveTransition(activeMenuSupport);
         var studentListTransition = new StudentListTransition(resolver, studentQuery);
         var newStudentTransition = new NewStudentTransition();
         var studentSearchTransition = new StudentSearchTransition();
@@ -58,7 +62,7 @@ public class MainMenuFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCommand(ACTIVE, Commands.NEW, new NewCmdActiveTransition());
         stateMachine.onCommand(ACTIVE, Commands.REGISTER, new RegisterCmdActiveTransition());
         stateMachine.onCommand(ACTIVE, Commands.LIST, studentListTransition);
-        stateMachine.onCommand(ACTIVE, Commands.HELP, defaultCmdActiveTransition);
+        stateMachine.onCommand(ACTIVE, Commands.HELP, new HelpCmdActiveTransition());
         stateMachine.onCommand(ACTIVE, Commands.FIND, studentSearchTransition);
         stateMachine.onCommand(ACTIVE, Commands.SUPPORT,
                 new SupportCmdTransition(resolver, openSupportThread, findSupportMessages));
@@ -71,6 +75,8 @@ public class MainMenuFlowRegistrar implements TransitionRegistrar {
                 new AccountBtnActiveTransition(resolver, teacherDirectory, studentQuery));
         stateMachine.onButton(ACTIVE, Buttons.ADMIN_PANEL, adminCmdActiveTransition);
         stateMachine.onCallback(ACTIVE, Callbacks.MAIN_MENU, new MainMenuCbActiveTransition(studentListTransition,
-                newStudentTransition, studentSearchTransition, accountTransition));
+                newStudentTransition, studentSearchTransition, accountTransition, activeMenuSupport));
+        stateMachine.onCallback(ACTIVE, Callbacks.VIDEOS,
+                new VideosCbTransition(chatbotVideoProperties, HelpView::reference));
     }
 }

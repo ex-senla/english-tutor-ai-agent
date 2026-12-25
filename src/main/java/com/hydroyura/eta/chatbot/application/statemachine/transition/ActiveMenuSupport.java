@@ -40,7 +40,16 @@ public final class ActiveMenuSupport {
     }
 
     public ActionResult renderWithMessage(Chat chat, String message) {
-        return MenuView.activeMenuWithMessage(message, teacherInfo(chat), activeLessonEntries(chat));
+        return renderWithMessage(chat, message, List.of());
+    }
+
+    /**
+     * Главное меню с сообщением и дополнительными рядами inline-кнопок в конце клавиатуры
+     * (issue #113: онбординг-сообщение после регистрации получает ряд «🎬 Обучающие ролики»).
+     */
+    public ActionResult renderWithMessage(Chat chat, String message,
+            List<List<ActionResult.InlineButton>> extraRows) {
+        return MenuView.activeMenuWithMessage(message, teacherInfo(chat), activeLessonEntries(chat), extraRows);
     }
 
     private List<ActiveLessonEntry> activeLessonEntries(Chat chat) {

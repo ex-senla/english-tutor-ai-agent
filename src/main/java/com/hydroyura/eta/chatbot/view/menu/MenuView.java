@@ -55,14 +55,29 @@ public final class MenuView {
 
     public static ActionResult activeMenuWithMessage(String message, TeacherInfo teacherInfo,
             List<ActiveLessonEntry> activeLessons) {
+        return activeMenuWithMessage(message, teacherInfo, activeLessons, List.of());
+    }
+
+    /**
+     * Главное меню с дополнительными рядами inline-кнопок в конце клавиатуры (issue #113, design D8):
+     * так онбординг-сообщение после регистрации получает ряд «🎬 Обучающие ролики» только у себя,
+     * не меняя структуру самого главного меню.
+     */
+    public static ActionResult activeMenuWithMessage(String message, TeacherInfo teacherInfo,
+            List<ActiveLessonEntry> activeLessons, List<List<ActionResult.InlineButton>> extraRows) {
         var text = MENU_TITLE;
         if (message != null && !message.isBlank()) {
             text = message + "\n\n" + text;
         }
-        return render(text, null, activeLessons);
+        return render(text, null, activeLessons, extraRows);
     }
 
     private static ActionResult render(String text, Integer cleanupMessageId, List<ActiveLessonEntry> activeLessons) {
+        return render(text, cleanupMessageId, activeLessons, List.of());
+    }
+
+    private static ActionResult render(String text, Integer cleanupMessageId, List<ActiveLessonEntry> activeLessons,
+            List<List<ActionResult.InlineButton>> extraRows) {
         var menuText = new StringBuilder(text);
         var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
 
@@ -88,6 +103,9 @@ public final class MenuView {
         }
 
         keyboard.addAll(quickNavigationRows());
+        if (extraRows != null) {
+            keyboard.addAll(extraRows);
+        }
         return new ActionResult.TextWithInlineKeyboard(menuText.toString(), List.copyOf(keyboard), cleanupMessageId);
     }
 

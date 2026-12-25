@@ -10,6 +10,7 @@ public sealed interface ActionResult
         ActionResult.DeleteMessage,
         ActionResult.SendDocument,
         ActionResult.SendDocuments,
+        ActionResult.SendVideo,
         ActionResult.TextMessages {
 
     /**
@@ -55,6 +56,13 @@ public sealed interface ActionResult
 
     record SendDocuments(List<SendDocument> documents, String text, List<List<InlineButton>> keyboard) implements
             ActionResult {
+    }
+
+    /**
+     * Обучающий ролик (issue #113): Telegram-вызов {@code SendVideo} по готовому {@code file_id}
+     * с подписью. Байты видео не передаются, {@code video_note} не используется.
+     */
+    record SendVideo(String fileId, String caption) implements ActionResult {
     }
 
     record TextMessage(String text, List<List<InlineButton>> keyboard) {

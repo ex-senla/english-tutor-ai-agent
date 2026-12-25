@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
+import com.hydroyura.eta.chatbot.view.videos.VideoView;
 
 import java.util.List;
 
@@ -31,7 +32,13 @@ public final class AccountView {
     }
 
     public static ActionResult onboardingReview(int messageId) {
-        return new ActionResult.EditMessageText(messageId, Messages.ONBOARDING_REVIEW, backToProfileKeyboard());
+        return new ActionResult.EditMessageText(messageId, Messages.ONBOARDING_REVIEW, onboardingReviewKeyboard());
+    }
+
+    private static List<List<ActionResult.InlineButton>> onboardingReviewKeyboard() {
+        return List.of(
+                List.of(VideoView.entryButton()),
+                List.of(button(Buttons.BACK, Callbacks.PROFILE)));
     }
 
     private static List<List<ActionResult.InlineButton>> backToProfileKeyboard() {

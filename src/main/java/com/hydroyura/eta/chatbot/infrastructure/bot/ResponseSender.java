@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.infrastructure.bot;
 
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendVideo;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -19,6 +20,12 @@ public interface ResponseSender {
     Message send(SendMessage message) throws TelegramApiException;
 
     void send(SendDocument document) throws TelegramApiException;
+
+    /**
+     * Отправляет обучающий ролик (issue #113): Telegram {@code SendVideo} по готовому
+     * {@code file_id} с подписью, без загрузки байтов видео.
+     */
+    void send(SendVideo video) throws TelegramApiException;
 
     void edit(EditMessageText edit) throws TelegramApiException;
 
