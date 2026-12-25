@@ -9,6 +9,7 @@ import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.domain.chat.ContextKey;
 import com.hydroyura.eta.chatbot.infrastructure.bot.BotCommands;
 import com.hydroyura.eta.chatbot.view.DefaultResponsesConfig;
+import com.hydroyura.eta.chatbot.view.help.HelpView;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import java.util.EnumSet;
 import java.util.List;
@@ -83,7 +84,7 @@ class ContextualCommandMatrixTest {
 
     private static final String START_HINT = "Отправьте /start";
 
-    private static final int GOLDEN_TRANSITION_COUNT = 266;
+    private static final int GOLDEN_TRANSITION_COUNT = 268;
 
     private static final int MENU_COMMANDS_COUNT = 11;
 
@@ -248,9 +249,11 @@ class ContextualCommandMatrixTest {
         assertThat(lessonChat.getState()).isEqualTo(IN_LESSON);
 
         var activeChat = chat(ACTIVE);
-        assertThat(textOf(stateMachine.applyAction(activeChat, new Action.Command(HELP))))
-                .as("/help in ACTIVE renders main menu")
-                .isNotBlank()
+        var helpResult = stateMachine.applyAction(activeChat, new Action.Command(HELP));
+        assertThat(helpResult).as("/help in ACTIVE renders reference screen")
+                .isEqualTo(HelpView.reference());
+        assertThat(textOf(helpResult)).as("/help in ACTIVE text is onboarding review")
+                .isEqualTo(com.hydroyura.eta.chatbot.view.Messages.ONBOARDING_REVIEW)
                 .isNotEqualTo(TEMPLATE.formatted(HELP));
         assertThat(activeChat.getState()).isEqualTo(ACTIVE);
 

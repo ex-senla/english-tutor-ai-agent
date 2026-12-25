@@ -46,11 +46,13 @@ class AccountViewTest {
     }
 
     @Test
-    void onboardingReviewShouldEditMessageWithSingleBackToProfileButton() {
+    void onboardingReviewShouldEditMessageWithVideosEntryAndBackToProfileButtons() {
         var result = AccountView.onboardingReview(7);
 
         assertThat(result).isEqualTo(new ActionResult.EditMessageText(7, Messages.ONBOARDING_REVIEW,
-                List.of(List.of(new ActionResult.InlineButton("🔙 Назад", "account:profile")))));
+                List.of(
+                        List.of(new ActionResult.InlineButton(Buttons.LEARNING_VIDEOS, "videos:menu")),
+                        List.of(new ActionResult.InlineButton("🔙 Назад", "account:profile")))));
     }
 
     @Test

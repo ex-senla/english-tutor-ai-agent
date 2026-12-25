@@ -404,4 +404,33 @@ public final class Messages {
 
     public static final String SUPPORT_ANSWER_PREFIX = Glyphs.SUPPORT + " Ответ поддержки:\n";
 
+    // --- обучающие ролики (#113) ---
+    public static final String VIDEOS_MENU = Buttons.LEARNING_VIDEOS + "\n\n"
+            + "Выберите тему — бот пришлёт короткий ролик с подсказками. Возврат — «" + Buttons.NAV_BACK + "».";
+
+    /**
+     * Ответ на недоступный ролик (пустой/незаданный {@code file_id} или отказ Telegram API):
+     * обязательно содержит «Ролик временно недоступен» (spec {@code learning-videos}).
+     */
+    public static final String VIDEO_UNAVAILABLE = Glyphs.WARNING + " Ролик временно недоступен\n\n"
+            + "Попробуйте, пожалуйста, позже.";
+
+    public static final String VIDEO_CAPTION_REGISTRATION = Glyphs.VIDEO
+            + " Регистрация учителя: как создать аккаунт в боте и открыть главное меню";
+
+    public static final String VIDEO_CAPTION_STUDENT = Glyphs.VIDEO
+            + " Добавление ученика: «" + Buttons.NEW_STUDENT + "» и выбор уровня CEFR";
+
+    public static final String VIDEO_CAPTION_LESSON = Glyphs.VIDEO
+            + " Ведение урока и слова: как начать урок и добавить незнакомые слова";
+
+    public static final String VIDEO_CAPTION_EXERCISE = Glyphs.VIDEO
+            + " Генерация упражнения: тип, тема, слова и PDF для ученика";
+
+    public static final String VIDEO_CAPTION_ACCOUNT = Glyphs.VIDEO
+            + " Словарь и личный кабинет: слова ученика, статусы и «" + Buttons.ACCOUNT + "»";
+
+    public static final String VIDEO_CAPTION_SUPPORT = Glyphs.VIDEO
+            + " Поддержка: как задать вопрос через «" + Buttons.SUPPORT + "»";
+
 }

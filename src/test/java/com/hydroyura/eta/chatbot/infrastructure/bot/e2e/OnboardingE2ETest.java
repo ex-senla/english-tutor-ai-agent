@@ -35,7 +35,7 @@ class OnboardingE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
         assertThat(botTester.messages()).isEmpty();
-        assertReviewEditedWithBackButton(accountId);
+        assertReviewEditedWithVideosAndBackButton(accountId);
         assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
 
         botTester.reset();
@@ -78,17 +78,21 @@ class OnboardingE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
         assertThat(botTester.messages()).isEmpty();
-        assertReviewEditedWithBackButton(accountId);
+        assertReviewEditedWithVideosAndBackButton(accountId);
         assertThat(onboardingCompletedFor(teacherBId)).isEqualTo(onboardingBefore);
         assertThat(onboardingCompletedFor(teacherId(CHAT_ID))).isEqualTo(true);
     }
 
-    private void assertReviewEditedWithBackButton(int accountId) {
+    private void assertReviewEditedWithVideosAndBackButton(int accountId) {
         assertThat(botTester.edits()).hasSize(1);
         var edit = botTester.edits().get(0);
         assertThat(edit.messageId()).isEqualTo(accountId);
         assertThat(edit.text()).isEqualTo(ONBOARDING_REVIEW);
-        assertThat(edit.buttons().stream().flatMap(List::stream))
+        assertThat(edit.buttons()).hasSize(2);
+        assertThat(edit.buttons().get(0))
+                .extracting(BotButton::label, BotButton::callbackData)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(Buttons.LEARNING_VIDEOS, "videos:menu"));
+        assertThat(edit.buttons().get(1))
                 .extracting(BotButton::label, BotButton::callbackData)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("🔙 Назад", "account:profile"));
     }

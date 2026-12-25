@@ -59,7 +59,7 @@ class ScreenButtonHandlerGuardTest {
 
     private static final String VIEW_PACKAGE = "com.hydroyura.eta.chatbot.view";
 
-    private static final int GOLDEN_FACTORIES = 78;
+    private static final int GOLDEN_FACTORIES = 82;
 
     private final StateMachine stateMachine = new StateMachineTestHarness()
             .build(new DefaultResponsesConfig().defaultResponses());
@@ -142,6 +142,10 @@ class ScreenButtonHandlerGuardTest {
                 "AdminView#teachers(List)",
                 "AdminView#threads(List)",
                 "MenuView#activeMenu(TeacherInfo,Integer,List)",
+                "MenuView#activeMenuWithMessage(String,TeacherInfo,List,List)",
+                "VideoView#menu(int)",
+                "HelpView#reference()",
+                "HelpView#reference(int)",
                 "LessonView#finishChoice(List)")) {
             data.addAll(inlineCallbackData(caseByKey(key)));
         }
@@ -159,6 +163,9 @@ class ScreenButtonHandlerGuardTest {
         assertThat(data).anyMatch(value -> value.startsWith("lesson:resume:"));
         assertThat(data).anyMatch(value -> value.startsWith("lesson:finish:"));
         assertThat(data).contains("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
+        assertThat(data).contains("videos:menu", "videos:back", "mainmenu:main");
+        assertThat(data).contains("videos:registration", "videos:student", "videos:lesson", "videos:exercise",
+                "videos:account", "videos:support");
         assertThat(data).contains("progress", "prpdf", "prback",
                 "prperiod:7d", "prperiod:30d", "prperiod:all", "prpg:prev", "prpg:next");
         assertThat(data).anyMatch(value -> value.startsWith("prlesson:"));
@@ -426,6 +433,7 @@ class ScreenButtonHandlerGuardTest {
             case ActionResult.DeleteMessage ignored -> ExtractedButtons.EMPTY;
             case ActionResult.SendDocument ignored -> ExtractedButtons.EMPTY;
             case ActionResult.SendDocuments(var documents, var text, var keyboard) -> inline(keyboard);
+            case ActionResult.SendVideo ignored -> ExtractedButtons.EMPTY;
             case ActionResult.TextMessages(var messages) -> textMessages(messages);
         };
     }
@@ -506,6 +514,8 @@ class ScreenButtonHandlerGuardTest {
             }
             case ActionResult.SendDocuments(var documents, var text, var keyboard) ->
                     collectKeyboardData(keyboard, data);
+            case ActionResult.SendVideo ignored -> {
+            }
             case ActionResult.TextMessages(var messages) -> {
                 if (messages != null) {
                     for (var message : messages) {

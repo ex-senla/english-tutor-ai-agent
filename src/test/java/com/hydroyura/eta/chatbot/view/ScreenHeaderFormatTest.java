@@ -122,6 +122,9 @@ class ScreenHeaderFormatTest {
             "LessonView#rateLimitExceeded()",
             "AccountView#subscriptionsStub(int)",
             "AccountView#onboardingReview(int)",
+            "HelpView#reference()",
+            "HelpView#reference(int)",
+            "VideoView#menu(int)",
             "SupportView#thread(SupportThreadHistory)",
             "SupportView#sent(SupportThreadHistory)",
             "ExerciseWordSelectionView#warning(int)",
@@ -158,7 +161,9 @@ class ScreenHeaderFormatTest {
             "MATCHING_NOT_ENOUGH_PAIRS", "WORD_POS_TRANSLATIONS", "SUBSCRIPTIONS_STUB", "ONBOARDING_REVIEW",
             "SUPPORT_ENTER", "SUPPORT_SENT", "SUPPORT_HISTORY_TRUNCATED", "ADMIN_TEACHERS_EMPTY",
             "ADMIN_THREADS_EMPTY", "ADMIN_FEEDBACK_EMPTY", "ADMIN_FEEDBACK_NO_BAD", "ADMIN_ACCESS_DENIED",
-            "SUPPORT_ANSWER_PREFIX");
+            "SUPPORT_ANSWER_PREFIX", "VIDEOS_MENU", "VIDEO_UNAVAILABLE", "VIDEO_CAPTION_REGISTRATION",
+            "VIDEO_CAPTION_STUDENT", "VIDEO_CAPTION_LESSON", "VIDEO_CAPTION_EXERCISE", "VIDEO_CAPTION_ACCOUNT",
+            "VIDEO_CAPTION_SUPPORT");
 
     private static final Set<String> MESSAGE_C = Set.of(
             "CHOOSE_EXERCISE_TYPE", "CHOOSE_EXERCISE_TYPE_HINT", "TOPIC_SELECTION", "TOPIC_UNAVAILABLE",
@@ -550,6 +555,8 @@ class ScreenHeaderFormatTest {
                 "статус перед заголовком главного меню");
         map.put("MenuView#activeMenuWithMessage(String,TeacherInfo,List)",
                 "статус перед заголовком главного меню");
+        map.put("MenuView#activeMenuWithMessage(String,TeacherInfo,List,List)",
+                "статус перед заголовком главного меню");
         map.put("ExerciseReviewView#reviewWithMessage(ExerciseDto,String)",
                 "статус перед экраном ревью");
         map.put("LessonView#lessonKeyboard(String)", "сообщение вызывающего перехода + reply-клавиатура");
@@ -610,6 +617,8 @@ class ScreenHeaderFormatTest {
                 case ActionResult.SendDocument ignored -> {
                 }
                 case ActionResult.SendDocuments(var documents, var text, var keyboard) -> texts.add(text);
+                case ActionResult.SendVideo ignored -> {
+                }
                 case ActionResult.TextMessages(var messages) -> messages.forEach(message -> texts.add(message.text()));
             }
         }
@@ -632,6 +641,8 @@ class ScreenHeaderFormatTest {
                 case ActionResult.SendDocument ignored -> {
                 }
                 case ActionResult.SendDocuments(var documents, var text, var keyboard) -> addInline(labels, keyboard);
+                case ActionResult.SendVideo ignored -> {
+                }
                 case ActionResult.TextMessages(var messages) -> messages.forEach(
                         message -> addInline(labels, message.keyboard()));
             }
@@ -672,6 +683,7 @@ class ScreenHeaderFormatTest {
             case ActionResult.DeleteMessage ignored -> "";
             case ActionResult.SendDocument ignored -> "";
             case ActionResult.SendDocuments(var documents, var text, var keyboard) -> text;
+            case ActionResult.SendVideo ignored -> "";
             case ActionResult.TextMessages(var messages) -> messages.getFirst().text();
         };
     }

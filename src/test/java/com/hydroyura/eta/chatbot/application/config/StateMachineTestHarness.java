@@ -16,6 +16,7 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotReviewProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotVideoProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
 import com.hydroyura.eta.chatbot.application.progress.ProgressPeriods;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
@@ -181,6 +182,8 @@ public class StateMachineTestHarness {
 
     public final ChatbotReviewProperties chatbotReviewProperties = new ChatbotReviewProperties();
 
+    public final ChatbotVideoProperties chatbotVideoProperties = new ChatbotVideoProperties();
+
     public StateMachine build(Map<ChatState, ActionResult> defaultResponses) {
         when(findTeacher.findByTelegramChatId(any())).thenReturn(Optional.of(TeacherId.generate()));
         var resolver = new ChatTeacherResolver(findTeacher);
@@ -213,7 +216,7 @@ public class StateMachineTestHarness {
         var registrars = List.of(
                 new OnboardingFlowRegistrar(registerTeacher, completeOnboarding, activeMenuSupport),
                 new MainMenuFlowRegistrar(resolver, studentQuery, activeMenuSupport, openSupportThread,
-                        findSupportMessages, adminGuard, teacherDirectory),
+                        findSupportMessages, adminGuard, teacherDirectory, chatbotVideoProperties),
                 new StudentsFlowRegistrar(resolver, studentQuery, createStudentWithDictionary, activeMenuSupport,
                         startLesson, studentDictionarySupport, findActiveLesson, activeLessonSupport, deleteStudent,
                         changeStudentLevel, chatbotSearchProperties, resetWordLearning, findWords,
@@ -227,7 +230,7 @@ public class StateMachineTestHarness {
                         chatbotExerciseGenerationProperties, llmRateLimitSupport, studentOptionsSupport,
                         topicAccess, resolver, rateExercise),
                 new AccountFlowRegistrar(resolver, openSupportThread, findSupportMessages, activeMenuSupport,
-                        teacherDirectory, studentQuery),
+                        teacherDirectory, studentQuery, chatbotVideoProperties),
                 new SupportFlowRegistrar(appendSupportMessage, findSupportMessages, activeMenuSupport),
                 new AdminFlowRegistrar(teacherDirectory, adminGuard, findSupportThreads, studentQuery,
                         findSupportMessages, activeMenuSupport, appendSupportMessage, closeSupportThread, botNotifier,

@@ -8,6 +8,7 @@ import com.hydroyura.eta.chatbot.view.exercise.ExerciseReviewView;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseView;
 import com.hydroyura.eta.chatbot.view.exercise.ExerciseWordSelectionView;
 import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
+import com.hydroyura.eta.chatbot.view.help.HelpView;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.chatbot.view.students.StudentDictionaryView;
@@ -15,6 +16,7 @@ import com.hydroyura.eta.chatbot.view.students.StudentProgressView;
 import com.hydroyura.eta.chatbot.view.students.StudentReviewView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.chatbot.view.support.SupportView;
+import com.hydroyura.eta.chatbot.view.videos.VideoView;
 import com.hydroyura.eta.chatbot.view.word.WordView;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import java.util.EnumSet;
@@ -141,6 +143,9 @@ final class ScreenCatalog {
                 screen("MenuView#activeMenuWithMessage(String,TeacherInfo,List)", ACTIVE,
                         () -> MenuView.activeMenuWithMessage("Готово", ScreenFixtures.teacherInfo(),
                                 ScreenFixtures.activeLessons())),
+                screen("MenuView#activeMenuWithMessage(String,TeacherInfo,List,List)", ACTIVE,
+                        () -> MenuView.activeMenuWithMessage("Готово", ScreenFixtures.teacherInfo(),
+                                ScreenFixtures.activeLessons(), List.of(List.of(VideoView.entryButton())))),
 
                 // StudentView
                 screen("StudentView#studentsListMenu(List)", STUDENTS_LIST,
@@ -287,6 +292,12 @@ final class ScreenCatalog {
                         () -> StudentProgressView.progress(1, ScreenFixtures.progressScreenModel())),
                 screen("StudentProgressView#lessonDetail(int,LessonProgressDetails)", STUDENT_PROGRESS_LESSON,
                         () -> StudentProgressView.lessonDetail(1, ScreenFixtures.lessonProgressDetails())),
+
+                // HelpView / VideoView (#113)
+                screen("HelpView#reference()", ACTIVE, HelpView::reference),
+                screen("HelpView#reference(int)", ACTIVE, () -> HelpView.reference(1)),
+                screen("VideoView#menu(int)", Set.of(ChatState.ACTIVE, ChatState.ACCOUNT),
+                        () -> VideoView.menu(1)),
 
                 // AccountView
                 screen("AccountView#profile(String,int)", ACCOUNT, () -> AccountView.profile("Анна", 2)),

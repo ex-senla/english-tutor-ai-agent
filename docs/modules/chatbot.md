@@ -1338,3 +1338,64 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 Экран выбора типа — 5 кнопок и 5-блочная подсказка; `matching` ведёт сразу к выбору слов (`NoTopic`),
 LLM-квота для него не проверяется; при < 4 парах показывается `MATCHING_NOT_ENOUGH_PAIRS` без смены состояния;
 на ревью у matching нет кнопки «📝 Замечание»; `NoTopic` сериализуется тегом `no-topic`.
+
+## Обучающие ролики (issue #113)
+
+Интеграция обучающих motion-роликов: контент внешний (видео загружает пользователь/дизайнер в
+Telegram бота своей среды), в репозитории видеофайлов нет; код доставляет ролик по готовому
+Telegram `file_id` из конфигурации.
+
+- **Каталог тем (`view/videos/VideoTopic`).** Ровно 6 тем в фиксированном порядке:
+  `registration` (📝 Регистрация учителя), `student` (➕ Добавление ученика), `lesson`
+  (📚 Урок и добавление слов), `exercise` (🎯 Генерация упражнения), `account`
+  (👤 Словарь и кабинет), `support` (💬 Поддержка и связь). `id` темы — одновременно ключ
+  конфигурации `eta.chatbot.videos.file-ids.<id>`, payload callback `videos:<id>` и стабильный
+  идентификатор; подпись кнопки и caption ролика — константы `Messages.VIDEO_CAPTION_*`
+  (plain text, подписи ≤ 64 байт, caption ≤ 1024).
+- **Конфигурация (`ChatbotVideoProperties`, `@ConfigurationProperties("eta.chatbot.videos")`).**
+  `file-ids.<topic>` → env `ETA_VIDEO_<TOPIC>` (`ETA_VIDEO_REGISTRATION` … `ETA_VIDEO_SUPPORT`,
+  пустые значения по умолчанию в `application.yaml` и `.env.example`). Пустое/пробельное/отсут-
+  ствующее значение допустимо: старт успешен, меню роликов показывает все 6 тем; замена ролика —
+  правка конфигурации без правок кода. Биндинг и `application.yaml` пинятся `ChatbotVideoPropertiesTest`
+  (через Spring `Binder` и загрузку `application.yaml`).
+- **Доставка (`ActionResult.SendVideo`).** Новый подтип `ActionResult` — `SendVideo(fileId, caption)`;
+  конвертер (`SendMessageConverter.convertVideo`) строит Telegram `SendVideo` с `InputFile(fileId)`
+  **без потока и байтов** (`getNewMediaStream() == null`) и без `parse_mode`; порт `ResponseSender`
+  получил `send(SendVideo)` (`TelegramResponseSender` делегирует в `execute(...)`); `video_note`
+  (тип видеосообщения-кружка) не используется.
+- **Меню роликов (`view/videos/VideoView`, `VideosCbTransition`).** Один общий переход на
+  состояния `ACTIVE` и `ACCOUNT` (префикс `Callbacks.VIDEOS = "videos"`): `videos:menu` → меню
+  3×2 тем + «🔙 Назад» (`videos:back`) правкой того же сообщения; `videos:back` → экран справки
+  исходного состояния (`HelpView::reference` для `ACTIVE`, `AccountView::onboardingReview` для
+  `ACCOUNT`); `videos:<topic-id>` → `SendVideo` с `file_id` темы и её caption (новое сообщение,
+  состояние/контекст и активное inline-меню не меняются — `InlineMenuPolicy` классифицирует видео
+  как информационный ответ `Keep`); неизвестный payload → `USE_BUTTONS_BELOW`.
+- **Точки входа.** Онбординг-сообщение после регистрации (`MenuView.activeMenuWithMessage(...,
+  extraRows)` → 3-й ряд «🎬 Обучающие ролики» после быстрых рядов; текст и `CompleteOnboarding`
+  не изменены), экран «📖 Справка» личного кабинета (`AccountView.onboardingReview`: ряд входа +
+  «🔙 Назад» → профиль), `/help` в `ACTIVE` (`HelpCmdActiveTransition` → `HelpView.reference()`:
+  текст ровно `Messages.ONBOARDING_REVIEW` без суффикса «Главное меню», кнопки `videos:menu` и
+  `mainmenu:main`). Возврат `mainmenu:main` (`MainMenuCbActiveTransition` + `ActiveMenuSupport.
+  render(chat, messageId)`) показывает главное меню (при активном уроке — снова с кнопками урока),
+  сообщение справки удаляется. `/help` в `INITIAL`, `IN_LESSON`, `STUDENTS_LIST` и контекстный ответ
+  #129 в остальных состояниях не менялись; прежний переход-заглушка `/help` в `ACTIVE` удалён.
+- **Fail-soft.** Пустой/незаданный `file_id` — в переходе: WARN `VideosCbTransition`
+  (`learning video file_id is not configured: topic=…`) + `TextResponse(Messages.VIDEO_UNAVAILABLE)`
+  без `SendVideo`; отказ Telegram API при `send(SendVideo)` — локально в `EnglishTutorBot.deliver`
+  (`deliverVideo`): WARN + `SendMessage(Messages.VIDEO_UNAVAILABLE)`, без `ERROR`-лога, без
+  `UNEXPECTED_ERROR`, без re-render; сбой и информационного сообщения — WARN, апдейт завершается
+  без исключения. «Ролик временно недоступен» — обязательная подстрока `VIDEO_UNAVAILABLE`.
+- **Инварианты.** Новых `ChatState`/`ContextKey`/миграций/межмодульных зависимостей нет; новых
+  переходов 2 (`(ACTIVE, videos)`, `(ACCOUNT, videos)`). Эталоны после #113: **36 состояний,
+  268 переходов, 47 известных callback-префиксов, 94 пары «состояние × префикс» с переходом и
+  1504 контекстные пары, 36 default-ответов, 82 фабрики view-слоя** (`ScreenCatalog` +4:
+  `HelpView#reference()`, `HelpView#reference(int)`, `VideoView#menu(int)`,
+  `MenuView#activeMenuWithMessage(String,TeacherInfo,List,List)`; `EXCEPTIONS` пуст); глиф
+  роликов — `Glyphs.VIDEO` (🎬), подписи входа/возврата — `Buttons.LEARNING_VIDEOS`/`Buttons.NAV_BACK`.
+- **Тесты.** `VideoTopicTest`, `VideoViewTest`, `HelpViewTest`, `VideosCbTransitionTest`,
+  `HelpCmdActiveTransitionTest`, `ChatbotVideoPropertiesTest`, `EnglishTutorBotVideoDeliveryTest`,
+  `LearningVideosE2ETest` (онбординг/ЛК/`/help` → меню → ролик, замена `file_id`, два ролика подряд,
+  возврат в справку, fail-soft пустого `file_id` и отказа Telegram API, `/start`, активный урок),
+  структурный гард `LearningVideosGuardTest` (нет видеофайлов в дереве, нет вызовов видео-кружков и `video_note`, нет ссылок/`data:video`). Реальное воспроизведение ролика в клиенте Telegram
+  автотестами не доказывается (`file_id` привязан к боту/среде) — проверяется на стенде с реальным
+  `ETA_VIDEO_*`.

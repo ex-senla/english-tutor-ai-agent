@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult.InlineButton;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendVideo;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -34,9 +35,23 @@ public final class SendMessageConverter {
             case ActionResult.SendDocument doc -> convertDocument(doc, chatId);
             case ActionResult.SendDocuments ignored -> throw new IllegalArgumentException(
                     "SendDocuments must be handled separately");
+            case ActionResult.SendVideo video -> convertVideo(video, chatId);
             case ActionResult.TextMessages ignored -> throw new IllegalArgumentException(
                     "TextMessages must be handled separately");
         };
+    }
+
+    /**
+     * Конвертирует обучающий ролик (issue #113) в Telegram {@code SendVideo} по {@code file_id}:
+     * {@link InputFile} создаётся по строковому идентификатору без потока и байтов, {@code parse_mode}
+     * не задаётся (plain text).
+     */
+    public SendVideo convertVideo(ActionResult.SendVideo video, Long chatId) {
+        return SendVideo.builder()
+                .chatId(chatId.toString())
+                .video(new InputFile(video.fileId()))
+                .caption(video.caption())
+                .build();
     }
 
     public SendDocument convertDocument(ActionResult.SendDocument doc, Long chatId) {

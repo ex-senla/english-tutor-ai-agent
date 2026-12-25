@@ -78,6 +78,17 @@ eta:
     review:
       # Максимальное число due-слов, отбираемых в упражнение «на повторение» (issue #102, >= 1).
       max-words: 10
+    videos:
+      # Telegram file_id обучающих роликов по темам (issue #113): замена ролика — правкой
+      # конфигурации без правок кода. Пустое значение допустимо (тема отвечает fail-soft
+      # «Ролик временно недоступен»); видеофайлы в репозитории не хранятся.
+      file-ids:
+        registration: ${ETA_VIDEO_REGISTRATION:}
+        student: ${ETA_VIDEO_STUDENT:}
+        lesson: ${ETA_VIDEO_LESSON:}
+        exercise: ${ETA_VIDEO_EXERCISE:}
+        account: ${ETA_VIDEO_ACCOUNT:}
+        support: ${ETA_VIDEO_SUPPORT:}
   llm:
     cost:
       # Цены в рублях за 1M токенов (input/output). Безопасный дефолт — 0: стоимость не

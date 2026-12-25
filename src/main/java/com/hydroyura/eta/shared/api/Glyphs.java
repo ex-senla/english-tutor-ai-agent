@@ -194,6 +194,9 @@ public final class Glyphs {
     /** Прогресс ученика (#104). */
     public static final String PROGRESS = "📈";
 
+    /** Обучающие ролики (#113). */
+    public static final String VIDEO = "🎬";
+
     /** Оценка упражнения «Хорошо» (#106). */
     public static final String RATING_GOOD = "👍";
 

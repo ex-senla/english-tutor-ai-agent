@@ -83,7 +83,7 @@ class AccountMenuE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
         assertThat(botTester.messages()).isEmpty();
-        assertSingleEditWithBackToProfile(accountId, ONBOARDING_REVIEW);
+        assertReviewEditedWithVideosAndBackButtons(accountId);
         assertThat(botTester.liveInlineMenuId()).isEqualTo(accountId);
         assertThat(botTester.rows("teacher").get(0).get("onboarding_completed")).isEqualTo(true);
 
@@ -113,6 +113,18 @@ class AccountMenuE2ETest extends BotE2eTestBase {
         var menu = botTester.lastMessage();
         assertThat(menu.text()).contains("Главное меню");
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
+    }
+
+    private void assertReviewEditedWithVideosAndBackButtons(int accountId) {
+        assertThat(botTester.edits()).hasSize(1);
+        var edit = botTester.edits().get(0);
+        assertThat(edit.messageId()).isEqualTo(accountId);
+        assertThat(edit.text()).isEqualTo(ONBOARDING_REVIEW);
+        assertThat(edit.buttons()).hasSize(2);
+        assertThat(edit.buttons().get(0)).extracting(BotButton::label, BotButton::callbackData)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(Buttons.LEARNING_VIDEOS, "videos:menu"));
+        assertThat(edit.buttons().get(1)).extracting(BotButton::label, BotButton::callbackData)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("🔙 Назад", "account:profile"));
     }
 
     private void assertSingleEditWithBackToProfile(int accountId, String expectedText) {

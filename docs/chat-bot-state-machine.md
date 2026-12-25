@@ -338,6 +338,33 @@ no-op: «Нет активного действия для отмены», со�
 | `prpdf` | — | отправка PDF-отчёта за выбранный в контексте период (`SendDocument`, экран остаётся активным inline-меню; отчёт пересчитывается на момент нажатия, `to = now`) |
 | `prback` | — | «🔙 Назад»: из `STUDENT_PROGRESS` → `STUDENT_DETAILS` с очисткой `progressPeriod`/`progressPage`; из `STUDENT_PROGRESS_LESSON` → `STUDENT_PROGRESS` с тем же периодом/страницей |
 | `review` | `open`/`page:prev`/`page:next`/`now`/`back` | экран «к повторению сегодня» (#102): `open` из `STUDENT_OPTIONS` (`STUDENT_REVIEW`, `reviewPage = 0`); `page:*` — пагинация; `now` — «🎯 Повторить сейчас» (генерация режима «Повторение»); `back` — «🔙 Назад» в `STUDENT_OPTIONS` с очисткой `reviewPage`; неизвестный payload → `USE_BUTTONS_BELOW` без мутаций |
+| `videos` | `menu`/`back`/`<topic-id>` | обучающие ролики (#113), один переход в `ACTIVE` и `ACCOUNT`: `menu` — меню 6 тем + «🔙 Назад» правкой того же сообщения (`VideoView.menu`); `back` — экран справки исходного состояния (`HelpView.reference` в `ACTIVE`, `AccountView.onboardingReview` в `ACCOUNT`); `<topic-id>` — `SendVideo` с `file_id` темы из `eta.chatbot.videos.file-ids.<topic>` и её caption (пустой `file_id` → WARN + `VIDEO_UNAVAILABLE`); неизвестный payload → `USE_BUTTONS_BELOW` |
+
+## Обучающие ролики и экран справки `ACTIVE` (issue #113)
+
+- **Команда `/help` в `ACTIVE`** (`HelpCmdActiveTransition`, вместо прежнего перехода-заглушки главного меню):
+  показывает экран справки — текст ровно `Messages.ONBOARDING_REVIEW` (без суффикса «Главное
+  меню»), кнопки «🎬 Обучающие ролики» (`videos:menu`) и «🔙 Назад» (`mainmenu:main`). Состояние
+  `ACTIVE` и контекст чата не меняются; новое сообщение заменяет прежнее активное inline-меню по
+  правилам #131. `/help` в `INITIAL`, `IN_LESSON`, `STUDENTS_LIST` и контекстный ответ #129 в
+  остальных состояниях не меняются; `/help` остаётся зарегистрированной командой `ACTIVE` (число
+  командных переходов не изменилось).
+- **Возврат в главное меню** — под-действие `main` существующего префикса `mainmenu`
+  (`MainMenuCbActiveTransition`): `activeMenuSupport.render(chat, callback.messageId())`,
+  сообщение справки удаляется, активное inline-меню ровно одно; при активном уроке главное меню
+  снова содержит кнопки активных уроков (`lesson:resume|finish:<id>`).
+- **Флоу «справка ↔ меню роликов»**: `videos:menu` редактирует то же сообщение в меню из 6 тем
+  (3 ряда по 2 темы в порядке каталога `VideoTopic.values()`) и «🔙 Назад»; `videos:back` правит то
+  же сообщение обратно в экран справки; `videos:<topic-id>` отправляет **новое** сообщение
+  `SendVideo` (`file_id` + caption), не меняя состояние/контекст и не удаляя активное inline-меню
+  (видео — информационный ответ `InlineMenuPolicy.Keep`). `/start` из меню или после ролика
+  работает как прежде: `ACTIVE` с главным меню.
+- **Точки входа**: онбординг-сообщение после регистрации (3-й ряд кнопок — «🎬 Обучающие ролики»
+  после быстрых рядов), экран «📖 Справка» личного кабинета (`account:onboarding`: ряд входа +
+  «🔙 Назад» → `account:profile`), экран справки `/help` в `ACTIVE`.
+- **Эталоны после #113:** 36 состояний (`MAIN` 21), **268 переходов**, 47 известных
+  callback-префиксов, 94 пары «состояние × префикс» с переходом и 1504 контекстные пары,
+  36 записей `defaultResponses` (без изменений), 82 фабрики view-слоя.
 
 ## Админка и поддержка
 

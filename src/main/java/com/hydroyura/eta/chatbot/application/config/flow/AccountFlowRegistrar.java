@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
+import com.hydroyura.eta.chatbot.application.config.properties.ChatbotVideoProperties;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
@@ -10,7 +11,9 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.account.Onb
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.ProfileCbAccountTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.SubscriptionsCbAccountTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.account.SupportCbAccountTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.videos.VideosCbTransition;
 import com.hydroyura.eta.chatbot.view.Callbacks;
+import com.hydroyura.eta.chatbot.view.account.AccountView;
 import com.hydroyura.eta.support.api.support.FindSupportMessages;
 import com.hydroyura.eta.support.api.support.OpenSupportThread;
 import com.hydroyura.eta.student.api.student.StudentQuery;
@@ -36,6 +39,8 @@ public class AccountFlowRegistrar implements TransitionRegistrar {
 
     private final StudentQuery studentQuery;
 
+    private final ChatbotVideoProperties chatbotVideoProperties;
+
     @Override
     public void register(StateMachine stateMachine) {
         var supportCbAccount = new SupportCbAccountTransition(resolver, openSupportThread, findSupportMessages);
@@ -47,5 +52,7 @@ public class AccountFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(ACCOUNT, Callbacks.ACCOUNT,
                 new AccountCbTransition(supportCbAccount, subscriptionsCbAccount, onboardingCbAccount, backCbAccount,
                         profileCbAccount));
+        stateMachine.onCallback(ACCOUNT, Callbacks.VIDEOS,
+                new VideosCbTransition(chatbotVideoProperties, AccountView::onboardingReview));
     }
 }
