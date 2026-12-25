@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Сверка фактов каталога в документах с самим каталогом (AC-D2, F13): счётчики 9/38/157/12,
+ * Сверка фактов каталога в документах с самим каталогом (AC-D2, F13): счётчики 9/38/157/22,
  * перечни FREE/PREMIUM, полное дерево узлов и отсутствие устаревших утверждений («5 бесплатных»).
  */
 class DocumentationCatalogFactsTest {
@@ -63,7 +63,7 @@ class DocumentationCatalogFactsTest {
         assertThat(roots).isEqualTo(9);
         assertThat(subsections).isEqualTo(38);
         assertThat(leaves()).hasSize(157);
-        assertThat(published).isEqualTo(12);
+        assertThat(published).isEqualTo(22);
         assertThat(DocsUnderTest.read(CATALOG_DOC)).contains(
                 "**Итого:** %d корней, %d подразделов, %d тем, %d опубликованных тем."
                         .formatted(roots, subsections, leaves().size(), published));
@@ -110,7 +110,7 @@ class DocumentationCatalogFactsTest {
         var premium = bulletSlugs(section.substring(premiumMarker));
 
         assertThat(free).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.FREE)).hasSize(2);
-        assertThat(premium).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.PREMIUM)).hasSize(10);
+        assertThat(premium).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.PREMIUM)).hasSize(20);
     }
 
     @Test
@@ -124,7 +124,7 @@ class DocumentationCatalogFactsTest {
         var premium = bulletSlugs(section.substring(premiumMarker));
 
         assertThat(free).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.FREE)).hasSize(2);
-        assertThat(premium).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.PREMIUM)).hasSize(10);
+        assertThat(premium).containsExactlyInAnyOrderElementsOf(slugsOf(AccessTier.PREMIUM)).hasSize(20);
     }
 
     @Test

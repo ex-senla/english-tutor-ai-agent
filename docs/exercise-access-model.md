@@ -53,8 +53,18 @@
 - `modal-obligation`
 - `first-conditional`
 - `second-conditional`
+- `past-continuous`
+- `past-perfect`
+- `superlative-adjectives`
+- `adverbs-of-frequency`
+- `definite-article`
+- `some-any`
+- `modal-ability`
+- `modal-advice`
+- `there-is-there-are`
+- `zero-conditional`
 
-Остальные темы каталога — PREMIUM-заготовки (`published=false`): они не показываются и недоступны никому.
+Остальные темы каталога (135) — PREMIUM-заготовки (`published=false`): они не показываются и недоступны никому.
 Перечни закреплены автотестом `DocumentationCatalogFactsTest` (сверка с каталогом).
 
 ## 3. Где проверяется доступ

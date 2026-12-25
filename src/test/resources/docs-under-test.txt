@@ -16,3 +16,4 @@ docs/exercise-generation-flow.md
 docs/exercise-validation.md
 docs/modules/generator.md
 docs/grammar-taxonomy-research.md
+docs/exercise-content-revision.md

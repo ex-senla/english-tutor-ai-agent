@@ -26,16 +26,17 @@
 | `AWAITING_EXERCISE_TOPIC_CONFIRM` | Подтверждение LLM-валидированной «Своей темы» |
 | `AWAITING_EXERCISE_THEMATIC_TOPIC` | Ввод тематической темы (свободный текст / «⏭ Пропустить») |
 | `AWAITING_EXERCISE_WORD_SELECTION` | Шаг выбора слов для упражнения |
-| `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание») |
+| `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо») |
 | `AWAITING_EXERCISE_REMARK` | Ввод замечания для регенерации упражнения |
 | `STUDENT_DICTIONARY` | Меню «Словарь» ученика (открывается из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS`) |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
 | `SUPPORT` | Режим поддержки: текст уходит в диалог учителя с поддержкой |
-| `ADMIN_MENU` | Админ-панель: пункты «Учителя» и «Обращения» |
+| `ADMIN_MENU` | Админ-панель: пункты «Учителя», «Обращения», «Качество упражнений» и возврат в меню |
 | `ADMIN_TEACHERS` | Список всех учителей (для админа) |
 | `ADMIN_TEACHER_STUDENTS` | Экран выбранного учителя: имена его учеников (только просмотр) + единственная кнопка «🔙 Назад» |
 | `ADMIN_THREADS` | Список диалогов поддержки (для админа) |
 | `ADMIN_THREAD_VIEW` | Просмотр диалога + ввод ответа администратора |
+| `ADMIN_FEEDBACK` | Витрина «Качество упражнений» (read-only): последние 👎, агрегат 👍/👎 по темам и типам, кнопка «🔙 Назад» в меню админки |
 
 ## Флоу упражнения
 
@@ -89,6 +90,10 @@ AWAITING_EXERCISE_WORD_SELECTION
 EXERCISE_REVIEW
   ├─ exreview:approve → публикация интерактивной ссылки + PDF (ученик + ответы учителя) → STUDENT_OPTIONS
   ├─ exreview:remark → AWAITING_EXERCISE_REMARK
+  ├─ exreview:good → оценка GOOD (upsert, идемпотентно) + подтверждение; состояние/контекст и меню ревью не меняются
+  ├─ exreview:bad → оценка BAD (upsert, идемпотентно) + подтверждение; состояние/контекст и меню ревью не меняются
+  ├─ exreview:<неизвестный> → USE_BUTTONS_BELOW; состояние/контекст не меняются
+  ├─ exreview:good|bad при отсутствии exerciseId в контексте → USE_BUTTONS_BELOW (use case не вызывается)
   └─ /cancel → STUDENT_OPTIONS
 
 AWAITING_EXERCISE_REMARK
@@ -193,6 +198,22 @@ AWAITING_DEDUP
   └─ /cancel → IN_LESSON
 ```
 
+## Админ-панель: витрина «Качество упражнений» (issue #106)
+
+```
+ADMIN_MENU
+  └─ adm:feedback (только администратор по свежим данным БД) → ADMIN_FEEDBACK
+       ├─ последние 👎 (≤ 10, от новых к старым): тема (полный каталог / «своя тема» / slug вне каталога),
+       │  тип, дата, exercise id; агрегат 👍/👎 и доля 👎 по темам и типам (top-10, сортировка порта)
+       ├─ признак обрезки при totalBad > recentBad или > 10 строк агрегата либо превышении лимита 4096
+       ├─ adm:back:menu → EditMessageText того же сообщения в ADMIN_MENU + очистка ADMIN_SESSION_KEYS
+       ├─ /cancel → ADMIN_MENU + очистка ADMIN_SESSION_KEYS
+       └─ прочие adm:* → ADMIN_FEEDBACK_HINT (состояние и контекст не меняются)
+```
+
+Раздел read-only: данные и `audit_log` не изменяются; при снятой роли администратора переход
+отвечает `ADMIN_ACCESS_DENIED` без смены состояния.
+
 ## Команда `/cancel`
 
 Правила отмены (цель → ключи для удаления):
@@ -225,6 +246,7 @@ AWAITING_DEDUP
 | `ADMIN_THREADS` | `ADMIN_MENU` | `adminSelectedTeacherId`, `adminSelectedTeacherName`, `supportThreadId` |
 | `ADMIN_THREAD_VIEW` | `ADMIN_MENU` | `adminSelectedTeacherId`, `adminSelectedTeacherName`, `supportThreadId` |
 | `ADMIN_MENU` | `ADMIN_MENU` | `adminSelectedTeacherId`, `adminSelectedTeacherName`, `supportThreadId` |
+| `ADMIN_FEEDBACK` | `ADMIN_MENU` | `adminSelectedTeacherId`, `adminSelectedTeacherName`, `supportThreadId` |
 
 Состояния `INITIAL`, `ACTIVE`, `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`, `IN_LESSON` —
 no-op: «Нет активного действия для отмены», состояние и контекст не меняются (в том числе
@@ -246,7 +268,7 @@ no-op: «Нет активного действия для отмены», со�
 | `pos` | `noun`/`verb`/`adjective`/`expression` | ручной выбор части речи |
 | `translation` | `index`/`own` | выбор/свой перевод |
 | `exercise` | `fillintheblank`/`multiplechoice` | выбор типа упражнения |
-| `exreview` | `approve`/`remark` | ревью упражнения: «✅ Одобрить» / «📝 Замечание» |
+| `exreview` | `approve`/`remark`/`good`/`bad` | ревью упражнения: «✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо» |
 | `exword`/`exfilter`/`expg`/`exdone`/`excont`/`exback`/`exselback` | — | шаг выбора слов |
 | `dedup` | `update`/`skip` | дубль слова: «обновить переводы» / «пропустить» |
 | `lesson` | `resume:<lessonId>`/`finish:<lessonId>` | возобновление/завершение активного урока из любого не-`INITIAL` состояния |
@@ -254,7 +276,7 @@ no-op: «Нет активного действия для отмены», со�
 | `wdpg`/`wdreset`/`wdback` | — | словарь; `wdback` («🔙 Назад») → `STUDENT_OPTIONS` (меню ученика, #146) |
 | `account` | `support`/`subs`/`onboarding`/`profile`/`back` | действия личного кабинета; «Подписки» и «Справка» показываются правкой сообщения кабинета с кнопкой «🔙 Назад» (`profile` — возврат из этих подэкранов в профиль, #147); `back` — из профиля в главное меню |
 | `support` | `back` | выход из режима поддержки |
-| `adm` | `teachers`/`threads`/`teacher:<id>`/`thread:<id>`/`back:<target>` | навигация админ-панели (устаревший `adm:imp:<id>` не обрабатывается — запасной ответ состояния) |
+| `adm` | `teachers`/`threads`/`feedback`/`teacher:<id>`/`thread:<id>`/`back:<target>` | навигация админ-панели; `feedback` открывает витрину качества, `back:menu` из неё правит сообщение в меню админки (устаревший `adm:imp:<id>` не обрабатывается — запасной ответ состояния) |
 
 ## Админка и поддержка
 
@@ -313,22 +335,22 @@ Telegram-чатом) и после точного `/start` (`syncChat(chatId)`: 
 - Неизвестные команды (`/foo`, `/find@botName`, команды с аргументами) — прежний фолбэк:
   `defaultResponses[state]` (в `ACTIVE` — «Неизвестная команда. /help — список команд»).
 - Переход важнее фолбэка: пары «состояние × команда» с зарегистрированным переходом работают как
-  прежде (например `/help` в `IN_LESSON` возвращает клавиатуру урока) — набор из 236 переходов не
+  прежде (например `/help` в `IN_LESSON` возвращает клавиатуру урока) — набор из 242 переходов не
   менялся.
 
 **Где какие команды имеют переход:**
 
 | Команда | Состояния с переходом |
 |---------|------------------------|
-| `/start` | все 32 состояния |
-| `/cancel` | все 32 состояния |
-| `/finishlesson` | все 31 состояние, кроме `INITIAL` |
+| `/start` | все 33 состояния |
+| `/cancel` | все 33 состояния |
+| `/finishlesson` | все 32 состояния, кроме `INITIAL` |
 | `/register` | `INITIAL`, `ACTIVE` |
 | `/help` | `INITIAL`, `ACTIVE`, `IN_LESSON`, `STUDENTS_LIST` |
 | `/new`, `/list` | `ACTIVE`, `STUDENTS_LIST` |
 | `/find`, `/account`, `/support`, `/admin` | `ACTIVE` |
 
-Остальные пары (30 не-регистрационных состояний × 11 команд: 228 пар без перехода, из них 29 —
+Остальные пары (31 не-регистрационное состояние × 11 команд: 236 пар без перехода, из них 30 —
 `/register`) получают контекстный ответ (для пар вне `INITIAL`/`AWAITING_REGISTRATION_NAME`).
 
 **Побочные эффекты:** состояние и контекст чата не меняются (побайтово), переход не вызывается,
@@ -381,7 +403,7 @@ inline-меню и/или повторная отправка reply-клавиа
 inline-меню остаётся на месте (`InlineMenuPolicy` → информационный ответ R8 #131),
 `activeInlineMenuId` не меняется, кнопки текущего экрана продолжают работать; reply-клавиатура
 урока не снимается (состояние не изменилось → `ReplyKeyboardPolicy.shouldRemove` = `false`).
-Контекстный ответ не регистрируется как переход: 236 переходов и `isReady()` не менялись.
+Контекстный ответ не регистрируется как переход: 242 перехода и `isReady()` не менялись.
 Легаси-reply-кнопки главного меню (`Buttons.REPLY_BUTTONS`) остаются зарегистрированными в
 `ACTIVE`/`STUDENTS_LIST`; в чужих состояниях они получают этот контекстный ответ.
 

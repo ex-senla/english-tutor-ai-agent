@@ -134,7 +134,7 @@ Regex применяется к нормализованному ответу ц
 | Что | Тест |
 |---|---|
 | негатив на каждую из 10 проверок и каждый код | `ExerciseValidatorTest` |
-| позитивный корпус 12 тем × 2 типа без ложных отказов | `ExerciseValidatorCorpusTest` |
+| позитивный корпус 22 тем × 2 типа без ложных отказов | `ExerciseValidatorCorpusTest` |
 | retry-цикл, `max-attempts` 1…3, метрики причин | `ExerciseDraftServiceTest` |
 | матрица AI-интеграционных кейсов на stub-порте | `ExerciseGenerationFailureMatrixTest` |
 | чистота слоя (`org.springframework.ai` не в application/domain) | `ExerciseLayerPurityTest` |
@@ -144,7 +144,7 @@ Regex применяется к нормализованному ответу ц
 
 ## 11. Калибровочный прогон с реальной моделью (4.10, F11/T-P4-10)
 
-Ручной прогон вне CI: модель `deepseek-chat` (`https://api.deepseek.com`), 12 опубликованных тем ×
+Ручной прогон вне CI: модель `deepseek-chat` (`https://api.deepseek.com`), 12 опубликованных на дату прогона тем ×
 2 типа × 3 генерации = 72 вызова `ExerciseDraftService.generate` на уровне B1/A1 темы (уровень —
 минимальный CEFR темы), словарь пуст, `max-attempts=2`, `timeout=60s`, `max-retries=0`
 (дата прогона: 2026-12-22).
@@ -186,3 +186,7 @@ Regex применяется к нормализованному ответу ц
 участвуют в подсчёте повторов (знаменательные ответы считаются как прежде — не более
 `max(2, ceil(0.4·count))`). Контрольный прогон после правки: `indefinite-article` и `future-simple`
 (оба типа, по 3 генерации) — все 12 запросов успешны с первой попытки.
+
+> После #106 опубликовано 22 темы (2 FREE + 20 PREMIUM); для наполнения новых тем калибровочный
+> прогон не обязателен (Assumptions #106), но обязателен при плановой ревизии промптов/спецификаций —
+> см. `docs/exercise-content-revision.md`.
