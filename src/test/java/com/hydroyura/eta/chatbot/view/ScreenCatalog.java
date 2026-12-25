@@ -110,6 +110,8 @@ final class ScreenCatalog {
 
     static final Set<ChatState> ADMIN_THREAD_VIEW = Set.of(ChatState.ADMIN_THREAD_VIEW);
 
+    static final Set<ChatState> ADMIN_FEEDBACK = Set.of(ChatState.ADMIN_FEEDBACK);
+
     private ScreenCatalog() {
     }
 
@@ -274,6 +276,7 @@ final class ScreenCatalog {
 
                 // AdminView
                 screen("AdminView#menu()", ADMIN_MENU, AdminView::menu),
+                screen("AdminView#menuKeyboard()", ADMIN_MENU, AdminView::menuKeyboard),
                 screen("AdminView#teachers(List)", ADMIN_TEACHERS,
                         () -> AdminView.teachers(ScreenFixtures.teachers())),
                 screen("AdminView#teacher(String,List)", ADMIN_TEACHER_STUDENTS,
@@ -282,6 +285,8 @@ final class ScreenCatalog {
                         () -> AdminView.threads(ScreenFixtures.threadRows())),
                 screen("AdminView#threadView(SupportThreadId,String,SupportThreadHistory)", ADMIN_THREAD_VIEW,
                         () -> AdminView.threadView(ScreenFixtures.threadId(), "Анна", ScreenFixtures.history())),
+                screen("AdminView#feedback(ExerciseFeedbackOverview)", ADMIN_FEEDBACK,
+                        () -> AdminView.feedback(ScreenFixtures.feedbackOverview())),
 
                 // фабрики без кнопок
                 ScreenCase.noButtons("ExerciseReviewView#remarkPrompt()", ExerciseReviewView::remarkPrompt),

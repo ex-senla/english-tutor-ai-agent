@@ -747,6 +747,60 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     }
 
     @Test
+    void ratingShouldKeepReviewMenuActiveAndInvariantAfterApproveAndRegeneration() {
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) an apple.", "eat"));
+        reachReview();
+        int reviewId = botTester.liveInlineMenuId();
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(reviewId);
+
+        botTester.reset();
+        botTester.callback("exreview:good");
+
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        assertThat(botTester.deletes()).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(reviewId);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(reviewId);
+
+        botTester.reset();
+        botTester.callback("exreview:bad");
+
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        assertThat(botTester.deletes()).isEmpty();
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(reviewId);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(reviewId);
+
+        botTester.reset();
+        botTester.callback("exreview:remark");
+
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_REMARK");
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId).containsExactly(reviewId);
+        assertThat(botTester.liveInlineMenuIds()).isEmpty();
+
+        when(exerciseLlmClient.complete(any(LlmRequest.class)))
+                .thenReturn(draft("I ___ (eat) a pear.", "eat"));
+        botTester.reset();
+        botTester.text("сделай проще");
+
+        assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
+        var newReview = botTester.lastMessage();
+        assertThat(newReview.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(newReview.messageId());
+
+        botTester.reset();
+        botTester.callback("exreview:good");
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(newReview.messageId());
+
+        botTester.reset();
+        botTester.callback("exreview:approve");
+
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(botTester.documents()).hasSize(2);
+        assertThat(botTester.liveInlineMenuId()).isEqualTo(botTester.lastMessageId());
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(botTester.lastMessageId());
+    }
+
+    @Test
     void stickerInLessonShouldNotChangeTracking() {
         registerAndAddStudent(АННА);
         startLessonFor(АННА);
@@ -1202,20 +1256,21 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         botTester.callback("exercise:fillintheblank");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
 
-        // каталог v2: из 9 корней видны только 5 (остальные содержат лишь заготовки)
+        // каталог v2: из 9 корней видны 6 (остальные содержат лишь заготовки)
         var root = lastEdit();
         // FREE-учитель (план по умолчанию): «Своя тема» помечена 💎, разделы без отметок
         assertThat(flattenLabels(root.buttons())).containsExactly(Buttons.SEARCH, "💎 " + Buttons.SELF_TOPIC,
                 "Tenses and Aspects", "Parts of Speech", "Determiners and Articles",
-                "Verb Forms and Structures", "Conditionals and Unreal Situations");
+                "Verb Forms and Structures", "Sentence Structure", "Conditionals and Unreal Situations");
         assertThat(flattenCallbacks(root.buttons())).containsExactly("topicsearch", "topicself",
                 "topicnav:tenses-and-aspects", "topicnav:parts-of-speech", "topicnav:articles-and-determiners",
-                "topicnav:verb-forms-and-structures", "topicnav:conditional-sentences");
+                "topicnav:verb-forms-and-structures", "topicnav:sentence-structure",
+                "topicnav:conditional-sentences");
 
         botTester.reset();
         botTester.callback("topicnav:present");
 
-        // только опубликованные листья (12 → 3 в разделе Present), без кнопки «выбрать раздел»
+        // только опубликованные листья (в разделе Present — 3), без кнопки «выбрать раздел»
         var node = lastEdit();
         assertThat(flattenCallbacks(node.buttons())).containsExactly("topicsearch", "topicself",
                 "topic:present-simple", "topic:present-continuous", "topic:present-perfect",
@@ -1248,7 +1303,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         // тема, скрытая после обновления каталога (в v1 была активна): «тема недоступна», состояние/контекст прежние
         var contextBefore = botTester.chatContextDecoded();
         botTester.reset();
-        botTester.callback("topic:definite-article");
+        botTester.callback("topic:much-many");
 
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_TOPIC");
         assertThat(botTester.lastMessage().text()).isEqualTo(Messages.TOPIC_UNAVAILABLE);

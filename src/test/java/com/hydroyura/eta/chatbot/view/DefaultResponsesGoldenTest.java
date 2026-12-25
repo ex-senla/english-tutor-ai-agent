@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import static com.hydroyura.eta.chatbot.view.Messages.ACCOUNT_HINT;
+import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_FEEDBACK_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_MENU_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_TEACHERS_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.ADMIN_TEACHER_STUDENTS_HINT;
@@ -126,7 +127,8 @@ class DefaultResponsesGoldenTest {
                 text(ChatState.ADMIN_TEACHERS, ADMIN_TEACHERS_HINT),
                 text(ChatState.ADMIN_TEACHER_STUDENTS, ADMIN_TEACHER_STUDENTS_HINT),
                 text(ChatState.ADMIN_THREADS, ADMIN_THREADS_HINT),
-                text(ChatState.ADMIN_THREAD_VIEW, ADMIN_THREAD_VIEW_HINT));
+                text(ChatState.ADMIN_THREAD_VIEW, ADMIN_THREAD_VIEW_HINT),
+                text(ChatState.ADMIN_FEEDBACK, ADMIN_FEEDBACK_HINT));
     }
 
     private static Arguments text(ChatState state, String message) {

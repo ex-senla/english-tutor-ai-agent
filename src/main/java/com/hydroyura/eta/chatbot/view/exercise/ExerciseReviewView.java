@@ -48,11 +48,17 @@ public final class ExerciseReviewView {
     }
 
     private static List<List<ActionResult.InlineButton>> reviewKeyboard() {
-        return List.of(List.of(
-                new ActionResult.InlineButton("✅ Одобрить",
-                        createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_APPROVE)),
-                new ActionResult.InlineButton("📝 Замечание",
-                        createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_REMARK))));
+        return List.of(
+                List.of(
+                        new ActionResult.InlineButton("✅ Одобрить",
+                                createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_APPROVE)),
+                        new ActionResult.InlineButton("📝 Замечание",
+                                createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_REMARK))),
+                List.of(
+                        new ActionResult.InlineButton("👍 Хорошо",
+                                createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_GOOD)),
+                        new ActionResult.InlineButton("👎 Плохо",
+                                createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_BAD))));
     }
 
     private static String buildReviewText(ExerciseDto exercise) {

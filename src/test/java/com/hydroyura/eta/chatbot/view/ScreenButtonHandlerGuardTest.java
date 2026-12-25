@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * обязана иметь callback-переход по префиксу, reply-кнопка — button-переход и входить в
  * {@link Buttons#REPLY_BUTTONS}. Извлечение кнопок — исчерпывающий {@code switch} по sealed
  * {@link ActionResult}.</li>
- * <li><b>Default-ответы.</b> Для всех 32 состояний кнопки {@code defaultResponses[state]}
+ * <li><b>Default-ответы.</b> Для всех 33 состояний кнопки {@code defaultResponses[state]}
  * обрабатываются в самом состоянии.</li>
  * <li><b>Reply-кнопки.</b> Каждый текст {@link Buttons#REPLY_BUTTONS} известен машине
  * ({@code isKnownButton}).</li>
@@ -59,7 +59,7 @@ class ScreenButtonHandlerGuardTest {
 
     private static final String VIEW_PACKAGE = "com.hydroyura.eta.chatbot.view";
 
-    private static final int GOLDEN_FACTORIES = 71;
+    private static final int GOLDEN_FACTORIES = 73;
 
     private final StateMachine stateMachine = new StateMachineTestHarness()
             .build(new DefaultResponsesConfig().defaultResponses());

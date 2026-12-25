@@ -241,6 +241,10 @@
 					<include>**/*Tests.java</include>
 					<include>**/*TestCase.java</include>
 				</includes>
+				<systemPropertyVariables>
+					<!-- Boot 4 по умолчанию отключает экспорт метрик в тестах; включаем, чтобы проверять /actuator/prometheus -->
+					<spring.test.metrics.export>true</spring.test.metrics.export>
+				</systemPropertyVariables>
 			</configuration>
 		</plugin>
 		<plugin>

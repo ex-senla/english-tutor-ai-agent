@@ -51,7 +51,8 @@ class DefaultResponsesHintTest {
                 ChatState.ADMIN_TEACHERS,
                 ChatState.ADMIN_TEACHER_STUDENTS,
                 ChatState.ADMIN_THREADS,
-                ChatState.ADMIN_THREAD_VIEW
+                ChatState.ADMIN_THREAD_VIEW,
+                ChatState.ADMIN_FEEDBACK
         };
     }
 }

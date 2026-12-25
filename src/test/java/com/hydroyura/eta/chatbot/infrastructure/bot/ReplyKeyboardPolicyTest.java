@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ReplyKeyboardPolicyTest {
 
-    private static final int GOLDEN_STATES_COUNT = 32;
+    private static final int GOLDEN_STATES_COUNT = 33;
 
     private static final Set<ChatState> EXPECTED_LESSON = EnumSet.of(
             ChatState.IN_LESSON,

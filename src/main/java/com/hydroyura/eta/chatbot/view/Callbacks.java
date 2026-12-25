@@ -49,6 +49,10 @@ public final class Callbacks {
 
     public static final String EXERCISE_REVIEW_REMARK = "remark";
 
+    public static final String EXERCISE_REVIEW_GOOD = "good";
+
+    public static final String EXERCISE_REVIEW_BAD = "bad";
+
     public static final String TOPIC_NAV = "topicnav";
 
     public static final String TOPIC = "topic";
@@ -142,6 +146,8 @@ public final class Callbacks {
     public static final String TEACHERS = "teachers";
 
     public static final String THREADS = "threads";
+
+    public static final String FEEDBACK = "feedback";
 
     public static final String THREAD = "thread";
 

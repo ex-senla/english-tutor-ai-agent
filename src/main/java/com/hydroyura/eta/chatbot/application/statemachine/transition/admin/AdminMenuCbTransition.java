@@ -12,10 +12,11 @@ public class AdminMenuCbTransition implements Transition<Action.Callback> {
     private final CallbackDispatcher dispatcher;
 
     public AdminMenuCbTransition(TeachersCbAdminTransition teachers, ThreadsCbAdminTransition threads,
-            BackCbAdminTransition back) {
+            FeedbackCbAdminMenuTransition feedback, BackCbAdminTransition back) {
         this.dispatcher = CallbackDispatcher.builder()
                 .exact(Callbacks.TEACHERS, CallbackDispatcher.fromTransition(teachers))
                 .exact(Callbacks.THREADS, CallbackDispatcher.fromTransition(threads))
+                .exact(Callbacks.FEEDBACK, CallbackDispatcher.fromTransition(feedback))
                 .exact(Callbacks.BACK, Callbacks.MAIN, CallbackDispatcher.fromTransition(back))
                 .build();
     }
