@@ -39,7 +39,7 @@ import static com.hydroyura.eta.chatbot.view.Messages.LESSON_RESUMED;
 /**
  * Единая логика активных уроков действующего учителя: выборка, возобновление и завершение
  * (design D8). Все потребители (главное меню, выбор цели завершения, callback {@code lesson:*},
- * кнопка {@code ▶ Start Lesson}) идут через этот помощник.
+ * кнопка {@code ▶ Начать урок}) идут через этот помощник.
  */
 @Slf4j
 @Component

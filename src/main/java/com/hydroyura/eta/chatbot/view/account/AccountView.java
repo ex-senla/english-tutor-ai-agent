@@ -35,7 +35,7 @@ public final class AccountView {
     }
 
     private static List<List<ActionResult.InlineButton>> backToProfileKeyboard() {
-        return List.of(List.of(button("🔙 Назад", Callbacks.PROFILE)));
+        return List.of(List.of(button(Buttons.BACK, Callbacks.PROFILE)));
     }
 
     private static List<List<ActionResult.InlineButton>> profileKeyboard() {
@@ -43,7 +43,7 @@ public final class AccountView {
                 List.of(button(Buttons.SUPPORT, Callbacks.SUPPORT)),
                 List.of(button(Buttons.SUBSCRIPTIONS, Callbacks.SUBSCRIPTIONS)),
                 List.of(button(Buttons.HELP, Callbacks.ONBOARDING)),
-                List.of(button("🔙 Назад", Callbacks.BACK)));
+                List.of(button(Buttons.BACK, Callbacks.BACK)));
     }
 
     private static ActionResult.InlineButton button(String label, String payload) {

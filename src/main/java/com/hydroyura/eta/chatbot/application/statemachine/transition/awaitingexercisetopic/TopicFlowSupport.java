@@ -35,7 +35,8 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.TOPIC_SEARCH_QUER
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_FILTER;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.view.Messages.PREMIUM_REQUIRED;
-import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_SELECTION;
+import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_TREE_NODE;
+import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_TREE_ROOT;
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_UNAVAILABLE;
 
 /**
@@ -79,7 +80,7 @@ public final class TopicFlowSupport {
 
         var parentSlug = current == null ? null
                 : exerciseTopics.parent(current).map(TopicView::slug).orElse(null);
-        var title = current == null ? TOPIC_SELECTION : exerciseTopics.path(current) + " — выберите подтему";
+        var title = current == null ? TOPIC_TREE_ROOT : TOPIC_TREE_NODE.formatted(exerciseTopics.path(current));
 
         return TopicSelectionView.tree(messageId, title, slice, page, totalPages, current, parentSlug,
                 accessMarks(chat));

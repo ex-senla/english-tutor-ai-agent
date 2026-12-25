@@ -6,6 +6,7 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.shared.api.Glyphs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,10 +29,7 @@ public class WordView {
     }
 
     private static String posMenuText(String word) {
-        return """
-                Слово: %s
-
-                Выберите часть речи:""".formatted(word);
+        return Glyphs.NOTE + " Слово: %s\n\nВыберите часть речи:".formatted(word);
     }
 
     private static List<List<ActionResult.InlineButton>> posMenuKeyboard() {
@@ -56,9 +54,9 @@ public class WordView {
 
     public static String statusLabel(WordStatus status) {
         return switch (status) {
-            case WordStatus.NEW -> "🆕";
-            case WordStatus.IN_PROGRESS -> "🔄";
-            case WordStatus.LEARNED -> "✅";
+            case WordStatus.NEW -> Glyphs.WORD_NEW + " Новое";
+            case WordStatus.IN_PROGRESS -> Glyphs.WORD_IN_PROGRESS + " В процессе";
+            case WordStatus.LEARNED -> Glyphs.WORD_LEARNED + " Выучено";
         };
     }
 
@@ -84,11 +82,8 @@ public class WordView {
     }
 
     private static String confirmationText(String word, PartOfSpeech pos) {
-        return """
-                Слово: %s
-                Часть речи: %s
-
-                Выберите перевод:""".formatted(word, posLabel(pos));
+        return (Glyphs.NOTE + " Слово: %s\n"
+                + Glyphs.POS_NOUN + " Часть речи: %s\n\nВыберите перевод:").formatted(word, posLabel(pos));
     }
 
     private static List<List<ActionResult.InlineButton>> translationKeyboard(List<String> translations) {
@@ -107,12 +102,9 @@ public class WordView {
 
     public static ActionResult manualTranslationPrompt(Action.Callback callback, String word, PartOfSpeech pos) {
         return new ActionResult.EditMessageText(callback.messageId(),
-                """
-                        Слово: %s
-                        Часть речи: %s
-
-                        %s
-                        %s""".formatted(word, posLabel(pos), TRANSLATION_SUGGESTIONS_FAILED, TRANSLATION_PROMPT),
+                (Glyphs.NOTE + " Слово: %s\n"
+                        + Glyphs.POS_NOUN + " Часть речи: %s\n\n%s\n%s").formatted(word, posLabel(pos),
+                                TRANSLATION_SUGGESTIONS_FAILED, TRANSLATION_PROMPT),
                 List.of());
     }
 
@@ -121,21 +113,11 @@ public class WordView {
     }
 
     public static ActionResult notValidWord() {
-        return new ActionResult.TextResponse(
-                """
-                        %s.
-
-                        Введите слово на английском""".formatted(INVALID_INPUT)
-        );
+        return new ActionResult.TextResponse(INVALID_INPUT + "\n\nВведите слово на английском");
     }
 
     public static ActionResult notValidTranslations() {
-        return new ActionResult.TextResponse(
-                """
-                        %s.
-
-                        Введите переводы на русском""".formatted(INVALID_INPUT)
-        );
+        return new ActionResult.TextResponse(INVALID_INPUT + "\n\nВведите переводы на русском");
     }
 
     /**

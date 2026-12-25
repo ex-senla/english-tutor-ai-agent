@@ -1,11 +1,13 @@
 package com.hydroyura.eta.chatbot.view.admin;
 
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseFeedbackOverview;
 import com.hydroyura.eta.exercise.api.exercise.FeedbackAggregateView;
 import com.hydroyura.eta.exercise.api.exercise.FeedbackBadView;
+import com.hydroyura.eta.shared.api.Glyphs;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.support.api.support.SupportAuthor;
 import com.hydroyura.eta.support.api.support.SupportThreadHistory;
@@ -45,52 +47,52 @@ public final class AdminView {
     /** Клавиатура меню админ-панели (единый источник для {@link #menu()} и правки сообщения возврата). */
     public static List<List<ActionResult.InlineButton>> menuKeyboard() {
         return List.of(
-                List.of(button("👥 Учителя", Callbacks.TEACHERS)),
-                List.of(button("💬 Обращения", Callbacks.THREADS)),
-                List.of(button("📊 Качество упражнений", Callbacks.FEEDBACK)),
-                List.of(backButton("🔙 В меню", Callbacks.MAIN)));
+                List.of(button(Glyphs.STUDENTS_LIST + " Учителя", Callbacks.TEACHERS)),
+                List.of(button(Glyphs.THREADS + " Обращения", Callbacks.THREADS)),
+                List.of(button(Glyphs.STATS + " Качество упражнений", Callbacks.FEEDBACK)),
+                List.of(backButton(Glyphs.BACK + " В меню", Callbacks.MAIN)));
     }
 
     public static ActionResult teachers(List<TeacherInfo> teachers) {
         if (teachers.isEmpty()) {
-            return new ActionResult.TextWithInlineKeyboard("Учителей нет", List.of(List.of(backButton("🔙 Назад",
-                    Callbacks.MENU))));
+            return new ActionResult.TextWithInlineKeyboard(Messages.ADMIN_TEACHERS_EMPTY,
+                    List.of(List.of(backButton(Buttons.BACK, Callbacks.MENU))));
         }
         var keyboard = teachers.stream()
-                .map(teacher -> List.of(button(teacher.name() + (teacher.admin() ? " 🛡" : ""),
+                .map(teacher -> List.of(button(teacher.admin() ? Glyphs.ADMIN + " " + teacher.name() : teacher.name(),
                         Callbacks.TEACHER + ":" + teacher.id().value())))
                 .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
-        keyboard.add(List.of(backButton("🔙 Назад", Callbacks.MENU)));
-        return new ActionResult.TextWithInlineKeyboard("Учителя:", keyboard);
+        keyboard.add(List.of(backButton(Buttons.BACK, Callbacks.MENU)));
+        return new ActionResult.TextWithInlineKeyboard(Messages.ADMIN_TEACHERS_TITLE, keyboard);
     }
 
     public static ActionResult teacher(String name, List<StudentInfo> students) {
-        var text = new StringBuilder("Учитель: ").append(name).append("\n\nУченики:\n");
+        var text = new StringBuilder(Glyphs.TEACHER + " Учитель: ").append(name).append("\n\nУченики:\n");
         if (students.isEmpty()) {
             text.append("нет");
         } else {
             students.forEach(s -> text.append("• ").append(s.name()).append('\n'));
         }
         var keyboard = new java.util.ArrayList<List<ActionResult.InlineButton>>();
-        keyboard.add(List.of(backButton("🔙 Назад", Callbacks.TEACHERS)));
+        keyboard.add(List.of(backButton(Buttons.BACK, Callbacks.TEACHERS)));
         return new ActionResult.TextWithInlineKeyboard(text.toString(), keyboard);
     }
 
     public static ActionResult threads(List<ThreadRow> rows) {
         if (rows.isEmpty()) {
-            return new ActionResult.TextWithInlineKeyboard("Обращений нет", List.of(List.of(backButton("🔙 Назад",
-                    Callbacks.MENU))));
+            return new ActionResult.TextWithInlineKeyboard(Messages.ADMIN_THREADS_EMPTY,
+                    List.of(List.of(backButton(Buttons.BACK, Callbacks.MENU))));
         }
         var keyboard = rows.stream()
                 .map(row -> List.of(button(row.teacherName(),
                         Callbacks.THREAD + ":" + row.info().id().value())))
                 .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
-        keyboard.add(List.of(backButton("🔙 Назад", Callbacks.MENU)));
-        return new ActionResult.TextWithInlineKeyboard("Обращения:", keyboard);
+        keyboard.add(List.of(backButton(Buttons.BACK, Callbacks.MENU)));
+        return new ActionResult.TextWithInlineKeyboard(Messages.ADMIN_THREADS_TITLE, keyboard);
     }
 
     public static ActionResult threadView(SupportThreadId threadId, String teacherName, SupportThreadHistory history) {
-        var builder = new StringBuilder("Диалог: ").append(teacherName).append('\n');
+        var builder = new StringBuilder(Glyphs.THREADS + " Диалог: ").append(teacherName).append('\n');
         if (history.truncated()) {
             builder.append('\n').append(Messages.SUPPORT_HISTORY_TRUNCATED.formatted(history.messages().size()));
         }
@@ -99,15 +101,16 @@ public final class AdminView {
             builder.append("\nИстория пуста.");
         } else {
             messages.forEach(message -> builder.append('\n')
-                    .append(message.author() == SupportAuthor.TEACHER ? "👨‍🏫 Учитель" : "🛡 Админ")
+                    .append(message.author() == SupportAuthor.TEACHER ? Glyphs.TEACHER + " Учитель"
+                            : Glyphs.ADMIN + " Админ")
                     .append(": ")
                     .append(message.text()));
         }
         builder.append("\n\n").append(Messages.ADMIN_THREAD_VIEW_HINT);
         return new ActionResult.TextWithInlineKeyboard(builder.toString(),
                 List.of(List.of(
-                        button("🔒 Закрыть обращение", Callbacks.CLOSE_THREAD + ":" + threadId.value()),
-                        backButton("🔙 К списку", Callbacks.THREADS))));
+                        button(Glyphs.LOCK + " Закрыть обращение", Callbacks.CLOSE_THREAD + ":" + threadId.value()),
+                        backButton(Glyphs.BACK + " К списку", Callbacks.THREADS))));
     }
 
     /**
@@ -122,26 +125,27 @@ public final class AdminView {
         Objects.requireNonNull(overview, "overview must not be null");
         Objects.requireNonNull(formatter, "formatter must not be null");
 
-        var keyboard = List.of(List.of(backButton("🔙 Назад", Callbacks.MENU)));
+        var keyboard = List.of(List.of(backButton(Buttons.BACK, Callbacks.MENU)));
         if (overview.recentBad().isEmpty() && overview.aggregates().isEmpty()) {
             return new ActionResult.TextWithInlineKeyboard(Messages.ADMIN_FEEDBACK_EMPTY, keyboard);
         }
 
         var text = new FeedbackTextBuilder();
-        text.addHeaderLine("📊 Качество упражнений");
+        text.addHeaderLine(Messages.ADMIN_FEEDBACK_HEADER);
         text.addHeaderLine("");
         if (overview.totalBad() == 0) {
-            text.addHeaderLine("Последние 👎 (0 из 0):");
+            text.addHeaderLine(Glyphs.RATING_BAD + " Последние (0 из 0):");
             text.addHeaderLine(Messages.ADMIN_FEEDBACK_NO_BAD);
         } else {
-            text.addHeaderLine("Последние 👎 (%d из %d):".formatted(overview.recentBad().size(),
+            text.addHeaderLine(Glyphs.RATING_BAD + " Последние (%d из %d):".formatted(overview.recentBad().size(),
                     overview.totalBad()));
             overview.recentBad().forEach(item -> text.addRow(recentLine(item, formatter)));
         }
         var aggregates = overview.aggregates();
         if (!aggregates.isEmpty()) {
             text.addHeaderLine("");
-            text.addHeaderLine("Агрегат по темам и типам (GOOD / BAD / доля 👎):");
+            text.addHeaderLine(Glyphs.STATS + " Агрегат по темам и типам (GOOD / BAD / доля "
+                    + Glyphs.RATING_BAD + "):");
             aggregates.stream().limit(TOP_LIMIT).forEach(row -> text.addRow(aggregateLine(row, formatter)));
         }
 
@@ -162,8 +166,9 @@ public final class AdminView {
     private static String aggregateLine(FeedbackAggregateView row, DateTimeFormatter formatter) {
         var total = row.good() + row.bad();
         var share = total == 0 ? 0L : Math.round(100.0 * row.bad() / total);
-        return "• " + truncateTopic(row.topicDisplay()) + " — " + row.type().label() + ": 👍 " + row.good()
-                + " / 👎 " + row.bad() + " — " + share + " %";
+        return "• " + truncateTopic(row.topicDisplay()) + " — " + row.type().label() + ": "
+                + Glyphs.RATING_GOOD + " " + row.good() + " / " + Glyphs.RATING_BAD + " " + row.bad()
+                + " — " + share + " %";
     }
 
     private static String truncateTopic(String topicDisplay) {

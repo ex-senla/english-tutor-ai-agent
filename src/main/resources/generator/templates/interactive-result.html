@@ -50,7 +50,7 @@
                  th:text="${passed} ? 'Пройдено' : 'Не пройдено'">Пройдено</div>
 
             <ol class="verdicts">
-                <li th:each="result : ${itemResults}" th:text="${result} ? '✅ Верно' : '❌ Неверно'">✅ Верно</li>
+                <li th:each="result : ${itemResults}" th:text="${result} ? ${verdictCorrect} + ' Верно' : ${verdictWrong} + ' Неверно'">Верно</li>
             </ol>
 
             <a class="retry" th:if="${canRetry}" th:href="${'/exercises/' + token}">Исправить</a>

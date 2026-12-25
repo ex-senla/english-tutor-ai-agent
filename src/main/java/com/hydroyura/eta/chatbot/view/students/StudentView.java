@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.student.api.student.CefrLevel;
 import com.hydroyura.eta.student.api.student.StudentDetails;
+import com.hydroyura.eta.shared.api.Glyphs;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import lombok.RequiredArgsConstructor;
 
@@ -13,11 +14,14 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.hydroyura.eta.chatbot.view.Messages.NO_STUDENTS;
+import static com.hydroyura.eta.chatbot.view.Messages.SEARCH_RESULTS_TITLE;
 import static com.hydroyura.eta.chatbot.view.Messages.SEARCH_NOTHING_FOUND;
 import static com.hydroyura.eta.chatbot.view.Messages.SEARCH_PROMPT;
+import static com.hydroyura.eta.chatbot.view.Messages.STUDENT_CARD_TITLE;
 import static com.hydroyura.eta.chatbot.view.Messages.STUDENT_DELETE_CONFIRM;
 import static com.hydroyura.eta.chatbot.view.Messages.STUDENT_DELETED;
 import static com.hydroyura.eta.chatbot.view.Messages.STUDENT_NOT_FOUND_OR_DELETED;
+import static com.hydroyura.eta.chatbot.view.Messages.STUDENTS_LIST_TITLE;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
 @RequiredArgsConstructor
@@ -36,7 +40,7 @@ public class StudentView {
                 new ActionResult.InlineButton(Buttons.NEW_STUDENT, createCallbackData(Callbacks.NEW_STUDENT)),
                 new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.BACK, Callbacks.MAIN))));
 
-        return new ActionResult.TextWithInlineKeyboard("Ваши ученики:", keyboard);
+        return new ActionResult.TextWithInlineKeyboard(STUDENTS_LIST_TITLE, keyboard);
     }
 
     public static ActionResult searchPrompt() {
@@ -51,7 +55,7 @@ public class StudentView {
                 .toList());
         keyboard.add(List.of(new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.BACK,
                 Callbacks.MAIN))));
-        return new ActionResult.TextWithInlineKeyboard("Найдено:", keyboard);
+        return new ActionResult.TextWithInlineKeyboard(SEARCH_RESULTS_TITLE, keyboard);
     }
 
     public static ActionResult searchNothingFound() {
@@ -84,12 +88,12 @@ public class StudentView {
     }
 
     public static ActionResult options(int messageId, String name, boolean hasActiveLesson, int dueCount) {
-        return new ActionResult.EditMessageText(messageId, "Ученик: " + name,
+        return new ActionResult.EditMessageText(messageId, STUDENT_CARD_TITLE.formatted(name),
                 optionsKeyboard(hasActiveLesson, dueCount));
     }
 
     public static ActionResult optionsFresh(String name, boolean hasActiveLesson, int dueCount) {
-        return new ActionResult.TextWithInlineKeyboard("Ученик: " + name,
+        return new ActionResult.TextWithInlineKeyboard(STUDENT_CARD_TITLE.formatted(name),
                 optionsKeyboard(hasActiveLesson, dueCount));
     }
 
@@ -99,7 +103,7 @@ public class StudentView {
     }
 
     public static ActionResult listEdit(int messageId, List<StudentInfo> students) {
-        return new ActionResult.EditMessageText(messageId, "Ваши ученики:", studentsListKeyboard(students));
+        return new ActionResult.EditMessageText(messageId, STUDENTS_LIST_TITLE, studentsListKeyboard(students));
     }
 
     public static ActionResult deletedStudentsList(int messageId, List<StudentInfo> students) {
@@ -135,22 +139,18 @@ public class StudentView {
     }
 
     private static String studentDetailsText(StudentDetails details) {
-        return """
-                🧑‍🎓 Ученик: %s
-                📊 Уровень: %s
-
-                📚 Словарь · всего %d
-                ├ 🆕 Новые: %d
-                ├ 🔄 В процессе: %d
-                └ ✅ Выучено: %d%s""".formatted(
-                details.name(),
-                details.level().code(),
-                details.dictionaryStats().totalWords(),
-                details.dictionaryStats().newCount(),
-                details.dictionaryStats().inProgressCount(),
-                details.dictionaryStats().learnedCount(),
-                details.hasActiveLesson() ? "\n\n▶️ Активный урок: есть" : ""
-        );
+        return STUDENT_CARD_TITLE.formatted(details.name()) + "\n"
+                + (Glyphs.STATS + " Уровень: %s\n\n"
+                        + Glyphs.DICTIONARY + " Словарь: всего %d\n"
+                        + "├ " + Glyphs.WORD_NEW + " Новые: %d\n"
+                        + "├ " + Glyphs.WORD_IN_PROGRESS + " В процессе: %d\n"
+                        + "└ " + Glyphs.WORD_LEARNED + " Выучено: %d%s").formatted(
+                                details.level().code(),
+                                details.dictionaryStats().totalWords(),
+                                details.dictionaryStats().newCount(),
+                                details.dictionaryStats().inProgressCount(),
+                                details.dictionaryStats().learnedCount(),
+                                details.hasActiveLesson() ? "\n\n" + Glyphs.PLAY + " Активный урок: есть" : "");
     }
 
     private static List<List<ActionResult.InlineButton>> detailsKeyboard() {

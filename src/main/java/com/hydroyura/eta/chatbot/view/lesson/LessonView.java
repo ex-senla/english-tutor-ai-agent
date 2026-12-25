@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.util.ViewUtils;
+import com.hydroyura.eta.shared.api.Glyphs;
 
 import java.util.List;
 
@@ -35,13 +36,13 @@ public class LessonView {
 
     public static ActionResult finishMenuWithKeyBoard(String date, long duration, List<String> wordValues,
             String studentName, Integer cleanupMessageId) {
-        var summary = """
-                🏁 Урок завершён!
-                📅 Дата: %s
-                ⏱ Длительность: %d мин.
-                📝 Слова: %s
-                👤 Ученик: %s""".formatted(date, duration, wordValues.isEmpty() ? "—" : String.join(", ", wordValues),
-                studentName);
+        var summary = Glyphs.LESSON_FINISH + " Урок завершён\n"
+                + Glyphs.DATE + " Дата: %s\n"
+                + Glyphs.DURATION + " Длительность: %d мин\n"
+                + Glyphs.NOTE + " Слова: %s\n"
+                + Glyphs.STUDENT + " Ученик: %s";
+        summary = summary.formatted(date, duration,
+                wordValues.isEmpty() ? "—" : String.join(", ", wordValues), studentName);
 
         var keyboard = List.of(
                 List.of(new ActionResult.InlineButton(Buttons.START_LESSON, createCallbackData(Callbacks.ACTION,

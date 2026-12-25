@@ -12,7 +12,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_TRANSLATIONS
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_VALUE;
 
 /**
- * «🔁 Изменить часть речи» — возвращает к ручному меню POS из четырёх кнопок.
+ * «🔄 Изменить часть речи» — возвращает к ручному меню POS из четырёх кнопок.
  */
 public class PosChangeCbAwaitingTranslationChoiceTransition implements Transition<Action.Callback> {
 

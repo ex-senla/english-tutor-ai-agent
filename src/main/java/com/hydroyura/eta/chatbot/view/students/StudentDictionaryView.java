@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static com.hydroyura.eta.chatbot.view.Messages.DICTIONARY_EMPTY;
+import static com.hydroyura.eta.chatbot.view.Messages.DICTIONARY_TITLE;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
 public final class StudentDictionaryView {
@@ -24,7 +25,8 @@ public final class StudentDictionaryView {
                 .map(StudentDictionaryView::formatWord)
                 .collect(Collectors.joining("\n"));
         var indicator = ViewUtils.pageIndicator(page, totalPages);
-        var text = indicator.isEmpty() ? list : indicator + "\n" + list;
+        var text = indicator.isEmpty() ? DICTIONARY_TITLE + "\n" + list : DICTIONARY_TITLE + "\n" + indicator + "\n"
+                + list;
 
         var keyboard = new ArrayList<List<ActionResult.InlineButton>>();
         for (var word : pageWords) {
@@ -52,7 +54,7 @@ public final class StudentDictionaryView {
     }
 
     private static String formatWord(WordProjection word) {
-        return "%s — %s (%s, %s)".formatted(
+        return "%s: %s (%s, %s)".formatted(
                 word.value(),
                 String.join(", ", word.translations()),
                 WordView.posLabel(word.partOfSpeech()),

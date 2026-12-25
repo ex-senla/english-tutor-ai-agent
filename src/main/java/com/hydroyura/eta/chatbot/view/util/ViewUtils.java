@@ -82,7 +82,7 @@ public final class ViewUtils {
     }
 
     /**
-     * Добавляет в конец клавиатуры ряд «◀/▶» (callback-данные {@code <prefix>:prev|next}); ряд не
+     * Добавляет в конец клавиатуры ряд «⬅️/➡️» (callback-данные {@code <prefix>:prev|next}); ряд не
      * добавляется, если кнопок нет. Возвращает {@code void}, а не клавиатуру: {@code ScreenButtonHandlerGuardTest}
      * считает фабрикой экрана любой метод view-слоя с возвратом {@code List<List<InlineButton>>}.
      */

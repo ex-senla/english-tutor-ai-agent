@@ -5,6 +5,7 @@ import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,18 +57,18 @@ public final class ExerciseReviewView {
 
     private static List<List<ActionResult.InlineButton>> reviewKeyboard(ExerciseType type) {
         var firstRow = new ArrayList<ActionResult.InlineButton>();
-        firstRow.add(new ActionResult.InlineButton("✅ Одобрить",
+        firstRow.add(new ActionResult.InlineButton(Glyphs.CONFIRM + " Одобрить",
                 createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_APPROVE)));
         if (type.usesLlm()) {
-            firstRow.add(new ActionResult.InlineButton("📝 Замечание",
+            firstRow.add(new ActionResult.InlineButton(Glyphs.NOTE + " Замечание",
                     createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_REMARK)));
         }
         return List.of(
                 List.copyOf(firstRow),
                 List.of(
-                        new ActionResult.InlineButton("👍 Хорошо",
+                        new ActionResult.InlineButton(Glyphs.RATING_GOOD + " Хорошо",
                                 createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_GOOD)),
-                        new ActionResult.InlineButton("👎 Плохо",
+                        new ActionResult.InlineButton(Glyphs.RATING_BAD + " Плохо",
                                 createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_BAD))));
     }
 
@@ -87,7 +88,8 @@ public final class ExerciseReviewView {
             if (type.usesLlm() && !item.options().isEmpty()) {
                 sb.append("   Варианты: ").append(String.join(", ", item.options())).append("\n");
             }
-            sb.append("   ✅ Ответ: ").append(item.correctAnswer()).append("\n\n");
+            sb.append("   ").append(Glyphs.VERDICT_CORRECT).append(" Ответ: ")
+                    .append(item.correctAnswer()).append("\n\n");
         }
         sb.append(type.usesLlm() ? EXERCISE_REVIEW_HINT : EXERCISE_REVIEW_HINT_NO_REMARK);
         return sb.toString();

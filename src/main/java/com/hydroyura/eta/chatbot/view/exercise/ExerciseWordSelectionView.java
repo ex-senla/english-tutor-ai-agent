@@ -7,6 +7,7 @@ import com.hydroyura.eta.chatbot.view.util.ViewUtils;
 import com.hydroyura.eta.chatbot.view.word.WordView;
 import com.hydroyura.eta.dictionary.api.word.WordProjection;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -91,8 +92,9 @@ public final class ExerciseWordSelectionView {
 
         for (var word : pageWords) {
             var selected = selectedIds.contains(word.id().value().toString());
-            var label = (selected ? "✓ " : "· ") + word.value()
-                    + " (" + WordView.posLabel(word.partOfSpeech()) + ", " + WordView.statusLabel(word.status()) + ")";
+            var label = (selected ? Glyphs.SELECTED : Glyphs.UNSELECTED) + " " + word.value() + ": "
+                    + String.join(", ", word.translations()) + " (" + WordView.posLabel(word.partOfSpeech()) + ", "
+                    + WordView.statusLabel(word.status()) + ")";
             keyboard.add(List.of(new ActionResult.InlineButton(
                     ViewUtils.truncateButtonLabel(label),
                     createCallbackData(Callbacks.EXERCISE_WORD, word.id().value().toString()))));
@@ -101,10 +103,12 @@ public final class ExerciseWordSelectionView {
         ViewUtils.appendPaginationRow(keyboard, page, totalPages, Callbacks.EXERCISE_WORD_PAGE);
 
         keyboard.add(List.of(
-                filterButton("🔄 In progress", FILTER_IN_PROGRESS, Callbacks.WORD_FILTER_IN_PROGRESS, filter),
-                filterButton("🆕 New", FILTER_NEW, Callbacks.WORD_FILTER_NEW, filter),
-                filterButton("✅ Learned", FILTER_LEARNED, Callbacks.WORD_FILTER_LEARNED, filter),
-                filterButton("📋 All", FILTER_ALL, Callbacks.WORD_FILTER_ALL, filter)));
+                filterButton(WordView.statusLabel(WordStatus.IN_PROGRESS), FILTER_IN_PROGRESS,
+                        Callbacks.WORD_FILTER_IN_PROGRESS, filter),
+                filterButton(WordView.statusLabel(WordStatus.NEW), FILTER_NEW, Callbacks.WORD_FILTER_NEW, filter),
+                filterButton(WordView.statusLabel(WordStatus.LEARNED), FILTER_LEARNED,
+                        Callbacks.WORD_FILTER_LEARNED, filter),
+                filterButton("Все", FILTER_ALL, Callbacks.WORD_FILTER_ALL, filter)));
 
         keyboard.add(List.of(new ActionResult.InlineButton(Buttons.DONE,
                 createCallbackData(Callbacks.EXERCISE_WORD_DONE))));
@@ -115,7 +119,7 @@ public final class ExerciseWordSelectionView {
     }
 
     private static ActionResult.InlineButton filterButton(String label, String filter, String payload, String current) {
-        var prefix = filter.equals(current) ? "● " : "○ ";
+        var prefix = (filter.equals(current) ? Glyphs.SELECTED : Glyphs.UNSELECTED) + " ";
         return new ActionResult.InlineButton(prefix + label,
                 createCallbackData(Callbacks.EXERCISE_WORD_FILTER, payload));
     }
