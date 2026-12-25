@@ -6,11 +6,11 @@
 |-----------|------------|
 | `INITIAL` | Пользователь открыл бота, но не зарегистрирован |
 | `AWAITING_REGISTRATION_NAME` | Ожидание имени учителя |
-| `ACTIVE` | Зарегистрирован. Экран главного меню — сообщение с непустой inline-клавиатурой (без reply-клавиатуры): блок активных уроков учителя чата (строки «▶️ Идёт урок: <имя>» и пары «▶ Продолжить · <имя>» / «🏁 Завершить · <имя>», до 10 уроков + «…и ещё N») выше двух рядов быстрых кнопок `[👥 Мои студенты, ➕ Новый студент]` / `[🔍 Найти ученика, 👤 Личный кабинет]`; меню — отслеживаемое активное inline-меню (#131). Навигация также доступна через нативное Telegram-меню команд |
+| `ACTIVE` | Зарегистрирован. Экран главного меню — сообщение с непустой inline-клавиатурой (без reply-клавиатуры): блок активных уроков учителя чата (строки «▶ Идёт урок: <имя>» и пары «▶ Продолжить · <имя>» / «🏁 Завершить · <имя>», до 10 уроков + «…и ещё N») выше двух рядов быстрых кнопок `[👥 Мои студенты, ➕ Новый студент]` / `[🔍 Найти ученика, 👤 Личный кабинет]`; меню — отслеживаемое активное inline-меню (#131). Навигация также доступна через нативное Telegram-меню команд |
 | `AWAITING_STUDENT_NAME` | Ожидание имени нового ученика |
 | `AWAITING_STUDENT_LEVEL` | Выбор CEFR-уровня нового ученика |
 | `STUDENTS_LIST` | Inline-кнопки со списком учеников |
-| `STUDENT_OPTIONS` | Меню действий для выбранного ученика; кнопка запуска урока (`action:startlesson`) подписана «▶ Продолжить урок» при активном уроке выбранного ученика, иначе «▶ Start Lesson» (#153) |
+| `STUDENT_OPTIONS` | Меню действий для выбранного ученика; кнопка запуска урока (`action:startlesson`) подписана «▶ Продолжить урок» при активном уроке выбранного ученика, иначе «▶ Начать урок» (#153) |
 | `STUDENT_DETAILS` | Карточка ученика |
 | `AWAITING_STUDENT_LEVEL_CHANGE` | Выбор нового CEFR-уровня ученика |
 | `AWAITING_STUDENT_DELETE` | Подтверждение удаления ученика |
@@ -21,7 +21,7 @@
 | `AWAITING_DEDUP` | Дубль слова: выбор «обновить переводы / пропустить» |
 | `STUDENT_SEARCH` | Поиск ученика по фрагменту имени |
 | `AWAITING_EXERCISE_TYPE` | Выбор типа упражнения |
-| `AWAITING_EXERCISE_TOPIC` | Экран выбора грамматической темы (дерево/поиск) |
+| `AWAITING_EXERCISE_TOPIC` | Экран выбора грамматической темы (дерево/поиск): заголовок корня «🗂️ Выберите грамматическую тему:», узла — «🗂️ <путь>:» + «Выберите подтему:» |
 | `AWAITING_CUSTOM_TOPIC` | Ввод «✍️ Своя тема» |
 | `AWAITING_EXERCISE_TOPIC_CONFIRM` | Подтверждение LLM-валидированной «Своей темы» |
 | `AWAITING_EXERCISE_THEMATIC_TOPIC` | Ввод тематической темы (свободный текст / «⏭ Пропустить») |
@@ -29,7 +29,7 @@
 | `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо») |
 | `AWAITING_EXERCISE_REMARK` | Ввод замечания для регенерации упражнения |
 | `STUDENT_DICTIONARY` | Меню «Словарь» ученика (открывается из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS`) |
-| `STUDENT_REVIEW` | Экран «к повторению сегодня» (issue #102): список due-слов с пагинацией, «🎯 Повторить сейчас», «🔙 Назад»; при 0 due-слов — «На сегодня всё повторено» и только «🔙 Назад». Открывается кнопкой `🔔 К повторению сегодня (N)` (`review:open`) из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS` |
+| `STUDENT_REVIEW` | Экран «к повторению сегодня» (issue #102): список due-слов с пагинацией, «🎯 Повторить сейчас», «🔙 Назад»; при 0 due-слов — «✅ На сегодня всё повторено» и только «🔙 Назад». Открывается кнопкой `🔔 К повторению сегодня (N)` (`review:open`) из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS` |
 | `STUDENT_PROGRESS` | Экран «Прогресс» ученика за период: имя, CEFR, пресеты `7d`/`30d`/`all` (дефолт «30 дней»), динамика и «Было → стало», выученные за период слова, история `ENDED`-уроков с пагинацией, «📄 PDF», «🔙 Назад»; открывается из `STUDENT_DETAILS` кнопкой «📈 Прогресс» (`progress`) |
 | `STUDENT_PROGRESS_LESSON` | Детализация завершённого урока: дата, длительность и слова в порядке добавления; «🔙 Назад» (`prback`) возвращает в `STUDENT_PROGRESS` с тем же периодом и той же страницей |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
@@ -63,8 +63,8 @@ AWAITING_CUSTOM_TOPIC
   │     ├─ fail-open (validated=false / пустой вердикт / сбой адаптера) → CustomTopic(trimmed) → AWAITING_EXERCISE_THEMATIC_TOPIC
   │     ├─ исключение валидации (RuntimeException из ValidateCustomTopic) → fail-open → CustomTopic(trimmed) → AWAITING_EXERCISE_THEMATIC_TOPIC
   │     ├─ невалидно / valid=true без canonicalName → показать причину, снять ключи подтверждения, остаться
-  │     ├─ валидно, slug есть → TOPIC_CANONICAL_NAME + TOPIC_MATCHED_SLUG → AWAITING_EXERCISE_TOPIC_CONFIRM (с кнопкой 📚)
-  │     └─ валидно, slug нет (null/blank) → TOPIC_CANONICAL_NAME, topicMatchedSlug удаляется → AWAITING_EXERCISE_TOPIC_CONFIRM (без 📚)
+  │     ├─ валидно, slug есть → TOPIC_CANONICAL_NAME + TOPIC_MATCHED_SLUG → AWAITING_EXERCISE_TOPIC_CONFIRM (с кнопкой 🗂️)
+  │     └─ валидно, slug нет (null/blank) → TOPIC_CANONICAL_NAME, topicMatchedSlug удаляется → AWAITING_EXERCISE_TOPIC_CONFIRM (без 🗂️)
   ├─ topicconfirm:back → AWAITING_EXERCISE_TOPIC
   └─ /cancel → STUDENT_OPTIONS
 
@@ -84,7 +84,7 @@ AWAITING_EXERCISE_THEMATIC_TOPIC
   └─ /cancel → STUDENT_OPTIONS
 
 AWAITING_EXERCISE_WORD_SELECTION
-  ├─ exword:<wordId> → toggle выбора слова; exfilter:<filter> → фильтр по статусу; expg:prev|next → пагинация (ряд «◀/▶» под списком слов, над фильтрами; в тексте «Страница N/M» при ≥2 страниц)
+  ├─ exword:<wordId> → toggle выбора слова; exfilter:<filter> → фильтр по статусу; expg:prev|next → пагинация (ряд «⬅️/➡️» под списком слов, над фильтрами; в тексте «Страница N/M» при ≥2 страниц)
   ├─ exdone/excont → генерация упражнения (GenerateExercise) → EXERCISE_REVIEW
   │     └─ сохранённая тема стала недоступной (скрыта после обновления каталога) → «Эта тема больше недоступна…» → STUDENT_OPTIONS, квота `generate` не списана
   │     └─ платная тема при плане FREE (устаревшая кнопка/смена плана) → «💎 Эта тема доступна в платном тарифе…» → STUDENT_OPTIONS, квота `generate` не списана
@@ -112,10 +112,10 @@ AWAITING_EXERCISE_REMARK
 
 ```
 STUDENT_OPTIONS  (подпись кнопки запуска урока: активный урок выбранного ученика есть →
-                  «▶ Продолжить урок», иначе → «▶ Start Lesson»; критерий — ActiveLessonSupport.activeLessonOf,
+                  «▶ Продолжить урок», иначе → «▶ Начать урок»; критерий — ActiveLessonSupport.activeLessonOf,
                   тот же, что и у обработчика нажатия; callback всегда action:startlesson, #153)
-  └─ action:startlesson → активного урока ученика нет → StartLesson → IN_LESSON («Урок начат для …»)
-                           активный урок ученика есть → IN_LESSON того же урока («Урок продолжен для …»)
+  └─ action:startlesson → активного урока ученика нет → StartLesson → IN_LESSON («▶ Урок начат: …»)
+                           активный урок ученика есть → IN_LESSON того же урока («▶ Урок продолжен: …»)
                            поведение зависит от фактического состояния уроков, а не от подписи кнопки
 
 Глобально (во всех не-INITIAL состояниях):
@@ -165,7 +165,7 @@ Reply-клавиатура урока (единственная кнопка «�
 | вход в `ACTIVE` из любого не-`ACTIVE` состояния (в т.ч. из подсостояний урока) | да, ровно одно |
 
 Служебное «...» отправляется после удаления устаревших inline-сообщений и **до** доставки
-основного ответа (сводка «🏁 Урок завершён!» приходит после него).
+основного ответа (сводка «🏁 Урок завершён» приходит после него).
 
 **Видимое изменение поведения (Q1=A, G4 F1).** Раньше предикат снимал клавиатуру только при
 выходе из `IN_LESSON` и при входе/выходе `ACTIVE`: при `IN_LESSON → AWAITING_*` (ввод слова)
@@ -241,9 +241,9 @@ prlesson:<malformed> → PROGRESS_LESSON_NOT_FOUND без смены состо�
   `STUDENT_REVIEW`, `REVIEW_PAGE = 0`, `EditMessageText` (активное меню редактируется на месте,
   #131). Кнопка `🔔 К повторению сегодня (N)` в меню ученика присутствует всегда (включая `N = 0`).
 - **Экран.** При `N > 0` — постраничный список (`StudentReviewView.list`, размер страницы
-  `eta.chatbot.pagination.page-size`, индикатор «Страница N/M» и ряд «◀/▶» при ≥ 2 страницах,
+  `eta.chatbot.pagination.page-size`, индикатор «Страница N/M» и ряд «⬅️/➡️» при ≥ 2 страницах,
   «🎯 Повторить сейчас» `review:now`, «🔙 Назад» `review:back`); при `N = 0` —
-  `StudentReviewView.empty` («На сегодня всё повторено», только «🔙 Назад»). Обе формы —
+  `StudentReviewView.empty` («✅ На сегодня всё повторено», только «🔙 Назад»). Обе формы —
   `EditMessageText`; страница клампится к последней существующей.
 - **«🎯 Повторить сейчас»** (`StartCbStudentReviewTransition`): свежее чтение `FindDueWords` →
   0 due-слов: остаёмся в `STUDENT_REVIEW` с пустым экраном (без квоты и генерации); иначе квота
@@ -316,9 +316,9 @@ no-op: «Нет активного действия для отмены», со�
 | `topicself` | — | вход в «✍️ Своя тема» (при плане FREE — сообщение о платном доступе, состояние не меняется; кнопка помечена 💎) |
 | `topicpg` | `prev`/`next` | пагинация дерева/поиска |
 | `topicconfirm` | `use`/`reenter`/`back` | подтверждение/повтор/назад «Своей темы» |
-| `topiccatalog` | `slug` | «📚 Использовать тему каталога» |
+| `topiccatalog` | `slug` | «🗂️ Использовать тему каталога» |
 | `topicskip` | — | «⏭ Пропустить» на шаге тематической темы |
-| `poschange` | — | «🔁 Изменить часть речи» |
+| `poschange` | — | «🔄 Изменить часть речи» |
 | `pos` | `noun`/`verb`/`adjective`/`expression` | ручной выбор части речи |
 | `translation` | `index`/`own` | выбор/свой перевод |
 | `exercise` | `fillintheblank`/`multiplechoice`/`opencloze`/`sentencetransformation`/`matching` | выбор типа упражнения (5 кнопок; callback-данные каждого типа ≤ 64 байт; `matching` ведёт сразу к выбору слов) |
@@ -333,7 +333,7 @@ no-op: «Нет активного действия для отмены», со�
 | `adm` | `teachers`/`threads`/`feedback`/`teacher:<id>`/`thread:<id>`/`back:<target>` | навигация админ-панели; `feedback` открывает витрину качества, `back:menu` из неё правит сообщение в меню админки (устаревший `adm:imp:<id>` не обрабатывается — запасной ответ состояния) |
 | `progress` | — | вход в экран прогресса из карточки ученика (`STUDENT_DETAILS` → `STUDENT_PROGRESS`, дефолтный пресет «30 дней», страница 1) |
 | `prperiod` | `7d`/`30d`/`all` | смена пресета периода на экране прогресса (сброс страницы на 1); неизвестный payload → `USE_BUTTONS_BELOW` без смены состояния/контекста |
-| `prpg` | `prev`/`next` | пагинация истории уроков (ряд «◀/▶», при 0 уроках отсутствует); неизвестный payload → `USE_BUTTONS_BELOW` |
+| `prpg` | `prev`/`next` | пагинация истории уроков (ряд «⬅️/➡️», при 0 уроках отсутствует); неизвестный payload → `USE_BUTTONS_BELOW` |
 | `prlesson` | `<lessonId>` | открытие детализации `ENDED`-урока (`STUDENT_PROGRESS_LESSON`); активный/чужой/несуществующий урок и некорректный UUID → `PROGRESS_LESSON_NOT_FOUND` без смены состояния |
 | `prpdf` | — | отправка PDF-отчёта за выбранный в контексте период (`SendDocument`, экран остаётся активным inline-меню; отчёт пересчитывается на момент нажатия, `to = now`) |
 | `prback` | — | «🔙 Назад»: из `STUDENT_PROGRESS` → `STUDENT_DETAILS` с очисткой `progressPeriod`/`progressPage`; из `STUDENT_PROGRESS_LESSON` → `STUDENT_PROGRESS` с тем же периодом/страницей |
@@ -357,7 +357,7 @@ no-op: «Нет активного действия для отмены», со�
 - Экран учителя (`ADMIN_TEACHER_STUDENTS`) read-only: `AdminView.teacher(name, students)` рисует
   имена учеников и единственную кнопку «🔙 Назад» (`adm:back:teachers`). Устаревший callback
   `adm:imp:<id>` в `ADMIN_TEACHER_STUDENTS` получает `USE_BUTTONS_BELOW` без мутации чата.
-- Команда `/account` из `ACTIVE` (`AccountCmdActiveTransition`, `Transition<Action>`) открывает личный кабинет так же, как устаревшая reply-кнопка «👤 Личный кабинет» и быстрая кнопка `mainmenu:account`; reply-кнопки главного меню прежних версий продолжают работать.
+- Команда `/account` из `ACTIVE` (`AccountCmdActiveTransition`, `Transition<Action>`) открывает личный кабинет так же, как устаревшая reply-кнопка «👤 Личный кабинет:» и быстрая кнопка `mainmenu:account`; reply-кнопки главного меню прежних версий продолжают работать.
 - `/start` сбрасывает любое не-`INITIAL` состояние в `ACTIVE` (удаляет только `WORD_FLOW_KEYS`) и
   рендерит меню учителя чата; `/cancel` в `ACTIVE` — no-op («Нет активного действия для отмены»).
 - `LlmRateLimitSupport.allowed(chatId, group)` расходует лимит только учителя текущего чата.
