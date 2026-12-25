@@ -1,5 +1,6 @@
 package com.hydroyura.eta.chatbot.view;
 
+import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,8 +23,6 @@ class OnboardingMessageTest {
     private static final int MAX_LENGTH = 1200;
 
     private static final int TELEGRAM_MESSAGE_LIMIT = 4096;
-
-    private static final String MENU_TITLE = "Главное меню";
 
     private static final Pattern COMMAND_PATTERN = Pattern.compile("(?<![\\p{L}\\d])/[a-z]+");
 
@@ -137,7 +136,7 @@ class OnboardingMessageTest {
     @Test
     void shouldFitLengthBudget() {
         assertThat(TEXT.length()).isLessThanOrEqualTo(MAX_LENGTH);
-        assertThat((TEXT + "\n\n" + MENU_TITLE).length()).isLessThanOrEqualTo(TELEGRAM_MESSAGE_LIMIT);
+        assertThat((TEXT + "\n\n" + MenuView.MENU_TITLE).length()).isLessThanOrEqualTo(TELEGRAM_MESSAGE_LIMIT);
     }
 
     @Test

@@ -1,7 +1,7 @@
-package com.hydroyura.eta.shared.api;
+package com.hydroyura.eta.chatbot.view;
 
-import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.util.ViewUtils;
+import com.hydroyura.eta.shared.api.Glyphs;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -13,12 +13,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Структурный гард каталога глифов (issue #108, design D8.1/C-1…C-12).
+ * Структурный гард каталога глифов (issue #108, design D8.1/C-1…C-12; пакет `chatbot.view` —
+ * проверяет каталог вместе с `Buttons`/`ViewUtils`, #108 F-9).
  *
  * <p>Без Spring: проверяет правила палитры {@link Glyphs}, инвариант
  * {@code CURRENT_LEVEL_MARK}, отметку платного доступа и {@link Buttons#REPLY_BUTTONS}.</p>
@@ -203,7 +205,7 @@ class GlyphCatalogTest {
         for (var entry : constants.entrySet()) {
             var name = entry.getKey();
             var value = entry.getValue();
-            if (value == null || value.isBlank()) {
+            if (StringUtils.isBlank(value)) {
                 violations.add("пустая константа: " + name);
                 continue;
             }

@@ -7,6 +7,7 @@ import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.DefaultResponsesConfig;
+import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
 import com.hydroyura.eta.support.api.support.SupportThreadHistory;
@@ -47,12 +48,14 @@ import static org.mockito.Mockito.when;
  * пары «команда ↔ {@code mainmenu:<действие>}» дают одинаковый {@link ActionResult}, состояние
  * и контекст чата; в чужих состояниях кнопка даёт контекстный ответ без мутации.
  *
- * <p>Тексты и callback-значения заданы литералами (а не только константами), чтобы тест
- * компилировался и на исходном main-коде (red-before-fix).</p>
+ * <p>Ожидаемые тексты и callback-значения заданы литералами (а не только константами), чтобы тест
+ * проверял реальный рендер, а не тавтологию; исключение — заголовок главного меню: он берётся из
+ * единой константы {@link MenuView#MENU_TITLE} (#108 F-7/V-20), а литерал «🏠 Главное меню:»
+ * проверяется e2e-тестом.</p>
  */
 class MainMenuQuickButtonsEquivalenceTest {
 
-    private static final String TITLE = "🏠 Главное меню:";
+    private static final String TITLE = MenuView.MENU_TITLE;
 
     private static final String ENTER_NEW_STUDENT_NAME = "Введите имя нового ученика";
 

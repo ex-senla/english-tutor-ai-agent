@@ -5,6 +5,8 @@ import com.hydroyura.eta.chatbot.view.exercise.ExerciseWordSelectionView;
 import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
+import com.hydroyura.eta.chatbot.view.word.WordView;
+import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.shared.api.Glyphs;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
@@ -40,7 +42,8 @@ class ScreenHeaderFormatTest {
                     + "|" + Pattern.quote(Glyphs.DATE) + " \\d{2}\\.\\d{2}\\.\\d{4} · \\d+ мин · \\d+ слов");
 
     private static final List<String> FORBIDDEN_ENGLISH = List.of(
-            "Start Lesson", "Details", "Noun", "Verb", "Adjective", "In progress", "Learned", "Back");
+            "Start Lesson", "Details", "Exercise", "Back", "Noun", "Verb", "Adjective", "In progress",
+            "Learned", "New", "All");
 
     private static final Set<String> KEYBOARD_ONLY = Set.of(
             "StudentView#optionsKeyboard(boolean,int)",
@@ -137,8 +140,7 @@ class ScreenHeaderFormatTest {
             "TOPIC_CONFIRM", "STUDENTS_LIST_TITLE", "STUDENT_CARD_TITLE", "DICTIONARY_TITLE",
             "CHOOSE_LESSON_TO_FINISH", "REVIEW_HEADER", "PROGRESS_SCREEN", "PROGRESS_LESSON_DETAIL",
             "WORD_SELECTION_PROMPT", "ACCOUNT_PROFILE", "ADMIN_MENU", "ADMIN_TEACHERS_TITLE",
-            "ADMIN_THREADS_TITLE", "ADMIN_FEEDBACK_HEADER", "DICTIONARY_PDF_CAPTION", "PROGRESS_PDF_CAPTION",
-            "STUDENT_FEEDBACK");
+            "ADMIN_THREADS_TITLE", "ADMIN_FEEDBACK_HEADER", "DICTIONARY_PDF_CAPTION", "PROGRESS_PDF_CAPTION");
 
     private static final Set<String> MESSAGE_B = Set.of(
             "TOPIC_SEARCH", "TOPIC_INVALID", "CHECKING_TOPIC", "CANCELLED", "SEARCH_NOTHING_FOUND",
@@ -245,14 +247,24 @@ class ScreenHeaderFormatTest {
             all.addAll(textsOf(rendered));
             all.addAll(labelsOf(rendered));
             for (var value : all) {
-                for (var forbidden : FORBIDDEN_ENGLISH) {
-                    assertThat(value).as("%s: запрещённая английская подпись '%s' в '%s'",
-                            screenCase.factory(), forbidden, value).doesNotContain(forbidden);
-                }
+                assertThat(englishViolations(value)).as("%s: запрещённые английские подписи в '%s'",
+                        screenCase.factory(), value).isEmpty();
                 assertThat(value).as("%s: HTML/Markdown разметка", screenCase.factory())
                         .doesNotContain("<b>", "<i>", "**");
             }
         }
+    }
+
+    @Test
+    void forbiddenEnglishGuardShouldDetectTranslatedLabels() {
+        for (var forbidden : FORBIDDEN_ENGLISH) {
+            assertThat(englishViolations(Glyphs.SEARCH + " " + forbidden))
+                    .as("гард должен ловить английскую подпись '%s'", forbidden).isNotEmpty();
+        }
+        assertThat(englishViolations(Buttons.DETAILS)).isEmpty();
+        assertThat(englishViolations(Buttons.EXERCISE)).isEmpty();
+        assertThat(englishViolations(WordView.statusLabel(WordStatus.IN_PROGRESS))).isEmpty();
+        assertThat(englishViolations("Все")).isEmpty();
     }
 
     @Test
@@ -366,6 +378,16 @@ class ScreenHeaderFormatTest {
         assertThat(markerViolations("synthetic", "Анна " + Glyphs.ADMIN)).isNotEmpty();
         assertThat(markerViolations("synthetic", Glyphs.ADMIN + "  Анна")).isNotEmpty();
         assertThat(markerViolations("synthetic", Glyphs.ADMIN + " Анна")).isEmpty();
+    }
+
+    private static List<String> englishViolations(String value) {
+        var violations = new ArrayList<String>();
+        for (var forbidden : FORBIDDEN_ENGLISH) {
+            if (value.contains(forbidden)) {
+                violations.add("запрещённая английская подпись '" + forbidden + "' в '" + value + "'");
+            }
+        }
+        return violations;
     }
 
     private static List<String> classAViolations(String key, String firstLine) {
