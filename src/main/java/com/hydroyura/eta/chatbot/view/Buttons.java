@@ -80,6 +80,20 @@ public final class Buttons {
 
     public static final String EXPORT_PDF = "📄 Экспорт в PDF";
 
+    // ---- student progress (#104) ----
+    public static final String PROGRESS = "📈 Прогресс";
+
+    public static final String PROGRESS_PDF = "📄 PDF";
+
+    public static final String PROGRESS_PERIOD_7_DAYS = "7 дней";
+
+    public static final String PROGRESS_PERIOD_30_DAYS = "30 дней";
+
+    public static final String PROGRESS_PERIOD_ALL_TIME = "Всё время";
+
+    /** Маркер выбранного пресета периода (U+2713 и один пробел, без вариационного селектора). */
+    public static final String SELECTED_MARK = "\u2713 ";
+
     public static final String PREV = "◀";
 
     public static final String NEXT = "▶";

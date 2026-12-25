@@ -82,6 +82,19 @@ public final class Callbacks {
 
     public static final String ADMIN = "adm";
 
+    // ---- student progress - prefix (#104) ----
+    public static final String PROGRESS = "progress";
+
+    public static final String PROGRESS_PERIOD = "prperiod";
+
+    public static final String PROGRESS_PAGE = "prpg";
+
+    public static final String PROGRESS_LESSON = "prlesson";
+
+    public static final String PROGRESS_PDF = "prpdf";
+
+    public static final String PROGRESS_BACK = "prback";
+
     // ---- any ----
     public static final String BACK = "back";
 

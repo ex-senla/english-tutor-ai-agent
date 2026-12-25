@@ -224,6 +224,21 @@ class StudentViewTest {
     }
 
     @Test
+    void detailsKeyboardShouldContainProgressButtonInOrder() {
+        var details = new StudentDetails("Anna", new DictionaryStats(0, 0, 0, 0), false, CefrLevel.B1);
+
+        var result = StudentView.studentDetails(1, details);
+        var keyboard = ((ActionResult.EditMessageText) result).keyboard();
+
+        assertThat(labels(keyboard)).containsExactly(Buttons.CHANGE_LEVEL, Buttons.PROGRESS,
+                Buttons.DELETE_STUDENT, Buttons.BACK);
+        assertThat(callbackData(keyboard)).containsExactly(Callbacks.LEVEL_CHANGE, Callbacks.PROGRESS,
+                Callbacks.STUDENT_DELETE, Callbacks.DETAILS + ":" + Callbacks.BACK);
+        assertThat(callbackData(keyboard)).allSatisfy(data -> assertThat(data)
+                .hasSizeLessThanOrEqualTo(64));
+    }
+
+    @Test
     void deleteConfirmationShouldContainNameAndButtons() {
         var result = StudentView.deleteConfirmation(42, "Anna");
         var edit = (ActionResult.EditMessageText) result;

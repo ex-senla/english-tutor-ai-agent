@@ -43,6 +43,8 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.IN_LESSON;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DETAILS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DICTIONARY;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_OPTIONS;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_PROGRESS;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_PROGRESS_LESSON;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_SEARCH;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENTS_LIST;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.SUPPORT;
@@ -52,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Полная golden-таблица переходов, снятая с pre-refactor {@code StateMachineConfig}.
  *
  * <p>Каждая пара (состояние, тип триггера, триггер) проверяется через read-only introspection
- * {@link StateMachine}; суммарное число переходов сверяется с эталонным 242, поэтому потеря,
+ * {@link StateMachine}; суммарное число переходов сверяется с эталонным 259, поэтому потеря,
  * перезапись или появление постороннего перехода делают тест красным.</p>
  */
 class StateMachineTransitionSetTest {
@@ -91,7 +93,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(242);
+        assertThat(expected).as("golden table self-check").isEqualTo(259);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -139,7 +141,7 @@ class StateMachineTransitionSetTest {
                     .as("lesson callback from %s", state)
                     .isTrue();
         }
-        assertThat(EnumSet.allOf(ChatState.class)).hasSize(33);
+        assertThat(EnumSet.allOf(ChatState.class)).hasSize(35);
     }
 
     private List<Pair> commandPairs() {
@@ -207,6 +209,13 @@ class StateMachineTransitionSetTest {
                 new Pair(STUDENT_DETAILS, Callbacks.DETAILS),
                 new Pair(STUDENT_DETAILS, Callbacks.LEVEL_CHANGE),
                 new Pair(STUDENT_DETAILS, Callbacks.STUDENT_DELETE),
+                new Pair(STUDENT_DETAILS, Callbacks.PROGRESS),
+                new Pair(STUDENT_PROGRESS, Callbacks.PROGRESS_PERIOD),
+                new Pair(STUDENT_PROGRESS, Callbacks.PROGRESS_PAGE),
+                new Pair(STUDENT_PROGRESS, Callbacks.PROGRESS_LESSON),
+                new Pair(STUDENT_PROGRESS, Callbacks.PROGRESS_PDF),
+                new Pair(STUDENT_PROGRESS, Callbacks.PROGRESS_BACK),
+                new Pair(STUDENT_PROGRESS_LESSON, Callbacks.PROGRESS_BACK),
                 new Pair(AWAITING_STUDENT_DELETE, Callbacks.STUDENT_DELETE_CONFIRM),
                 new Pair(AWAITING_STUDENT_DELETE, Callbacks.BACK),
                 new Pair(AWAITING_STUDENT_LEVEL_CHANGE, Callbacks.LEVEL),

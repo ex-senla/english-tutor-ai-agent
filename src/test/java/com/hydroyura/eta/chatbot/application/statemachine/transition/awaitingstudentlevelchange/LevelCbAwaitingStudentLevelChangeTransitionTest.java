@@ -60,8 +60,8 @@ class LevelCbAwaitingStudentLevelChangeTransitionTest {
         assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
             assertThat(edit.messageId()).isEqualTo(MESSAGE_ID);
             assertThat(edit.text()).contains("Уровень: C1");
-            assertThat(labels(edit.keyboard())).containsExactly(Buttons.CHANGE_LEVEL, Buttons.DELETE_STUDENT,
-                    Buttons.BACK);
+            assertThat(labels(edit.keyboard())).containsExactly(Buttons.CHANGE_LEVEL, Buttons.PROGRESS,
+                    Buttons.DELETE_STUDENT, Buttons.BACK);
         });
         verify(studentQuery).findStudentDetails(studentId);
         verify(studentQuery, never()).getCefrLevel(any());

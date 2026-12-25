@@ -53,6 +53,8 @@ class ChatbotContextGuardTest {
             "supportThreadId",
             "adminSelectedTeacherId",
             "adminSelectedTeacherName",
+            "progressPeriod",
+            "progressPage",
             "activeInlineMenuId"
     };
 

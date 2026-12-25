@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.infrastructure.persistence;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ContextKey;
+import com.hydroyura.eta.chatbot.domain.chat.ProgressPeriod;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
@@ -35,6 +36,7 @@ class ChatContextJsonTest {
         context.put("exercise-id", exerciseId);
         context.put("catalog-topic", new CatalogTopic("present-simple"));
         context.put("custom-topic", new CustomTopic("Past Simple"));
+        context.put("progress-period", ProgressPeriod.SEVEN_DAYS);
 
         var result = converter.read(converter.write(context));
 
@@ -47,6 +49,7 @@ class ChatContextJsonTest {
         assertThat(result.get("exercise-id")).isEqualTo(exerciseId);
         assertThat(result.get("catalog-topic")).isEqualTo(new CatalogTopic("present-simple"));
         assertThat(result.get("custom-topic")).isEqualTo(new CustomTopic("Past Simple"));
+        assertThat(result.get("progress-period")).isEqualTo(ProgressPeriod.SEVEN_DAYS);
     }
 
     @Test
@@ -153,6 +156,29 @@ class ChatContextJsonTest {
         assertThat(result.get("exercise-id")).isEqualTo(exerciseId);
         assertThat(result.get("catalog-topic")).isEqualTo(new CatalogTopic("present-simple"));
         assertThat(result.get("custom-topic")).isEqualTo(new CustomTopic("Past Simple"));
+    }
+
+    @Test
+    void shouldRoundTripProgressPeriodAndPage() {
+        var chat = Chat.ofDefaults(new ChatId(1L));
+        chat.put(ContextKey.PROGRESS_PERIOD, ProgressPeriod.SEVEN_DAYS);
+        chat.put(ContextKey.PROGRESS_PAGE, 2);
+
+        var json = converter.write(chat.contextView());
+        var restored = Chat.ofDefaults(new ChatId(1L));
+        restored.restoreContext(converter.read(json));
+
+        assertThat(json).contains("\"progress-period\"", "\"SEVEN_DAYS\"");
+        assertThat(restored.get(ContextKey.PROGRESS_PERIOD, ProgressPeriod.class))
+                .isEqualTo(ProgressPeriod.SEVEN_DAYS);
+        assertThat(restored.getOrDefault(ContextKey.PROGRESS_PAGE, Integer.class, 0)).isEqualTo(2);
+    }
+
+    @Test
+    void shouldSkipUnknownProgressPeriodNameOnRead() {
+        var result = converter.read("{\"progressPeriod\":{\"t\":\"progress-period\",\"v\":\"UNKNOWN\"}}");
+
+        assertThat(result).doesNotContainKey("progressPeriod");
     }
 
     @Test

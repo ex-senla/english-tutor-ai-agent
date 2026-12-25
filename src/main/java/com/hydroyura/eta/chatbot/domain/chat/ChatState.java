@@ -43,7 +43,9 @@ public enum ChatState {
     ADMIN_TEACHER_STUDENTS(ChatFlow.MAIN),
     ADMIN_THREADS(ChatFlow.MAIN),
     ADMIN_THREAD_VIEW(ChatFlow.MAIN),
-    ADMIN_FEEDBACK(ChatFlow.MAIN);
+    ADMIN_FEEDBACK(ChatFlow.MAIN),
+    STUDENT_PROGRESS(ChatFlow.MAIN),
+    STUDENT_PROGRESS_LESSON(ChatFlow.MAIN);
 
     private final ChatFlow flow;
 }

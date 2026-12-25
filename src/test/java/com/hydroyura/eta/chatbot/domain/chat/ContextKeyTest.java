@@ -65,6 +65,13 @@ class ContextKeyTest {
     }
 
     @Test
+    void progressKeysShouldHaveExactComposition() {
+        assertThat(ContextKey.PROGRESS_KEYS).containsExactlyInAnyOrder(
+                ContextKey.PROGRESS_PERIOD,
+                ContextKey.PROGRESS_PAGE);
+    }
+
+    @Test
     void teacherBoundKeysShouldHaveExactCompositionAndExcludeSupport() {
         var expected = EnumSet.of(
                 ContextKey.SELECTED_STUDENT_ID,
@@ -76,8 +83,10 @@ class ContextKeyTest {
         expected.addAll(ContextKey.WORD_SELECTION_KEYS);
         expected.addAll(ContextKey.TOPIC_NAVIGATION_KEYS);
         expected.addAll(ContextKey.EXERCISE_FLOW_KEYS);
+        expected.addAll(ContextKey.PROGRESS_KEYS);
 
         assertThat(ContextKey.TEACHER_BOUND_KEYS).containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(ContextKey.TEACHER_BOUND_KEYS).contains(ContextKey.PROGRESS_PERIOD, ContextKey.PROGRESS_PAGE);
         assertThat(ContextKey.TEACHER_BOUND_KEYS).doesNotContain(ContextKey.SUPPORT_THREAD_ID);
     }
 
@@ -91,6 +100,8 @@ class ContextKeyTest {
         assertThat(ContextKey.EXERCISE_TYPE.getValueType()).isEqualTo(ExerciseType.class);
         assertThat(ContextKey.EXERCISE_TOPIC.getValueType()).isEqualTo(ExerciseTopic.class);
         assertThat(ContextKey.WORD_POS.getValueType()).isEqualTo(PartOfSpeech.class);
+        assertThat(ContextKey.PROGRESS_PERIOD.getValueType()).isEqualTo(ProgressPeriod.class);
+        assertThat(ContextKey.PROGRESS_PAGE.getValueType()).isEqualTo(Integer.class);
     }
 
     @Test
@@ -115,6 +126,7 @@ class ContextKeyTest {
                 ContextKey.EXERCISE_SETUP_KEYS,
                 ContextKey.EXERCISE_FLOW_KEYS,
                 ContextKey.ADMIN_SESSION_KEYS,
+                ContextKey.PROGRESS_KEYS,
                 ContextKey.TEACHER_BOUND_KEYS);
 
         assertThat(groups).allSatisfy(group -> assertThat(group).doesNotContain(ContextKey.ACTIVE_INLINE_MENU_ID));

@@ -85,6 +85,8 @@ public class DefaultResponsesConfig {
         responses.put(ChatState.ADMIN_THREADS, new ActionResult.TextResponse(ADMIN_THREADS_HINT));
         responses.put(ChatState.ADMIN_THREAD_VIEW, new ActionResult.TextResponse(ADMIN_THREAD_VIEW_HINT));
         responses.put(ChatState.ADMIN_FEEDBACK, new ActionResult.TextResponse(ADMIN_FEEDBACK_HINT));
+        responses.put(ChatState.STUDENT_PROGRESS, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
+        responses.put(ChatState.STUDENT_PROGRESS_LESSON, new ActionResult.TextResponse(USE_BUTTONS_BELOW));
 
         requireComplete(responses);
 

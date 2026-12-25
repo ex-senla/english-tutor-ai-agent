@@ -102,6 +102,8 @@ class StateMachineCancelTest {
                 new Case(ChatState.EXERCISE_REVIEW, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.AWAITING_EXERCISE_REMARK, ChatState.STUDENT_OPTIONS),
                 new Case(ChatState.STUDENT_DICTIONARY, ChatState.STUDENT_OPTIONS),
+                new Case(ChatState.STUDENT_PROGRESS, ChatState.STUDENT_DETAILS),
+                new Case(ChatState.STUDENT_PROGRESS_LESSON, ChatState.STUDENT_DETAILS),
                 new Case(ChatState.ACCOUNT, ChatState.ACTIVE),
                 new Case(ChatState.SUPPORT, ChatState.ACTIVE),
                 new Case(ChatState.ADMIN_TEACHERS, ChatState.ADMIN_MENU),

@@ -227,6 +227,53 @@ public final class Messages {
     public static final String DICTIONARY_PDF_ERROR =
             "⚠️ Не удалось сформировать PDF словаря. Попробуйте ещё раз.";
 
+    // --- прогресс ученика (#104) ---
+    public static final String PROGRESS_RANGE = "%s–%s";
+
+    public static final String PROGRESS_RANGE_ALL_TIME = "за всё время";
+
+    public static final String PROGRESS_SCREEN = """
+            📈 Прогресс ученика: %s
+            🎓 Уровень: %s
+            🗓 Период: %s · %s
+
+            📊 Динамика словаря
+            • Добавлено за период: %d
+            • Выучено за период: %d
+            • Было → стало: всего %d → %d, выучено %d → %d
+            • Сейчас: всего %d (новые %d, в процессе %d, выучено %d)
+
+            %s
+
+            %s""";
+
+    public static final String PROGRESS_LEARNED_HEADER = "✅ Выучено за период: %d";
+
+    public static final String PROGRESS_LEARNED_EMPTY = "Выучено за период: 0";
+
+    public static final String PROGRESS_LESSONS_HEADER = "📅 Уроки за период:";
+
+    public static final String PROGRESS_LESSONS_EMPTY = "За период уроков нет";
+
+    public static final String PROGRESS_WORD_LINE = "%s — %s (%s)";
+
+    public static final String PROGRESS_LESSON_LINE = "• %s · %d мин · %d слов";
+
+    public static final String PROGRESS_LESSON_DETAIL = """
+            📅 Урок: %s
+            ⏱ Длительность: %d мин
+
+            %s""";
+
+    public static final String PROGRESS_LESSON_DETAIL_EMPTY = "В уроке нет слов";
+
+    public static final String PROGRESS_LESSON_NOT_FOUND = "⚠️ Урок недоступен или не найден";
+
+    public static final String PROGRESS_PDF_CAPTION = "Прогресс: %s";
+
+    public static final String PROGRESS_PDF_ERROR =
+            "⚠️ Не удалось сформировать PDF отчёта о прогрессе. Попробуйте ещё раз.";
+
     public static final String WORD_SELECTION_PROMPT = "Выберите слова для упражнения:";
 
     public static final String PAGE_INDICATOR = "Страница %d/%d";

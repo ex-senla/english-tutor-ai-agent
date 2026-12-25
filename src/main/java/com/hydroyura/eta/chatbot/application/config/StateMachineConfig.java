@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
+import com.hydroyura.eta.chatbot.application.progress.ProgressPeriods;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimitProperties;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
@@ -14,6 +15,7 @@ import com.hydroyura.eta.chatbot.domain.action.UnmatchedCommandResponder;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -37,6 +39,11 @@ public class StateMachineConfig {
     @Bean
     public Clock llmRateLimitClock() {
         return Clock.systemUTC();
+    }
+
+    @Bean
+    public ProgressPeriods progressPeriods(Clock clock) {
+        return new ProgressPeriods(clock, ZoneId.systemDefault());
     }
 
     @Bean

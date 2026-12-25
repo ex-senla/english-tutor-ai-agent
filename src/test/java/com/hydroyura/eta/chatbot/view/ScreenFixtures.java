@@ -1,7 +1,9 @@
 package com.hydroyura.eta.chatbot.view;
 
 import com.hydroyura.eta.chatbot.domain.action.Action;
+import com.hydroyura.eta.chatbot.domain.chat.ProgressPeriod;
 import com.hydroyura.eta.chatbot.view.admin.AdminView;
+import com.hydroyura.eta.chatbot.view.students.ProgressScreenModel;
 import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
 import com.hydroyura.eta.chatbot.view.lesson.ActiveLessonEntry;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryStats;
@@ -20,7 +22,12 @@ import com.hydroyura.eta.exercise.api.exercise.FeedbackBadView;
 import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
+import com.hydroyura.eta.student.api.lesson.LessonId;
 import com.hydroyura.eta.student.api.student.CefrLevel;
+import com.hydroyura.eta.student.api.student.LessonProgressDetails;
+import com.hydroyura.eta.student.api.student.ProgressDynamics;
+import com.hydroyura.eta.student.api.student.ProgressLessonSummary;
+import com.hydroyura.eta.student.api.student.ProgressWord;
 import com.hydroyura.eta.student.api.student.StudentDetails;
 import com.hydroyura.eta.student.api.student.StudentId;
 import com.hydroyura.eta.student.api.student.StudentInfo;
@@ -33,6 +40,7 @@ import com.hydroyura.eta.teacher.api.teacher.TeacherId;
 import com.hydroyura.eta.teacher.api.teacher.TeacherInfo;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -137,6 +145,26 @@ final class ScreenFixtures {
 
     static Action.Callback callback() {
         return Action.callback("translation:0", 42);
+    }
+
+    static ProgressScreenModel progressScreenModel() {
+        var words = List.of(new ProgressWord("apple", List.of("яблоко", "фрукт"), PartOfSpeech.NOUN));
+        var lessons = List.of(
+                new ProgressLessonSummary(LessonId.generate(), Instant.parse("2026-12-21T10:00:00Z"),
+                        Instant.parse("2026-12-21T10:45:00Z"), 45, 3, words),
+                new ProgressLessonSummary(LessonId.generate(), Instant.parse("2026-12-20T10:00:00Z"),
+                        Instant.parse("2026-12-20T10:30:00Z"), 30, 2, words));
+        var dynamics = new ProgressDynamics(10, 3, 2, new DictionaryStats(10, 3, 4, 3),
+                new DictionaryStats(7, 4, 2, 1));
+        return new ProgressScreenModel("Анна", CefrLevel.B1, ProgressPeriod.THIRTY_DAYS,
+                Optional.of(Instant.parse("2026-11-22T00:00:00Z")), Instant.parse("2026-12-21T15:00:00Z"),
+                dynamics, words, lessons, PAGE, TOTAL_PAGES);
+    }
+
+    static LessonProgressDetails lessonProgressDetails() {
+        return new LessonProgressDetails(LessonId.generate(), Instant.parse("2026-12-21T10:00:00Z"),
+                Instant.parse("2026-12-21T10:45:00Z"), 45,
+                List.of(new ProgressWord("apple", List.of("яблоко"), PartOfSpeech.NOUN)));
     }
 
     static String lid() {

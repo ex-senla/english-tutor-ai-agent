@@ -3,6 +3,7 @@ package com.hydroyura.eta.chatbot.infrastructure.persistence;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hydroyura.eta.chatbot.domain.chat.ProgressPeriod;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
@@ -103,6 +104,9 @@ public final class ChatContextJson {
         if (value instanceof CustomTopic) {
             return "custom-topic";
         }
+        if (value instanceof ProgressPeriod) {
+            return "progress-period";
+        }
         throw new IllegalStateException("Unsupported chat context value type: " + value.getClass().getName());
     }
 
@@ -113,6 +117,7 @@ public final class ChatContextJson {
             case "custom-topic" -> ((CustomTopic) value).name();
             case "part-of-speech" -> ((PartOfSpeech) value).name();
             case "exercise-type" -> ((ExerciseType) value).name();
+            case "progress-period" -> ((ProgressPeriod) value).name();
             default -> value;
         };
     }
@@ -128,6 +133,7 @@ public final class ChatContextJson {
             case "str-set" -> readSet(node);
             case "part-of-speech" -> decodeEnum(node, "part-of-speech", PartOfSpeech::valueOf);
             case "exercise-type" -> decodeEnum(node, "exercise-type", ExerciseType::valueOf);
+            case "progress-period" -> decodeEnum(node, "progress-period", ProgressPeriod::valueOf);
             case "exercise-id" -> new ExerciseId(UUID.fromString(node.asText()));
             case "catalog-topic" -> new CatalogTopic(node.asText());
             case "custom-topic" -> new CustomTopic(node.asText());

@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * обязана иметь callback-переход по префиксу, reply-кнопка — button-переход и входить в
  * {@link Buttons#REPLY_BUTTONS}. Извлечение кнопок — исчерпывающий {@code switch} по sealed
  * {@link ActionResult}.</li>
- * <li><b>Default-ответы.</b> Для всех 33 состояний кнопки {@code defaultResponses[state]}
+ * <li><b>Default-ответы.</b> Для всех 35 состояний кнопки {@code defaultResponses[state]}
  * обрабатываются в самом состоянии.</li>
  * <li><b>Reply-кнопки.</b> Каждый текст {@link Buttons#REPLY_BUTTONS} известен машине
  * ({@code isKnownButton}).</li>
@@ -59,7 +59,7 @@ class ScreenButtonHandlerGuardTest {
 
     private static final String VIEW_PACKAGE = "com.hydroyura.eta.chatbot.view";
 
-    private static final int GOLDEN_FACTORIES = 73;
+    private static final int GOLDEN_FACTORIES = 75;
 
     private final StateMachine stateMachine = new StateMachineTestHarness()
             .build(new DefaultResponsesConfig().defaultResponses());
@@ -132,6 +132,8 @@ class ScreenButtonHandlerGuardTest {
         var data = new ArrayList<String>();
         for (var key : List.of(
                 "StudentDictionaryView#dictionary(int,List,int,int)",
+                "StudentView#studentDetails(int,StudentDetails)",
+                "StudentProgressView#progress(int,ProgressScreenModel)",
                 "TopicSelectionView#tree(int,String,List,int,int,String,String,AccessMarks)",
                 "TopicSelectionView#searchResults(int,List,int,int,String,AccessMarks)",
                 "TopicSelectionView#confirm(String,boolean,String)",
@@ -157,6 +159,9 @@ class ScreenButtonHandlerGuardTest {
         assertThat(data).anyMatch(value -> value.startsWith("lesson:resume:"));
         assertThat(data).anyMatch(value -> value.startsWith("lesson:finish:"));
         assertThat(data).contains("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
+        assertThat(data).contains("progress", "prpdf", "prback",
+                "prperiod:7d", "prperiod:30d", "prperiod:all", "prpg:prev", "prpg:next");
+        assertThat(data).anyMatch(value -> value.startsWith("prlesson:"));
     }
 
     @Test
