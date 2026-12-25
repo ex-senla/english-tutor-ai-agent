@@ -52,10 +52,11 @@ installed; use `curl`).
 - TelegramBots 6.9.7.1 (spring-boot-starter)
 - Lombok (annotation processors configured in maven-compiler-plugin)
 - Persistence: PostgreSQL + Spring Data JPA + Flyway. Schema lives in migrations
-  `src/main/resources/db/migration/V1__init.sql` … `V16__word_info_status_event.sql` (18 таблиц; V16
-  (#104) добавляет `word_info.created_at` и append-only журнал `word_info_status_event`, V15 (#106) —
-  таблицу `exercise_feedback`, V14 — колонку `teacher.subscription_plan` FREE/PREMIUM; далее по бэклогу:
-  `#102` = V17 → 18 таблиц), Hibernate runs in `ddl-auto: validate`.
+  `src/main/resources/db/migration/V1__init.sql` … `V17__word_info_next_review_at.sql` (18 таблиц;
+  V17 (#102) добавляет `word_info.next_review_at DATE NOT NULL` с бэкфиллом по лестнице интервалов,
+  новых таблиц нет; V16 (#104) — `word_info.created_at` и append-only журнал
+  `word_info_status_event`; V15 (#106) — таблицу `exercise_feedback`; V14 — колонку
+  `teacher.subscription_plan` FREE/PREMIUM), Hibernate runs in `ddl-auto: validate`.
   JPA-entities (`*Jpa`), Spring Data interfaces (`*DataRepository`) and domain↔JPA mappers live
   only in each module's `infrastructure/persistence`; domain stays framework-free.
   Integration/N+1 tests run against real PostgreSQL via Testcontainers (Docker is required).
@@ -158,7 +159,7 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   - `Chat` aggregate (`chatbot.domain.chat`): `ChatId`, `ChatState`, key-value `context` for
     multi-step flows with typed `ContextKey` enum keys (`SELECTED_STUDENT_ID`, `WORD_VALUE`,
     `EXERCISE_TYPE`, `EXERCISE_TOPIC`, `EXERCISE_THEMATIC_TOPIC`, ...).
-  - `ChatState` enum — 35 states, each declaring a `ChatFlow`: `INITIAL`,
+  - `ChatState` enum — 36 states, each declaring a `ChatFlow`: `INITIAL`,
     `AWAITING_REGISTRATION_NAME`, `ACTIVE`, `AWAITING_STUDENT_NAME`, `AWAITING_STUDENT_LEVEL`,
     `STUDENTS_LIST`, `STUDENT_OPTIONS`, `STUDENT_DETAILS`, `AWAITING_STUDENT_LEVEL_CHANGE`,
     `AWAITING_STUDENT_DELETE`, `IN_LESSON`, `AWAITING_POS`, `AWAITING_TRANSLATION_CHOICE`,
@@ -170,7 +171,7 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
     `ACCOUNT`, `SUPPORT`, `ADMIN_MENU`, `ADMIN_TEACHERS`, `ADMIN_TEACHER_STUDENTS`,
     `ADMIN_THREADS`, `ADMIN_THREAD_VIEW`, `ADMIN_FEEDBACK`.
   - `ChatFlow` enum (`chatbot.domain.chat`) — чистая метаданная состояния:
-    `REGISTRATION` (2), `MAIN` (20), `LESSON` (5), `EXERCISE` (8); не читается
+    `REGISTRATION` (2), `MAIN` (21), `LESSON` (5), `EXERCISE` (8); не читается
     маршрутизацией/рендером/переходами.
   - `Action` / `ActionResult` sealed types (`chatbot.domain.action`): inputs are `Command`,
     `Input`, `Callback`, `Button`; outputs are `TextResponse`, `TextWithInlineKeyboard`,
@@ -202,9 +203,19 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   `ExerciseFeedbackQuery` (2 SQL-проекции витрины `/admin`), Telegram-кнопки оценки на `EXERCISE_REVIEW`
   (`exreview:good`/`bad`), состояние `ADMIN_FEEDBACK` и документ цикла ревизии
   `docs/exercise-content-revision.md`.
+- SRS / review schedule (#102): `word_info.next_review_at` (Flyway V17, `NOT NULL`), domain rule
+  `ReviewSchedule` (ladder 0→today, 1→+1, 2→+3, 3→+7, 4→+14, ≥5→+30; UTC date from `Clock`),
+  `WordInfo.recordCorrectReview`/`recordIncorrectReview`/`resetLearning(LocalDate)`, read port
+  `FindDueWords` (`ReviewWordProjection`), write port `RecordWordReview` (correct +1/date, incorrect —
+  today; called only on final interactive submit); `ReviewTopic` ("Повторение слов") third
+  `ExerciseTopic` (`topic_kind='review'`, no `TopicAccess`, prompt without grammar topic, effective
+  item count `min(sentence-count, 2 × dueCount)` via `ReviewExerciseItemCount` — initial generation
+  and "Замечание"); Telegram state `STUDENT_REVIEW`, menu button `🔔 К повторению сегодня (N)`
+  (`eta.chatbot.review.max-words`, default 10), screen `StudentReviewView`, `ReviewFlowRegistrar`
+  (`review:open|page|now|back`); 36 states (`MAIN` 21), 266 transitions, 36 default responses.
 - Student progress reports (#104): `word_info.created_at` + append-only `word_info_status_event`
   (Flyway V16), `WordStatusEventRepository` (record events in `AddWordToDictionaryAttempt`/
-  `IncrementWordRepetitionsAttempt`/`ResetWordLearningAttempt`) and read port `FindWordProgress`
+  `RecordWordReviewAttempt`/`ResetWordLearningAttempt`) and read port `FindWordProgress`
   (`dictionary`); report read-model `FindStudentProgress`/`StudentProgressQueryService` (`student`,
   constant SQL, no N+1); Telegram states `STUDENT_PROGRESS`/`STUDENT_PROGRESS_LESSON` with presets
   `7d`/`30d`/`all` (`ProgressPeriods`), pagination, lesson details, `prback`/`/cancel`; PDF report

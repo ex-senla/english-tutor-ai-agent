@@ -29,6 +29,7 @@
 | `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо») |
 | `AWAITING_EXERCISE_REMARK` | Ввод замечания для регенерации упражнения |
 | `STUDENT_DICTIONARY` | Меню «Словарь» ученика (открывается из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS`) |
+| `STUDENT_REVIEW` | Экран «к повторению сегодня» (issue #102): список due-слов с пагинацией, «🎯 Повторить сейчас», «🔙 Назад»; при 0 due-слов — «На сегодня всё повторено» и только «🔙 Назад». Открывается кнопкой `🔔 К повторению сегодня (N)` (`review:open`) из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS` |
 | `STUDENT_PROGRESS` | Экран «Прогресс» ученика за период: имя, CEFR, пресеты `7d`/`30d`/`all` (дефолт «30 дней»), динамика и «Было → стало», выученные за период слова, история `ENDED`-уроков с пагинацией, «📄 PDF», «🔙 Назад»; открывается из `STUDENT_DETAILS` кнопкой «📈 Прогресс» (`progress`) |
 | `STUDENT_PROGRESS_LESSON` | Детализация завершённого урока: дата, длительность и слова в порядке добавления; «🔙 Назад» (`prback`) возвращает в `STUDENT_PROGRESS` с тем же периодом и той же страницей |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
@@ -232,6 +233,36 @@ STUDENT_DETAILS
 prlesson:<malformed> → PROGRESS_LESSON_NOT_FOUND без смены состояния.
 ```
 
+## Флоу повторения слов (issue #102)
+
+- **Вход.** `STUDENT_OPTIONS` + callback `review:open` (`OpenCbStudentOptionsTransition`) →
+  `STUDENT_REVIEW`, `REVIEW_PAGE = 0`, `EditMessageText` (активное меню редактируется на месте,
+  #131). Кнопка `🔔 К повторению сегодня (N)` в меню ученика присутствует всегда (включая `N = 0`).
+- **Экран.** При `N > 0` — постраничный список (`StudentReviewView.list`, размер страницы
+  `eta.chatbot.pagination.page-size`, индикатор «Страница N/M» и ряд «◀/▶» при ≥ 2 страницах,
+  «🎯 Повторить сейчас» `review:now`, «🔙 Назад» `review:back`); при `N = 0` —
+  `StudentReviewView.empty` («На сегодня всё повторено», только «🔙 Назад»). Обе формы —
+  `EditMessageText`; страница клампится к последней существующей.
+- **«🎯 Повторить сейчас»** (`StartCbStudentReviewTransition`): свежее чтение `FindDueWords` →
+  0 due-слов: остаёмся в `STUDENT_REVIEW` с пустым экраном (без квоты и генерации); иначе квота
+  `GENERATE` (отказ → сброс в `STUDENT_OPTIONS`, `LLM_RATE_LIMIT_EXCEEDED`); контекст
+  `EXERCISE_TYPE = FILL_IN_THE_BLANK`, `EXERCISE_TOPIC = ReviewTopic.INSTANCE`, тематика
+  удаляется, `WORD_SELECTION` = первые `N_max` (`eta.chatbot.review.max-words`, default 10) due-слов;
+  `GenerateExercise` с `itemCount = 2 × dueCount` → `EXERCISE_REVIEW` (подпись «Тема: Повторение
+  слов»); `ExerciseGenerationException` → сброс `EXERCISE_FLOW_KEYS` + `WORD_SELECTION_KEYS`,
+  `STUDENT_OPTIONS` с сообщением об ошибке. Тема не проверяется `TopicAccess` (режим доступен
+  FREE/PREMIUM/админу).
+- **Ревью/замечание.** «✅ Одобрить» (`ApproveCbExerciseReviewTransition`) не меняется: ссылка + 2 PDF
+  с подписью «Повторение слов»; «📝 Замечание» (`InputAwaitingExerciseRemarkTransition`) передаёт
+  `itemCount = ReviewExerciseItemCount.forCommand(topic, wordIds)` (2 × dueCount по сохранённому
+  `WORD_SELECTION`), поэтому регенерация при 1–2 due-словах сохраняет эффективное число пунктов
+  `min(sentence-count, 2 × dueCount)`; квота — 1 `GENERATE` за действие.
+- **Отмена/назад.** `CancelRule(STUDENT_REVIEW → STUDENT_OPTIONS, {REVIEW_PAGE})`; «🔙 Назад» также
+  очищает `REVIEW_PAGE`. `DefaultResponsesConfig[STUDENT_REVIEW]` →
+  `TextResponse(USE_BUTTONS_BELOW)`; неизвестный payload `review:*` в `STUDENT_REVIEW`/`STUDENT_OPTIONS`
+  → `USE_BUTTONS_BELOW` без смены состояния и контекста (#151).
+- **Эталоны:** 36 состояний (`MAIN` 21), 266 переходов, 36 записей `defaultResponses`.
+
 ## Команда `/cancel`
 
 Правила отмены (цель → ключи для удаления):
@@ -257,6 +288,7 @@ prlesson:<malformed> → PROGRESS_LESSON_NOT_FOUND без смены состо�
 | `EXERCISE_REVIEW` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `AWAITING_EXERCISE_REMARK` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `STUDENT_DICTIONARY` | `STUDENT_OPTIONS` | `dictionaryPage` |
+| `STUDENT_REVIEW` | `STUDENT_OPTIONS` | `reviewPage` |
 | `STUDENT_PROGRESS` | `STUDENT_DETAILS` | `progressPeriod`, `progressPage` |
 | `STUDENT_PROGRESS_LESSON` | `STUDENT_DETAILS` | `progressPeriod`, `progressPage` |
 | `ACCOUNT` | `ACTIVE` | — |
@@ -303,6 +335,7 @@ no-op: «Нет активного действия для отмены», со�
 | `prlesson` | `<lessonId>` | открытие детализации `ENDED`-урока (`STUDENT_PROGRESS_LESSON`); активный/чужой/несуществующий урок и некорректный UUID → `PROGRESS_LESSON_NOT_FOUND` без смены состояния |
 | `prpdf` | — | отправка PDF-отчёта за выбранный в контексте период (`SendDocument`, экран остаётся активным inline-меню; отчёт пересчитывается на момент нажатия, `to = now`) |
 | `prback` | — | «🔙 Назад»: из `STUDENT_PROGRESS` → `STUDENT_DETAILS` с очисткой `progressPeriod`/`progressPage`; из `STUDENT_PROGRESS_LESSON` → `STUDENT_PROGRESS` с тем же периодом/страницей |
+| `review` | `open`/`page:prev`/`page:next`/`now`/`back` | экран «к повторению сегодня» (#102): `open` из `STUDENT_OPTIONS` (`STUDENT_REVIEW`, `reviewPage = 0`); `page:*` — пагинация; `now` — «🎯 Повторить сейчас» (генерация режима «Повторение»); `back` — «🔙 Назад» в `STUDENT_OPTIONS` с очисткой `reviewPage`; неизвестный payload → `USE_BUTTONS_BELOW` без мутаций |
 
 ## Админка и поддержка
 
@@ -361,22 +394,22 @@ Telegram-чатом) и после точного `/start` (`syncChat(chatId)`: 
 - Неизвестные команды (`/foo`, `/find@botName`, команды с аргументами) — прежний фолбэк:
   `defaultResponses[state]` (в `ACTIVE` — «Неизвестная команда. /help — список команд»).
 - Переход важнее фолбэка: пары «состояние × команда» с зарегистрированным переходом работают как
-  прежде (например `/help` в `IN_LESSON` возвращает клавиатуру урока) — набор из 259 переходов не
+  прежде (например `/help` в `IN_LESSON` возвращает клавиатуру урока) — набор из 266 переходов не
   менялся.
 
 **Где какие команды имеют переход:**
 
 | Команда | Состояния с переходом |
 |---------|------------------------|
-| `/start` | все 35 состояний |
-| `/cancel` | все 35 состояний |
-| `/finishlesson` | все 34 состояния, кроме `INITIAL` |
+| `/start` | все 36 состояний |
+| `/cancel` | все 36 состояний |
+| `/finishlesson` | все 35 состояний, кроме `INITIAL` |
 | `/register` | `INITIAL`, `ACTIVE` |
 | `/help` | `INITIAL`, `ACTIVE`, `IN_LESSON`, `STUDENTS_LIST` |
 | `/new`, `/list` | `ACTIVE`, `STUDENTS_LIST` |
 | `/find`, `/account`, `/support`, `/admin` | `ACTIVE` |
 
-Остальные пары (33 не-регистрационных состояния × 11 команд: 252 пары без перехода, из них 32 —
+Остальные пары (34 не-регистрационных состояния × 11 команд: 260 пар без перехода, из них 33 —
 `/register`) получают контекстный ответ (для пар вне `INITIAL`/`AWAITING_REGISTRATION_NAME`).
 
 **Побочные эффекты:** состояние и контекст чата не меняются (побайтово), переход не вызывается,
@@ -429,7 +462,7 @@ inline-меню и/или повторная отправка reply-клавиа
 inline-меню остаётся на месте (`InlineMenuPolicy` → информационный ответ R8 #131),
 `activeInlineMenuId` не меняется, кнопки текущего экрана продолжают работать; reply-клавиатура
 урока не снимается (состояние не изменилось → `ReplyKeyboardPolicy.shouldRemove` = `false`).
-Контекстный ответ не регистрируется как переход: 259 переходов и `isReady()` не менялись.
+Контекстный ответ не регистрируется как переход: 266 переходов и `isReady()` не менялись.
 Легаси-reply-кнопки главного меню (`Buttons.REPLY_BUTTONS`) остаются зарегистрированными в
 `ACTIVE`/`STUDENTS_LIST`; в чужих состояниях они получают этот контекстный ответ.
 

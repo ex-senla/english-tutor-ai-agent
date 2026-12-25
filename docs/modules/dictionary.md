@@ -20,12 +20,18 @@
   внешняя mutable-коллекция не хранится. Изменение переводов существующего слова —
   `updateTranslations(List<String>)` с той же нормализацией.
 - Mutable поля: `partOfSpeech` (PartOfSpeech), `targetRepetitions`, `currentRepetitions`,
-  `resetCount` (счётчик сбросов обучения, 0 при создании).
+  `resetCount` (счётчик сбросов обучения, 0 при создании), `nextReviewAt` (`LocalDate`, non-null —
+  дата следующего повторения, issue #102).
 - Статус вычисляется: NEW / IN_PROGRESS / LEARNED.
 - Методы: `setPartOfSpeech()`,
-  `incrementRepetition()` (currentRepetitions +1, без верхней границы),
-  `resetLearning()` (только LEARNED: currentRepetitions = 0, resetCount +1; для NEW/IN_PROGRESS —
-  `WordResetNotAllowedException`).
+  `recordCorrectReview(LocalDate)` (верный ответ: currentRepetitions +1 и `nextReviewAt` по
+  лестнице интервалов от «сегодня»),
+  `recordIncorrectReview(LocalDate)` (`nextReviewAt = сегодня` без инкремента),
+  `resetLearning(LocalDate)` (только LEARNED: currentRepetitions = 0, resetCount +1,
+  `nextReviewAt = сегодня`; для NEW/IN_PROGRESS — `WordResetNotAllowedException` без мутаций).
+- Инвариант non-null `nextReviewAt` структурный: конструктор (и фабрика, и `restore`) отвергает
+  `null` (`NullPointerException`); отдельного предиката в `WordInfoSpecifications` нет (D1/D17).
+  `LEARNED` остаётся в расписании: лестница не смотрит на статус.
 - Инвариант non-null переводов структурный: конструктор отвергает `null`-список переводов и
   `null`-элемент (`NullPointerException` из `List.copyOf`); отдельного предиката
   `translationsNotNull()` в `WordInfoSpecifications` нет и в `validForCreation()` он не входит.
@@ -36,7 +42,7 @@
 - Фабрика для создания Word с валидацией через `WordInfoSpecifications`.
 - Нормализует значение до валидации: trim + схлопывание внутренних пробелов в один
   (`«  look   forward   to  »` → `«look forward to»`); проверка дублей идёт по нормализованному значению.
-- Конфигурация спецификаций через `WordInfoSpecificationConfig` → `WordInfoSpecificationProperties`.
+- Конфигурация спецификаций через `WordInfoSpecificationProperties`.
 - `PartOfSpeech` включает `NOUN`, `VERB`, `ADJECTIVE`, `EXPRESSION` (русская подпись «Выражение»).
 
 ### WordStatus (Enum)
@@ -60,7 +66,8 @@ NEW, IN_PROGRESS, LEARNED
 | `AddWordToDictionary` | `WordId execute(AddWordCommand)` |
 | `WordTranslator` (в `api.word`) | `List<String> translate(WordTranslationCommand)`, `WordPosTranslations suggestPosAndTranslations(String)` |
 | `ResetWordLearning` | `void execute(DictionaryId, WordInfoId)` |
-| `IncrementWordRepetitions` | `void execute(DictionaryId, Set<WordInfoId>)` |
+| `RecordWordReview` | `void execute(DictionaryId, Set<WordInfoId> correctWordIds, Set<WordInfoId> incorrectWordIds)` |
+| `FindDueWords` | `DueWords execute(DictionaryId, LocalDate dueDate)` — слова к повторению (`ReviewWordProjection`) с количеством |
 | `FindWordProgress` | `WordProgressSummary findProgress(WordProgressQuery)`<br>`Set<WordInfoId> findWordIds(DictionaryId)` |
 
 ## Use Cases (Application)
@@ -70,7 +77,8 @@ NEW, IN_PROGRESS, LEARNED
 | `CreateDictionary` | ✅ |
 | `AddWordToDictionary` | ✅ |
 | `ResetWordLearning` | ✅ |
-| `IncrementWordRepetitions` | ✅ |
+| `RecordWordReview` | ✅ |
+| `FindDueWords` | ✅ |
 
 ### CreateDictionaryUseCase
 - Реализует `CreateDictionary` + `@ApplicationModuleListener` для `EntityCreated<Teacher>`.
@@ -81,19 +89,31 @@ NEW, IN_PROGRESS, LEARNED
 
 ### ResetWordLearningUseCase
 - Реализует `ResetWordLearning`: загружает `Dictionary`, находит `WordInfo` по `WordInfoId`
-  (отсутствие → `WordNotFoundException`), вызывает доменную операцию `resetLearning()`
+  (отсутствие → `WordNotFoundException`), вызывает доменную операцию `resetLearning(today)`
   (для NEW/IN_PROGRESS — `WordResetNotAllowedException`), сохраняет агрегат.
+  «Сегодня» — UTC-дата из `Clock` бина `dictionaryClock`.
 
-### IncrementWordRepetitionsUseCase
-- Реализует `IncrementWordRepetitions`: инкрементирует `currentRepetitions` каждого найденного
-  `WordInfo` из набора; отсутствующие id пропускаются с `log.warn`.
+### RecordWordReviewUseCase
+- Реализует `RecordWordReview`: одна транзакционная попытка (`RecordWordReviewAttempt`, retry
+  3 × 50 мс при оптимистичном конфликте корня `Dictionary`). Верные слова получают
+  `recordCorrectReview(today)` (+1 повторение и дата по лестнице), неверные —
+  `recordIncorrectReview(today)` (дата «сегодня» без инкремента); пересечение множеств
+  трактуется в пользу верного исхода; слова вне множеств не меняются; отсутствующие id
+  пропускаются с `log.warn`. Событие журнала статусов пишется при смене статуса.
+
+### FindDueWordsService
+- Реализует `FindDueWords` (read-only): слова словаря с `nextReviewAt <= dueDate` через
+  `DictionaryRepository.findDueWords` (один SQL с `LEFT JOIN FETCH` переводов без дублей),
+  порядок «`nextReviewAt` ↑, значение без учёта регистра ↑, значение ↑, id ↑», проекция
+  `ReviewWordProjection(id, value, translations, partOfSpeech, status, nextReviewAt)`, `total =
+  words.size()`; неизвестный словарь → `DictionaryNotFoundException`.
 
 ## История прогресса слов (issue #104)
 
 - `WordInfo` получает `createdAt` (`Instant`, non-null; `WordInfoFactory.create(...)` и
   `WordInfo.restore(...)` принимают его явно, прежние перегрузки делегируют с `Instant.now()`).
-  Значение неизменно при `incrementRepetition()`, `resetLearning()`, `updateTranslations()`,
-  `setPartOfSpeech()`.
+  Значение неизменно при `recordCorrectReview()`, `recordIncorrectReview()`, `resetLearning()`,
+  `updateTranslations()`, `setPartOfSpeech()`.
 - Append-only журнал переходов статуса: таблица `word_info_status_event` (`word_info_id` FK
   `ON DELETE CASCADE`, `status`, `occurred_at TIMESTAMPTZ NOT NULL`, BIGSERIAL `id` для tie-break
   порядка) и доменный порт `WordStatusEventRepository.append(WordInfoId, WordStatus, Instant)`.
@@ -104,8 +124,9 @@ NEW, IN_PROGRESS, LEARNED
   `orphanRemoval` в `DictionaryJpaMapper`, которую домен не использует).
 - Событие пишется в той же транзакции, что и изменение слова: `AddWordToDictionaryAttempt` —
   `NEW` с `occurred_at = created_at` (один `Instant now` на операцию);
-  `IncrementWordRepetitionsAttempt` — только при изменении `WordInfo.getStatus()` до/после
-  `incrementRepetition()` (один `Instant now` на вызов); `ResetWordLearningAttempt` — `NEW`;
+  `RecordWordReviewAttempt` — только при изменении `WordInfo.getStatus()` до/после
+  `recordCorrectReview()` (один `Instant now` на вызов; неверный ответ статус не меняет и событие
+  не пишет); `ResetWordLearningAttempt` — `NEW`;
   `UpdateWordInDictionaryAttempt` (dedup-обновление переводов/POS) событий не пишет. При
   optimistic-конфликте транзакция откатывается вместе с событием, retry-попытка вставляет его
   заново — дублей нет.
@@ -127,6 +148,30 @@ NEW, IN_PROGRESS, LEARNED
   текущий срез `DictionaryStats` и срез на начало периода (для «Всё время» — без SQL, нулевой),
   `findWordIds` возвращает существующие слова словаря для фильтрации битых ссылок уроков.
 
+## Расписание повторений (issue #102)
+
+- Доменное правило — `ReviewSchedule` (`dictionary.domain.word`): лестница интервалов
+  `0 → сегодня, 1 → +1 день, 2 → +3 дня, 3 → +7 дней, 4 → +14 дней, ≥ 5 → +30 дней`, метод
+  `nextDate(today, repetitions)` и `today(clock)` — UTC-дата через
+  `LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)` (зона самого `Clock` не влияет).
+- «Сегодня» в `dictionary` берётся из собственного бина `@Bean Clock dictionaryClock()`
+  (`Clock.systemUTC()`) в `DictionaryModuleConfig`; `@Qualifier("dictionaryClock")` передаётся в
+  `AddWordToDictionaryAttempt`, `ResetWordLearningAttempt`, `RecordWordReviewAttempt` (в полном
+  контексте уже есть два `Clock`-бина, а slice-контекст импортирует только конфиг словаря).
+- `WordInfoFactory.create(..., LocalDate today)` задаёт новому слову `nextReviewAt = today`;
+  `AddWordToDictionaryAttempt` передаёт `ReviewSchedule.today(clock)`.
+- Миграция `V17__word_info_next_review_at.sql` (после `V16` из #104): `ADD COLUMN next_review_at
+  DATE`, бэкфилл существующих строк по той же лестнице от `(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date`,
+  затем `SET NOT NULL` без `DEFAULT` (значение всегда задаёт домен). Новых таблиц не добавляет
+  (таблиц 18). Тест `FlywayV17MigrationTest` берёт базовую дату из строки с
+  `current_repetitions = 0` (детерминизм на границе UTC-полуночи).
+- `WordInfoJpa.nextReviewAt` (`@Column(name = "next_review_at", nullable = false)`), маппер
+  `DictionaryJpaMapper.syncWord`/`toDomainWord` и `WordInfo.restore(..., LocalDate nextReviewAt, ...)`.
+- `DictionaryRepository.findDueWords(DictionaryId, LocalDate)` — JPQL-выборка
+  `DictionaryDataRepository.findWithDueWords` (один SQL: существование словаря + due-слова с
+  `LEFT JOIN FETCH` переводов, дубли дедуплицируются); `DictionaryNotFoundException` для
+  неизвестного словаря. `FindDueWordsService` отдаёт `DueWords(words, total)`.
+
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {"shared :: shared", "shared :: llm", "shared :: ai"})
@@ -145,7 +190,8 @@ NEW, IN_PROGRESS, LEARNED
   порядок ввода для слов, сохранённых до #136, никогда не хранился и не восстанавливается.
   `DictionaryDataRepository` (Spring Data, `findWithWordInfos` с `LEFT JOIN FETCH` слов и
   переводов), `DictionaryJpaMapper` (`toDomain` читает переводы по возрастанию `position`, diff
-  порядконезависим) и `JpaDictionaryRepository` — адаптер порта `DictionaryRepository`.
+  порядконезависим) и `JpaDictionaryRepository` — адаптер порта `DictionaryRepository`
+  (включая `findDueWords`). `WordInfoJpa` хранит `next_review_at` (`LocalDate`, `NOT NULL`).
 - `SpringAiWordTranslator` (`infrastructure.ai`, `@Component`) — адаптер порта `WordTranslator` на Spring AI `ChatClient`; читает `WordTranslationProperties` (`eta.dictionary.translation.variant-count`, default 3) и `WordInfoSpecificationProperties`, валидирует и дедуплицирует варианты, отбрасывает невалидные, при ошибке/пустом ответе AI возвращает пустой список. Метод `suggestPosAndTranslations` (промпт `word-pos-translations-system.txt`) определяет POS (`noun`/`verb`/`adjective`/`expression`) и переводы одним вызовом; неизвестный POS/пустой ответ/пустые переводы/сбой → `partOfSpeech == null`. Инжектит тип Spring AI `ChatClient`, который поставляется единственным бином `shared.infrastructure.ai.AiConfig` (`shared :: ai`); от `exercise` модуль не зависит.
 - Учёт токенов/стоимости (#96): обе операции адаптера используют `.call().responseEntity(...)` вместо `.entity(...)`, извлекают usage/model из `ChatResponseMetadata` и пишут их через `shared :: llm` (`LlmUsageRecorder`); метрики #95 не трогаются.
 
@@ -153,10 +199,10 @@ NEW, IN_PROGRESS, LEARNED
 
 - `DictionaryJpa` имеет `@Version version` (V5). Корень не имеет изменяемых скалярных полей,
   а `wordInfos` — inverse `@OneToMany`, поэтому для детекции lost update на child-мутациях
-  (`incrementRepetition`/`resetLearning`/`addWord`) `JpaDictionaryRepository.save` принудительно
-  инкрементирует версию корня (`OPTIMISTIC_FORCE_INCREMENT`).
+  (`recordCorrectReview`/`recordIncorrectReview`/`resetLearning`/`addWord`) `JpaDictionaryRepository.save`
+  принудительно инкрементирует версию корня (`OPTIMISTIC_FORCE_INCREMENT`).
 - Retry (3 × 50 мс, оркестратор + `@Transactional`-attempt) у `AddWordToDictionaryUseCase`,
-  `IncrementWordRepetitionsUseCase`, `ResetWordLearningUseCase`.
+  `RecordWordReviewUseCase`, `ResetWordLearningUseCase`.
 - `DictionaryJpaMapper.syncWord` диффит `translations` без `clear()`+`addAll()`: удаляет только
   отсутствующие в домене переводы, вставляет только новые (повторная вставка существующей пары
   `(word_info_id, translation)` запрещена — иначе нарушение PK) и выравнивает `position` только

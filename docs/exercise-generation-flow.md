@@ -13,7 +13,8 @@
 (`EXERCISE_REVIEW`): «✅ Одобрить» отправляет два PDF, «📝 Замечание» перегенерирует упражнение с замечанием
 (`InputAwaitingExerciseRemarkTransition`).
 
-Тема в контракте — `ExerciseTopic` (`CatalogTopic(slug)` или `CustomTopic(name)`). Тематика передаётся как
+Тема в контракте — `ExerciseTopic` (`CatalogTopic(slug)`, `CustomTopic(name)` или `ReviewTopic` —
+режим «Повторение» с подписью «Повторение слов», issue #102). Тематика передаётся как
 nullable-поле `thematicTopic` в `GenerateExerciseCommand`/`ExerciseDto`; при непустом значении запрос к LLM
 содержит секцию `General topic`, а оба PDF показывают бейдж `Context: <тематика>` (имя PDF-файла строится
 только из грамматической темы).
@@ -38,6 +39,11 @@ GenerateExerciseUseCase.execute(command)
 
 - Отображаемое имя темы (`ExerciseTopics.displayTopic`) в LLM **не передаётся**: в запросе — английское название
   листа каталога. Путь каталога используется только для PDF и ревью.
+- **Режим «Повторение» (#102).** `ReviewTopic`: `TopicAccess` не применяется, `PromptTopic.review()`
+  (без грамматической темы и слоя 3), эффективное число пунктов
+  `min(sentence-count, itemCount)` где `itemCount = 2 × dueCount` (`ReviewExerciseItemCount`),
+  передаётся и в `PromptContext.sentenceCount`, и в `ExerciseValidator.validate(..., requestedCount)`;
+  то же правило действует при регенерации «📝 Замечанием».
 - Один вызов LLM на попытку; при невалидном ответе или нарушениях валидации — повтор до `max-attempts`
   (по умолчанию 2), в повторный запрос добавляется блок нарушений. Квота `GENERATE` повторами не расходуется.
   Транспортный retry SDK отключён явно (`spring.ai.openai.max-retries=0`). Подробно — `docs/exercise-validation.md`.
