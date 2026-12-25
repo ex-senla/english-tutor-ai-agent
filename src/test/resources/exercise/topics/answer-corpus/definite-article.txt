@@ -1,0 +1,48 @@
+# Корпус ответов для answerMustNotMatch темы 'definite-article'.
+# Definite article the: definite uses against indefinite, possessive, zero-article and wrong article forms.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ the
++ the sun
++ the moon
++ the sky
++ the sea
++ the river
++ the ocean
++ the world
++ the piano
++ the guitar
++ the violin
++ the same
++ the best
++ the worst
++ the USA
++ the UK
++ the Alps
++ the Amazon
++ the morning
++ the evening
++ the weather
++ the internet
+- a
+- an
+- a sun
+- an sun
+- a piano
+- an moon
+- a same
+- my sun
+- this moon
+- our world
+- sun
+- moon
+- piano
+- world
+- the France
+- the England
+- the tennis
+- the breakfast
+- a apple
+- an banana
+- some sun
+- any piano

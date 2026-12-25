@@ -1,0 +1,41 @@
+# Корпус ответов для answerMustNotMatch темы 'there-is-there-are'.
+# There is / there are: agreement, negatives, questions and past forms against wrong auxiliaries and determiners.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ there is
++ there are
++ there isn't
++ there aren't
++ is there
++ are there
++ there's
++ there is a
++ there is some
++ there are some
++ there is no
++ there are no
++ there isn't any
++ there aren't any
++ there was
++ there were
++ there is a book
++ there are two books
+- there is two
+- there is many
+- there was some books
+- there are a
+- there were an
+- there are one
+- there are much
+- there have two
+- there has a
+- there had many
+- does there is
+- do there are
+- is a book
+- are many books
+- their is a book
+- their are two
+- there's is a
+- there isn't no milk
+- there aren't no books

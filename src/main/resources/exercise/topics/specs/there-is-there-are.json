@@ -1,0 +1,88 @@
+{
+  "slug": "there-is-there-are",
+  "description": "There is and there are for saying that something exists or is in a place, with negatives, questions and past forms.",
+  "learningObjectives": [
+    "Use there is with singular and uncountable nouns and there are with plural nouns.",
+    "Form negatives with there isn't and there aren't and questions with Is there ...? and Are there ...?.",
+    "Use there was and there were for past existence."
+  ],
+  "grammarRules": [
+    "Affirmative: there is + singular or uncountable noun (There is a book); there are + plural noun (There are two books).",
+    "Negative: there isn't + singular or uncountable; there aren't + plural.",
+    "Question: Is there ...? and Are there ...? with short answers Yes, there is. or No, there aren't.",
+    "Past forms: there was for singular and uncountable nouns, there were for plural nouns.",
+    "The verb agrees with the noun that follows it, not with the word there."
+  ],
+  "examples": [
+    {
+      "text": "There is a book on the table.",
+      "note": "singular noun with there is"
+    },
+    {
+      "text": "There are two apples in the bowl.",
+      "note": "plural noun with there are"
+    },
+    {
+      "text": "There isn't any milk in the fridge.",
+      "note": "negative with an uncountable noun"
+    },
+    {
+      "text": "Are there any students in the classroom?",
+      "note": "question with a plural noun"
+    },
+    {
+      "text": "There was a good film on TV yesterday.",
+      "note": "past singular form"
+    },
+    {
+      "text": "There were many people at the party.",
+      "note": "past plural form"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "There is two apples in the bowl.",
+      "correct": "There are two apples in the bowl.",
+      "explanation": "Use there are with a plural noun."
+    },
+    {
+      "incorrect": "There are a book on the table.",
+      "correct": "There is a book on the table.",
+      "explanation": "Use there is with a singular noun."
+    },
+    {
+      "incorrect": "Their is a cat in the garden.",
+      "correct": "There is a cat in the garden.",
+      "explanation": "The existence form is written there, not their."
+    },
+    {
+      "incorrect": "There isn't no milk in the fridge.",
+      "correct": "There isn't any milk in the fridge.",
+      "explanation": "Use any, not no, after isn't."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Affirmative, negative and question forms with there is, there are, there isn't and there aren't.",
+      "Past forms there was and there were.",
+      "Singular, plural and uncountable nouns after the verb."
+    ],
+    "forbidden": [
+      "Forms with have or has instead of is or are.",
+      "Wrong agreement between there is or there are and the following noun.",
+      "Possessive their instead of there and double negatives with no."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^there\\s+(?:is|was)\\s+(?:many|two|three|four|five|several|few|some\\s+books|some\\s+apples|some\\s+cars|some\\s+students|some\\s+children|some\\s+people)$",
+      "(?i)^there\\s+(?:are|were)\\s+(?:a|an|one|much|a\\s+little)$",
+      "(?i)^there\\s+(?:have|has|had)(?:\\s+\\w+)?$",
+      "(?i)^(?:does|do|did)\\s+there\\s+(?:is|are|was|were)?(?:\\s+\\w+)?$",
+      "(?i)^(?:is|are)\\s+(?:a|an|some|any|many|two|three|no)\\s+\\w+$",
+      "(?i)^(?:their\\s+is|their\\s+are|there's\\s+is|there\\s+isn't\\s+no|there\\s+aren't\\s+no)(?:\\s+\\w+){0,3}$"
+    ]
+  },
+  "levelScope": {
+    "A1": "There is and there are with singular, plural and uncountable nouns in simple sentences.",
+    "A2": "Negatives, questions, short answers and past forms there was and there were."
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "modal-advice",
+  "description": "Giving advice and recommendations with should and ought to.",
+  "learningObjectives": [
+    "Give advice with should and shouldn't plus the base form of the verb.",
+    "Use ought to and ought not to for advice and formal recommendations.",
+    "Form questions with Should ...? and respond with a short answer."
+  ],
+  "grammarRules": [
+    "Advice: subject + should/shouldn't + base verb (You should rest).",
+    "ought to means the same as should: subject + ought to + base verb (You ought to rest).",
+    "Negative forms: shouldn't + base verb and ought not to + base verb.",
+    "Use the base form after should and ought to; never add to after should and never drop to after ought.",
+    "Do not use a past form or -ing form as the verb after these modals."
+  ],
+  "examples": [
+    {
+      "text": "You should drink more water.",
+      "note": "advice with should and a base verb"
+    },
+    {
+      "text": "He shouldn't work so late.",
+      "note": "negative advice with shouldn't"
+    },
+    {
+      "text": "You ought to see a doctor.",
+      "note": "advice with ought to"
+    },
+    {
+      "text": "They ought not to stay up so late.",
+      "note": "negative advice with ought not to"
+    },
+    {
+      "text": "Should I tell her the news?",
+      "note": "question with Should"
+    },
+    {
+      "text": "We should study for the exam together.",
+      "note": "advice with a plural subject"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "You should to rest after work.",
+      "correct": "You should rest after work.",
+      "explanation": "Do not put to after should."
+    },
+    {
+      "incorrect": "He ought rest at home.",
+      "correct": "He ought to rest at home.",
+      "explanation": "The word to is necessary after ought."
+    },
+    {
+      "incorrect": "She should going to bed earlier.",
+      "correct": "She should go to bed earlier.",
+      "explanation": "Use the base verb after should, not -ing."
+    },
+    {
+      "incorrect": "We must to study harder.",
+      "correct": "We should study harder.",
+      "explanation": "For advice use should; must describes obligation."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "should, shouldn't and should not with the base form of the verb.",
+      "ought to and ought not to with the base form of the verb.",
+      "Questions Should ...? and short answers with should."
+    ],
+    "forbidden": [
+      "to after should or should not.",
+      "Drop of to after ought or ought not.",
+      "Strong obligation modals, past forms or -ing forms as the form being tested."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:should|shouldn't|should\\s+not)\\s+to\\s+\\w+$",
+      "(?i)^(?:ought|oughtn't|ought\\s+not)\\s+(?:go|eat|rest|study|see|take|tell|ask|drink|sleep|work|read|write|stay|wait|call|help)$",
+      "(?i)^(?:must|can|could|may|might|will|would|shall)(?:\\s+not|\\s+n't)?\\s+\\w+$",
+      "(?i)^(?:should|shouldn't|should\\s+not|ought\\s+to|ought\\s+not\\s+to)\\s+(?:going|eating|resting|studying|seeing|taking|telling|asking|drinking|sleeping|working|reading|writing|went|ate|rested|studied|saw|took|told|asked|drank|slept|wrote)$",
+      "(?i)^(?:should|would|could|must|might)\\s+of(?:\\s+\\w+)?$"
+    ]
+  },
+  "levelScope": {
+    "A2": "should and shouldn't with common verbs for simple advice.",
+    "B1": "ought to and ought not to, questions with Should ...? and short reasons for the advice."
+  }
+}

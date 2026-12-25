@@ -1,0 +1,88 @@
+{
+  "slug": "past-continuous",
+  "description": "Actions and situations that were in progress at a particular moment in the past, expressed with was or were plus the -ing form of the verb.",
+  "learningObjectives": [
+    "Form affirmative sentences with was or were and the -ing form of the main verb.",
+    "Form negatives with wasn't or weren't and questions with Was or Were before the subject.",
+    "Choose the Past Continuous for an action in progress at a stated past moment or interrupted by a shorter past action."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + was/were + verb-ing (I was working, they were playing).",
+    "Negative: wasn't/weren't + verb-ing (She wasn't sleeping).",
+    "Question: Was/Were + subject + verb-ing? (Were you listening?).",
+    "Use was with I, he, she, it and were with you, we, they.",
+    "A shorter Past Simple action can interrupt a longer Past Continuous action (I was reading when he called)."
+  ],
+  "examples": [
+    {
+      "text": "At eight o'clock I was working in the office.",
+      "note": "action in progress at a stated past moment"
+    },
+    {
+      "text": "They were playing football all afternoon.",
+      "note": "plural subject with were"
+    },
+    {
+      "text": "She wasn't sleeping when the phone rang.",
+      "note": "negative with wasn't"
+    },
+    {
+      "text": "Were you listening to the teacher?",
+      "note": "question with Were"
+    },
+    {
+      "text": "It was raining heavily when we left.",
+      "note": "past background action"
+    },
+    {
+      "text": "We were talking while the children were playing.",
+      "note": "two parallel actions"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I were working all evening.",
+      "correct": "I was working all evening.",
+      "explanation": "Use was with I, he, she and it."
+    },
+    {
+      "incorrect": "She was work in the office.",
+      "correct": "She was working in the office.",
+      "explanation": "After was the main verb takes -ing."
+    },
+    {
+      "incorrect": "They was playing in the park.",
+      "correct": "They were playing in the park.",
+      "explanation": "Use were with you, we and they."
+    },
+    {
+      "incorrect": "Was you listening?",
+      "correct": "Were you listening?",
+      "explanation": "Use Were with you."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Actions in progress at a past moment, interrupted actions and background descriptions.",
+      "Affirmative, negative (wasn't/weren't + verb-ing) and question forms.",
+      "Common action verbs such as work, play, read, watch, talk, rain, cook, study, sleep, listen, go, do, sit and stand."
+    ],
+    "forbidden": [
+      "Present Continuous forms with am, is or are for past situations.",
+      "Simple Past or simple present forms as the tested form without was or were plus -ing.",
+      "Perfect forms with have, has or had and modal or future forms."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:am|is|are|am\\s+not|isn't|aren't)(?:\\s+\\w+)?$",
+      "(?i)^(?:have|has|had)(?:\\s+\\w+)?$",
+      "(?i)^(?:will|would|shall|can|could|may|might|must|should)(?:\\s+be)?(?:\\s+\\w+)?$",
+      "(?i)^(?:did|do|does)(?:\\s+not|n't)?(?:\\s+\\w+)?$",
+      "(?i)^(?:was|were)\\s+(?:work|go|play|read|study|watch|rain|cook|talk|sleep|listen|run|walk|sit|stand)$",
+      "(?i)^(?:work|works|worked|go|goes|went|play|plays|played|read|reads|study|studies|studied|watch|watches|watched|rain|rains|rained|cook|cooks|cooked|talk|talks|talked|sleep|sleeps|slept|listen|listens|listened|run|runs|ran|walk|walks|walked|sit|sits|sat|stand|stands|stood)$"
+    ]
+  },
+  "levelScope": {
+    "A2": "Affirmative and negative sentences with common verbs and a clear past time (at six o'clock, yesterday evening).",
+    "B1": "Interrupted actions with when and while, parallel actions and questions in a short past narrative."
+  }
+}

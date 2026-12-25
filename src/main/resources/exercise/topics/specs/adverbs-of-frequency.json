@@ -1,0 +1,88 @@
+{
+  "slug": "adverbs-of-frequency",
+  "description": "Adverbs that say how often an action happens, from always to never, and common frequency expressions.",
+  "learningObjectives": [
+    "Use the common frequency adverbs always, usually, often, sometimes, rarely, seldom and never.",
+    "Place a frequency adverb before the main verb and after the verb be.",
+    "Use longer frequency expressions such as every day, once a week and twice a month."
+  ],
+  "grammarRules": [
+    "Frequency adverbs go before the main verb (I often walk to work) and after am, is, are, was and were (She is always late).",
+    "The usual order from most to least frequent is always, usually, often, sometimes, rarely, seldom, never.",
+    "every day is written as two words when it answers the question how often.",
+    "once and twice combine with a period: once a week, twice a month, three times a year."
+  ],
+  "examples": [
+    {
+      "text": "I always drink water in the morning.",
+      "note": "adverb before the main verb"
+    },
+    {
+      "text": "She is usually at home in the evening.",
+      "note": "adverb after the verb be"
+    },
+    {
+      "text": "We sometimes play tennis on Saturday.",
+      "note": "frequency adverb before the main verb"
+    },
+    {
+      "text": "He never eats meat.",
+      "note": "never before the main verb"
+    },
+    {
+      "text": "They visit their grandparents every day.",
+      "note": "two-word frequency expression"
+    },
+    {
+      "text": "I go swimming twice a week.",
+      "note": "twice with a period"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "I go to the gym every dayly.",
+      "correct": "I go to the gym every day.",
+      "explanation": "Use the fixed expression every day, not a made-up adverb."
+    },
+    {
+      "incorrect": "She is late always.",
+      "correct": "She is always late.",
+      "explanation": "Put the frequency adverb after the verb be."
+    },
+    {
+      "incorrect": "We usualy walk to school.",
+      "correct": "We usually walk to school.",
+      "explanation": "The adverb usually is written with two l letters."
+    },
+    {
+      "incorrect": "He plays never football.",
+      "correct": "He never plays football.",
+      "explanation": "Put never before the main verb."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Common frequency adverbs such as always, usually, often, sometimes, rarely, seldom, never, normally and occasionally.",
+      "Longer frequency expressions such as every day, once a week and twice a month.",
+      "Simple present sentences about habits and routines."
+    ],
+    "forbidden": [
+      "Other time expressions such as yesterday, tomorrow, already or at night as the tested frequency word.",
+      "Misspelled adverbs and merged forms such as everyday or usualy.",
+      "Comparative or superlative forms of frequency adverbs."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:usualy|usualley|allways|allway|somtimes|sometime|ofent|offen|neva|nevar|rearly|frequantly|ocasionaly)$",
+      "(?i)^everyday$",
+      "(?i)^(?:yesterday|tomorrow|now|today|later|soon|already|still|yet)$",
+      "(?i)^(?:more\\s+always|most\\s+always|more\\s+oftenly|most\\s+oftenly|oftener|oftenest|more\\s+never)$",
+      "(?i)^(?:always|usually|often|sometimes|never|rarely|seldom)\\s+of$",
+      "(?i)^(?:once|twice|three\\s+times)\\s+(?:in|for|at)\\s+(?:a|the|one)\\s+(?:week|month|year|day)$",
+      "(?i)^(?:in|at)\\s+(?:the\\s+)?(?:morning|evening|afternoon|night|weekend)$"
+    ]
+  },
+  "levelScope": {
+    "A1": "Basic frequency adverbs (always, usually, often, sometimes, never) in short present simple sentences and every day.",
+    "A2": "Position before the main verb and after be, rarer adverbs (rarely, seldom, occasionally) and once or twice with a period."
+  }
+}

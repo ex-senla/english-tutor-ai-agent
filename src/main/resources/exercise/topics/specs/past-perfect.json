@@ -1,0 +1,88 @@
+{
+  "slug": "past-perfect",
+  "description": "An earlier past action or state seen from a later past point, expressed with had plus the past participle of the verb.",
+  "learningObjectives": [
+    "Form affirmative sentences with had and the past participle of regular and irregular verbs.",
+    "Form negatives with hadn't and questions with Had before the subject.",
+    "Use the Past Perfect for an action that happened before another past action or past time."
+  ],
+  "grammarRules": [
+    "Affirmative: subject + had + past participle (I had finished, she had gone).",
+    "Negative: hadn't + past participle (They hadn't arrived).",
+    "Question: Had + subject + past participle? (Had you seen him before?).",
+    "The Past Perfect shows the earlier of two past events; the later event is in the Past Simple.",
+    "Time markers include already, just, never, before and by the time."
+  ],
+  "examples": [
+    {
+      "text": "She had finished her homework before dinner.",
+      "note": "earlier action with a regular participle"
+    },
+    {
+      "text": "They had gone home when I arrived.",
+      "note": "irregular participle with when"
+    },
+    {
+      "text": "I hadn't seen that film before.",
+      "note": "negative with hadn't"
+    },
+    {
+      "text": "Had you eaten before the lesson?",
+      "note": "question with Had"
+    },
+    {
+      "text": "He had already left when we called.",
+      "note": "already between had and the participle"
+    },
+    {
+      "text": "We had never been to Spain before that trip.",
+      "note": "never with had been"
+    }
+  ],
+  "commonErrors": [
+    {
+      "incorrect": "She had went home before dinner.",
+      "correct": "She had gone home before dinner.",
+      "explanation": "Use the past participle gone, not the past simple went."
+    },
+    {
+      "incorrect": "I have finished the task before he came.",
+      "correct": "I had finished the task before he came.",
+      "explanation": "For an earlier past action use had, not have."
+    },
+    {
+      "incorrect": "Had you saw the film?",
+      "correct": "Had you seen the film?",
+      "explanation": "After Had use the past participle seen."
+    },
+    {
+      "incorrect": "They hadn't went to school.",
+      "correct": "They hadn't gone to school.",
+      "explanation": "After hadn't use the past participle."
+    }
+  ],
+  "generationConstraints": {
+    "allowed": [
+      "Finished earlier actions and states with had plus the past participle.",
+      "Affirmative, negative (hadn't) and question (Had ...?) forms.",
+      "Common regular and irregular participles such as finished, gone, seen, eaten, left, written, taken, done, broken, chosen, flown and spoken."
+    ],
+    "forbidden": [
+      "Present Perfect with have or has for an earlier past event.",
+      "Future or modal forms and forms without had.",
+      "Past Continuous or Past Perfect Continuous with had plus verb-ing."
+    ],
+    "answerMustNotMatch": [
+      "(?i)^(?:have|has)(?:\\s+not|n't)?(?:\\s+\\w+){1,3}$",
+      "(?i)^(?:will|would|shall|can|could|may|might|must|should)(?:\\s+have)?(?:\\s+\\w+){0,3}$",
+      "(?i)^(?:was|were|did|do|does|am|is|are)(?:\\s+not|n't)?(?:\\s+\\w+){0,2}$",
+      "(?i)^(?:finished|gone|seen|eaten|arrived|left|been|written|taken|done|broken|chosen|flown|spoken|worked|played|started|lived|went|ate|saw|did)$",
+      "(?i)^had\\s+(?:went|saw|ate|did|came|took|wrote|spoke|broke|chose|flew|drove|gave|knew|ran|sang|swam|began|drank|rang|threw)$",
+      "(?i)^had\\s+(?:being|going|doing|working|playing|reading|writing|speaking|eating|taking)$"
+    ]
+  },
+  "levelScope": {
+    "B1": "Affirmative and negative sentences with common participles and clear earlier-before-later order.",
+    "B2": "Questions, already, just and never, and complex past narratives with several earlier events."
+  }
+}

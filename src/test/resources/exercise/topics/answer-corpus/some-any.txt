@@ -1,0 +1,48 @@
+# Корпус ответов для answerMustNotMatch темы 'some-any'.
+# Some and any: determiners and compounds against articles, wrong quantifiers and irregular plurals.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ some
++ any
++ some apples
++ any apples
++ some water
++ any water
++ some books
++ any books
++ some money
++ any money
++ some milk
++ any milk
++ some bread
++ any bread
++ some people
++ any people
++ some sugar
++ any rice
++ some information
++ any advice
++ somebody
++ anybody
++ something
++ anything
++ someone
++ anyone
+- a some
+- the any
+- no some
+- a apples
+- an books
+- a water
+- some much
+- any many
+- some few
+- some of apples
+- any of books
+- some breads
+- any milks
+- somthing
+- anyting
+- some thing
+- some apple
+- any book

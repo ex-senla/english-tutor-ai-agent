@@ -1,0 +1,50 @@
+# Корпус ответов для answerMustNotMatch темы 'superlative-adjectives'.
+# Superlative adjectives: superlative forms and closed sets of comparative, base and double forms.
+# '+' — верный ответ: НИ ОДИН шаблон не должен его отбрасывать (в т. ч. слова-ловушки с тем же суффиксом/началом).
+# '-' — чужая форма: хотя бы один шаблон обязан её отбросить.
++ biggest
++ smallest
++ tallest
++ shortest
++ fastest
++ slowest
++ oldest
++ youngest
++ newest
++ largest
++ longest
++ hottest
++ coldest
++ best
++ worst
++ most beautiful
++ most interesting
++ most expensive
++ most famous
++ most important
++ most difficult
++ happiest
++ easiest
++ heaviest
++ busiest
++ nicest
++ the best
++ the biggest
++ the tallest
++ the most beautiful
+- bigger
+- better
+- taller
+- more beautiful
+- big
+- tall
+- beautiful
+- most biggest
+- most best
+- a biggest
+- an easiest
+- more bigger
+- more easier
+- beautifulest
+- goodest
+- bestest
