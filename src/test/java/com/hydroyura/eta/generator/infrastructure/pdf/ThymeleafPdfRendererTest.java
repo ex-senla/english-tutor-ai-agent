@@ -6,8 +6,11 @@ import com.hydroyura.eta.generator.application.view.DictionarySectionView;
 import com.hydroyura.eta.generator.application.view.DictionarySummaryView;
 import com.hydroyura.eta.generator.application.view.DictionaryWordView;
 import com.hydroyura.eta.generator.application.view.ExerciseItemView;
+import com.hydroyura.eta.generator.application.view.ProgressDynamicsView;
+import com.hydroyura.eta.generator.application.view.ProgressWordView;
 import com.hydroyura.eta.generator.application.view.UsedWordView;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -17,6 +20,49 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ThymeleafPdfRendererTest {
+
+    @Test
+    void shouldRenderProgressTemplateWithCyrillicAndEscapedValues() {
+        var renderer = new ThymeleafPdfRenderer();
+        var model = progressModel(
+                List.of(new ProgressWordView("a & b", "<перевод>", "существительное")));
+
+        var html = renderer.renderHtml("progress", model);
+
+        assertThat(html)
+                .contains("Том &amp; &lt;Джерри&gt;")
+                .contains("a &amp; b")
+                .contains("&lt;перевод&gt;")
+                .contains("Было → стало")
+                .contains("За период уроков нет");
+
+        var bytes = renderer.render("progress", model);
+        assertThat(bytes).isNotEmpty();
+        assertThat(new String(bytes, 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
+    }
+
+    @Test
+    void shouldRenderProgressTemplateEmptyStates() {
+        var renderer = new ThymeleafPdfRenderer();
+
+        var html = renderer.renderHtml("progress", progressModel(List.of()));
+
+        assertThat(html).contains("Выучено за период: 0").contains("За период уроков нет");
+        assertThat(renderer.render("progress", progressModel(List.of()))).isNotEmpty();
+    }
+
+    private static Map<String, Object> progressModel(List<ProgressWordView> learnedWords) {
+        var model = new HashMap<String, Object>();
+        model.put("studentName", "Том & <Джерри>");
+        model.put("cefrLevel", "B1");
+        model.put("periodLabel", "7 дней");
+        model.put("periodRange", "15.12.2026–21.12.2026");
+        model.put("generatedAt", "21.12.2026");
+        model.put("dynamics", new ProgressDynamicsView(10, 3, 2, 10, 3, 4, 3, 7, 4, 2, 1));
+        model.put("learnedWords", learnedWords);
+        model.put("lessons", List.of());
+        return model;
+    }
 
     @Test
     void shouldRenderExerciseTemplateWithCyrillic() {
