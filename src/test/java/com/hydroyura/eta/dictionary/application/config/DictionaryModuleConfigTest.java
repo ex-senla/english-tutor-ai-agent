@@ -12,6 +12,7 @@ import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
+import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,11 @@ class DictionaryModuleConfigTest {
     @Configuration
     @Import(DictionaryModuleConfig.class)
     static class TestConfig {
+
+        @Bean
+        WordStatusEventRepository wordStatusEventRepository() {
+            return org.mockito.Mockito.mock(WordStatusEventRepository.class);
+        }
 
         @Bean
         DictionaryRepository dictionaryRepository() {

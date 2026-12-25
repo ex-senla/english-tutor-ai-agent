@@ -4,6 +4,7 @@ import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import lombok.Getter;
@@ -29,9 +30,17 @@ public final class WordInfo {
 
     private Integer resetCount;
 
+    private final Instant createdAt;
+
     WordInfo(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
             Integer resetCount) {
+        this(id, word, translations, partOfSpeech, targetRepetitions, currentRepetitions, resetCount, Instant.now());
+    }
+
+    WordInfo(WordInfoId id, Word word, List<String> translations,
+            PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
+            Integer resetCount, Instant createdAt) {
         this.id = id;
         this.word = word;
         this.translations = normalizeTranslations(translations);
@@ -39,6 +48,7 @@ public final class WordInfo {
         this.targetRepetitions = targetRepetitions;
         this.currentRepetitions = currentRepetitions;
         this.resetCount = resetCount;
+        this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
     }
 
     /**
@@ -47,8 +57,18 @@ public final class WordInfo {
     public static WordInfo restore(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
             Integer resetCount) {
+        return restore(id, word, translations, partOfSpeech, targetRepetitions, currentRepetitions, resetCount,
+                Instant.now());
+    }
+
+    /**
+     * Восстанавливает {@link WordInfo} из персистентного состояния с явной меткой создания.
+     */
+    public static WordInfo restore(WordInfoId id, Word word, List<String> translations,
+            PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
+            Integer resetCount, Instant createdAt) {
         return new WordInfo(id, word, translations, partOfSpeech, targetRepetitions,
-                currentRepetitions, resetCount);
+                currentRepetitions, resetCount, createdAt);
     }
 
     public WordStatus getStatus() {

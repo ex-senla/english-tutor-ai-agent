@@ -37,6 +37,7 @@ class WordInfoFactoryTest {
         assertThat(wordInfo.getTargetRepetitions()).isEqualTo(10); // default from config
         assertThat(wordInfo.getCurrentRepetitions()).isEqualTo(0);
         assertThat(wordInfo.getResetCount()).isEqualTo(0);
+        assertThat(wordInfo.getCreatedAt()).isNotNull();
     }
 
     @Test

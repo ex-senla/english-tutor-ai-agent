@@ -2,6 +2,7 @@ package com.hydroyura.eta.dictionary.domain.word;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.Instant;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
@@ -328,5 +329,50 @@ class WordInfoTest {
         assertThatThrownBy(word::resetLearning)
                 .isInstanceOf(WordResetNotAllowedException.class);
         assertThat(specs.validForCreation().isSatisfiedBy(word)).isTrue();
+    }
+
+    @Test
+    void shouldAssignCreatedAtOnFactoryCreate() {
+        var before = Instant.now();
+        var word = validWordInfo();
+        var after = Instant.now();
+
+        assertThat(word.getCreatedAt()).isNotNull().isBetween(before, after);
+    }
+
+    @Test
+    void shouldAcceptExplicitCreatedAtOnFactoryCreateAndRestore() {
+        var explicit = Instant.parse("2026-01-01T10:00:00Z");
+
+        var created = factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, explicit);
+        var restored = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, 10, 0, 0, explicit);
+
+        assertThat(created.getCreatedAt()).isEqualTo(explicit);
+        assertThat(restored.getCreatedAt()).isEqualTo(explicit);
+    }
+
+    @Test
+    void shouldRejectNullCreatedAtOnCreateAndRestore() {
+        assertThatThrownBy(() -> factory.create(new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, (Instant) null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, 10, 0, 0, null))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldKeepCreatedAtOnAllMutations() {
+        var explicit = Instant.parse("2026-01-01T10:00:00Z");
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, 10, 10, 0, explicit);
+
+        word.incrementRepetition();
+        word.resetLearning();
+        word.updateTranslations(List.of("груша"));
+        word.setPartOfSpeech(PartOfSpeech.VERB);
+
+        assertThat(word.getCreatedAt()).isEqualTo(explicit);
     }
 }

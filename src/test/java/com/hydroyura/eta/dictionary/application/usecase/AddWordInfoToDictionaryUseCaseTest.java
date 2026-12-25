@@ -13,6 +13,7 @@ import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
 import com.hydroyura.eta.dictionary.domain.word.WordSpecifications;
+import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +25,7 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 class AddWordInfoToDictionaryUseCaseTest {
 
@@ -42,7 +44,8 @@ class AddWordInfoToDictionaryUseCaseTest {
         repository = new StubDictionaryRepository();
 
         useCase = new AddWordToDictionaryUseCase(
-                new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory));
+                new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory,
+                        mock(WordStatusEventRepository.class)));
     }
 
     @Test

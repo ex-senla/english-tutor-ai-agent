@@ -60,6 +60,9 @@ final class DictionaryJpaMapper {
         jpa.targetRepetitions = word.getTargetRepetitions();
         jpa.currentRepetitions = word.getCurrentRepetitions();
         jpa.resetCount = word.getResetCount();
+        if (jpa.createdAt == null) {
+            jpa.createdAt = word.getCreatedAt();
+        }
         syncTranslations(jpa, word.getTranslations());
     }
 
@@ -100,6 +103,7 @@ final class DictionaryJpaMapper {
                 entity.getPartOfSpeech(),
                 entity.getTargetRepetitions(),
                 entity.getCurrentRepetitions(),
-                entity.getResetCount());
+                entity.getResetCount(),
+                entity.getCreatedAt());
     }
 }

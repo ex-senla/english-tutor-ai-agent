@@ -11,6 +11,7 @@ import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
+import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordNotFoundException;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 class ResetWordLearningUseCaseTest {
 
@@ -34,7 +36,8 @@ class ResetWordLearningUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubDictionaryRepository();
-        useCase = new ResetWordLearningUseCase(new ResetWordLearningAttempt(repository));
+        useCase = new ResetWordLearningUseCase(
+                new ResetWordLearningAttempt(repository, mock(WordStatusEventRepository.class)));
     }
 
     @Test

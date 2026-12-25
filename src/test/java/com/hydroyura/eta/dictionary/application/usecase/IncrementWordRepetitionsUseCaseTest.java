@@ -10,6 +10,7 @@ import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
+import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 class IncrementWordRepetitionsUseCaseTest {
 
@@ -30,7 +32,8 @@ class IncrementWordRepetitionsUseCaseTest {
     @BeforeEach
     void setUp() {
         repository = new StubDictionaryRepository();
-        useCase = new IncrementWordRepetitionsUseCase(new IncrementWordRepetitionsAttempt(repository));
+        useCase = new IncrementWordRepetitionsUseCase(
+                new IncrementWordRepetitionsAttempt(repository, mock(WordStatusEventRepository.class)));
     }
 
     @Test
