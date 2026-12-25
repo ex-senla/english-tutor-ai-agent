@@ -8,6 +8,7 @@ import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.LessonStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -94,5 +95,24 @@ public class JpaLessonRepository implements LessonRepository {
                 .map(row -> new ActiveLessonSummary(new LessonId(row.lessonId()), new StudentId(row.studentId()),
                         row.startedAt()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Lesson> findEndedByStudentId(StudentId studentId, Optional<Instant> from, Instant to) {
+        var rows = from
+                .map(value -> dataRepository.findEndedByStudentIdAndPeriod(studentId.value(), LessonStatus.ENDED,
+                        value, to))
+                .orElseGet(() -> dataRepository.findEndedByStudentIdUpTo(studentId.value(), LessonStatus.ENDED, to));
+        return rows.stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Lesson> findEndedByIdAndStudentId(LessonId lessonId, StudentId studentId) {
+        return dataRepository.findEndedByIdAndStudentId(lessonId.value(), studentId.value(), LessonStatus.ENDED)
+                .map(mapper::toDomain);
     }
 }
