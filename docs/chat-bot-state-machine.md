@@ -357,7 +357,7 @@ no-op: «Нет активного действия для отмены», со�
 - Экран учителя (`ADMIN_TEACHER_STUDENTS`) read-only: `AdminView.teacher(name, students)` рисует
   имена учеников и единственную кнопку «🔙 Назад» (`adm:back:teachers`). Устаревший callback
   `adm:imp:<id>` в `ADMIN_TEACHER_STUDENTS` получает `USE_BUTTONS_BELOW` без мутации чата.
-- Команда `/account` из `ACTIVE` (`AccountCmdActiveTransition`, `Transition<Action>`) открывает личный кабинет так же, как устаревшая reply-кнопка «👤 Личный кабинет:» и быстрая кнопка `mainmenu:account`; reply-кнопки главного меню прежних версий продолжают работать.
+- Команда `/account` из `ACTIVE` (`AccountCmdActiveTransition`, `Transition<Action>`) открывает личный кабинет так же, как устаревшая reply-кнопка «👤 Личный кабинет» и быстрая кнопка `mainmenu:account`; reply-кнопки главного меню прежних версий продолжают работать.
 - `/start` сбрасывает любое не-`INITIAL` состояние в `ACTIVE` (удаляет только `WORD_FLOW_KEYS`) и
   рендерит меню учителя чата; `/cancel` в `ACTIVE` — no-op («Нет активного действия для отмены»).
 - `LlmRateLimitSupport.allowed(chatId, group)` расходует лимит только учителя текущего чата.
@@ -437,7 +437,9 @@ inline-меню и/или повторная отправка reply-клавиа
 первого `:`; reply-кнопка — по тексту), `StateMachine` вызывает `UnmatchedButtonResponder`
 (presentation-бин `ContextualButtonResponder`) и отвечает текстом:
 
-> ℹ️ Эта кнопка неактуальна на текущем экране. Отправьте /start, чтобы вернуться в главное меню.
+> ℹ️ Эта кнопка неактуальна на текущем экране
+>
+> Отправьте /start, чтобы вернуться в главное меню.
 
 Ответ — обычный `SendMessage` (`ActionResult.TextResponse`) без клавиатуры и без
 `cleanupMessageId`, один и тот же для callback и reply-кнопки.
