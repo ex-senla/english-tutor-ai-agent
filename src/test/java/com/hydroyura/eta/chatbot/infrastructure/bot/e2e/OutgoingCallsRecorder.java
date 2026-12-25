@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendVideo;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -87,6 +88,12 @@ public final class OutgoingCallsRecorder {
             calls.add(toSentDocument(document));
             return null;
         }).when(mock).send(any(SendDocument.class));
+
+        doAnswer(invocation -> {
+            var video = invocation.getArgument(0, SendVideo.class);
+            calls.add(toSentVideo(video));
+            return null;
+        }).when(mock).send(any(SendVideo.class));
 
         doAnswer(invocation -> {
             var edit = invocation.getArgument(0, EditMessageText.class);
@@ -178,6 +185,13 @@ public final class OutgoingCallsRecorder {
                 .toList();
     }
 
+    public List<BotCall.SentVideo> videos() {
+        return calls.stream()
+                .filter(BotCall.SentVideo.class::isInstance)
+                .map(BotCall.SentVideo.class::cast)
+                .toList();
+    }
+
     public List<BotCall.EditedMessage> edits() {
         return calls.stream()
                 .filter(BotCall.EditedMessage.class::isInstance)
@@ -259,6 +273,12 @@ public final class OutgoingCallsRecorder {
         var inputFile = document.getDocument();
         var fileName = inputFile.getMediaName() != null ? inputFile.getMediaName() : inputFile.getAttachName();
         return new BotCall.SentDocument(fileName, readBytes(inputFile.getNewMediaStream()), document.getCaption());
+    }
+
+    private static BotCall.SentVideo toSentVideo(SendVideo video) {
+        var inputFile = video.getVideo();
+        var fileId = inputFile == null ? null : inputFile.getAttachName();
+        return new BotCall.SentVideo(fileId, video.getCaption());
     }
 
     private static BotCall.EditedMessage toEditedMessage(EditMessageText edit) {

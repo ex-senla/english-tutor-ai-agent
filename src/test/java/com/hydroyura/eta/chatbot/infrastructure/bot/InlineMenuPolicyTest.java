@@ -125,7 +125,15 @@ class InlineMenuPolicyTest {
                 // TP-18: пустая inline-разметка в том же состоянии — информационный ответ
                 Arguments.of("TP-18 empty inline markup", 5, false,
                         new ActionResult.TextWithInlineKeyboard("Без кнопок", EMPTY_KB),
-                        List.of(), new MenuTracking.Keep()));
+                        List.of(), new MenuTracking.Keep()),
+                // TP-19: обучающий ролик (#113) — новое сообщение без клавиатуры, меню сохраняется
+                Arguments.of("TP-19 learning video same state", 5, false,
+                        new ActionResult.SendVideo("file-id", "🎬 Ролик"),
+                        List.of(), new MenuTracking.Keep()),
+                // TP-19б: обучающий ролик при смене состояния — замена экрана
+                Arguments.of("TP-19b learning video state changed", 5, true,
+                        new ActionResult.SendVideo("file-id", "🎬 Ролик"),
+                        List.of(5), new MenuTracking.TrackSent()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -157,6 +165,7 @@ class InlineMenuPolicyTest {
                 new ActionResult.EditMessageText(9, "t", KB),
                 new ActionResult.SendDocument("d.pdf", PDF, null),
                 new SendDocuments(List.of(), "t", KB),
+                new ActionResult.SendVideo("file-id", "🎬 Ролик"),
                 new TextMessages(List.of(new TextMessage("p", KB))),
                 new ActionResult.DeleteMessage(5));
         var trackedIds = java.util.Arrays.asList(null, 5, 9);

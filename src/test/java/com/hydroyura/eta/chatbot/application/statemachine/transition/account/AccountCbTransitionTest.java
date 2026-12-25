@@ -32,6 +32,10 @@ class AccountCbTransitionTest {
     private static final List<List<ActionResult.InlineButton>> BACK_TO_PROFILE =
             List.of(List.of(new ActionResult.InlineButton("🔙 Назад", "account:profile")));
 
+    private static final List<List<ActionResult.InlineButton>> ONBOARDING_KEYBOARD = List.of(
+            List.of(new ActionResult.InlineButton(Buttons.LEARNING_VIDEOS, "videos:menu")),
+            List.of(new ActionResult.InlineButton("🔙 Назад", "account:profile")));
+
     private static final List<List<ActionResult.InlineButton>> PROFILE_KEYBOARD = List.of(
             List.of(new ActionResult.InlineButton(Buttons.SUPPORT, "account:support")),
             List.of(new ActionResult.InlineButton("💳 Подписки", "account:subs")),
@@ -93,13 +97,13 @@ class AccountCbTransitionTest {
     }
 
     @Test
-    void onboardingShouldEditMessageWithReviewAndBackButtonAndKeepAccountState() {
+    void onboardingShouldEditMessageWithReviewAndVideosAndBackButtonsAndKeepAccountState() {
         var contextBefore = chat.contextView();
 
         var result = accountCallback(Callbacks.ONBOARDING, 5);
 
         assertThat(result).isEqualTo(
-                new ActionResult.EditMessageText(5, Messages.ONBOARDING_REVIEW, BACK_TO_PROFILE));
+                new ActionResult.EditMessageText(5, Messages.ONBOARDING_REVIEW, ONBOARDING_KEYBOARD));
         assertThat(chat.getState()).isEqualTo(ChatState.ACCOUNT);
         assertThat(chat.contextView()).isEqualTo(contextBefore);
     }

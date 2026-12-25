@@ -189,6 +189,25 @@ class MenuViewTest {
     }
 
     @Test
+    void shouldAppendExtraRowsAfterQuickButtonsAndActiveLessons() {
+        var extraRows = List.of(List.of(new ActionResult.InlineButton(Buttons.LEARNING_VIDEOS, "videos:menu")));
+
+        var result = MenuView.activeMenuWithMessage(Messages.ONBOARDING_REVIEW, null,
+                List.of(new ActiveLessonEntry("lesson-1", "Анна")), extraRows);
+
+        var menu = inlineMenu(result);
+        assertThat(menu.text()).isEqualTo(Messages.ONBOARDING_REVIEW + "\n\n" + TITLE + "\n\n"
+                + ACTIVE_LESSON_LINE.formatted("Анна"));
+        assertThat(menu.cleanupMessageId()).isNull();
+        assertThat(menu.keyboard()).hasSize(4);
+        assertThat(menu.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
+                .containsExactly("lesson:resume:lesson-1", "lesson:finish:lesson-1");
+        assertThat(menu.keyboard().get(1)).isEqualTo(QUICK_ROW_1);
+        assertThat(menu.keyboard().get(2)).isEqualTo(QUICK_ROW_2);
+        assertThat(menu.keyboard().get(3)).isEqualTo(extraRows.get(0));
+    }
+
+    @Test
     void shouldKeepOnboardingTextAndQuickButtons() {
         var variants = List.of(
                 MenuView.activeMenuWithMessage(Messages.ONBOARDING_REVIEW),

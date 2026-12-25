@@ -1,11 +1,13 @@
 package com.hydroyura.eta.chatbot.application.statemachine.transition.active;
 
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
 import com.hydroyura.eta.chatbot.domain.chat.ChatId;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,8 +37,10 @@ class MainMenuCbActiveTransitionTest {
     @SuppressWarnings("unchecked")
     private final Transition<Action> account = mock(Transition.class);
 
+    private final ActiveMenuSupport activeMenuSupport = mock(ActiveMenuSupport.class);
+
     private final MainMenuCbActiveTransition transition = new MainMenuCbActiveTransition(studentList, newStudent,
-            studentSearch, account);
+            studentSearch, account, activeMenuSupport);
 
     @Test
     void listPayloadShouldDelegateToStudentListTransition() {
@@ -59,6 +63,20 @@ class MainMenuCbActiveTransitionTest {
     }
 
     @Test
+    void mainPayloadShouldRenderMainMenuWithReferenceMessageId() {
+        var chat = chat();
+        var callback = Action.callback("mainmenu:main", 5);
+        var expected = new ActionResult.TextWithInlineKeyboard("🏠 Главное меню:", List.of());
+        when(activeMenuSupport.render(chat, 5)).thenReturn(expected);
+
+        var result = transition.transit(chat, callback);
+
+        assertThat(result).isSameAs(expected);
+        verify(activeMenuSupport).render(chat, 5);
+        verifyNoInteractions(studentList, newStudent, studentSearch, account);
+    }
+
+    @Test
     void unmatchedPayloadShouldReturnUseButtonsBelow() {
         for (var raw : new String[]{"mainmenu",
                 "mainmenu:bogus",
@@ -75,7 +93,7 @@ class MainMenuCbActiveTransitionTest {
             assertThat(chat.contextView()).as(raw).isEqualTo(contextBefore);
         }
 
-        verifyNoInteractions(studentList, newStudent, studentSearch, account);
+        verifyNoInteractions(studentList, newStudent, studentSearch, account, activeMenuSupport);
     }
 
     private void assertDelegates(String raw, Transition<Action> target) {
@@ -93,6 +111,7 @@ class MainMenuCbActiveTransitionTest {
                 verifyNoInteractions(other);
             }
         }
+        verifyNoInteractions(activeMenuSupport);
     }
 
     private static Chat chat() {

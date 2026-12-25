@@ -32,7 +32,8 @@ class RegistrationE2ETest extends BotE2eTestBase {
                 List.of(new BotButton(Buttons.LIST_STUDENT, "mainmenu:list"),
                         new BotButton(Buttons.NEW_STUDENT, "mainmenu:new")),
                 List.of(new BotButton(Buttons.FIND_STUDENT, "mainmenu:find"),
-                        new BotButton(Buttons.ACCOUNT, "mainmenu:account")));
+                        new BotButton(Buttons.ACCOUNT, "mainmenu:account")),
+                List.of(new BotButton(Buttons.LEARNING_VIDEOS, "videos:menu")));
         assertThat(last.replyButtons()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(last.messageId());
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", last.messageId());
@@ -65,7 +66,7 @@ class RegistrationE2ETest extends BotE2eTestBase {
         var message = botTester.lastMessage();
         assertThat(message.text()).isEqualTo(ONBOARDING_MESSAGE);
         assertThat(message.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(message.inlineButtons()).hasSize(2);
+        assertThat(message.inlineButtons()).hasSize(3);
         assertThat(message.replyButtons()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(message.messageId());
 
@@ -76,7 +77,7 @@ class RegistrationE2ETest extends BotE2eTestBase {
     }
 
     @Test
-    void shouldNotRepeatOnboardingReviewOnStartAndHelp() {
+    void shouldNotRepeatOnboardingReviewOnStartButShowReferenceOnHelp() {
         register();
 
         botTester.reset();
@@ -87,7 +88,10 @@ class RegistrationE2ETest extends BotE2eTestBase {
         botTester.reset();
         botTester.command("/help");
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
-        assertThat(botTester.lastMessage().text()).doesNotContain(ONBOARDING_REVIEW);
+        assertThat(botTester.lastMessage().text()).isEqualTo(ONBOARDING_REVIEW);
+        assertThat(botTester.lastMessage().inlineButtons()).containsExactly(
+                List.of(new BotButton(Buttons.LEARNING_VIDEOS, "videos:menu")),
+                List.of(new BotButton("🔙 Назад", "mainmenu:main")));
     }
 
     private void register() {

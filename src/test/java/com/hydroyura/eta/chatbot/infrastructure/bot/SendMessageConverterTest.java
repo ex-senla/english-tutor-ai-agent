@@ -6,6 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendVideo;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +34,30 @@ class SendMessageConverterTest {
         var response = converter.convert(result, 123L);
 
         assertThat(response).isInstanceOf(SendDocument.class);
+    }
+
+    @Test
+    void shouldConvertSendVideoByFileIdWithoutBytesOrParseMode() {
+        var result = new ActionResult.SendVideo("file-id-123", "🎬 Урок и слова");
+
+        var video = converter.convertVideo(result, 123L);
+
+        assertThat(video.getChatId()).isEqualTo("123");
+        assertThat(video.getCaption()).isEqualTo("🎬 Урок и слова");
+        assertThat(video.getVideo().getAttachName()).isEqualTo("file-id-123");
+        assertThat(video.getVideo().getNewMediaStream()).isNull();
+        assertThat(video.getVideo().getNewMediaFile()).isNull();
+        assertThat(video.getParseMode()).isNullOrEmpty();
+    }
+
+    @Test
+    void shouldConvertSendVideoViaConvert() {
+        var result = new ActionResult.SendVideo("file-id-123", "подпись");
+
+        var response = converter.convert(result, 123L);
+
+        assertThat(response).isInstanceOf(SendVideo.class);
+        assertThat(((SendVideo) response).getVideo().getAttachName()).isEqualTo("file-id-123");
     }
 
     @Test

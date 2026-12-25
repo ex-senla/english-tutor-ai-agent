@@ -36,7 +36,10 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         var menu = botTester.lastMessage();
         assertThat(menu.text()).contains(Messages.ONBOARDING_REVIEW).contains("Главное меню");
         assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertQuickRows(menu.inlineButtons());
+        assertThat(menu.inlineButtons()).hasSize(3);
+        assertQuickRows(menu.inlineButtons().subList(0, 2));
+        assertThat(menu.inlineButtons().get(2))
+                .containsExactly(new BotButton("🎬 Обучающие ролики", "videos:menu"));
         assertThat(menu.replyButtons()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menu.messageId());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
@@ -256,7 +259,10 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         int menu2 = botTester.lastMessageId();
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         assertThat(botTester.lastMessage().keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertQuickRows(botTester.lastMessage().inlineButtons());
+        assertThat(botTester.lastMessage().text()).isEqualTo(Messages.ONBOARDING_REVIEW);
+        assertThat(botTester.lastMessage().inlineButtons()).containsExactly(
+                List.of(new BotButton("🎬 Обучающие ролики", "videos:menu")),
+                List.of(new BotButton("🔙 Назад", "mainmenu:main")));
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId).containsExactly(menu1);
         assertThat(botTester.liveInlineMenuIds()).containsExactly(menu2);
 

@@ -94,7 +94,7 @@ class StateMachineTransitionSetTest {
         }
 
         var expected = commands.size() + buttons.size() + callbacks.size() + inputs.size();
-        assertThat(expected).as("golden table self-check").isEqualTo(266);
+        assertThat(expected).as("golden table self-check").isEqualTo(268);
         assertThat(stateMachine.transitionCount()).as("transition count").isEqualTo(expected);
     }
 
@@ -203,6 +203,8 @@ class StateMachineTransitionSetTest {
         var pairs = new ArrayList<>(List.of(
                 new Pair(AWAITING_STUDENT_LEVEL, Callbacks.LEVEL),
                 new Pair(ACTIVE, Callbacks.MAIN_MENU),
+                new Pair(ACTIVE, Callbacks.VIDEOS),
+                new Pair(ACCOUNT, Callbacks.VIDEOS),
                 new Pair(STUDENTS_LIST, Callbacks.STUDENT),
                 new Pair(STUDENTS_LIST, Callbacks.BACK),
                 new Pair(STUDENTS_LIST, Callbacks.NEW_STUDENT),

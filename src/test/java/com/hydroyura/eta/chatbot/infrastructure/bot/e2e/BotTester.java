@@ -150,6 +150,13 @@ public final class BotTester {
         return recorder.documents();
     }
 
+    /**
+     * Отправленные обучающие ролики (issue #113): {@code file_id} и подпись.
+     */
+    public List<BotCall.SentVideo> videos() {
+        return recorder.videos();
+    }
+
     public List<BotCall.EditedMessage> edits() {
         return recorder.edits();
     }

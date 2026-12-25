@@ -99,6 +99,28 @@ class ActiveMenuSupportTest {
     }
 
     @Test
+    void shouldRenderMessageWithExtraRowsAfterQuickButtons() {
+        when(activeLessonSupport.activeLessons(any())).thenReturn(List.of());
+
+        var chat = Chat.ofDefaults(new ChatId(1L));
+
+        var result = support.renderWithMessage(chat, "✅ Ученик 'Анна' добавлен",
+                List.of(List.of(com.hydroyura.eta.chatbot.view.videos.VideoView.entryButton())));
+
+        assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, inline -> {
+            assertThat(inline.text()).contains("✅ Ученик 'Анна' добавлен")
+                    .contains(com.hydroyura.eta.chatbot.view.menu.MenuView.MENU_TITLE);
+            assertThat(inline.keyboard()).hasSize(3);
+            assertThat(inline.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:list", "mainmenu:new");
+            assertThat(inline.keyboard().get(1)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("mainmenu:find", "mainmenu:account");
+            assertThat(inline.keyboard().get(2)).extracting(ActionResult.InlineButton::callbackData)
+                    .containsExactly("videos:menu");
+        });
+    }
+
+    @Test
     void shouldRenderMenuWithMessageAndBlockWithoutIndicator() {
         when(activeLessonSupport.activeLessons(any())).thenReturn(List.of(
                 new ActiveLesson(LessonId.generate(), StudentId.generate(), "Анна")));

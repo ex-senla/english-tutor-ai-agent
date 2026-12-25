@@ -175,10 +175,12 @@ class MainMenuQuickButtonsEquivalenceTest {
         var helpChat = chat(ACTIVE);
         var help = stateMachine.applyAction(helpChat, new Action.Command("/help"));
         assertThat(helpChat.getState()).isEqualTo(ACTIVE);
-        assertThat(help).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, menu -> {
-            assertThat(menu.text()).isEqualTo(TITLE);
-            assertThat(menu.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::callbackData))
-                    .containsExactly("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
+        assertThat(help).as("/help в ACTIVE показывает экран справки (#113)")
+                .isEqualTo(com.hydroyura.eta.chatbot.view.help.HelpView.reference());
+        assertThat(help).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class, screen -> {
+            assertThat(screen.text()).isEqualTo(com.hydroyura.eta.chatbot.view.Messages.ONBOARDING_REVIEW);
+            assertThat(screen.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::callbackData))
+                    .containsExactly("videos:menu", "mainmenu:main");
         });
 
         var cancelChat = chat(ACTIVE);
