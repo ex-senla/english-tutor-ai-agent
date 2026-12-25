@@ -40,6 +40,6 @@ class GenerateExerciseAtomicityTest extends SeededMocksIntegrationTestBase {
         generateExercise.execute(command);
 
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM exercise", Integer.class)).isEqualTo(1);
-        verify(incrementWordRepetitions, never()).execute(any(), any());
+        verify(recordWordReview, never()).execute(any(), any(), any());
     }
 }

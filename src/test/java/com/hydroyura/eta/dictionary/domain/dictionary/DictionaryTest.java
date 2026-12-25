@@ -13,6 +13,7 @@ import com.hydroyura.eta.dictionary.domain.word.exception.WordNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.regex.Pattern;
 
@@ -36,7 +37,8 @@ class DictionaryTest {
     }
 
     private WordInfo wordInfo(String value, String translation, PartOfSpeech partOfSpeech) {
-        return wordInfoFactory.create(wordFactory.create(value), List.of(translation), partOfSpeech);
+        return wordInfoFactory.create(wordFactory.create(value), List.of(translation), partOfSpeech,
+                LocalDate.of(2026, 3, 10));
     }
 
     @Test
@@ -83,7 +85,7 @@ class DictionaryTest {
         var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "My Dictionary");
         var word = wordInfo("apple", "яблоко", PartOfSpeech.NOUN);
         dictionary.addWord(word);
-        word.incrementRepetition();
+        word.recordCorrectReview(LocalDate.of(2026, 3, 10));
 
         dictionary.updateWord("apple", List.of("здание", "дом"), PartOfSpeech.NOUN);
 

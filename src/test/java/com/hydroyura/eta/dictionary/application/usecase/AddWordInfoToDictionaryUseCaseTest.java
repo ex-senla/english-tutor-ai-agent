@@ -1,5 +1,9 @@
 package com.hydroyura.eta.dictionary.application.usecase;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
@@ -29,6 +33,10 @@ import static org.mockito.Mockito.mock;
 
 class AddWordInfoToDictionaryUseCaseTest {
 
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-10T23:30:00Z"), ZoneOffset.UTC);
+
     private AddWordToDictionaryUseCase useCase;
 
     private StubDictionaryRepository repository;
@@ -45,7 +53,7 @@ class AddWordInfoToDictionaryUseCaseTest {
 
         useCase = new AddWordToDictionaryUseCase(
                 new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory,
-                        mock(WordStatusEventRepository.class)));
+                        mock(WordStatusEventRepository.class), CLOCK));
     }
 
     @Test
@@ -59,6 +67,7 @@ class AddWordInfoToDictionaryUseCaseTest {
         var saved = repository.findById(dictId).orElseThrow();
         assertThat(saved.getWordInfos()).hasSize(1);
         assertThat(saved.getWordInfos().iterator().next().getWord().value()).isEqualTo("apple");
+        assertThat(saved.getWordInfos().iterator().next().getNextReviewAt()).isEqualTo(TODAY);
     }
 
     @Test
@@ -106,6 +115,12 @@ class AddWordInfoToDictionaryUseCaseTest {
         @Override
         public Optional<Dictionary> findById(DictionaryId id) {
             return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public List<com.hydroyura.eta.dictionary.domain.word.WordInfo> findDueWords(DictionaryId dictionaryId,
+                LocalDate dueDate) {
+            throw new UnsupportedOperationException("not used");
         }
     }
 }

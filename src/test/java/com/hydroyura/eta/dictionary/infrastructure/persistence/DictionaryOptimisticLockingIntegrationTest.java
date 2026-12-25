@@ -2,7 +2,8 @@ package com.hydroyura.eta.dictionary.infrastructure.persistence;
 
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.DictionaryId;
-import com.hydroyura.eta.dictionary.api.dictionary.IncrementWordRepetitions;
+import com.hydroyura.eta.dictionary.api.dictionary.RecordWordReview;
+import com.hydroyura.eta.dictionary.domain.word.ReviewSchedule;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.domain.dictionary.Dictionary;
@@ -10,6 +11,8 @@ import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.word.Word;
 import com.hydroyura.eta.dictionary.domain.word.WordInfo;
 import com.hydroyura.eta.testsupport.SqlStatementRecorder;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +40,10 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
     private DictionaryRepository repository;
 
     @Autowired
-    private IncrementWordRepetitions incrementWordRepetitions;
+    private RecordWordReview recordWordReview;
+
+    @Autowired
+    private Clock dictionaryClock;
 
     private final DictionaryId dictId = DictionaryId.generate();
 
@@ -52,7 +58,7 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
                 "SELECT version FROM dictionary WHERE id = ?", Long.class, dictionary.getId().value());
 
         var loaded = repository.findById(dictionary.getId()).orElseThrow();
-        loaded.getWordInfos().iterator().next().incrementRepetition();
+        loaded.getWordInfos().iterator().next().recordCorrectReview(today());
         repository.save(loaded);
 
         var after = jdbcTemplate.queryForObject(
@@ -71,12 +77,12 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
 
         var statusA = transactionManager.getTransaction(definition);
         var snapshotA = repository.findById(dictionary.getId()).orElseThrow();
-        snapshotA.getWordInfos().iterator().next().incrementRepetition();
+        snapshotA.getWordInfos().iterator().next().recordCorrectReview(today());
         repository.save(snapshotA);
 
         var statusB = transactionManager.getTransaction(definition);
         var snapshotB = repository.findById(dictionary.getId()).orElseThrow();
-        snapshotB.getWordInfos().iterator().next().incrementRepetition();
+        snapshotB.getWordInfos().iterator().next().recordCorrectReview(today());
         repository.save(snapshotB);
         transactionManager.commit(statusB);
 
@@ -95,7 +101,7 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
             var start = new CountDownLatch(1);
             Callable<Void> increment = () -> {
                 start.await();
-                incrementWordRepetitions.execute(dictionary.getId(), Set.of(wordId));
+                recordWordReview.execute(dictionary.getId(), Set.of(wordId), Set.of());
                 return null;
             };
 
@@ -121,7 +127,7 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
         clearStatistics();
         var dml = record(() -> {
             var loaded = repository.findById(dictId).orElseThrow();
-            loaded.getWordInfos().iterator().next().incrementRepetition();
+            loaded.getWordInfos().iterator().next().recordCorrectReview(today());
             repository.save(loaded);
         });
 
@@ -292,6 +298,10 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
                 String.class, wordId.value());
     }
 
+    private LocalDate today() {
+        return ReviewSchedule.today(dictionaryClock);
+    }
+
     private List<Map<String, Object>> rows(WordInfoId wordId) {
         return jdbcTemplate.queryForList(
                 "SELECT word_info_id, translation, position FROM word_info_translation "
@@ -318,14 +328,14 @@ class DictionaryOptimisticLockingIntegrationTest extends PostgresIntegrationTest
     private Dictionary dictionary(List<String> translations) {
         var dictionary = new Dictionary(dictId, new HashSet<>(), "Dict");
         dictionary.addWord(WordInfo.restore(wordId, new Word("apple"), translations,
-                PartOfSpeech.NOUN, 10, 0, 0));
+                PartOfSpeech.NOUN, 10, 0, 0, LocalDate.of(2026, 3, 10)));
         return dictionary;
     }
 
     private Dictionary dictionaryWithWord(String value, List<String> translations) {
         var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "Dict");
         dictionary.addWord(WordInfo.restore(WordInfoId.generate(), new Word(value), translations,
-                PartOfSpeech.NOUN, 10, 0, 0));
+                PartOfSpeech.NOUN, 10, 0, 0, LocalDate.of(2026, 3, 10)));
         return dictionary;
     }
 }

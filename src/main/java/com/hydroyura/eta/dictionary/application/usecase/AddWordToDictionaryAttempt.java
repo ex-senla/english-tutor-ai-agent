@@ -5,9 +5,11 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.dictionary.exception.DictionaryNotFoundException;
+import com.hydroyura.eta.dictionary.domain.word.ReviewSchedule;
 import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
+import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,8 @@ public class AddWordToDictionaryAttempt {
 
     private final WordStatusEventRepository wordStatusEvents;
 
+    private final Clock clock;
+
     public WordInfoId execute(AddWordCommand cmd) {
         var dictionary = dictionaryRepository.findById(cmd.dictionaryId())
                 .orElseThrow(() -> new DictionaryNotFoundException(cmd.dictionaryId()));
@@ -43,6 +47,7 @@ public class AddWordToDictionaryAttempt {
                 word,
                 cmd.translations(),
                 cmd.partOfSpeech(),
+                ReviewSchedule.today(clock),
                 now
         );
 

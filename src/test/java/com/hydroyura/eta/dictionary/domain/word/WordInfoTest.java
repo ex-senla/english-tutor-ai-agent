@@ -3,6 +3,7 @@ package com.hydroyura.eta.dictionary.domain.word;
 import java.util.ArrayList;
 import java.util.List;
 import java.time.Instant;
+import java.time.LocalDate;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
@@ -15,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WordInfoTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 3, 10);
 
     private WordInfoSpecifications specs;
 
@@ -32,13 +35,13 @@ class WordInfoTest {
     }
 
     private WordInfo validWordInfo() {
-        return factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN);
+        return factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, TODAY);
     }
 
     private WordInfo restoredWordInfo(Integer targetRepetitions, Integer currentRepetitions,
             Integer resetCount) {
         return WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
-                targetRepetitions, currentRepetitions, resetCount);
+                targetRepetitions, currentRepetitions, resetCount, TODAY);
     }
 
     @Test
@@ -86,25 +89,86 @@ class WordInfoTest {
     }
 
     @Test
-    void shouldIncrementRepetitionFromNewToInProgress() {
-        var word = restoredWordInfo(10, 0, 0);
-        word.incrementRepetition();
-        assertThat(word.getCurrentRepetitions()).isEqualTo(1);
-        assertThat(word.getStatus()).isEqualTo(WordStatus.IN_PROGRESS);
+    void shouldHaveTodayDateOnFactoryCreation() {
+        assertThat(validWordInfo().getNextReviewAt()).isEqualTo(TODAY);
     }
 
     @Test
-    void shouldIncrementRepetitionToLearned() {
+    void shouldScheduleByLadderOnCorrectReview() {
+        var word = restoredWordInfo(10, 0, 0);
+        word.recordCorrectReview(TODAY);
+        assertThat(word.getCurrentRepetitions()).isEqualTo(1);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(1));
+        assertThat(word.getStatus()).isEqualTo(WordStatus.IN_PROGRESS);
+
+        word.recordCorrectReview(TODAY);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(3));
+
+        word.recordCorrectReview(TODAY);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(7));
+
+        word.recordCorrectReview(TODAY);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(14));
+
+        word.recordCorrectReview(TODAY);
+        assertThat(word.getCurrentRepetitions()).isEqualTo(5);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(30));
+
+        word.recordCorrectReview(TODAY);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(30));
+    }
+
+    @Test
+    void shouldKeepLearnedWordInScheduleAfterCorrectReview() {
         var word = restoredWordInfo(10, 9, 0);
-        word.incrementRepetition();
-        assertThat(word.getCurrentRepetitions()).isEqualTo(10);
+        word.recordCorrectReview(TODAY);
         assertThat(word.getStatus()).isEqualTo(WordStatus.LEARNED);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.plusDays(30));
+
+        var later = TODAY.plusDays(30);
+        word.recordCorrectReview(later);
+        assertThat(word.getCurrentRepetitions()).isEqualTo(11);
+        assertThat(word.getNextReviewAt()).isEqualTo(later.plusDays(30));
+    }
+
+    @Test
+    void shouldResetDateToTodayOnIncorrectReviewWithoutIncrement() {
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
+                10, 5, 0, TODAY);
+        word.recordIncorrectReview(TODAY);
+        assertThat(word.getCurrentRepetitions()).isEqualTo(5);
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY);
+        assertThat(word.getStatus()).isEqualTo(WordStatus.IN_PROGRESS);
+
+        var otherDay = LocalDate.of(2026, 3, 15);
+        word.recordIncorrectReview(otherDay);
+        assertThat(word.getNextReviewAt()).isEqualTo(otherDay);
+    }
+
+    @Test
+    void shouldNotChangeStatusOnIncorrectReviewForLearnedWord() {
+        var word = restoredWordInfo(10, 10, 0);
+        word.recordIncorrectReview(TODAY);
+        assertThat(word.getStatus()).isEqualTo(WordStatus.LEARNED);
+        assertThat(word.getCurrentRepetitions()).isEqualTo(10);
+    }
+
+    @Test
+    void shouldRejectNullTodayOnReviewRecording() {
+        var word = restoredWordInfo(10, 5, 0);
+        var before = word.getNextReviewAt();
+        assertThatThrownBy(() -> word.recordCorrectReview(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> word.recordIncorrectReview(null))
+                .isInstanceOf(NullPointerException.class);
+        assertThat(word.getCurrentRepetitions()).isEqualTo(5);
+        assertThat(word.getNextReviewAt()).isEqualTo(before);
     }
 
     @Test
     void shouldStayLearnedWhenIncrementingBeyondTarget() {
         var word = restoredWordInfo(10, 10, 0);
-        word.incrementRepetition();
+        word.recordCorrectReview(TODAY);
         assertThat(word.getCurrentRepetitions()).isEqualTo(11);
         assertThat(word.getStatus()).isEqualTo(WordStatus.LEARNED);
     }
@@ -112,28 +176,57 @@ class WordInfoTest {
     @Test
     void shouldResetLearnedWord() {
         var word = restoredWordInfo(10, 10, 1);
-        word.resetLearning();
+        var later = LocalDate.of(2026, 4, 1);
+        word.resetLearning(later);
         assertThat(word.getCurrentRepetitions()).isZero();
         assertThat(word.getResetCount()).isEqualTo(2);
+        assertThat(word.getNextReviewAt()).isEqualTo(later);
         assertThat(word.getStatus()).isEqualTo(WordStatus.NEW);
     }
 
     @Test
-    void shouldRejectResetForNewWordWithoutMutation() {
-        var word = restoredWordInfo(10, 0, 0);
-        assertThatThrownBy(word::resetLearning)
+    void shouldRejectResetForNewWordWithoutMutationIncludingDate() {
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
+                10, 0, 0, TODAY.minusDays(3));
+        assertThatThrownBy(() -> word.resetLearning(TODAY))
                 .isInstanceOf(WordResetNotAllowedException.class);
         assertThat(word.getCurrentRepetitions()).isZero();
         assertThat(word.getResetCount()).isZero();
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.minusDays(3));
     }
 
     @Test
-    void shouldRejectResetForInProgressWordWithoutMutation() {
-        var word = restoredWordInfo(10, 5, 0);
-        assertThatThrownBy(word::resetLearning)
+    void shouldRejectResetForInProgressWordWithoutMutationIncludingDate() {
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
+                10, 5, 0, TODAY.minusDays(3));
+        assertThatThrownBy(() -> word.resetLearning(TODAY))
                 .isInstanceOf(WordResetNotAllowedException.class);
         assertThat(word.getCurrentRepetitions()).isEqualTo(5);
         assertThat(word.getResetCount()).isZero();
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.minusDays(3));
+    }
+
+    @Test
+    void shouldNotChangeScheduleOnUpdateTranslations() {
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
+                10, 5, 1, TODAY.minusDays(2));
+        word.updateTranslations(List.of("дом", "здание"));
+        assertThat(word.getNextReviewAt()).isEqualTo(TODAY.minusDays(2));
+        assertThat(word.getCurrentRepetitions()).isEqualTo(5);
+        assertThat(word.getResetCount()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRejectNullNextReviewAtOnAllCreationPaths() {
+        assertThatThrownBy(() -> new WordInfo(generate(), new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, 10, 0, 0, (LocalDate) null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
+                PartOfSpeech.NOUN, 10, 0, 0, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN,
+                (LocalDate) null))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test
@@ -167,7 +260,7 @@ class WordInfoTest {
     @Test
     void shouldNotReflectMutationOfSourceTranslationsAfterFactoryCreation() {
         var translations = new ArrayList<>(List.of("яблоко"));
-        var word = factory.create(new Word("apple"), translations, PartOfSpeech.NOUN);
+        var word = factory.create(new Word("apple"), translations, PartOfSpeech.NOUN, TODAY);
         translations.add("груша");
         assertThat(word.getTranslations()).containsExactly("яблоко");
     }
@@ -176,14 +269,14 @@ class WordInfoTest {
     void shouldNotReflectMutationOfSourceTranslationsAfterRestore() {
         var translations = new ArrayList<>(List.of("яблоко"));
         var word = WordInfo.restore(generate(), new Word("apple"), translations, PartOfSpeech.NOUN,
-                10, 0, 0);
+                10, 0, 0, TODAY);
         translations.add("груша");
         assertThat(word.getTranslations()).containsExactly("яблоко");
     }
 
     @Test
     void shouldPreserveOrderFromFactory() {
-        var word = factory.create(new Word("book"), List.of("книга", "том"), PartOfSpeech.NOUN);
+        var word = factory.create(new Word("book"), List.of("книга", "том"), PartOfSpeech.NOUN, TODAY);
 
         assertThat(word.getTranslations()).containsExactly("книга", "том");
     }
@@ -191,7 +284,7 @@ class WordInfoTest {
     @Test
     void shouldPreserveOrderFromRestore() {
         var word = WordInfo.restore(generate(), new Word("book"), List.of("книга", "том"),
-                PartOfSpeech.NOUN, 10, 0, 0);
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY);
 
         assertThat(word.getTranslations()).containsExactly("книга", "том");
     }
@@ -219,11 +312,11 @@ class WordInfoTest {
 
     @Test
     void shouldDeduplicateKeepingFirstOccurrenceOnCreate() {
-        var word = factory.create(new Word("dog"), List.of("собака", "пёс", "собака"), PartOfSpeech.NOUN);
+        var word = factory.create(new Word("dog"), List.of("собака", "пёс", "собака"), PartOfSpeech.NOUN, TODAY);
         assertThat(word.getTranslations()).containsExactly("собака", "пёс");
 
         var restored = WordInfo.restore(generate(), new Word("book"), List.of("книга", "том", "книга"),
-                PartOfSpeech.NOUN, 10, 0, 0);
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY);
         assertThat(restored.getTranslations()).containsExactly("книга", "том");
     }
 
@@ -238,10 +331,10 @@ class WordInfoTest {
 
     @Test
     void shouldPreserveCaseAndTreatDifferentCaseAsDifferentTranslations() {
-        var word = factory.create(new Word("book"), List.of("Книга", "том"), PartOfSpeech.NOUN);
+        var word = factory.create(new Word("book"), List.of("Книга", "том"), PartOfSpeech.NOUN, TODAY);
         assertThat(word.getTranslations()).containsExactly("Книга", "том");
 
-        var twoCases = factory.create(new Word("book"), List.of("Книга", "книга"), PartOfSpeech.NOUN);
+        var twoCases = factory.create(new Word("book"), List.of("Книга", "книга"), PartOfSpeech.NOUN, TODAY);
         assertThat(twoCases.getTranslations()).containsExactly("Книга", "книга");
     }
 
@@ -250,17 +343,17 @@ class WordInfoTest {
         var translations = List.of("один", "два", "три", "четыре", "пять", "шесть",
                 "семь", "восемь", "девять", "десять");
 
-        var word = WordInfo.restore(generate(), new Word("ten"), translations, PartOfSpeech.NOUN, 10, 0, 0);
+        var word = WordInfo.restore(generate(), new Word("ten"), translations, PartOfSpeech.NOUN, 10, 0, 0, TODAY);
 
         assertThat(word.getTranslations()).containsExactlyElementsOf(translations);
     }
 
     @Test
     void shouldRejectNullTranslationsOnCreateAndRestore() {
-        assertThatThrownBy(() -> factory.create(new Word("apple"), null, PartOfSpeech.NOUN))
+        assertThatThrownBy(() -> factory.create(new Word("apple"), null, PartOfSpeech.NOUN, TODAY))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), null,
-                PartOfSpeech.NOUN, 10, 0, 0))
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -270,10 +363,10 @@ class WordInfoTest {
         withNull.add("яблоко");
         withNull.add(null);
 
-        assertThatThrownBy(() -> factory.create(new Word("apple"), withNull, PartOfSpeech.NOUN))
+        assertThatThrownBy(() -> factory.create(new Word("apple"), withNull, PartOfSpeech.NOUN, TODAY))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), withNull,
-                PartOfSpeech.NOUN, 10, 0, 0))
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -288,7 +381,7 @@ class WordInfoTest {
 
     @Test
     void shouldAcceptEmptyTranslationsOnRestoreButFailValidation() {
-        var word = WordInfo.restore(generate(), new Word("apple"), List.of(), PartOfSpeech.NOUN, 10, 0, 0);
+        var word = WordInfo.restore(generate(), new Word("apple"), List.of(), PartOfSpeech.NOUN, 10, 0, 0, TODAY);
 
         assertThat(word.getTranslations()).isEmpty();
         assertThat(specs.validForCreation().isSatisfiedBy(word)).isFalse();
@@ -310,23 +403,28 @@ class WordInfoTest {
     }
 
     @Test
-    void shouldPreserveValidStateAfterIncrementRepetition() {
+    void shouldPreserveValidStateAfterRecordCorrectAndIncorrectReview() {
         var word = restoredWordInfo(10, 9, 0);
-        word.incrementRepetition();
+        word.recordCorrectReview(TODAY);
         assertThat(specs.validForCreation().isSatisfiedBy(word)).isTrue();
+
+        var other = restoredWordInfo(10, 3, 0);
+        other.recordIncorrectReview(TODAY);
+        assertThat(specs.validForCreation().isSatisfiedBy(other)).isTrue();
+        assertThat(other.getNextReviewAt()).isNotNull();
     }
 
     @Test
     void shouldPreserveValidStateAfterResetLearning() {
         var word = restoredWordInfo(10, 10, 1);
-        word.resetLearning();
+        word.resetLearning(TODAY);
         assertThat(specs.validForCreation().isSatisfiedBy(word)).isTrue();
     }
 
     @Test
     void shouldPreserveValidStateAfterRejectedResetLearning() {
         var word = restoredWordInfo(10, 0, 0);
-        assertThatThrownBy(word::resetLearning)
+        assertThatThrownBy(() -> word.resetLearning(TODAY))
                 .isInstanceOf(WordResetNotAllowedException.class);
         assertThat(specs.validForCreation().isSatisfiedBy(word)).isTrue();
     }
@@ -344,9 +442,9 @@ class WordInfoTest {
     void shouldAcceptExplicitCreatedAtOnFactoryCreateAndRestore() {
         var explicit = Instant.parse("2026-01-01T10:00:00Z");
 
-        var created = factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, explicit);
+        var created = factory.create(new Word("apple"), List.of("яблоко"), PartOfSpeech.NOUN, TODAY, explicit);
         var restored = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
-                PartOfSpeech.NOUN, 10, 0, 0, explicit);
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY, explicit);
 
         assertThat(created.getCreatedAt()).isEqualTo(explicit);
         assertThat(restored.getCreatedAt()).isEqualTo(explicit);
@@ -355,10 +453,10 @@ class WordInfoTest {
     @Test
     void shouldRejectNullCreatedAtOnCreateAndRestore() {
         assertThatThrownBy(() -> factory.create(new Word("apple"), List.of("яблоко"),
-                PartOfSpeech.NOUN, (Instant) null))
+                PartOfSpeech.NOUN, TODAY, (Instant) null))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
-                PartOfSpeech.NOUN, 10, 0, 0, null))
+                PartOfSpeech.NOUN, 10, 0, 0, TODAY, null))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -366,10 +464,10 @@ class WordInfoTest {
     void shouldKeepCreatedAtOnAllMutations() {
         var explicit = Instant.parse("2026-01-01T10:00:00Z");
         var word = WordInfo.restore(generate(), new Word("apple"), List.of("яблоко"),
-                PartOfSpeech.NOUN, 10, 10, 0, explicit);
+                PartOfSpeech.NOUN, 10, 10, 0, TODAY, explicit);
 
-        word.incrementRepetition();
-        word.resetLearning();
+        word.recordCorrectReview(TODAY);
+        word.resetLearning(TODAY);
         word.updateTranslations(List.of("груша"));
         word.setPartOfSpeech(PartOfSpeech.VERB);
 

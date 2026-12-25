@@ -21,6 +21,7 @@ import com.hydroyura.eta.student.domain.student.Lesson;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.Student;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -180,7 +181,7 @@ class StudentQueryServiceQueryCountTest extends PostgresIntegrationTestBase {
         var dictionary = new Dictionary(DictionaryId.generate(), new HashSet<>(), "Dict");
         for (int i = 0; i < wordCount; i++) {
             dictionary.addWord(WordInfo.restore(WordInfoId.generate(), new Word("word" + i), List.of("перевод" + i),
-                    PartOfSpeech.NOUN, 2, 0, 0));
+                    PartOfSpeech.NOUN, 2, 0, 0, LocalDate.of(2026, 3, 10)));
         }
         dictionaryRepository.save(dictionary);
 

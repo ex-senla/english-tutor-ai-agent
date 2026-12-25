@@ -1,5 +1,7 @@
 package com.hydroyura.eta.dictionary.application.config;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
@@ -55,6 +57,12 @@ class DictionaryModuleConfigTest {
                 public java.util.Optional<Dictionary> findById(DictionaryId id) {
                     return java.util.Optional.ofNullable(store.get(id));
                 }
+
+                @Override
+                public List<com.hydroyura.eta.dictionary.domain.word.WordInfo> findDueWords(
+                        DictionaryId dictionaryId, LocalDate dueDate) {
+                    throw new UnsupportedOperationException("not used");
+                }
             };
         }
     }
@@ -80,6 +88,9 @@ class DictionaryModuleConfigTest {
     @Autowired
     private DictionaryRepository dictionaryRepository;
 
+    @Autowired
+    private Clock dictionaryClock;
+
     @Test
     void shouldWireWordSpecifications() {
         assertThat(wordInfoSpecifications).isNotNull();
@@ -104,9 +115,15 @@ class DictionaryModuleConfigTest {
     }
 
     @Test
+    void shouldWireDictionaryClock() {
+        assertThat(dictionaryClock).isNotNull();
+        assertThat(dictionaryClock.getZone()).isEqualTo(java.time.ZoneOffset.UTC);
+    }
+
+    @Test
     void factoryShouldCreateWord() {
         var word = wordFactory.create("hello");
-        var wordInfo = wordInfoFactory.create(word, List.of("привет"), PartOfSpeech.NOUN);
+        var wordInfo = wordInfoFactory.create(word, List.of("привет"), PartOfSpeech.NOUN, LocalDate.of(2026, 3, 10));
 
         assertThat(wordInfo).isNotNull();
         assertThat(wordInfo.getWord().value()).isEqualTo("hello");

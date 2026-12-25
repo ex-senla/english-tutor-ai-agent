@@ -5,6 +5,7 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordResetNotAllowedException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import lombok.Getter;
@@ -30,17 +31,20 @@ public final class WordInfo {
 
     private Integer resetCount;
 
+    private LocalDate nextReviewAt;
+
     private final Instant createdAt;
 
     WordInfo(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
-            Integer resetCount) {
-        this(id, word, translations, partOfSpeech, targetRepetitions, currentRepetitions, resetCount, Instant.now());
+            Integer resetCount, LocalDate nextReviewAt) {
+        this(id, word, translations, partOfSpeech, targetRepetitions, currentRepetitions, resetCount,
+                nextReviewAt, Instant.now());
     }
 
     WordInfo(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
-            Integer resetCount, Instant createdAt) {
+            Integer resetCount, LocalDate nextReviewAt, Instant createdAt) {
         this.id = id;
         this.word = word;
         this.translations = normalizeTranslations(translations);
@@ -48,6 +52,7 @@ public final class WordInfo {
         this.targetRepetitions = targetRepetitions;
         this.currentRepetitions = currentRepetitions;
         this.resetCount = resetCount;
+        this.nextReviewAt = Objects.requireNonNull(nextReviewAt, "nextReviewAt must not be null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
     }
 
@@ -56,9 +61,9 @@ public final class WordInfo {
      */
     public static WordInfo restore(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
-            Integer resetCount) {
+            Integer resetCount, LocalDate nextReviewAt) {
         return restore(id, word, translations, partOfSpeech, targetRepetitions, currentRepetitions, resetCount,
-                Instant.now());
+                nextReviewAt, Instant.now());
     }
 
     /**
@@ -66,9 +71,9 @@ public final class WordInfo {
      */
     public static WordInfo restore(WordInfoId id, Word word, List<String> translations,
             PartOfSpeech partOfSpeech, Integer targetRepetitions, Integer currentRepetitions,
-            Integer resetCount, Instant createdAt) {
+            Integer resetCount, LocalDate nextReviewAt, Instant createdAt) {
         return new WordInfo(id, word, translations, partOfSpeech, targetRepetitions,
-                currentRepetitions, resetCount, createdAt);
+                currentRepetitions, resetCount, nextReviewAt, createdAt);
     }
 
     public WordStatus getStatus() {
@@ -97,16 +102,32 @@ public final class WordInfo {
         this.translations = normalizeTranslations(translations);
     }
 
-    public void incrementRepetition() {
+    /**
+     * Верный ответ: {@code currentRepetitions + 1} и дата следующего повторения по лестнице
+     * интервалов от «сегодня» (issue #102, design D1).
+     */
+    public void recordCorrectReview(LocalDate today) {
+        Objects.requireNonNull(today, "today must not be null");
         this.currentRepetitions += 1;
+        this.nextReviewAt = ReviewSchedule.nextDate(today, this.currentRepetitions);
     }
 
-    public void resetLearning() {
+    /**
+     * Неверный ответ: дата следующего повторения — «сегодня», счётчик повторений не меняется
+     * (issue #102, design D1).
+     */
+    public void recordIncorrectReview(LocalDate today) {
+        this.nextReviewAt = Objects.requireNonNull(today, "today must not be null");
+    }
+
+    public void resetLearning(LocalDate today) {
         if (getStatus() != WordStatus.LEARNED) {
             throw new WordResetNotAllowedException(getStatus());
         }
+        Objects.requireNonNull(today, "today must not be null");
         this.currentRepetitions = 0;
         this.resetCount += 1;
+        this.nextReviewAt = today;
     }
 
     /**

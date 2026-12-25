@@ -60,6 +60,7 @@ final class DictionaryJpaMapper {
         jpa.targetRepetitions = word.getTargetRepetitions();
         jpa.currentRepetitions = word.getCurrentRepetitions();
         jpa.resetCount = word.getResetCount();
+        jpa.nextReviewAt = word.getNextReviewAt();
         if (jpa.createdAt == null) {
             jpa.createdAt = word.getCreatedAt();
         }
@@ -90,7 +91,7 @@ final class DictionaryJpaMapper {
         }
     }
 
-    private WordInfo toDomain(WordInfoJpa entity) {
+    WordInfo toDomainWord(WordInfoJpa entity) {
         var word = new Word(entity.getWordValue());
         var translations = entity.getTranslations().stream()
                 .sorted(Comparator.comparingInt(WordInfoTranslationJpa::getPosition))
@@ -104,6 +105,11 @@ final class DictionaryJpaMapper {
                 entity.getTargetRepetitions(),
                 entity.getCurrentRepetitions(),
                 entity.getResetCount(),
+                entity.getNextReviewAt(),
                 entity.getCreatedAt());
+    }
+
+    private WordInfo toDomain(WordInfoJpa entity) {
+        return toDomainWord(entity);
     }
 }

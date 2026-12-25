@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +52,12 @@ class CreateDictionaryUseCaseTest {
         @Override
         public Optional<Dictionary> findById(DictionaryId id) {
             return Optional.ofNullable(store.get(id));
+        }
+
+        @Override
+        public List<com.hydroyura.eta.dictionary.domain.word.WordInfo> findDueWords(DictionaryId dictionaryId,
+                LocalDate dueDate) {
+            throw new UnsupportedOperationException("not used");
         }
     }
 }

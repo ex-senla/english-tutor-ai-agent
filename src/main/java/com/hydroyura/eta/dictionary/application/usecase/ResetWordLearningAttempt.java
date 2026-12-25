@@ -5,8 +5,10 @@ import com.hydroyura.eta.dictionary.api.word.WordInfoId;
 import com.hydroyura.eta.dictionary.api.word.WordStatus;
 import com.hydroyura.eta.dictionary.domain.dictionary.DictionaryRepository;
 import com.hydroyura.eta.dictionary.domain.dictionary.exception.DictionaryNotFoundException;
+import com.hydroyura.eta.dictionary.domain.word.ReviewSchedule;
 import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import com.hydroyura.eta.dictionary.domain.word.exception.WordNotFoundException;
+import java.time.Clock;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +24,8 @@ public class ResetWordLearningAttempt {
 
     private final WordStatusEventRepository wordStatusEvents;
 
+    private final Clock clock;
+
     public void execute(DictionaryId dictionaryId, WordInfoId wordInfoId) {
         var dictionary = dictionaryRepository.findById(dictionaryId)
                 .orElseThrow(() -> new DictionaryNotFoundException(dictionaryId));
@@ -31,7 +35,7 @@ public class ResetWordLearningAttempt {
                 .findFirst()
                 .orElseThrow(() -> new WordNotFoundException(wordInfoId));
 
-        wordInfo.resetLearning();
+        wordInfo.resetLearning(ReviewSchedule.today(clock));
         dictionaryRepository.save(dictionary);
         wordStatusEvents.append(wordInfoId, WordStatus.NEW, Instant.now());
     }
