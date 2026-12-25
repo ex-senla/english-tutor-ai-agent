@@ -60,7 +60,7 @@ public final class ExerciseReviewView {
         firstRow.add(new ActionResult.InlineButton(Glyphs.CONFIRM + " Одобрить",
                 createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_APPROVE)));
         if (type.usesLlm()) {
-            firstRow.add(new ActionResult.InlineButton(Glyphs.NOTE + " Замечание",
+            firstRow.add(new ActionResult.InlineButton(Glyphs.REMARK + " Замечание",
                     createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_REMARK)));
         }
         return List.of(

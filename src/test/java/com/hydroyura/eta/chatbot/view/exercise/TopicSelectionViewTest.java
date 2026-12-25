@@ -429,6 +429,26 @@ class TopicSelectionViewTest {
     }
 
     @Test
+    void invalidShouldNormalizeReasonToClassB() {
+        assertInvalidText("ошибка", "Ошибка");
+        assertInvalidText("  тема не является грамматической.  ", "Тема не является грамматической");
+        assertInvalidText("Это не грамматика!", "Это не грамматика");
+        assertInvalidText("", "Тема не распознана как грамматическая");
+        assertInvalidText("   ", "Тема не распознана как грамматическая");
+        assertInvalidText(null, "Тема не распознана как грамматическая");
+    }
+
+    private static void assertInvalidText(String reason, String expectedReason) {
+        var result = (ActionResult.TextWithInlineKeyboard) TopicSelectionView.invalid(reason);
+        var expected = Messages.TOPIC_INVALID.formatted(expectedReason);
+
+        assertThat(result.text()).isEqualTo(expected);
+        assertThat(result.text().lines().findFirst().orElseThrow()).isEqualTo("❌ " + expectedReason);
+        assertThat(result.text().lines().findFirst().orElseThrow())
+                .doesNotEndWith(".").doesNotEndWith("!");
+    }
+
+    @Test
     void backCallbackShouldParseBackToTopicNavWithEmptyPayload() {
         var tree = (ActionResult.EditMessageText) TopicSelectionView.tree(1,
                 "Tenses and Aspects — выберите подтему", List.of(PRESENT, PAST), 0, 1, "tenses-and-aspects", null,

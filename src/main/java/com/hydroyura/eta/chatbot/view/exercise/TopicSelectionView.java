@@ -8,6 +8,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.TopicView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.hydroyura.eta.chatbot.view.Messages.TOPIC_CONFIRM;
@@ -21,6 +22,8 @@ import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
  * Рендер экранов выбора грамматической темы (дерево/поиск/своя/подтверждение).
  */
 public final class TopicSelectionView {
+
+    private static final String DEFAULT_INVALID_REASON = "Тема не распознана как грамматическая";
 
     private TopicSelectionView() {
     }
@@ -139,7 +142,28 @@ public final class TopicSelectionView {
                 List.of(new ActionResult.InlineButton(Buttons.TOPIC_BACK,
                         createCallbackData(Callbacks.TOPIC_CONFIRM, Callbacks.TOPIC_CONFIRM_BACK)))
         );
-        return new ActionResult.TextWithInlineKeyboard(TOPIC_INVALID.formatted(reason), keyboard);
+        return new ActionResult.TextWithInlineKeyboard(TOPIC_INVALID.formatted(normalizeReason(reason)), keyboard);
+    }
+
+    /**
+     * Нормализует причину отказа для длинной строки {@code TOPIC_INVALID} (класс B, #108 F-8): причина
+     * приходит из LLM-валидации или отсутствует, поэтому пустая/пробельная заменяется на нейтральную
+     * формулировку, первая буква приводится к заглавной, а завершающая пунктуация снимается (иначе
+     * нарушался бы формат класса B: «без завершающей точки и без ! в первой строке»).
+     */
+    private static String normalizeReason(String reason) {
+        var stripped = Objects.requireNonNullElse(reason, "")
+                .strip()
+                .replaceAll("[.!…]+$", "")
+                .strip();
+        if (stripped.isEmpty()) {
+            return DEFAULT_INVALID_REASON;
+        }
+        var first = stripped.codePointAt(0);
+        return new StringBuilder()
+                .appendCodePoint(Character.toUpperCase(first))
+                .append(stripped.substring(Character.charCount(first)))
+                .toString();
     }
 
     private static List<List<ActionResult.InlineButton>> treeKeyboard(List<TopicView> nodes, int page, int totalPages,

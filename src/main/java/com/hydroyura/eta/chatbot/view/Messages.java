@@ -56,7 +56,7 @@ public final class Messages {
     public static final String TOPIC_CONFIRM = Glyphs.TOPIC + " Тема: %s\n\nПодтвердите использование:";
 
     public static final String TOPIC_INVALID =
-            Glyphs.ERROR + " %s\n\nТема не распознана как грамматическая. Введите заново или вернитесь назад.";
+            Glyphs.ERROR + " %s\n\nВведите тему заново или вернитесь назад.";
 
     public static final String TOPIC_EMPTY = "Тема не может быть пустой. Введите тему заново:";
 
@@ -114,7 +114,7 @@ public final class Messages {
 
     public static final String EXERCISE_REVIEW_HINT =
             "Проверьте пункты и ответы ниже и нажмите «" + Glyphs.CONFIRM + " Одобрить» или «"
-                    + Glyphs.NOTE + " Замечание».";
+                    + Glyphs.REMARK + " Замечание».";
 
     public static final String EXERCISE_REVIEW_HINT_NO_REMARK =
             "Проверьте пункты и ответы ниже и нажмите «" + Glyphs.CONFIRM + " Одобрить».";
@@ -210,8 +210,6 @@ public final class Messages {
     public static final String STUDENT_NOT_FOUND_OR_DELETED = Glyphs.WARNING + " Ученик не найден или удалён";
 
     public static final String STUDENT_DELETED = Glyphs.CONFIRM + " Ученик удалён";
-
-    public static final String STUDENT_FEEDBACK = Glyphs.EXERCISE + " Ученик: %s\n\n%s";
 
     public static final String MULTIPLE_CHOICE = Glyphs.TYPE_MULTIPLE_CHOICE + " Multiple choice";
 
