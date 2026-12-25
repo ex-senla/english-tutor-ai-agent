@@ -37,6 +37,7 @@ ACTIVE, ENDED
 | `CreateStudent` | `StudentId execute(CreateStudentCommand)` |
 | `DeleteStudent` | `void execute(DeleteStudentCommand)` |
 | `StudentQuery` | `existsByName(query)`, `findByNameIn(query)`, `getDictionaryId(studentId)`, `findStudentsByIds(ids)`, `searchByNameFragment(query)`, `findStudentDetails(studentId)`, `getCefrLevel(studentId)` |
+| `FindStudentProgress` | `Optional<StudentProgressReport> findReport(FindStudentProgressQuery)`<br>`Optional<LessonProgressDetails> findLesson(StudentId, LessonId)` |
 
 ### Lesson
 | Интерфейс | Метод |
@@ -74,6 +75,7 @@ ACTIVE, ENDED
 | `FindActiveLessonService` | ✅ (в т.ч. `findActiveByStudentIds` — один SQL без слов урока) |
 | `StudentQueryService` | ✅ |
 | `ChangeStudentLevel` | ✅ |
+| `StudentProgressQueryService` | ✅ (read-модель отчёта о прогрессе, без N+1) |
 
 ### StudentQueryService
 - `searchByNameFragment(SearchStudentsQuery)` — ищет учеников по подстроке имени без учёта регистра среди заданного множества `studentIds` серверным derived-запросом `findByIdInAndDeletedFalseAndNameContainingIgnoreCase` (LIKE на стороне SQL), возвращает `List<StudentInfo>` в стабильном порядке (по имени, case-insensitive-сортировка в сервисе). Null/blank-фрагмент и пустой набор ID возвращают пустой список без SQL-запроса.
@@ -97,6 +99,27 @@ ACTIVE, ENDED
 - `ChangeStudentLevelAttempt`: `studentRepository.findById` (только неудалённые) → «Student not found»
   (`StudentNotFoundException`) для несуществующего или удалённого ученика → `changeLevel` → `save`. Дублирующей проверки
   `isDeleted` в use case нет — фильтрацию выполняет контракт репозитория.
+
+### Read-модель отчёта о прогрессе (issue #104)
+- `StudentProgressQueryService` (`@Transactional(readOnly = true)`) реализует порт
+  `FindStudentProgress` из named interface `student`; DTO — `FindStudentProgressQuery`,
+  `StudentProgressReport`, `ProgressDynamics`, `ProgressWord`, `ProgressLessonSummary`,
+  `LessonProgressDetails` (все framework-free, в `student.api.student`).
+- `findReport`: ученик (`StudentRepository.findById`, только неудалённые) → завершённые уроки
+  периода одним запросом (`LessonRepository.findEndedByStudentId`: `ENDED`, `from ≤ started_at ≤ to`,
+  `ORDER BY started_at DESC, id DESC`, слова урока по `position ASC`) → `FindWordProgress.findProgress`
+  (добавлено/выучено за период, текущий срез и срез «было на начало периода»; для «Всё время»
+  срез на начало не запрашивается) → один запрос `FindWords.findByDictionaryId` для текущих
+  переводов/POS и фильтрации битых ссылок `lesson_word_info → word_info`. `wordCount` урока = число
+  существующих слов словаря ученика; `ProgressLessonSummary.words` заполняется тем же запросом
+  словаря (аддитивное расширение DTO D4, согласовано на G4) — для PDF-отчёта без N+1.
+- `findLesson`: только `ENDED`-урок этого ученика одним запросом (`LessonRepository.findEndedByIdAndStudentId`),
+  слова в порядке `position`, битые/чужие ссылки пропускаются (`FindWords.findByDictionaryIdAndWordIds`);
+  для `ACTIVE`/чужого/несуществующего урока — `Optional.empty()`.
+- Длительность урока — `Duration.between(startedAt, endedAt).toMinutes()` с клампом ≥ 0 и
+  fallback `0` при `endedAt == null`. Сортировка уроков детерминирована (`startedAt DESC, lessonId DESC`).
+- Число SQL-запросов константно относительно числа уроков и слов: `findReport` ≤ 8,
+  детализация ≤ 3 (N+1-гард `StudentProgressNoNPlusOneTest`).
 
 ## Зависимости
 ```java

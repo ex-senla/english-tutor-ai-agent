@@ -1,6 +1,7 @@
 package com.hydroyura.eta.chatbot.application.config.flow;
 
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
+import com.hydroyura.eta.chatbot.application.progress.ProgressPeriods;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
@@ -23,6 +24,14 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdict
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.ResetCbStudentDictionaryTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentoptions.ActionCbStudentOptionsTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.BackCbStudentProgressLessonTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.BackCbStudentProgressTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.LessonCbStudentProgressTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.PageCbStudentProgressTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.PdfCbStudentProgressTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.PeriodCbStudentProgressTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.ProgressCbStudentDetailsTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.StudentProgressSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch.BackCbStudentSearchTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch.InputStudentSearchTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentsearch.StudentCbStudentSearchTransition;
@@ -35,10 +44,12 @@ import com.hydroyura.eta.chatbot.view.Commands;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.dictionary.api.dictionary.ResetWordLearning;
 import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
+import com.hydroyura.eta.generator.api.document.GenerateProgressPdf;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
 import com.hydroyura.eta.student.api.student.DeleteStudent;
+import com.hydroyura.eta.student.api.student.FindStudentProgress;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.teacher.api.teacher.CreateStudentWithDictionary;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +62,8 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_STUDENT_N
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DETAILS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DICTIONARY;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_OPTIONS;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_PROGRESS;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_PROGRESS_LESSON;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_SEARCH;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENTS_LIST;
 
@@ -87,6 +100,14 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
     private final GenerateDictionaryPdf generateDictionaryPdf;
 
     private final StudentOptionsSupport studentOptionsSupport;
+
+    private final StudentProgressSupport studentProgressSupport;
+
+    private final FindStudentProgress findStudentProgress;
+
+    private final GenerateProgressPdf generateProgressPdf;
+
+    private final ProgressPeriods progressPeriods;
 
     @Override
     public void register(StateMachine stateMachine) {
@@ -142,5 +163,20 @@ public class StudentsFlowRegistrar implements TransitionRegistrar {
                 new ResetCbStudentDictionaryTransition(studentQuery, resetWordLearning, studentDictionarySupport));
         stateMachine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_BACK,
                 new BackCbStudentDictionaryTransition(studentOptionsSupport));
+
+        stateMachine.onCallback(STUDENT_DETAILS, Callbacks.PROGRESS,
+                new ProgressCbStudentDetailsTransition(studentProgressSupport));
+        stateMachine.onCallback(STUDENT_PROGRESS, Callbacks.PROGRESS_PERIOD,
+                new PeriodCbStudentProgressTransition(studentProgressSupport));
+        stateMachine.onCallback(STUDENT_PROGRESS, Callbacks.PROGRESS_PAGE,
+                new PageCbStudentProgressTransition(studentProgressSupport));
+        stateMachine.onCallback(STUDENT_PROGRESS, Callbacks.PROGRESS_LESSON,
+                new LessonCbStudentProgressTransition(findStudentProgress));
+        stateMachine.onCallback(STUDENT_PROGRESS, Callbacks.PROGRESS_PDF,
+                new PdfCbStudentProgressTransition(findStudentProgress, generateProgressPdf, progressPeriods));
+        stateMachine.onCallback(STUDENT_PROGRESS, Callbacks.PROGRESS_BACK,
+                new BackCbStudentProgressTransition(studentQuery));
+        stateMachine.onCallback(STUDENT_PROGRESS_LESSON, Callbacks.PROGRESS_BACK,
+                new BackCbStudentProgressLessonTransition(studentProgressSupport));
     }
 }

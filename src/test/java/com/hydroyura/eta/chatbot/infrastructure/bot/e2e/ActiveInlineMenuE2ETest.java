@@ -1490,7 +1490,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
             var wordInfoId = UUID.randomUUID();
             jdbcTemplate.update(
                     "INSERT INTO word_info (id, dictionary_id, word_value, part_of_speech, target_repetitions,"
-                            + " current_repetitions, reset_count) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            + " current_repetitions, reset_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, now())",
                     wordInfoId, dictionaryId, "w" + i, "NOUN", 3, 0, 0);
             jdbcTemplate.update(
                     "INSERT INTO word_info_translation (word_info_id, translation, position) VALUES (?, ?, ?)",

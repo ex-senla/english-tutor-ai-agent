@@ -29,6 +29,8 @@
 | `EXERCISE_REVIEW` | Экран ревью сгенерированного упражнения («✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо») |
 | `AWAITING_EXERCISE_REMARK` | Ввод замечания для регенерации упражнения |
 | `STUDENT_DICTIONARY` | Меню «Словарь» ученика (открывается из `STUDENT_OPTIONS`; «🔙 Назад» и `/cancel` возвращают в `STUDENT_OPTIONS`) |
+| `STUDENT_PROGRESS` | Экран «Прогресс» ученика за период: имя, CEFR, пресеты `7d`/`30d`/`all` (дефолт «30 дней»), динамика и «Было → стало», выученные за период слова, история `ENDED`-уроков с пагинацией, «📄 PDF», «🔙 Назад»; открывается из `STUDENT_DETAILS` кнопкой «📈 Прогресс» (`progress`) |
+| `STUDENT_PROGRESS_LESSON` | Детализация завершённого урока: дата, длительность и слова в порядке добавления; «🔙 Назад» (`prback`) возвращает в `STUDENT_PROGRESS` с тем же периодом и той же страницей |
 | `ACCOUNT` | Личный кабинет учителя (профиль, поддержка, подписки, справка) |
 | `SUPPORT` | Режим поддержки: текст уходит в диалог учителя с поддержкой |
 | `ADMIN_MENU` | Админ-панель: пункты «Учителя», «Обращения», «Качество упражнений» и возврат в меню |
@@ -214,6 +216,22 @@ ADMIN_MENU
 Раздел read-only: данные и `audit_log` не изменяются; при снятой роли администратора переход
 отвечает `ADMIN_ACCESS_DENIED` без смены состояния.
 
+## Флоу прогресса ученика (issue #104)
+
+```
+STUDENT_DETAILS
+  └─ progress → STUDENT_PROGRESS (дефолт: пресет «30 дней», страница 0; EditMessageText того же сообщения)
+       ├─ prperiod:<7d|30d|all> → перерисовка экрана прогресса (маркер на выбранном пресете, страница 0)
+       ├─ prpg:<prev|next> → пагинация уроков (кламп страницы; «Страница N/M» при ≥2 страницах)
+       ├─ prlesson:<lessonId> → STUDENT_PROGRESS_LESSON (ENDED-урок этого ученика, слова по position)
+       │     └─ prback → STUDENT_PROGRESS с тем же периодом и той же страницей
+       ├─ prpdf → SendDocument за выбранный период (отчёт пересчитывается на момент нажатия, to = now);
+       │          состояние STUDENT_PROGRESS и активное inline-меню не меняются; PdfRenderException → ошибка
+       └─ prback → STUDENT_DETAILS того же ученика (очистка progressPeriod/progressPage)
+Неизвестный payload prperiod:*/prpg:* → USE_BUTTONS_BELOW без смены состояния/контекста;
+prlesson:<malformed> → PROGRESS_LESSON_NOT_FOUND без смены состояния.
+```
+
 ## Команда `/cancel`
 
 Правила отмены (цель → ключи для удаления):
@@ -239,6 +257,8 @@ ADMIN_MENU
 | `EXERCISE_REVIEW` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `AWAITING_EXERCISE_REMARK` | `STUDENT_OPTIONS` | `exerciseId`, `exerciseType`, `exerciseTopic`, `exerciseThematicTopic`, `wordSelection`, `wordFilter`, `selectionPage` |
 | `STUDENT_DICTIONARY` | `STUDENT_OPTIONS` | `dictionaryPage` |
+| `STUDENT_PROGRESS` | `STUDENT_DETAILS` | `progressPeriod`, `progressPage` |
+| `STUDENT_PROGRESS_LESSON` | `STUDENT_DETAILS` | `progressPeriod`, `progressPage` |
 | `ACCOUNT` | `ACTIVE` | — |
 | `SUPPORT` | `ACTIVE` | `supportThreadId` |
 | `ADMIN_TEACHERS` | `ADMIN_MENU` | `adminSelectedTeacherId`, `adminSelectedTeacherName`, `supportThreadId` |
@@ -277,6 +297,12 @@ no-op: «Нет активного действия для отмены», со�
 | `account` | `support`/`subs`/`onboarding`/`profile`/`back` | действия личного кабинета; «Подписки» и «Справка» показываются правкой сообщения кабинета с кнопкой «🔙 Назад» (`profile` — возврат из этих подэкранов в профиль, #147); `back` — из профиля в главное меню |
 | `support` | `back` | выход из режима поддержки |
 | `adm` | `teachers`/`threads`/`feedback`/`teacher:<id>`/`thread:<id>`/`back:<target>` | навигация админ-панели; `feedback` открывает витрину качества, `back:menu` из неё правит сообщение в меню админки (устаревший `adm:imp:<id>` не обрабатывается — запасной ответ состояния) |
+| `progress` | — | вход в экран прогресса из карточки ученика (`STUDENT_DETAILS` → `STUDENT_PROGRESS`, дефолтный пресет «30 дней», страница 1) |
+| `prperiod` | `7d`/`30d`/`all` | смена пресета периода на экране прогресса (сброс страницы на 1); неизвестный payload → `USE_BUTTONS_BELOW` без смены состояния/контекста |
+| `prpg` | `prev`/`next` | пагинация истории уроков (ряд «◀/▶», при 0 уроках отсутствует); неизвестный payload → `USE_BUTTONS_BELOW` |
+| `prlesson` | `<lessonId>` | открытие детализации `ENDED`-урока (`STUDENT_PROGRESS_LESSON`); активный/чужой/несуществующий урок и некорректный UUID → `PROGRESS_LESSON_NOT_FOUND` без смены состояния |
+| `prpdf` | — | отправка PDF-отчёта за выбранный в контексте период (`SendDocument`, экран остаётся активным inline-меню; отчёт пересчитывается на момент нажатия, `to = now`) |
+| `prback` | — | «🔙 Назад»: из `STUDENT_PROGRESS` → `STUDENT_DETAILS` с очисткой `progressPeriod`/`progressPage`; из `STUDENT_PROGRESS_LESSON` → `STUDENT_PROGRESS` с тем же периодом/страницей |
 
 ## Админка и поддержка
 
@@ -335,22 +361,22 @@ Telegram-чатом) и после точного `/start` (`syncChat(chatId)`: 
 - Неизвестные команды (`/foo`, `/find@botName`, команды с аргументами) — прежний фолбэк:
   `defaultResponses[state]` (в `ACTIVE` — «Неизвестная команда. /help — список команд»).
 - Переход важнее фолбэка: пары «состояние × команда» с зарегистрированным переходом работают как
-  прежде (например `/help` в `IN_LESSON` возвращает клавиатуру урока) — набор из 242 переходов не
+  прежде (например `/help` в `IN_LESSON` возвращает клавиатуру урока) — набор из 259 переходов не
   менялся.
 
 **Где какие команды имеют переход:**
 
 | Команда | Состояния с переходом |
 |---------|------------------------|
-| `/start` | все 33 состояния |
-| `/cancel` | все 33 состояния |
-| `/finishlesson` | все 32 состояния, кроме `INITIAL` |
+| `/start` | все 35 состояний |
+| `/cancel` | все 35 состояний |
+| `/finishlesson` | все 34 состояния, кроме `INITIAL` |
 | `/register` | `INITIAL`, `ACTIVE` |
 | `/help` | `INITIAL`, `ACTIVE`, `IN_LESSON`, `STUDENTS_LIST` |
 | `/new`, `/list` | `ACTIVE`, `STUDENTS_LIST` |
 | `/find`, `/account`, `/support`, `/admin` | `ACTIVE` |
 
-Остальные пары (31 не-регистрационное состояние × 11 команд: 236 пар без перехода, из них 30 —
+Остальные пары (33 не-регистрационных состояния × 11 команд: 252 пары без перехода, из них 32 —
 `/register`) получают контекстный ответ (для пар вне `INITIAL`/`AWAITING_REGISTRATION_NAME`).
 
 **Побочные эффекты:** состояние и контекст чата не меняются (побайтово), переход не вызывается,
@@ -403,7 +429,7 @@ inline-меню и/или повторная отправка reply-клавиа
 inline-меню остаётся на месте (`InlineMenuPolicy` → информационный ответ R8 #131),
 `activeInlineMenuId` не меняется, кнопки текущего экрана продолжают работать; reply-клавиатура
 урока не снимается (состояние не изменилось → `ReplyKeyboardPolicy.shouldRemove` = `false`).
-Контекстный ответ не регистрируется как переход: 242 перехода и `isReady()` не менялись.
+Контекстный ответ не регистрируется как переход: 259 переходов и `isReady()` не менялись.
 Легаси-reply-кнопки главного меню (`Buttons.REPLY_BUTTONS`) остаются зарегистрированными в
 `ACTIVE`/`STUDENTS_LIST`; в чужих состояниях они получают этот контекстный ответ.
 

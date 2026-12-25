@@ -11,6 +11,7 @@ import com.hydroyura.eta.chatbot.view.exercise.TopicSelectionView;
 import com.hydroyura.eta.chatbot.view.lesson.LessonView;
 import com.hydroyura.eta.chatbot.view.menu.MenuView;
 import com.hydroyura.eta.chatbot.view.students.StudentDictionaryView;
+import com.hydroyura.eta.chatbot.view.students.StudentProgressView;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.chatbot.view.support.SupportView;
 import com.hydroyura.eta.chatbot.view.word.WordView;
@@ -95,6 +96,10 @@ final class ScreenCatalog {
     static final Set<ChatState> EXERCISE_REVIEW = Set.of(ChatState.EXERCISE_REVIEW);
 
     static final Set<ChatState> STUDENT_DICTIONARY = Set.of(ChatState.STUDENT_DICTIONARY);
+
+    static final Set<ChatState> STUDENT_PROGRESS = Set.of(ChatState.STUDENT_PROGRESS);
+
+    static final Set<ChatState> STUDENT_PROGRESS_LESSON = Set.of(ChatState.STUDENT_PROGRESS_LESSON);
 
     static final Set<ChatState> ACCOUNT = Set.of(ChatState.ACCOUNT);
 
@@ -261,6 +266,12 @@ final class ScreenCatalog {
                                 ScreenFixtures.TOTAL_PAGES)),
                 screen("StudentDictionaryView#empty(int)", STUDENT_DICTIONARY,
                         () -> StudentDictionaryView.empty(1)),
+
+                // StudentProgressView
+                screen("StudentProgressView#progress(int,ProgressScreenModel)", STUDENT_PROGRESS,
+                        () -> StudentProgressView.progress(1, ScreenFixtures.progressScreenModel())),
+                screen("StudentProgressView#lessonDetail(int,LessonProgressDetails)", STUDENT_PROGRESS_LESSON,
+                        () -> StudentProgressView.lessonDetail(1, ScreenFixtures.lessonProgressDetails())),
 
                 // AccountView
                 screen("AccountView#profile(String,int)", ACCOUNT, () -> AccountView.profile("Анна", 2)),

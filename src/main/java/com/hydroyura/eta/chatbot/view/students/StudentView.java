@@ -154,6 +154,8 @@ public class StudentView {
         return List.of(
                 List.of(new ActionResult.InlineButton(Buttons.CHANGE_LEVEL,
                         createCallbackData(Callbacks.LEVEL_CHANGE))),
+                List.of(new ActionResult.InlineButton(Buttons.PROGRESS,
+                        createCallbackData(Callbacks.PROGRESS))),
                 List.of(new ActionResult.InlineButton(Buttons.DELETE_STUDENT,
                         createCallbackData(Callbacks.STUDENT_DELETE))),
                 List.of(new ActionResult.InlineButton(Buttons.BACK, createCallbackData(Callbacks.DETAILS,

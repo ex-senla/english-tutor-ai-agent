@@ -1,5 +1,6 @@
 package com.hydroyura.eta.student.application.config;
 
+import com.hydroyura.eta.dictionary.api.dictionary.FindWordProgress;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
@@ -8,6 +9,7 @@ import com.hydroyura.eta.student.api.student.CreateStudent;
 import com.hydroyura.eta.student.api.student.DeleteStudent;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
+import com.hydroyura.eta.student.api.student.FindStudentProgress;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.student.application.usecase.AddWordToLessonAttempt;
 import com.hydroyura.eta.student.application.usecase.AddWordToLessonUseCase;
@@ -20,6 +22,7 @@ import com.hydroyura.eta.student.application.usecase.EndLessonAttempt;
 import com.hydroyura.eta.student.application.usecase.EndLessonUseCase;
 import com.hydroyura.eta.student.application.usecase.FindActiveLessonService;
 import com.hydroyura.eta.student.application.usecase.StartLessonUseCase;
+import com.hydroyura.eta.student.application.usecase.StudentProgressQueryService;
 import com.hydroyura.eta.student.application.usecase.StudentQueryService;
 import com.hydroyura.eta.student.domain.student.LessonRepository;
 import com.hydroyura.eta.student.domain.student.StudentRepository;
@@ -89,5 +92,11 @@ public class StudentModuleConfig {
     @Bean
     FindActiveLesson findActiveLesson(LessonRepository lessonRepository) {
         return new FindActiveLessonService(lessonRepository);
+    }
+
+    @Bean
+    FindStudentProgress findStudentProgress(StudentRepository studentRepository,
+            LessonRepository lessonRepository, FindWordProgress findWordProgress, FindWords findWords) {
+        return new StudentProgressQueryService(studentRepository, lessonRepository, findWordProgress, findWords);
     }
 }

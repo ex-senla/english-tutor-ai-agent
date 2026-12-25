@@ -159,5 +159,16 @@ class FindActiveLessonServiceTest {
                     .sorted(Comparator.comparing(ActiveLessonSummary::startedAt))
                     .toList();
         }
+
+        @Override
+        public List<Lesson> findEndedByStudentId(StudentId studentId,
+                java.util.Optional<java.time.Instant> from, java.time.Instant to) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<Lesson> findEndedByIdAndStudentId(LessonId lessonId, StudentId studentId) {
+            return Optional.empty();
+        }
     }
 }

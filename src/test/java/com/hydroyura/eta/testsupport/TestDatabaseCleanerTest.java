@@ -29,6 +29,7 @@ class TestDatabaseCleanerTest {
                 .containsExactly(
                         "exercise_word_info",
                         "word_info_translation",
+                        "word_info_status_event",
                         "word_info",
                         "lesson_word_info",
                         "lesson",

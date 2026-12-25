@@ -61,6 +61,7 @@ NEW, IN_PROGRESS, LEARNED
 | `WordTranslator` (в `api.word`) | `List<String> translate(WordTranslationCommand)`, `WordPosTranslations suggestPosAndTranslations(String)` |
 | `ResetWordLearning` | `void execute(DictionaryId, WordInfoId)` |
 | `IncrementWordRepetitions` | `void execute(DictionaryId, Set<WordInfoId>)` |
+| `FindWordProgress` | `WordProgressSummary findProgress(WordProgressQuery)`<br>`Set<WordInfoId> findWordIds(DictionaryId)` |
 
 ## Use Cases (Application)
 
@@ -87,13 +88,54 @@ NEW, IN_PROGRESS, LEARNED
 - Реализует `IncrementWordRepetitions`: инкрементирует `currentRepetitions` каждого найденного
   `WordInfo` из набора; отсутствующие id пропускаются с `log.warn`.
 
+## История прогресса слов (issue #104)
+
+- `WordInfo` получает `createdAt` (`Instant`, non-null; `WordInfoFactory.create(...)` и
+  `WordInfo.restore(...)` принимают его явно, прежние перегрузки делегируют с `Instant.now()`).
+  Значение неизменно при `incrementRepetition()`, `resetLearning()`, `updateTranslations()`,
+  `setPartOfSpeech()`.
+- Append-only журнал переходов статуса: таблица `word_info_status_event` (`word_info_id` FK
+  `ON DELETE CASCADE`, `status`, `occurred_at TIMESTAMPTZ NOT NULL`, BIGSERIAL `id` для tie-break
+  порядка) и доменный порт `WordStatusEventRepository.append(WordInfoId, WordStatus, Instant)`.
+  Адаптер `JpaWordStatusEventRepository` пишет только через `EntityManager.persist` (без
+  `delete*`/`update*`/`remove` и `@Modifying`), что закреплено структурным гардом
+  `WordStatusEventAppendOnlyGuardTest` (F7). `ON DELETE CASCADE` — страховка ссылочной
+  целостности; приложение слова не удаляет (единственная теоретическая точка удаления —
+  `orphanRemoval` в `DictionaryJpaMapper`, которую домен не использует).
+- Событие пишется в той же транзакции, что и изменение слова: `AddWordToDictionaryAttempt` —
+  `NEW` с `occurred_at = created_at` (один `Instant now` на операцию);
+  `IncrementWordRepetitionsAttempt` — только при изменении `WordInfo.getStatus()` до/после
+  `incrementRepetition()` (один `Instant now` на вызов); `ResetWordLearningAttempt` — `NEW`;
+  `UpdateWordInDictionaryAttempt` (dedup-обновление переводов/POS) событий не пишет. При
+  optimistic-конфликте транзакция откатывается вместе с событием, retry-попытка вставляет его
+  заново — дублей нет.
+- Миграция `V16__word_info_status_event.sql` (после `V15__exercise_feedback.sql` из #106):
+  `word_info.created_at TIMESTAMPTZ NOT NULL` (без DEFAULT) с бэкфиллом `MIN(lesson.started_at)`
+  по урокам со словом либо `now()` для слов без уроков; затем создаётся журнал и бэкфилл ровно
+  одного события на слово с текущим вычисленным статусом и `occurred_at = created_at`. Down-миграций
+  в проекте нет (ручной откат — `DROP TABLE`/`DROP COLUMN`, см. `docs/agentcraft` / design #104).
+- **Ограничение бэкфилла (Q10):** реальной истории до `V16` нет, поэтому срез «было на начало
+  периода» для старых данных приближён (одно событие на слово с текущим статусом на
+  `created_at`); read-тесты «за период» строятся на синтетических событиях.
+- Семантика периодов: «за период» = `from ≤ occurred_at ≤ to` (обе границы включительны),
+  «было на начало периода» = срез на `T = from` (последнее событие с `occurred_at ≤ from`).
+  Событие ровно с `occurred_at == from` намеренно учитывается и в периоде, и в срезе на начало
+  (детерминированный двойной учёт, F6). «Добавлено за период» = `created_at ∈ [from, to]`.
+- Read-порт `FindWordProgress` (`dictionary.api.dictionary`) реализован проекционным адаптером
+  `JdbcFindWordProgress` (SQL без загрузки агрегата `Dictionary`): `findProgress` считает
+  добавленные, выученные за период (уникальность по слову, дата последнего `LEARNED` в периоде),
+  текущий срез `DictionaryStats` и срез на начало периода (для «Всё время» — без SQL, нулевой),
+  `findWordIds` возвращает существующие слова словаря для фильтрации битых ссылок уроков.
+
 ## Зависимости
 ```java
 @ApplicationModule(allowedDependencies = {"shared :: shared", "shared :: llm", "shared :: ai"})
 ```
 
 ## Инфраструктура
-- Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `DictionaryJpa` + `WordInfoJpa`.
+- Persistence (`infrastructure.persistence`, JPA/PostgreSQL): `DictionaryJpa` + `WordInfoJpa`
+  (`created_at` — `Instant` из `V16`). Журнал статусов — `WordStatusEventJpa` и
+  `JpaWordStatusEventRepository` (append-only), read-проекции — `JdbcFindWordProgress`.
   Переводы слова — отдельная сущность `WordInfoTranslationJpa` (`word_info_translation`) с
   `@EmbeddedId` `(word_info_id, translation)` (PK не меняется; дубль строки перевода невозможен)
   и неключевой колонкой `position INT NOT NULL`; в `WordInfoJpa` — `@OneToMany(mappedBy="wordInfo",

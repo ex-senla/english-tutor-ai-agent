@@ -128,7 +128,9 @@ class DefaultResponsesGoldenTest {
                 text(ChatState.ADMIN_TEACHER_STUDENTS, ADMIN_TEACHER_STUDENTS_HINT),
                 text(ChatState.ADMIN_THREADS, ADMIN_THREADS_HINT),
                 text(ChatState.ADMIN_THREAD_VIEW, ADMIN_THREAD_VIEW_HINT),
-                text(ChatState.ADMIN_FEEDBACK, ADMIN_FEEDBACK_HINT));
+                text(ChatState.ADMIN_FEEDBACK, ADMIN_FEEDBACK_HINT),
+                text(ChatState.STUDENT_PROGRESS, USE_BUTTONS_BELOW),
+                text(ChatState.STUDENT_PROGRESS_LESSON, USE_BUTTONS_BELOW));
     }
 
     private static Arguments text(ChatState state, String message) {

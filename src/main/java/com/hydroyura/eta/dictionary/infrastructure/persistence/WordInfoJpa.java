@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -50,6 +51,9 @@ public class WordInfoJpa {
 
     @Column(name = "reset_count", nullable = false)
     int resetCount;
+
+    @Column(name = "created_at", nullable = false)
+    Instant createdAt;
 
     @OneToMany(mappedBy = "wordInfo", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")

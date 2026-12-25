@@ -15,6 +15,7 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotPaginationProperties;
 import com.hydroyura.eta.chatbot.application.config.properties.ChatbotSearchProperties;
 import com.hydroyura.eta.chatbot.application.notification.BotNotifier;
+import com.hydroyura.eta.chatbot.application.progress.ProgressPeriods;
 import com.hydroyura.eta.chatbot.application.ratelimit.LlmRateLimiter;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ActiveMenuSupport;
@@ -26,6 +27,7 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexe
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingexercisewordselection.ExerciseWordSelectionSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.lesson.ActiveLessonSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.StudentDictionarySupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentprogress.StudentProgressSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.word.LessonWordSupport;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.ChatState;
@@ -48,12 +50,14 @@ import com.hydroyura.eta.exercise.api.exercise.ValidateCustomTopic;
 import com.hydroyura.eta.exercise.api.interactive.PublishInteractiveExercise;
 import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
 import com.hydroyura.eta.generator.api.document.GenerateExercisePdf;
+import com.hydroyura.eta.generator.api.document.GenerateProgressPdf;
 import com.hydroyura.eta.student.api.lesson.AddWordToLesson;
 import com.hydroyura.eta.student.api.lesson.EndLesson;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import com.hydroyura.eta.student.api.lesson.StartLesson;
 import com.hydroyura.eta.student.api.student.ChangeStudentLevel;
 import com.hydroyura.eta.student.api.student.DeleteStudent;
+import com.hydroyura.eta.student.api.student.FindStudentProgress;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import com.hydroyura.eta.support.api.support.AppendSupportMessage;
 import com.hydroyura.eta.support.api.support.CloseSupportThread;
@@ -66,6 +70,9 @@ import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import com.hydroyura.eta.teacher.api.teacher.RegisterTeacher;
 import com.hydroyura.eta.teacher.api.teacher.TeacherDirectory;
 import com.hydroyura.eta.teacher.api.teacher.TeacherId;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -130,6 +137,14 @@ public class StateMachineTestHarness {
 
     public final GenerateExercisePdf generateExercisePdf = mock(GenerateExercisePdf.class);
 
+    public final GenerateProgressPdf generateProgressPdf = mock(GenerateProgressPdf.class);
+
+    public final FindStudentProgress findStudentProgress = mock(FindStudentProgress.class);
+
+    public final Clock progressClock = Clock.fixed(Instant.parse("2026-12-21T15:00:00Z"), ZoneOffset.UTC);
+
+    public final ProgressPeriods progressPeriods = new ProgressPeriods(progressClock, ZoneOffset.UTC);
+
     public final ExerciseTopics exerciseTopics = mock(ExerciseTopics.class);
 
     public final TopicAccess topicAccess = mock(TopicAccess.class);
@@ -171,6 +186,8 @@ public class StateMachineTestHarness {
                 chatbotPaginationProperties);
         var studentDictionarySupport = new StudentDictionarySupport(studentQuery, findWords,
                 chatbotPaginationProperties);
+        var studentProgressSupport = new StudentProgressSupport(findStudentProgress, chatbotPaginationProperties,
+                progressPeriods);
         // По умолчанию преподаватель видит все tier (без отметок 💎); отдельные тесты переопределяют.
         when(topicAccess.availableTiers(any())).thenReturn(Set.of(AccessTier.values()));
         when(topicAccess.customTopicTier()).thenReturn(AccessTier.PREMIUM);
@@ -188,7 +205,8 @@ public class StateMachineTestHarness {
                 new StudentsFlowRegistrar(resolver, studentQuery, createStudentWithDictionary, activeMenuSupport,
                         startLesson, studentDictionarySupport, findActiveLesson, activeLessonSupport, deleteStudent,
                         changeStudentLevel, chatbotSearchProperties, resetWordLearning, findWords,
-                        generateDictionaryPdf, studentOptionsSupport),
+                        generateDictionaryPdf, studentOptionsSupport, studentProgressSupport, findStudentProgress,
+                        generateProgressPdf, progressPeriods),
                 new LessonFlowRegistrar(checkWord, wordTranslator, llmRateLimitSupport, activeLessonSupport),
                 new WordFlowRegistrar(wordTranslator, lessonWordSupport, llmRateLimitSupport, studentQuery,
                         updateWordInDictionary),

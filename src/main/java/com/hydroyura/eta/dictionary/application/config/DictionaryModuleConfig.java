@@ -25,6 +25,7 @@ import com.hydroyura.eta.dictionary.domain.word.WordFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoFactory;
 import com.hydroyura.eta.dictionary.domain.word.WordInfoSpecifications;
 import com.hydroyura.eta.dictionary.domain.word.WordSpecifications;
+import com.hydroyura.eta.dictionary.domain.word.WordStatusEventRepository;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -67,8 +68,9 @@ public class DictionaryModuleConfig {
 
     @Bean
     AddWordToDictionaryAttempt addWordToDictionaryAttempt(DictionaryRepository repository,
-            WordInfoFactory wordInfoFactory, WordFactory wordFactory) {
-        return new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory);
+            WordInfoFactory wordInfoFactory, WordFactory wordFactory,
+            WordStatusEventRepository wordStatusEventRepository) {
+        return new AddWordToDictionaryAttempt(repository, wordInfoFactory, wordFactory, wordStatusEventRepository);
     }
 
     @Bean
@@ -92,8 +94,9 @@ public class DictionaryModuleConfig {
     }
 
     @Bean
-    ResetWordLearningAttempt resetWordLearningAttempt(DictionaryRepository repository) {
-        return new ResetWordLearningAttempt(repository);
+    ResetWordLearningAttempt resetWordLearningAttempt(DictionaryRepository repository,
+            WordStatusEventRepository wordStatusEventRepository) {
+        return new ResetWordLearningAttempt(repository, wordStatusEventRepository);
     }
 
     @Bean
@@ -102,8 +105,9 @@ public class DictionaryModuleConfig {
     }
 
     @Bean
-    IncrementWordRepetitionsAttempt incrementWordRepetitionsAttempt(DictionaryRepository repository) {
-        return new IncrementWordRepetitionsAttempt(repository);
+    IncrementWordRepetitionsAttempt incrementWordRepetitionsAttempt(DictionaryRepository repository,
+            WordStatusEventRepository wordStatusEventRepository) {
+        return new IncrementWordRepetitionsAttempt(repository, wordStatusEventRepository);
     }
 
     @Bean
