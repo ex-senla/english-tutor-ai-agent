@@ -92,11 +92,8 @@ public final class ExerciseWordSelectionView {
 
         for (var word : pageWords) {
             var selected = selectedIds.contains(word.id().value().toString());
-            var label = (selected ? Glyphs.SELECTED : Glyphs.UNSELECTED) + " " + word.value() + ": "
-                    + String.join(", ", word.translations()) + " (" + WordView.posLabel(word.partOfSpeech()) + ", "
-                    + WordView.statusLabel(word.status()) + ")";
             keyboard.add(List.of(new ActionResult.InlineButton(
-                    ViewUtils.truncateButtonLabel(label),
+                    wordButtonLabel(word, selected),
                     createCallbackData(Callbacks.EXERCISE_WORD, word.id().value().toString()))));
         }
 
@@ -122,5 +119,23 @@ public final class ExerciseWordSelectionView {
         var prefix = (filter.equals(current) ? Glyphs.SELECTED : Glyphs.UNSELECTED) + " ";
         return new ActionResult.InlineButton(prefix + label,
                 createCallbackData(Callbacks.EXERCISE_WORD_FILTER, payload));
+    }
+
+    /**
+     * Подпись кнопки слова: {@code <✓|○> слово: переводы (<глиф POS>, <глиф и подпись статуса>)}
+     * в пределах 64 байт UTF-8 (#108 F-1). Бюджет сначала резервируется под маркер выбора и суффикс
+     * POS/статуса, поэтому статус и POS видны всегда; переводы (а у экстремально длинного слова — и
+     * слово) усекаются с «…». Текстовая подпись POS в эту кнопку не помещается (кириллица — 2 байта
+     * на символ), поэтому часть речи передаётся своим глифом каталога ({@link WordView#posGlyph}).
+     */
+    private static String wordButtonLabel(WordProjection word, boolean selected) {
+        var prefix = (selected ? Glyphs.SELECTED : Glyphs.UNSELECTED) + " ";
+        var suffix = " (" + WordView.posGlyph(word.partOfSpeech()) + ", " + WordView.statusLabel(word.status())
+                + ")";
+        var bodyBudget = ViewUtils.TELEGRAM_BUTTON_LABEL_MAX_BYTES - ViewUtils.utf8Length(prefix)
+                - ViewUtils.utf8Length(suffix);
+        var translations = String.join(", ", word.translations());
+        var body = translations.isEmpty() ? word.value() : word.value() + ": " + translations;
+        return prefix + ViewUtils.truncateToBytes(body, bodyBudget) + suffix;
     }
 }

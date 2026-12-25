@@ -52,6 +52,19 @@ public class WordView {
         };
     }
 
+    /**
+     * Глиф части речи из каталога без текстовой подписи — для компактных кнопок с жёстким бюджетом
+     * 64 байта (экран выбора слов, #108 F-1).
+     */
+    public static String posGlyph(PartOfSpeech pos) {
+        return switch (pos) {
+            case PartOfSpeech.NOUN -> Glyphs.POS_NOUN;
+            case PartOfSpeech.VERB -> Glyphs.POS_VERB;
+            case PartOfSpeech.ADJECTIVE -> Glyphs.POS_ADJECTIVE;
+            case PartOfSpeech.EXPRESSION -> Glyphs.POS_EXPRESSION;
+        };
+    }
+
     public static String statusLabel(WordStatus status) {
         return switch (status) {
             case WordStatus.NEW -> Glyphs.WORD_NEW + " Новое";
