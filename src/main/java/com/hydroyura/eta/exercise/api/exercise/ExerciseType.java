@@ -41,4 +41,9 @@ public enum ExerciseType {
     public AnswerFormat answerFormat() {
         return answerFormat;
     }
+
+    /** Тип упражнения режима «Повторение» (issue #102): {@link #FILL_IN_THE_BLANK}. */
+    public static ExerciseType reviewMode() {
+        return FILL_IN_THE_BLANK;
+    }
 }

@@ -9,6 +9,7 @@ import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseStatus;
 import java.util.List;
@@ -62,6 +63,8 @@ final class ExerciseJpaMapper {
         return exercise;
     }
 
+    private static final String REVIEW_TOPIC_MARKER = "review";
+
     private static void writeTopic(ExerciseJpa entity, ExerciseTopic topic) {
         switch (topic) {
             case CatalogTopic catalog -> {
@@ -72,6 +75,10 @@ final class ExerciseJpaMapper {
                 entity.topic = custom.name();
                 entity.topicKind = TopicKind.CUSTOM;
             }
+            case ReviewTopic ignored -> {
+                entity.topic = REVIEW_TOPIC_MARKER;
+                entity.topicKind = TopicKind.REVIEW;
+            }
         }
     }
 
@@ -80,6 +87,7 @@ final class ExerciseJpaMapper {
         return switch (kind) {
             case CATALOG -> new CatalogTopic(entity.getTopic());
             case CUSTOM -> new CustomTopic(entity.getTopic());
+            case REVIEW -> ReviewTopic.INSTANCE;
         };
     }
 

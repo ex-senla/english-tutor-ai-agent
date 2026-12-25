@@ -80,7 +80,7 @@ public class ExerciseDraftService {
 
         var contract = contracts.forType(command.type());
         var level = CefrLevel.parse(command.cefrLevel());
-        var count = properties.getSentenceCount();
+        var count = effectiveCount(command);
         var topicSpec = topic.spec().orElse(null);
 
         List<String> previousProblems = List.of();
@@ -95,7 +95,7 @@ public class ExerciseDraftService {
                     .previousProblems(previousProblems)
                     .build());
 
-            log.info("Generating {} exercise on topic '{}' (attempt {}/{})", command.type(), topic.name(), attempt,
+            log.info("Generating {} exercise on topic '{}' (attempt {}/{})", command.type(), topic.label(), attempt,
                     properties.getMaxAttempts());
             var completion = llmClient.complete(request);
 
@@ -105,7 +105,7 @@ public class ExerciseDraftService {
             } catch (LlmResponseFormatException e) {
                 var summary = "invalid response: " + e.getMessage();
                 recordError(LlmMetrics.REASON_INVALID_RESPONSE);
-                log.warn("AI returned invalid response for type={}, topic={}: {}", command.type(), topic.name(),
+                log.warn("AI returned invalid response for type={}, topic={}: {}", command.type(), topic.label(),
                         e.getMessage());
                 previousProblems = List.of(new Violation(ViolationCode.INVALID_RESPONSE, null,
                         "The response is not valid JSON in the required format: " + e.getMessage()).message());
@@ -125,14 +125,28 @@ public class ExerciseDraftService {
                     .map(Violation::code).map(ViolationCode::name).distinct().sorted()
                     .collect(Collectors.joining(", "));
             recordError(LlmMetrics.REASON_VALIDATION_FAILED);
-            log.warn("AI returned invalid exercise for type={}, topic={}: {}", command.type(), topic.name(),
+            log.warn("AI returned invalid exercise for type={}, topic={}: {}", command.type(), topic.label(),
                     report.messages());
             previousProblems = report.messages();
             lastSummary = summary;
         }
 
         throw new ExerciseGenerationException("AI failed to generate a valid " + command.type() + " exercise on topic '"
-                + topic.name() + "' after " + properties.getMaxAttempts() + " attempt(s): " + lastSummary);
+                + topic.label() + "' after " + properties.getMaxAttempts() + " attempt(s): " + lastSummary);
+    }
+
+    /**
+     * Эффективное число пунктов: {@code min(sentence-count, itemCount)} для режима «Повторение»
+     * и {@code sentence-count} для обычного потока ({@code itemCount == null}, issue #102, design D15).
+     */
+    private int effectiveCount(GenerateExerciseCommand command) {
+        var count = command.itemCount() == null
+                ? properties.getSentenceCount()
+                : Math.min(properties.getSentenceCount(), command.itemCount());
+        if (count < 1) {
+            throw new IllegalArgumentException("Effective item count must be positive, was " + count);
+        }
+        return count;
     }
 
     private static ExerciseDraft draft(ExerciseTypeContract contract, List<CandidateItem> items) {

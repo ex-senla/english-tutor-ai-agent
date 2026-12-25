@@ -45,9 +45,11 @@ public class PromptAssembler {
         system.append("=== CORE ===\n").append(resources.core());
         system.append("\n\n=== EXERCISE TYPE: ").append(context.type().label().toUpperCase(Locale.ROOT))
                 .append(" ===\n").append(resources.typeRules(context.type()));
-        context.topic().spec().ifPresent(spec -> system
-                .append("\n\n=== GRAMMAR TOPIC: ").append(context.topic().name()).append(" ===\n")
-                .append(TopicSpecRenderer.render(spec)));
+        if (context.topic().hasGrammarTopic()) {
+            context.topic().spec().ifPresent(spec -> system
+                    .append("\n\n=== GRAMMAR TOPIC: ").append(context.topic().name()).append(" ===\n")
+                    .append(TopicSpecRenderer.render(spec)));
+        }
         return system.toString();
     }
 
@@ -56,10 +58,13 @@ public class PromptAssembler {
         var sections = new ArrayList<String>();
         sections.add("Task: generate exactly " + count + " items.");
 
-        var grammar = new StringBuilder("Grammar topic: ").append(context.topic().name());
-        context.topic().scopeFor(context.level()).ifPresent(scope -> grammar
-                .append("\nGrammar scope for level ").append(scope.level()).append(": ").append(scope.text().strip()));
-        sections.add(grammar.toString());
+        if (context.topic().hasGrammarTopic()) {
+            var grammar = new StringBuilder("Grammar topic: ").append(context.topic().name());
+            context.topic().scopeFor(context.level()).ifPresent(scope -> grammar
+                    .append("\nGrammar scope for level ").append(scope.level()).append(": ")
+                    .append(scope.text().strip()));
+            sections.add(grammar.toString());
+        }
 
         sections.add("Language level: " + context.level() + " — every sentence at most "
                 + properties.maxSentenceWords(context.level()) + " words.");

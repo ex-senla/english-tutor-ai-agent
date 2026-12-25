@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
@@ -125,6 +126,26 @@ class TopicAccessPolicyTest {
         assertThat(new TopicAccessDeniedException("present-continuous", AccessTier.PREMIUM))
                 .isInstanceOf(DomainException.class)
                 .isNotInstanceOf(ExerciseGenerationException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(SubscriptionPlan.class)
+    void reviewTopicShouldBeAllowedForEveryPlanWithoutReadingPlan(SubscriptionPlan plan) {
+        FindSubscriptionPlan mustNotBeCalled = id -> {
+            throw new AssertionError("plan must not be resolved for review topic");
+        };
+        var policy = new TopicAccessPolicy(mustNotBeCalled, CATALOG, AccessTier.PREMIUM);
+
+        assertThatCode(() -> policy.requireAccess(TEACHER, ReviewTopic.INSTANCE)).doesNotThrowAnyException();
+        assertThat(plan).isNotNull();
+    }
+
+    @Test
+    void reviewTopicShouldHaveNoAccessTier() {
+        var policy = policy(SubscriptionPlan.FREE, AccessTier.PREMIUM);
+
+        assertThatThrownBy(() -> policy.requiredTier(ReviewTopic.INSTANCE))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

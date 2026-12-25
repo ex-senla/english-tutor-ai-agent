@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopics;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.domain.topic.CefrLevel;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -112,6 +113,14 @@ class GrammarTopicCatalogTest {
         var catalog = new GrammarTopicCatalog(STANDARD);
 
         assertThat(catalog.displayTopic(new CustomTopic("Past Simple"))).isEqualTo("Past Simple");
+    }
+
+    @Test
+    void shouldDisplayReviewTopicWithSingleLabel() {
+        var catalog = new GrammarTopicCatalog(STANDARD);
+
+        assertThat(catalog.displayTopic(ReviewTopic.INSTANCE)).isEqualTo("Повторение слов");
+        assertThat(ReviewTopic.LABEL).isEqualTo("Повторение слов");
     }
 
     @Test

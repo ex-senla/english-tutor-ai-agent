@@ -7,23 +7,45 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Грамматическая цель запроса: тема каталога со спецификацией (слой 3 промпта) или «своя тема» —
- * только название, без спецификации.
+ * Грамматическая цель запроса: тема каталога со спецификацией (слой 3 промпта), «своя тема» —
+ * только название, без спецификации, или режим «Повторение» — без грамматической темы (issue #102,
+ * design D8).
  *
- * @param name          английское название темы (для «своей» — введённый текст)
- * @param grammarTopic  тема каталога; {@code null} для «своей темы»
- * @param specification спецификация темы каталога; {@code null} для «своей темы»
+ * @param name          английское название темы (для «своей» — введённый текст); {@code null}
+ *                      только для режима «Повторение»
+ * @param grammarTopic  тема каталога; {@code null} для «своей темы» и «Повторения»
+ * @param specification спецификация темы каталога; {@code null} для «своей темы» и «Повторения»
  */
 public record PromptTopic(String name, GrammarTopic grammarTopic, TopicSpecification specification) {
 
+    private static final String REVIEW_LABEL = "review";
+
     public PromptTopic {
-        Objects.requireNonNull(name, "name must not be null");
-        if (name.isBlank()) {
+        if (name == null) {
+            if (grammarTopic != null || specification != null) {
+                throw new IllegalArgumentException("only review topic may have no name");
+            }
+        } else if (name.isBlank()) {
             throw new IllegalArgumentException("name must not be blank");
         }
         if ((grammarTopic == null) != (specification == null)) {
             throw new IllegalArgumentException("grammarTopic and specification must be given together");
         }
+    }
+
+    /** Режим «Повторение»: грамматической темы и спецификации нет (issue #102, design D8). */
+    public static PromptTopic review() {
+        return new PromptTopic(null, null, null);
+    }
+
+    /** Есть ли у темы грамматическая составляющая (секция {@code Grammar topic} и слой 3). */
+    public boolean hasGrammarTopic() {
+        return name != null;
+    }
+
+    /** Ярлык темы для логов: название темы или {@code review} для режима «Повторение». */
+    public String label() {
+        return name == null ? REVIEW_LABEL : name;
     }
 
     public static PromptTopic catalog(GrammarTopic topic, TopicSpecification specification) {

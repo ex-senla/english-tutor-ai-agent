@@ -19,6 +19,10 @@ import java.util.Set;
  * @param wordIds       идентификаторы слов словаря, выбранных для упражнения; может быть пустым.
  * @param remark        опциональное замечание учителя для регенерации; {@code null}/blank —
  *                      замечание отсутствует.
+ * @param itemCount     опциональное переопределение числа пунктов (режим «Повторение»: {@code
+ *                      2 × dueCount}, issue #102, design D15); {@code null} — по умолчанию
+ *                      ({@code eta.exercise.generation.sentence-count}); компактный конструктор
+ *                      отвергает значения меньше 1.
  */
 public record GenerateExerciseCommand(
         TeacherId teacherId,
@@ -28,7 +32,8 @@ public record GenerateExerciseCommand(
         DictionaryId dictionaryId,
         String cefrLevel,
         Set<WordInfoId> wordIds,
-        String remark
+        String remark,
+        Integer itemCount
 ) {
 
     public GenerateExerciseCommand {
@@ -42,10 +47,19 @@ public record GenerateExerciseCommand(
         }
         Objects.requireNonNull(wordIds, "wordIds must not be null");
         wordIds = Set.copyOf(wordIds);
+        if (itemCount != null && itemCount < 1) {
+            throw new IllegalArgumentException("itemCount must be at least 1, was " + itemCount);
+        }
     }
 
     public GenerateExerciseCommand(TeacherId teacherId, ExerciseType type, ExerciseTopic topic,
             String thematicTopic, DictionaryId dictionaryId, String cefrLevel, Set<WordInfoId> wordIds) {
-        this(teacherId, type, topic, thematicTopic, dictionaryId, cefrLevel, wordIds, null);
+        this(teacherId, type, topic, thematicTopic, dictionaryId, cefrLevel, wordIds, null, null);
+    }
+
+    public GenerateExerciseCommand(TeacherId teacherId, ExerciseType type, ExerciseTopic topic,
+            String thematicTopic, DictionaryId dictionaryId, String cefrLevel, Set<WordInfoId> wordIds,
+            String remark) {
+        this(teacherId, type, topic, thematicTopic, dictionaryId, cefrLevel, wordIds, remark, null);
     }
 }

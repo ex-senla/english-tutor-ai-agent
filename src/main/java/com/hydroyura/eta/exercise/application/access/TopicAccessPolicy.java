@@ -4,6 +4,7 @@ import com.hydroyura.eta.exercise.api.exercise.AccessTier;
 import com.hydroyura.eta.exercise.api.exercise.CatalogTopic;
 import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseTopic;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
@@ -90,6 +91,8 @@ public class TopicAccessPolicy implements TopicAccess {
                     .orElseThrow(() -> new TopicUnavailableException(catalog.slug()))
                     .accessTier();
             case CustomTopic ignored -> customTopicTier;
+            case ReviewTopic ignored -> throw new IllegalArgumentException(
+                    "Review topic has no access tier (issue #102, design D7)");
         };
     }
 
@@ -107,6 +110,11 @@ public class TopicAccessPolicy implements TopicAccess {
     @Override
     public void requireAccess(TeacherId teacherId, ExerciseTopic topic) {
         Objects.requireNonNull(teacherId, "teacherId must not be null");
+        Objects.requireNonNull(topic, "topic must not be null");
+        if (topic instanceof ReviewTopic) {
+            // Режим «Повторение» доступен любому тарифу: план не читается (design D7).
+            return;
+        }
         var requiredTier = requiredTier(topic);
         var plan = findSubscriptionPlan.execute(teacherId);
         if (!allows(plan, requiredTier)) {
@@ -115,6 +123,9 @@ public class TopicAccessPolicy implements TopicAccess {
     }
 
     private static String label(ExerciseTopic topic) {
-        return topic instanceof CatalogTopic catalog ? catalog.slug() : "custom-topic";
+        if (topic instanceof CatalogTopic catalog) {
+            return catalog.slug();
+        }
+        return topic instanceof ReviewTopic ? "review" : "custom-topic";
     }
 }

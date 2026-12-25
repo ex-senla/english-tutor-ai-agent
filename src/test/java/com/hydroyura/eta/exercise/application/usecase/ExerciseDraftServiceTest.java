@@ -16,6 +16,7 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseItem;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
+import com.hydroyura.eta.exercise.api.exercise.ReviewTopic;
 import com.hydroyura.eta.exercise.application.config.properties.ExerciseGenerationProperties;
 import com.hydroyura.eta.exercise.application.port.ExerciseLlmClient;
 import com.hydroyura.eta.exercise.application.port.LlmCompletion;
@@ -78,6 +79,77 @@ class ExerciseDraftServiceTest {
 
     private static GenerateExerciseCommand command(ExerciseType type) {
         return command(type, null, null);
+    }
+
+    private static GenerateExerciseCommand reviewCommand(Integer itemCount) {
+        return new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, ExerciseType.FILL_IN_THE_BLANK,
+                ReviewTopic.INSTANCE, null, DictionaryId.generate(), "B1", Set.of(), null, itemCount);
+    }
+
+    private static String twoSameAnswerItems() {
+        return ExerciseLlmFixtures.gapFillJson(List.of(
+                new ExerciseLlmFixtures.GapFillItem("She ___ (go) to work every day.", "goes"),
+                new ExerciseLlmFixtures.GapFillItem("My brother ___ (go) to school by bus.", "goes")));
+    }
+
+    private static String fourItemsTwoAnswers() {
+        return ExerciseLlmFixtures.gapFillJson(List.of(
+                new ExerciseLlmFixtures.GapFillItem("She ___ (go) to work every day.", "goes"),
+                new ExerciseLlmFixtures.GapFillItem("My brother ___ (go) to school by bus.", "goes"),
+                new ExerciseLlmFixtures.GapFillItem("They ___ (play) football on Sundays.", "play"),
+                new ExerciseLlmFixtures.GapFillItem("The children ___ (play) in the garden after lunch.", "play")));
+    }
+
+    @Test
+    void reviewModeWithOneDueWordShouldRequireTwoItemsAndAcceptRepeatedAnswer() {
+        respond(twoSameAnswerItems());
+
+        var draft = service.generate(reviewCommand(2), PromptTopic.review(), Set.of());
+
+        assertThat(draft.items()).hasSize(2);
+        assertThat(requests.getFirst().userPrompt()).contains("Task: generate exactly 2 items.");
+        assertThat(requests.getFirst().systemPrompt()).doesNotContain("=== GRAMMAR TOPIC");
+        assertThat(requests.getFirst().userPrompt()).doesNotContain("Grammar topic:");
+    }
+
+    @Test
+    void reviewModeWithTwoDueWordsShouldRequireFourItems() {
+        respond(fourItemsTwoAnswers());
+
+        var draft = service.generate(reviewCommand(4), PromptTopic.review(), Set.of());
+
+        assertThat(draft.items()).hasSize(4);
+        assertThat(requests.getFirst().userPrompt()).contains("Task: generate exactly 4 items.");
+    }
+
+    @Test
+    void reviewModeEffectiveCountShouldBeCappedBySentenceCount() {
+        respond(ExerciseLlmFixtures.gapFillJson(5));
+
+        var draft = service.generate(reviewCommand(20), PromptTopic.review(), Set.of());
+
+        assertThat(draft.items()).hasSize(5);
+        assertThat(requests.getFirst().userPrompt()).contains("Task: generate exactly 5 items.");
+    }
+
+    @Test
+    void defaultFlowWithoutItemCountShouldKeepSentenceCount() {
+        respond(ExerciseLlmFixtures.gapFillJson(5));
+
+        var draft = service.generate(command(ExerciseType.FILL_IN_THE_BLANK), TOPIC, Set.of());
+
+        assertThat(draft.items()).hasSize(5);
+        assertThat(requests.getFirst().userPrompt()).contains("Task: generate exactly 5 items.");
+    }
+
+    @Test
+    void reviewModeMismatchedItemCountShouldBeRejectedByValidator() {
+        respond(ExerciseLlmFixtures.gapFillJson(5));
+
+        assertThatThrownBy(() -> service.generate(reviewCommand(2), PromptTopic.review(), Set.of()))
+                .isInstanceOf(ExerciseGenerationException.class)
+                .hasMessageContaining("WRONG_COUNT");
+        assertThat(requests.get(1).userPrompt()).contains("expected 2 items but found 5");
     }
 
     private double errorCount(String reason) {
