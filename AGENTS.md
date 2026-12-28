@@ -15,26 +15,28 @@ student and teacher (see `docs/TODO.md` for remaining work).
 
 ## GitHub automation (agent tooling)
 
-The agent operates the GitHub repo and the org project board directly via the API (`gh` CLI is NOT
-installed; use `curl`).
+Use the GitHub API for the repository or organisation project board when the task calls for it.
+Start with read-only checks. Do not create or edit issues, branches, pull requests or board items,
+merge branches, push or dispatch workflows without explicit authorisation for that action.
 
-- **Token**: `GITHUB_PI_FLOW_TOKEN` is stored in `~/.bashrc` (`export GITHUB_PI_FLOW_TOKEN="github_pat_…"`).
-  Always read it from the file — the Pi process env may hold a stale value:
-  ```bash
-  TOKEN=$(grep '^export GITHUB_PI_FLOW_TOKEN=' ~/.bashrc | sed 's/.*="\(.*\)"/\1/')
-  ```
-- **REST API** — base `https://api.github.com/repos/ex-senla/english-tutдавor-ai-agent`, header `Authorization: token $TOKEN`:
+- **Token:** use the exported `GH_ETA_AGENT_TOKEN` environment variable of the current Pi process.
+  If missing, ask the operator to start Pi again from a terminal with the variable already
+  exported. Never read shell startup files to extract credentials, print the value, copy it
+  into project files or log expanded request headers.
+- **REST API** — base `https://api.github.com/repos/ex-senla/english-tutor-ai-agent`; use a
+  bearer header from `GH_ETA_AGENT_TOKEN`:
   - list issues: `GET /issues` · create issue: `POST /issues` body `{"title":…,"body":…}`
   - create PR: `POST /pulls` body `{"head":"<branch>","base":"master","title":…,"body":…}`
   - merge PR: `PUT /pulls/{n}/merge` (blocked if branch protection requires an approving review)
-- **GraphQL API** — `https://api.github.com/graphql`, header `Authorization: bearer $TOKEN` — for the project board
+- **GraphQL API** — `https://api.github.com/graphql`, with the same bearer authentication, for the project board
   `ex-senla` → `projectsV2` **#1 "english-tutor-ai-agent-project"** (node `PVT_kwDOE0vDZs4BiJxT`):
   - Status field `PVTSSF_lADOE0vDZs4BiJxTzhhC09o`: `Todo` (`f75ad846`) / `In progress` (`47fc9ee4`) / `Done` (`98236657`)
   - Size field `PVTSSF_lADOE0vDZs4BiJxTzhhC1bE`: `XS/S/M/L/XL`
   - add issue to board: `addProjectV2ItemById(projectId, contentId)` → item id
   - move status: `updateProjectV2ItemFieldValue(fieldId=Status, value:{singleSelectOptionId:"<optionId>"})`
   - re-discover ids via `projectsV2(first:10){nodes{id number title}}` if the board changes
-- **Veriчто по задачfied capabilities**: create issues, create/merge PRs (`contents:write`), move board statuses (`projects:write`).
+- **CI:** manually dispatching `test-deploy.yml` can deploy to the test environment after a
+  successful build. Do not dispatch it to check authentication or permissions.
 
 ## Tech Stack
 
