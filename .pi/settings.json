@@ -1,0 +1,7 @@
+{
+  "subagents": {
+    "agentOverrides": {
+      "architect": { "model": "radius/claude-sonnet-5-5" }
+    }
+  }
+}

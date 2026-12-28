@@ -34,7 +34,8 @@ build/
 /docs/generated/
 
 ### Pi agent / OpenSpec ###
-.pi/
+/.pi/*
+!/.pi/settings.json
 openspec/
 
 ### Environment files (secrets) ###

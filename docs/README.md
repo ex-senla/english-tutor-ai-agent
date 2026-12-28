@@ -35,15 +35,13 @@
 - [`chatbot.md`](modules/chatbot.md)
 - [`audit.md`](modules/audit.md)
 
-### 5. Workflow AgentCraft (`docs/agentcraft/`)
-Документы рабочего процесса AgentCraft (стадии, роли, качество-гейты, инструменты):
-- [`workflow.md`](agentcraft/workflow.md)
-- [`orchestrator.md`](agentcraft/orchestrator.md)
-- [`quality-gates.md`](agentcraft/quality-gates.md)
-- [`openspec.md`](agentcraft/openspec.md)
-- [`telemetry.md`](agentcraft/telemetry.md)
-- [`findings.md`](agentcraft/findings.md)
-- [`e2e-testing-options.md`](agentcraft/e2e-testing-options.md)
+### 5. Рабочие сценарии AgentCraft
+- [Установка и порядок работы в ETA](agentcraft-installation.md) — зафиксированная версия,
+  настройки моделей и проверка перед началом задачи.
+- [Сценарии](agentcraft/workflows/README.md) — фича, багфикс, документация и исследование рынка.
+- [Машинные проверки и формат замечаний](agentcraft/quality-gates/README.md).
+- [Опциональная интеграция OpenSpec](agentcraft/integrations/openspec/README.md).
+- [Варианты E2E-тестирования Telegram-бота](agentcraft/e2e-testing-options.md) — исследование ETA.
 
 ### 6. Глубокие референсы (`docs/`)
 Тематические глубокие разборы, на которые ссылаются модульные доки (не дублируют их,

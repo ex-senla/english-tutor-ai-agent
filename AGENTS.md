@@ -10,9 +10,8 @@ student and teacher (see `docs/TODO.md` for remaining work).
 ## Task tracking
 
 - **Open issues (single source of truth):** https://github.com/ex-senla/english-tutor-ai-agent/issues
-- Workflow position (AgentCraft): `.pi/agentcraft-state.md` — check and keep it in sync after any
-  work on an issue; when an issue is implemented/closed on GitHub, reflect that here and in
-  `docs/TODO.md`.
+- Record the task reference, decisions and verification evidence with the applicable
+  AgentCraft workflow's completion report. Reflect relevant project status in `docs/TODO.md`.
 
 ## GitHub automation (agent tooling)
 
@@ -258,51 +257,22 @@ in `infrastructure` packages — the chatbot state machine is platform-agnostic.
   `@RequiredArgsConstructor`, ...).
 - Commits: short lowercase imperative messages (`wordInfo add update`, `finish lesson update logic`).
 
-## AgentCraft workflow
+## AgentCraft workflows
 
-This repository follows the **AgentCraft** development workflow for AI-assisted software development.
+Use [AgentCraft v2](docs/agentcraft-installation.md). Choose a [workflow](docs/agentcraft/workflows/README.md)
+for the task: feature, bug fix, documentation only or market research. The session driving the
+work follows the document by hand, records evidence and obtains each human decision. There is
+no automatic sequencing, status file or publishing step. OpenSpec is optional.
 
-## Workflow
-
-Development follows eight stages coordinated by the Orchestrator (the leading coding agent):
-
-1. Preparation
-2. Analyst
-3. Architect
-4. QA Planning
-5. Developer
-6. Reviewer
-7. QA Testing
-8. Finalization and Pull Request
-
-- Stage details and transitions: `docs/agentcraft/workflow.md`
-- Orchestrator role and delegation rules: `docs/agentcraft/orchestrator.md`
-- Quality-gate pass conditions: `docs/agentcraft/quality-gates.md`
-- Current workflow position: `.pi/agentcraft-state.md` (maintained by the Orchestrator)
-
-### Model assignments (project rule)
-
-Stage 3 (Architect) MUST be delegated to the `radius/claude-sonnet-5-5` model (Claude Sonnet 5.5, via
-Radius). Other stages use the session's default model. The Orchestrator passes
-`model: "radius/claude-sonnet-5-5"` when launching the `architect` subagent.
-
-## Quality gates
-
-| Gate | What it checks |
-|------|----------------|
-| G1 | Repository, task, and environment are ready |
-| G2 | Requirements and Acceptance Criteria are approved |
-| G3 | OpenSpec artifacts are prepared |
-| G4 | Test plan and technical solution are approved |
-| G5 | Build and primary development checks pass |
-| G6 | Independent code review passes |
-| G7 | QA passes (or user-confirmed manual verification) |
-| G8 | All stages complete, Pull Request ready |
-
-## Working principles
-
-- User approval at defined checkpoints; no implementation before requirements, design, and Test plan are approved.
-- Prefer deterministic, programmatic verification over self-reported "done".
-- Keep implementation, code review, and QA testing as separate responsibilities.
-- Simplicity: no premature abstractions.
+- Before implementation, obtain sponsor approval of requirements, design and the QA Planner's
+  test plan. Documentation-only and market-research work do not change application code.
+- For a code change, record the same base and candidate for the diff checks. Use `./mvnw -B verify`
+  on Java 26 with Docker available, and inspect the actual test and Spotless results for the
+  [applicable machine gates](docs/agentcraft/quality-gates/README.md). Code Reviewer reviews
+  statically; QA Tester independently executes the approved plan in an isolated environment.
+- Return a failed mandatory gate to the responsible owner; escalate unavailable prerequisites or
+  decisions to the sponsor. Keep gate records, code review, QA and sponsor acceptance separate.
+- Shared Pi settings select the Architect model in [`.pi/settings.json`](.pi/settings.json).
+  Record the resolved model and estimated cost for each agent attempt in the completion report.
+- Keep changes simple; do not introduce abstractions before there is a concrete need.
 

@@ -1,7 +1,7 @@
 # Eta English tutor agent
 
 > Актуальные открытые задачи: https://github.com/ex-senla/english-tutor-ai-agent/issues
-> Состояние workflow: `.pi/agentcraft-state.md`
+> Порядок работы над задачами: [сценарии AgentCraft](agentcraft/workflows/README.md).
 
 ## Version 1.0.0
 
