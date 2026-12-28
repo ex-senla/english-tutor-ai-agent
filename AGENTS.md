@@ -274,7 +274,8 @@ no automatic sequencing, status file or publishing step. OpenSpec is optional.
   statically; QA Tester independently executes the approved plan in an isolated environment.
 - Return a failed mandatory gate to the responsible owner; escalate unavailable prerequisites or
   decisions to the sponsor. Keep gate records, code review, QA and sponsor acceptance separate.
-- Shared Pi settings select the Architect model in [`.pi/settings.json`](.pi/settings.json).
-  Record the resolved model and estimated cost for each agent attempt in the completion report.
+- Shared [Pi settings](.pi/settings.json) assign Astra to Architect, QA Planner and Code Reviewer;
+  Analyst, Developer, Product Owner and QA Tester use Sol. Record the resolved model and estimated
+  cost for each agent attempt in the completion report.
 - Keep changes simple; do not introduce abstractions before there is a concrete need.
 

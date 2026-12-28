@@ -1,7 +1,13 @@
 {
   "subagents": {
     "agentOverrides": {
-      "architect": { "model": "radius/claude-sonnet-5-5" }
+      "analyst": { "model": "openai-codex/gpt-6.2-sol" },
+      "architect": { "model": "openai-codex/gpt-6.3-astra" },
+      "code-reviewer": { "model": "openai-codex/gpt-6.3-astra" },
+      "developer": { "model": "openai-codex/gpt-6.2-sol" },
+      "product-owner": { "model": "openai-codex/gpt-6.2-sol" },
+      "qa-planner": { "model": "openai-codex/gpt-6.3-astra" },
+      "qa-tester": { "model": "openai-codex/gpt-6.2-sol" }
     }
   }
 }
