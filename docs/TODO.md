@@ -2,6 +2,10 @@
 
 > Open issues (single source of truth): https://github.com/ex-senla/english-tutor-ai-agent/issues
 
+- [#185](https://github.com/ex-senla/english-tutor-ai-agent/issues/185) — закрыта: владелец продукта проверил и принял [рекомендацию по трём типам упражнений](exercise-format-research-185.md).
+- [#186](https://github.com/ex-senla/english-tutor-ai-agent/issues/186) — [граница MVP](mvp-scope.md#актуализация-границы-релиза-186) подтверждена: три типа упражнений, PDF-экспорт словаря и повторение слов в scope; отчёты и ролики не блокируют выпуск.
+- [#188](https://github.com/ex-senla/english-tutor-ai-agent/issues/188) — привести новую генерацию к трём типам MVP с сохранением ранее созданных заданий.
+
 ## Фичи релиза — бот
 
 | # | Фича | Статус | Как вызвать | Заметки |
