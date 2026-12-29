@@ -81,7 +81,7 @@
 - `TopicAccessDeniedException extends DomainException` (не `ExerciseGenerationException`) — тема существует,
   но тарифный план преподавателя не даёт нужный `AccessTier` (`requiredTier()`).
 
-### Режим «Повторение» (issue #102)
+### Режим Gap Fill «Повторение слов» (issue #102)
 - Третий вид темы `ReviewTopic` (`exercise.api.exercise`): тип `FILL_IN_THE_BLANK`
   (`ExerciseType.reviewMode()`), без грамматической и тематической темы. Персистентность:
   `TopicKind.REVIEW`, маркер `topic = "review"` (значение при чтении игнорируется).
@@ -205,8 +205,11 @@
 ## Use Cases (Application)
 
 ### GenerateExerciseUseCase
+- До проверки темы разрешены только Gap Fill, Multiple Choice и Matching. Open cloze и Sentence transformation
+  сохранены как контракты совместимости: `ExerciseTypeUnavailableException` запрещает создание и замечание,
+  но не чтение, выдачу или проверку сохранённого ID. Схема БД не меняется.
 - Авторитетная защита `TopicAccess.requireAccess(command.teacherId(), command.topic())` ДО поиска слов,
-  LLM-вызова и write-единицы, на каждом вызове (в т. ч. регенерация с замечанием): сначала доступность
+  LLM-вызова и write-единицы, на каждом разрешённом вызове: сначала доступность
   темы — `CatalogTopic` со slug вне `GrammarTopicCatalog.findSelectable` (раздел, черновик, `enabled=false`,
   `published ∧ ¬enabled`, неизвестный) → `TopicUnavailableException`; затем план —
   `TopicAccessDeniedException`. Для `CustomTopic` проверяется только tier «своей темы». При отказе LLM не

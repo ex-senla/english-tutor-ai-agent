@@ -575,7 +575,7 @@ chatbot только отображает результат и ловит ош�
 ### Оценка упражнения на ревью и витрина «Качество упражнений» (issue #106)
 
 - **Экран ревью.** `ExerciseReviewView.reviewKeyboard()` — два ряда: `[✅ Одобрить (exreview:approve),
-  📝 Замечание (exreview:remark)]` и `[👍 Хорошо (exreview:good), 👎 Плохо (exreview:bad)]`; все payload'ы
+  📝 Замечание (exreview:remark, только для доступных LLM-типов)]` и `[👍 Хорошо (exreview:good), 👎 Плохо (exreview:bad)]`; все payload'ы
   ≤ 64 байт. Композитный `ExerciseReviewCbExerciseReviewTransition` диспатчит `approve`/`remark`/`good`/`bad`;
   неизвестный payload → `USE_BUTTONS_BELOW`.
 - **Оценка.** `RateCbExerciseReviewTransition` (один класс, два экземпляра GOOD/BAD; зависимости
@@ -625,14 +625,14 @@ chatbot только отображает результат и ловит ош�
 маппинг payload → `PartOfSpeech` в т.ч. `EXPRESSION`),
 `LessonView` (клавиатура урока — только «🏁 Завершить урок», сводка завершения с опциональным
 `cleanupMessageId`, экран выбора урока для завершения `finishChoice`),
-`ExerciseView` (выбор типа — 5 кнопок и 5-блочная подсказка `CHOOSE_EXERCISE_TYPE_HINT` для всех
-типов), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
+`ExerciseView` (три формата генерации, трёхблочная подсказка `CHOOSE_EXERCISE_TYPE_HINT` и
+распознавание двух снятых callback), `TopicSelectionView` (дерево тем, поиск — информативное приглашение
 `searchPrompt`/`searchPromptFresh` с кнопкой «🔙 Назад к списку тем», результаты/пустой результат,
 «✍️ Своя тема», подтверждение, шаг тематической темы с кнопкой «⏭ Пропустить»),
 `ExerciseWordSelectionView` (шаг выбора слов: toggle ✓/○;
 порядок клавиатуры «слова → ряд «⬅️/➡️» (`expg`) → фильтры по статусу → «Готово» → «Назад»»; при
 `totalPages > 1` под приглашением строка «Страница N/M» — одинаково в `selection` и `selectionFresh`;
-предупреждение при пустом выборе).
+предупреждение о продолжении без слов для LLM или подсказка о четырёх парах для Matching).
 
 Словари констант — единый источник для рендера и парсинга:
 - `Buttons` — тексты кнопок + `REPLY_BUTTONS` (множество reply-кнопок для `UpdateParser`)
@@ -1252,7 +1252,7 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
 - **Настройки.** `ChatbotReviewProperties` (`eta.chatbot.review.max-words`, default 10, ≥ 1;
   невалидное значение отвергается при биндинге).
 - **Режим «Повторение»** (генерация): тема `ReviewTopic` («Повторение слов»), тип
-  `FILL_IN_THE_BLANK`, без грамматической темы, без `TopicAccess` (FREE/PREMIUM/админ), то же
+  Gap Fill (`FILL_IN_THE_BLANK`), допуск до квоты, без грамматической темы и тарифной проверки, то же
   правило квоты/валидации/метрик; эффективное число пунктов `min(sentence-count, 2 × dueCount)`
   (передаётся и при первичной генерации, и в `InputAwaitingExerciseRemarkTransition` через
   `ReviewExerciseItemCount`); «📝 Замечание» расходует 1 `GENERATE` за действие (D12), контекст
@@ -1334,10 +1334,13 @@ Cucumber/BDD-слой поверх in-process E2E (`src/test/java/.../chatbot/in
   уведомление пользователя `UNEXPECTED_ERROR`, без повторного перехода (решение Q1=B сохраняется).
 
 
-## Новые типы упражнений в боте (issue #103)
-Экран выбора типа — 5 кнопок и 5-блочная подсказка; `matching` ведёт сразу к выбору слов (`NoTopic`),
-LLM-квота для него не проверяется; при < 4 парах показывается `MATCHING_NOT_ENOUGH_PAIRS` без смены состояния;
-на ревью у matching нет кнопки «📝 Замечание»; `NoTopic` сериализуется тегом `no-topic`.
+## Генерация и сохранённые форматы упражнений (#188)
+Меню: Gap Fill, Multiple Choice и Matching. `ExerciseSetupGuard` возвращает со старой настройки Open cloze
+или Sentence transformation к выбору типа до темы/квоты; отмена и обычный выход не перехватываются.
+Matching сразу ведёт к выбору слов (`NoTopic`, тег `no-topic`) без темы, тематики и квоты; пустой выбор,
+старый excont и нехватка пригодных пар оставляют отметки, фильтр и страницу.
+Снятые типы только для совместимости: замечание отвергается до квоты с тем же ревью или опциями ученика.
+Замечание показывается только для доступных LLM-типов; одобрение публикует текущий ID без регенерации.
 
 ## Обучающие ролики (issue #113)
 

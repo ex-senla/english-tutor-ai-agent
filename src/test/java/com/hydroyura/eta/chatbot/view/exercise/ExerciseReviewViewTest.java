@@ -167,19 +167,41 @@ class ExerciseReviewViewTest {
     }
 
     @Test
-    void llmTypesShouldKeepApproveAndRemarkAndShowOptionsWhenPresent() {
+    void llmTypesShouldKeepOptionsButOnlyActiveTypesOfferRemark() {
         for (var type : List.of(ExerciseType.FILL_IN_THE_BLANK, ExerciseType.MULTIPLE_CHOICE,
                 ExerciseType.OPEN_CLOZE, ExerciseType.SENTENCE_TRANSFORMATION)) {
+            var items = java.util.stream.IntStream.rangeClosed(1, 100)
+                    .mapToObj(index -> new ExerciseItem("Prompt " + index + ": She ___ to school.",
+                            List.of("goes " + index, "go"), "goes " + index)).toList();
             var dto = new ExerciseDto(ExerciseId.generate(), type, new CatalogTopic("present-simple"), null,
-                    "content", List.of("goes"),
-                    List.of(new ExerciseItem("She ___ to school.", List.of("goes", "go"), "goes")),
+                    "content", items.stream().map(ExerciseItem::correctAnswer).toList(), items,
                     ExerciseStatus.GENERATED);
-
-            var message = ((ActionResult.TextMessages) ExerciseReviewView.review(dto)).messages().getFirst();
-
-            assertThat(message.keyboard().get(0)).extracting(ActionResult.InlineButton::callbackData)
-                    .containsExactly("exreview:approve", "exreview:remark");
-            assertThat(message.text()).contains("Варианты:").contains("goes", "go");
+            for (var result : List.of(ExerciseReviewView.review(dto), ExerciseReviewView.reviewWithMessage(dto,
+                    "Готово"))) {
+                var messages = ((ActionResult.TextMessages) result).messages();
+                assertThat(messages).hasSizeGreaterThan(1);
+                var text = String.join("\n", messages.stream().map(ActionResult.TextMessage::text).toList());
+                assertThat(text).containsSubsequence(items.stream().flatMap(item -> java.util.stream.Stream.of(
+                        item.sentence(), "Варианты: " + item.correctAnswer() + ", go", "Ответ: " + item
+                                .correctAnswer()))
+                        .toArray(String[]::new));
+                var buttons = assertThat(messages.getLast().keyboard().get(0))
+                        .extracting(ActionResult.InlineButton::callbackData);
+                if (type == ExerciseType.FILL_IN_THE_BLANK || type == ExerciseType.MULTIPLE_CHOICE) {
+                    buttons.containsExactly("exreview:approve", "exreview:remark");
+                } else {
+                    buttons.containsExactly("exreview:approve");
+                    assertThat(messages).allSatisfy(message -> {
+                        assertThat(message.text()).doesNotContain("Замечание");
+                        assertThat(message.keyboard().stream().flatMap(List::stream))
+                                .extracting(ActionResult.InlineButton::callbackData).doesNotContain("exreview:remark");
+                    });
+                    assertThat(messages.subList(0, messages.size() - 1)).extracting(ActionResult.TextMessage::keyboard)
+                            .allSatisfy(keyboard -> assertThat(keyboard).isEmpty());
+                }
+                assertThat(messages.getLast().keyboard().get(1)).extracting(ActionResult.InlineButton::callbackData)
+                        .containsExactly("exreview:good", "exreview:bad");
+            }
         }
     }
 

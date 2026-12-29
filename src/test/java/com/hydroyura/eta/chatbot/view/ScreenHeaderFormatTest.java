@@ -132,6 +132,7 @@ class ScreenHeaderFormatTest {
 
     private static final Set<String> CLASS_C = Set.of(
             "ExerciseView#exerciseTypeEdit(int)",
+            "ExerciseView#exerciseTypeUnavailable()",
             "ExerciseReviewView#remarkPrompt()",
             "TopicSelectionView#selfInput(int)",
             "TopicSelectionView#selfInputFresh()",
@@ -158,7 +159,8 @@ class ScreenHeaderFormatTest {
             "UNEXPECTED_ERROR", "WORD_ALREADY_EXISTS", "WORD_DEDUP_PROMPT", "WORD_UPDATED", "DICTIONARY_EMPTY",
             "DICTIONARY_PDF_ERROR", "REVIEW_EMPTY", "PROGRESS_LEARNED_HEADER", "PROGRESS_LESSONS_HEADER",
             "PROGRESS_LESSON_NOT_FOUND", "PROGRESS_PDF_ERROR", "WORD_SELECTION_EMPTY_WARNING",
-            "MATCHING_NOT_ENOUGH_PAIRS", "WORD_POS_TRANSLATIONS", "SUBSCRIPTIONS_STUB", "ONBOARDING_REVIEW",
+            "MATCHING_NOT_ENOUGH_PAIRS", "MATCHING_WORDS_REQUIRED", "WORD_POS_TRANSLATIONS", "SUBSCRIPTIONS_STUB",
+            "ONBOARDING_REVIEW",
             "SUPPORT_ENTER", "SUPPORT_SENT", "SUPPORT_HISTORY_TRUNCATED", "ADMIN_TEACHERS_EMPTY",
             "ADMIN_THREADS_EMPTY", "ADMIN_FEEDBACK_EMPTY", "ADMIN_FEEDBACK_NO_BAD", "ADMIN_ACCESS_DENIED",
             "SUPPORT_ANSWER_PREFIX", "VIDEOS_MENU", "VIDEO_UNAVAILABLE", "VIDEO_CAPTION_REGISTRATION",
@@ -166,6 +168,7 @@ class ScreenHeaderFormatTest {
             "VIDEO_CAPTION_SUPPORT");
 
     private static final Set<String> MESSAGE_C = Set.of(
+            "EXERCISE_TYPE_UNAVAILABLE", "EXERCISE_REMARK_UNAVAILABLE",
             "CHOOSE_EXERCISE_TYPE", "CHOOSE_EXERCISE_TYPE_HINT", "TOPIC_SELECTION", "TOPIC_UNAVAILABLE",
             "TOPIC_EMPTY", "TOPIC_TOO_LONG", "THEMATIC_TOPIC_PROMPT", "THEMATIC_TOPIC_EMPTY",
             "THEMATIC_TOPIC_TOO_LONG", "CHOOSE_STUDENT", "NOTHING_TO_CANCEL", "SEARCH_PROMPT",

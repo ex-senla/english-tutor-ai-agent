@@ -35,6 +35,7 @@ import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TYPE;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.WORD_SELECTION_KEYS;
+import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_TYPE_UNAVAILABLE;
 import static com.hydroyura.eta.chatbot.view.Messages.LLM_RATE_LIMIT_EXCEEDED;
 
 /**
@@ -67,6 +68,12 @@ public class StartCbStudentReviewTransition implements Transition<Action.Callbac
             return StudentReviewView.empty(callback.messageId());
         }
 
+        var reviewType = ExerciseType.reviewMode();
+        if (!reviewType.isGenerationAllowed()) {
+            reset(chat);
+            return new ActionResult.TextWithInlineKeyboard(EXERCISE_TYPE_UNAVAILABLE,
+                    studentOptionsSupport.keyboard(chat));
+        }
         if (!rateLimitSupport.allowed(chat.getId().chatId(), LlmRateGroup.GENERATE)) {
             reset(chat);
             return new ActionResult.TextWithInlineKeyboard(LLM_RATE_LIMIT_EXCEEDED,
@@ -83,7 +90,7 @@ public class StartCbStudentReviewTransition implements Transition<Action.Callbac
 
         chat.removeAll(EXERCISE_FLOW_KEYS);
         chat.removeAll(WORD_SELECTION_KEYS);
-        chat.put(EXERCISE_TYPE, ExerciseType.reviewMode());
+        chat.put(EXERCISE_TYPE, reviewType);
         chat.put(EXERCISE_TOPIC, ReviewTopic.INSTANCE);
         chat.remove(EXERCISE_THEMATIC_TOPIC);
         chat.putStringSet(WORD_SELECTION, selected.stream()
@@ -92,7 +99,7 @@ public class StartCbStudentReviewTransition implements Transition<Action.Callbac
 
         try {
             var exercise = generateExercise.execute(new GenerateExerciseCommand(teacherId,
-                    ExerciseType.reviewMode(), ReviewTopic.INSTANCE, null, dictionaryId, cefrLevel.code(),
+                    reviewType, ReviewTopic.INSTANCE, null, dictionaryId, cefrLevel.code(),
                     selected, null, ReviewExerciseItemCount.forCommand(ReviewTopic.INSTANCE, selected)));
 
             chat.put(EXERCISE_ID, exercise.id());

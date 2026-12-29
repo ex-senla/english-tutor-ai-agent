@@ -16,7 +16,9 @@ import java.util.regex.Pattern;
 public class GapFillContract implements ExerciseTypeContract {
 
     /** Подсказка-лемма сразу после пропуска: {@code ___ (go)}. */
-    private static final Pattern HINT = Pattern.compile("___\\s*\\([^)]*\\)");
+    private static final Pattern HINT = Pattern.compile("___\\s*\\(([^)]*)\\)");
+
+    private static final Pattern BLANK_HINT = Pattern.compile("[\\p{IsWhite_Space}\\p{javaWhitespace}]*");
 
     @Override
     public ExerciseType type() {
@@ -56,7 +58,8 @@ public class GapFillContract implements ExerciseTypeContract {
         var sentence = item.sentence();
         var open = count(sentence, '(');
         var close = count(sentence, ')');
-        var hasHint = HINT.matcher(sentence).find();
+        var hint = HINT.matcher(sentence);
+        var hasHint = hint.find();
 
         if (open != close) {
             violations.add(Violation.of(ViolationCode.HINT_FORBIDDEN, itemIndex,
@@ -67,7 +70,7 @@ public class GapFillContract implements ExerciseTypeContract {
         }
 
         var contentAnswer = !FunctionWords.isFunctionWordAnswer(item.answer());
-        if (contentAnswer && !hasHint) {
+        if (contentAnswer && (!hasHint || BLANK_HINT.matcher(hint.group(1)).matches())) {
             violations.add(Violation.of(ViolationCode.HINT_MISSING, itemIndex,
                     label(itemIndex) + "a content-word answer requires a hint \"___ (lemma)\" after the blank"));
         }

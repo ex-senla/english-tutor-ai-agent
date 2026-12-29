@@ -6,25 +6,25 @@ public final class Messages {
 
     public static final String CHOOSE_EXERCISE_TYPE = "Выберите тип упражнения кнопками ниже";
 
-    public static final String CHOOSE_EXERCISE_TYPE_HINT = """
-            Выберите тип упражнения:
+    public static final String CHOOSE_EXERCISE_TYPE_HINT =
+            """
+                    Выберите тип упражнения:
 
-            %s Fill in the blank — предложение с пропуском, ученик вписывает пропущенное слово сам.
-            Пример: She ___ to school every day.
+                    %s Fill in the blank (Gap Fill) — предложение с пропуском и подсказкой, ученик вписывает пропущенное слово сам.
+                    Пример: She ___ (go) to school every day.
 
-            %s Multiple choice — предложение с пропуском и 4 вариантами, из которых верный только один.
-            Пример: She ___ to school every day.
-            goes / go / going / gone
+                    %s Multiple choice — предложение с пропуском и 4 вариантами, из которых верный только один.
+                    Пример: She ___ to school every day.
+                    goes / go / going / gone
 
-            %s Open cloze — предложение с пропуском без подсказки и вариантов, нужное слово ученик вспоминает сам.
-            Пример: She ___ to school every morning.
+                    %s Matching — пары «слово — перевод» из словаря ученика, без грамматической темы.
+                    Пример: apple — яблоко"""
+                    .formatted(Glyphs.TYPE_GAP_FILL, Glyphs.TYPE_MULTIPLE_CHOICE,
+                            Glyphs.TYPE_MATCHING);
 
-            %s Sentence transformation — исходное предложение и задание переписать его в нужной форме.
-            Пример: Rewrite as a negative statement: She likes tea.
+    public static final String EXERCISE_TYPE_UNAVAILABLE = "Этот формат недоступен для генерации.";
 
-            %s Matching — пары «слово — перевод» из словаря ученика, без грамматической темы.
-            Пример: apple — яблоко""".formatted(Glyphs.TYPE_GAP_FILL, Glyphs.TYPE_MULTIPLE_CHOICE,
-            Glyphs.TYPE_OPEN_CLOZE, Glyphs.TYPE_SENTENCE_TRANSFORMATION, Glyphs.TYPE_MATCHING);
+    public static final String EXERCISE_REMARK_UNAVAILABLE = "Новую версию упражнения создать нельзя.";
 
     public static final String TOPIC_SELECTION = "Выберите грамматическую тему:";
 
@@ -312,6 +312,9 @@ public final class Messages {
             + " Вы не выбрали ни одного слова…\n\n"
             + "Упражнение будет сгенерировано только по теме, без слов из словаря.";
 
+    public static final String MATCHING_WORDS_REQUIRED = Glyphs.WARNING
+            + " Выберите минимум 4 подходящие пары «слово — перевод» и нажмите «" + Buttons.DONE + "»";
+
     public static final String MATCHING_NOT_ENOUGH_PAIRS = Glyphs.WARNING
             + " Для Matching нужно минимум 4 пары «слово — перевод»\n\n"
             + "Подходящих пар: %d из %d. Выберите больше слов и нажмите «" + Buttons.DONE + "».";
@@ -346,7 +349,8 @@ public final class Messages {
             + "2. Урок — в меню ученика нажмите «" + Buttons.START_LESSON + "».\n"
             + "3. Слова — на уроке просто отправляйте незнакомые слова: выберите часть речи и перевод.\n"
             + "4. Словарь — «" + Buttons.DICTIONARY + "» в меню ученика: слова и их статусы, экспорт в PDF.\n"
-            + "5. Упражнение — «" + Buttons.EXERCISE + "»: тип, тема, слова, проверка. Ученик получит "
+            + "5. Упражнение — «" + Buttons.EXERCISE + "»: тип, слова, проверка. "
+            + "Шаг темы зависит от формата: для Matching тема не нужна. Ученик получит "
             + "интерактивную ссылку, а вы — PDF для ученика и PDF с ответами.\n\n"
             + "Управление — командами меню Telegram (" + Glyphs.TELEGRAM_MENU
             + ") и кнопками в сообщениях. В «" + Buttons.ACCOUNT + "» (/account) есть «" + Buttons.HELP

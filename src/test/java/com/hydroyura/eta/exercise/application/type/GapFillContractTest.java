@@ -7,6 +7,8 @@ import com.hydroyura.eta.exercise.application.validation.Violation;
 import com.hydroyura.eta.exercise.application.validation.ViolationCode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GapFillContractTest {
 
@@ -31,6 +33,7 @@ class GapFillContractTest {
     @Test
     void shouldAcceptFunctionWordAnswerWithoutHint() {
         assertThat(contract.validateItem(item("___ your brother like pizza?", "Does"), 0)).isEmpty();
+        assertThat(contract.validateItem(item("___ (\u00A0\u202F) your brother like pizza?", "Does"), 0)).isEmpty();
     }
 
     @Test
@@ -41,10 +44,20 @@ class GapFillContractTest {
                 .contains(ViolationCode.TYPE_MISMATCH);
     }
 
-    @Test
-    void shouldRejectContentAnswerWithoutHint() {
-        assertThat(contract.validateItem(item("She ___ to work every day.", "goes"), 0))
-                .extracting(Violation::code).containsExactly(ViolationCode.HINT_MISSING);
+    @ParameterizedTest
+    @ValueSource(strings = {"She ___ to work every day.",
+            "She ___ () to work every day.",
+            "She ___ (   ) to work every day.",
+            "She ___ (\u00A0) to work every day.",
+            "She ___ (\u202F) to work every day.",
+            "She (go) ___ to work every day."})
+    void shouldRejectContentAnswerWithoutHintAfterTheBlank(String sentence) {
+        var codes = assertThat(contract.validateItem(item(sentence, "goes"), 0)).extracting(Violation::code);
+        if (sentence.startsWith("She (go)")) {
+            codes.containsExactly(ViolationCode.HINT_FORBIDDEN, ViolationCode.HINT_MISSING);
+        } else {
+            codes.containsExactly(ViolationCode.HINT_MISSING);
+        }
     }
 
     @Test

@@ -14,6 +14,7 @@ import com.hydroyura.eta.exercise.api.exercise.CustomTopic;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseGenerationException;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTypeUnavailableException;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.InsufficientMatchingPairsException;
 import com.hydroyura.eta.exercise.api.exercise.NoTopic;
@@ -39,6 +40,7 @@ import com.hydroyura.eta.exercise.application.access.TopicAccessPolicy;
 import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.teacher.api.teacher.TeacherNotFoundException;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -61,6 +63,27 @@ class GenerateExerciseUseCaseTest {
 
     private static final GrammarTopicCatalog CATALOG = new GrammarTopicCatalog(
             "/exercise/topics/v2/standard/grammar-topics.json");
+
+    @ParameterizedTest
+    @EnumSource(value = ExerciseType.class, names = {"OPEN_CLOZE",
+            "SENTENCE_TRANSFORMATION"})
+    void shouldRejectRemovedTypesBeforeAnyCollaborator(ExerciseType type) {
+        var composer = mock(ExerciseDraftComposer.class);
+        var findWords = mock(FindWords.class);
+        var persist = mock(PersistGeneratedExercise.class);
+        var access = spy(ExerciseAccessFixtures.accessFor(SubscriptionPlan.FREE, CATALOG));
+        var useCase = new GenerateExerciseUseCase(composer, findWords, persist, access);
+        for (var slug : List.of("present-simple", "present-continuous")) {
+            for (var remark : java.util.Arrays.asList(null, "try again")) {
+                var command = new GenerateExerciseCommand(ExerciseAccessFixtures.TEACHER_ID, type,
+                        new CatalogTopic(slug), null, DictionaryId.generate(), "B1", Set.of(WordInfoId.generate()),
+                        remark);
+                assertThatThrownBy(() -> useCase.execute(command))
+                        .isExactlyInstanceOf(ExerciseTypeUnavailableException.class).hasMessageContaining(type.name());
+            }
+        }
+        verifyNoInteractions(composer, findWords, persist, access);
+    }
 
     @Test
     void shouldGenerateOnlyFromSelectedWordIds() {
@@ -389,7 +412,7 @@ class GenerateExerciseUseCaseTest {
     }
 
     static Stream<Arguments> freeSlugsAndTypes() {
-        return Stream.of("present-simple", "past-simple").flatMap(slug -> Stream.of(ExerciseType.values())
+        return Stream.of("present-simple", "past-simple").flatMap(slug -> ExerciseType.generationTypes().stream()
                 .filter(ExerciseType::usesLlm)
                 .map(type -> Arguments.of(slug, type)));
     }

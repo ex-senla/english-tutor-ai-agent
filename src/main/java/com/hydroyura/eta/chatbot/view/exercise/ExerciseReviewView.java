@@ -13,18 +13,12 @@ import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_REMARK_PROMPT;
 import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_REVIEW_HEADER;
 import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_REVIEW_HINT;
 import static com.hydroyura.eta.chatbot.view.Messages.EXERCISE_REVIEW_HINT_NO_REMARK;
-import static com.hydroyura.eta.chatbot.view.Messages.FILL_IN_THE_BLANK;
-import static com.hydroyura.eta.chatbot.view.Messages.MATCHING;
-import static com.hydroyura.eta.chatbot.view.Messages.MULTIPLE_CHOICE;
-import static com.hydroyura.eta.chatbot.view.Messages.OPEN_CLOZE;
-import static com.hydroyura.eta.chatbot.view.Messages.SENTENCE_TRANSFORMATION;
 import static com.hydroyura.eta.chatbot.view.util.ViewUtils.createCallbackData;
 
 /**
  * View ревью-цикла упражнения: показ пунктов и ожидаемых ответов с кнопками «Одобрить» /
  * «Замечание». Длинный текст разбивается на несколько сообщений, клавиатура — на последнем.
- * Для детерминированного типа ({@code usesLlm() == false}) кнопка «Замечание» отсутствует
- * (issue #103, design D11).
+ * Замечание предлагается только для доступных LLM-типов.
  */
 public final class ExerciseReviewView {
 
@@ -59,7 +53,7 @@ public final class ExerciseReviewView {
         var firstRow = new ArrayList<ActionResult.InlineButton>();
         firstRow.add(new ActionResult.InlineButton(Glyphs.CONFIRM + " Одобрить",
                 createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_APPROVE)));
-        if (type.usesLlm()) {
+        if (canRemark(type)) {
             firstRow.add(new ActionResult.InlineButton(Glyphs.REMARK + " Замечание",
                     createCallbackData(Callbacks.EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW_REMARK)));
         }
@@ -76,7 +70,7 @@ public final class ExerciseReviewView {
         var type = exercise.type();
         var sb = new StringBuilder();
         sb.append(EXERCISE_REVIEW_HEADER).append("\n");
-        sb.append(typeLabel(type)).append("\n");
+        sb.append(ExerciseView.typeLabel(type)).append("\n");
         if (exercise.topic() instanceof ReviewTopic) {
             sb.append("Тема: ").append(ReviewTopic.LABEL).append("\n");
         }
@@ -91,18 +85,12 @@ public final class ExerciseReviewView {
             sb.append("   ").append(Glyphs.VERDICT_CORRECT).append(" Ответ: ")
                     .append(item.correctAnswer()).append("\n\n");
         }
-        sb.append(type.usesLlm() ? EXERCISE_REVIEW_HINT : EXERCISE_REVIEW_HINT_NO_REMARK);
+        sb.append(canRemark(type) ? EXERCISE_REVIEW_HINT : EXERCISE_REVIEW_HINT_NO_REMARK);
         return sb.toString();
     }
 
-    private static String typeLabel(ExerciseType type) {
-        return switch (type) {
-            case FILL_IN_THE_BLANK -> FILL_IN_THE_BLANK;
-            case MULTIPLE_CHOICE -> MULTIPLE_CHOICE;
-            case OPEN_CLOZE -> OPEN_CLOZE;
-            case SENTENCE_TRANSFORMATION -> SENTENCE_TRANSFORMATION;
-            case MATCHING -> MATCHING;
-        };
+    private static boolean canRemark(ExerciseType type) {
+        return type.isGenerationAllowed() && type.usesLlm();
     }
 
     private static List<String> split(String text) {
