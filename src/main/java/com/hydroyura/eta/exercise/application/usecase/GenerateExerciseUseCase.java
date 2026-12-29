@@ -3,6 +3,7 @@ package com.hydroyura.eta.exercise.application.usecase;
 import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseDto;
 import com.hydroyura.eta.exercise.api.exercise.ExerciseId;
+import com.hydroyura.eta.exercise.api.exercise.ExerciseTypeUnavailableException;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExercise;
 import com.hydroyura.eta.exercise.api.exercise.GenerateExerciseCommand;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
@@ -39,6 +40,9 @@ public class GenerateExerciseUseCase implements GenerateExercise {
     @Override
     public ExerciseDto execute(GenerateExerciseCommand command) {
         Objects.requireNonNull(command, "command must not be null");
+        if (!command.type().isGenerationAllowed()) {
+            throw new ExerciseTypeUnavailableException(command.type());
+        }
 
         // Авторитетная защита (design D10, D21): сначала доступность темы (TopicUnavailableException),
         // затем план преподавателя (TopicAccessDeniedException) — до findWords, LLM и любой записи;

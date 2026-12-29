@@ -304,12 +304,20 @@ public class ExerciseSteps {
                 .contains("Teacher revision feedback (apply to the new version): " + remark);
     }
 
-    @Тогда("бот показывает предупреждение о пустом выборе")
-    public void ботПоказываетПредупреждениеОПустомВыборе() {
+    @Когда("учитель нажимает callback выбора пар Matching {string}")
+    public void учительНажимаетCallbackВыбораПарMatching(String data) {
+        var botTester = state.getBotTester();
+        botTester.reset();
+        botTester.callback(data);
+    }
+
+    @Тогда("бот объясняет как выбрать пары для Matching")
+    public void ботОбъясняетВыборПар() {
         var edits = state.getBotTester().edits();
         assertThat(edits).isNotEmpty();
-        assertThat(edits.get(edits.size() - 1).text())
-                .isEqualTo(com.hydroyura.eta.chatbot.view.Messages.WORD_SELECTION_EMPTY_WARNING);
+        assertThat(edits.getLast().text()).contains(com.hydroyura.eta.chatbot.view.Messages.MATCHING_WORDS_REQUIRED);
+        assertThat(edits.getLast().buttons().stream().flatMap(List::stream).map(BotButton::callbackData))
+                .contains("exdone").doesNotContain("excont");
     }
 
     @И("в базе у строки {string} поле {string} пустое")

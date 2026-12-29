@@ -4,6 +4,8 @@ import com.hydroyura.eta.chatbot.application.config.properties.ChatbotExerciseGe
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
 import com.hydroyura.eta.chatbot.application.statemachine.TransitionRegistrar;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseRemarkSupport;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseSetupGuard;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.LlmRateLimitSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.StudentOptionsSupport;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.awaitingcustomtopic.InputAwaitingCustomTopicTransition;
@@ -31,6 +33,8 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.exerciserev
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.ExerciseReviewCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RateCbExerciseReviewTransition;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.exercisereview.RemarkCbExerciseReviewTransition;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
+import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.exercise.api.exercise.FeedbackRating;
 import com.hydroyura.eta.exercise.api.exercise.FindExercise;
@@ -88,37 +92,40 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
     public void register(StateMachine stateMachine) {
         stateMachine.onCallback(AWAITING_EXERCISE_TYPE, Callbacks.EXERCISE,
                 new ExerciseCbAwaitingExerciseTypeTransition(topicFlowSupport));
-        stateMachine.onInput(AWAITING_EXERCISE_TOPIC, new InputAwaitingExerciseTopicTransition(topicFlowSupport));
+        stateMachine.onInput(AWAITING_EXERCISE_TOPIC, guardSetup(new InputAwaitingExerciseTopicTransition(
+                topicFlowSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_NAV,
-                new TopicNavCbAwaitingExerciseTopicTransition(topicFlowSupport));
+                guardSetup(new TopicNavCbAwaitingExerciseTopicTransition(topicFlowSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC,
-                new TopicCbAwaitingExerciseTopicTransition(topicFlowSupport));
+                guardSetup(new TopicCbAwaitingExerciseTopicTransition(topicFlowSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_SEARCH,
-                new TopicSearchCbAwaitingExerciseTopicTransition(topicFlowSupport));
+                guardSetup(new TopicSearchCbAwaitingExerciseTopicTransition(topicFlowSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_SELF,
-                new TopicSelfCbAwaitingExerciseTopicTransition(topicFlowSupport));
+                guardSetup(new TopicSelfCbAwaitingExerciseTopicTransition(topicFlowSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC, Callbacks.TOPIC_PAGE,
-                new TopicPageCbAwaitingExerciseTopicTransition(topicFlowSupport));
+                guardSetup(new TopicPageCbAwaitingExerciseTopicTransition(topicFlowSupport)));
 
-        var topicConfirmTransition = new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(topicFlowSupport);
+        var topicConfirmTransition = guardSetup(new TopicConfirmCbAwaitingExerciseTopicConfirmTransition(
+                topicFlowSupport));
         stateMachine.onInput(AWAITING_CUSTOM_TOPIC,
-                new InputAwaitingCustomTopicTransition(validateCustomTopic, topicFlowSupport, rateLimitSupport));
+                guardSetup(new InputAwaitingCustomTopicTransition(validateCustomTopic, topicFlowSupport,
+                        rateLimitSupport)));
         stateMachine.onCallback(AWAITING_CUSTOM_TOPIC, Callbacks.TOPIC_CONFIRM, topicConfirmTransition);
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CONFIRM, topicConfirmTransition);
         stateMachine.onCallback(AWAITING_EXERCISE_TOPIC_CONFIRM, Callbacks.TOPIC_CATALOG,
-                new TopicCatalogCbAwaitingExerciseTopicConfirmTransition(topicFlowSupport));
+                guardSetup(new TopicCatalogCbAwaitingExerciseTopicConfirmTransition(topicFlowSupport)));
 
         stateMachine.onInput(AWAITING_EXERCISE_THEMATIC_TOPIC,
-                new InputAwaitingExerciseThematicTopicTransition(topicFlowSupport));
+                guardSetup(new InputAwaitingExerciseThematicTopicTransition(topicFlowSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_THEMATIC_TOPIC, Callbacks.TOPIC_SKIP,
-                new SkipCbAwaitingExerciseThematicTopicTransition(topicFlowSupport));
+                guardSetup(new SkipCbAwaitingExerciseThematicTopicTransition(topicFlowSupport)));
 
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD,
-                new WordToggleCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+                guardSetup(new WordToggleCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_FILTER,
-                new FilterCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+                guardSetup(new FilterCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_PAGE,
-                new PageCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+                guardSetup(new PageCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_DONE,
                 new GenerateCbAwaitingExerciseWordSelectionTransition(true, exerciseWordSelectionSupport,
                         generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
@@ -128,14 +135,15 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
                         generateExercise, chatbotExerciseGenerationProperties, rateLimitSupport,
                         studentOptionsSupport, topicAccess, teacherResolver));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_ALERT_BACK,
-                new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport));
+                guardSetup(new AlertBackCbAwaitingExerciseWordSelectionTransition(exerciseWordSelectionSupport)));
         stateMachine.onCallback(AWAITING_EXERCISE_WORD_SELECTION, Callbacks.EXERCISE_WORD_SELECTION_BACK,
                 new SelectionBackCbAwaitingExerciseWordSelectionTransition(studentOptionsSupport));
 
+        var remarkSupport = new ExerciseRemarkSupport(findExercise, studentOptionsSupport);
         var exerciseReview = new ExerciseReviewCbExerciseReviewTransition(
                 new ApproveCbExerciseReviewTransition(publishInteractiveExercise, exerciseWordSelectionSupport,
                         findExercise, generateExercisePdf, studentOptionsSupport),
-                new RemarkCbExerciseReviewTransition(),
+                new RemarkCbExerciseReviewTransition(remarkSupport),
                 new RateCbExerciseReviewTransition(FeedbackRating.GOOD, rateExercise, teacherResolver,
                         EXERCISE_FEEDBACK_SAVED_GOOD),
                 new RateCbExerciseReviewTransition(FeedbackRating.BAD, rateExercise, teacherResolver,
@@ -143,7 +151,11 @@ public class ExerciseFlowRegistrar implements TransitionRegistrar {
         stateMachine.onCallback(EXERCISE_REVIEW, Callbacks.EXERCISE_REVIEW, exerciseReview);
         stateMachine.onInput(AWAITING_EXERCISE_REMARK,
                 new InputAwaitingExerciseRemarkTransition(generateExercise, exerciseWordSelectionSupport,
-                        findExercise, chatbotExerciseGenerationProperties, rateLimitSupport, studentOptionsSupport,
+                        remarkSupport, chatbotExerciseGenerationProperties, rateLimitSupport, studentOptionsSupport,
                         topicAccess, teacherResolver));
+    }
+
+    private static <T extends Action> Transition<T> guardSetup(Transition<T> transition) {
+        return (chat, action) -> ExerciseSetupGuard.reject(chat).orElseGet(() -> transition.transit(chat, action));
     }
 }

@@ -43,10 +43,17 @@
 
 ## Флоу упражнения
 
+На зарегистрированных продолжениях старой настройки Open cloze / Sentence transformation проверка типа
+срабатывает до темы, `VALIDATE` и `GENERATE`: настройки удаляются, тот же ученик возвращается к выбору типа.
+`/cancel` и `exselback` остаются обычными выходами. Снятые типы выдаются только из сохранённого ревью.
+
 ```
 AWAITING_EXERCISE_TYPE
-  ├─ exercise:<fillintheblank|multiplechoice|opencloze|sentencetransformation> → AWAITING_EXERCISE_TOPIC (дерево каталога)
+  ├─ exercise:<fillintheblank|multiplechoice> → AWAITING_EXERCISE_TOPIC (дерево каталога)
+  ├─ exercise:<opencloze|sentencetransformation> → отказ + актуальное меню выбора
   └─ exercise:matching → EXERCISE_TOPIC=NoTopic, EXERCISE_THEMATIC_TOPIC удаляется → AWAITING_EXERCISE_WORD_SELECTION (тема и тематика пропускаются, issue #103)
+
+AWAITING_EXERCISE_TOPIC
         ├─ topicnav:<slug> → дерево (спуск/назад)
         ├─ topicnav: (пустой payload) → корневой список тем («Назад» из корневого раздела)
         ├─ topic:<slug> (лист) → сохранить CatalogTopic(slug) → AWAITING_EXERCISE_THEMATIC_TOPIC
@@ -88,13 +95,17 @@ AWAITING_EXERCISE_WORD_SELECTION
   ├─ exdone/excont → генерация упражнения (GenerateExercise) → EXERCISE_REVIEW
   │     └─ сохранённая тема стала недоступной (скрыта после обновления каталога) → «Эта тема больше недоступна…» → STUDENT_OPTIONS, квота `generate` не списана
   │     └─ платная тема при плане FREE (устаревшая кнопка/смена плана) → «💎 Эта тема доступна в платном тарифе…» → STUDENT_OPTIONS, квота `generate` не списана
-  │     └─ matching (usesLlm=false): квота `generate` не проверяется и не расходуется; «Готово» с 0 слов → предупреждение `WORD_SELECTION_EMPTY_WARNING` (кнопки «Продолжить»/«Вернуться к выбору»); 1–3 валидные пары или «Продолжить» после пустого выбора → `InsufficientMatchingPairsException` перехватывается до общего исключения генерации: сообщение `MATCHING_NOT_ENOUGH_PAIRS` (русский, с числами) + экран выбора слов, состояние и контекст сохраняются (сброса в `STUDENT_OPTIONS` нет)
-  ├─ exselback/exback → возврат (к тематике / к опциям ученика)
+  │     ├─ Matching: без квоты; пустой exdone или старый excont оставляют выбор с подсказкой о 4 парах,
+  │     │  0–3 пригодных пары после отсева → MATCHING_NOT_ENOUGH_PAIRS с числами; отметки сохраняются
+  │     ├─ пустой exdone предупреждает о продолжении без слов только для LLM-типа
+  │     └─ тип отсутствует → AWAITING_EXERCISE_TYPE, без квоты и подстановки
+  ├─ exback → возврат к выбору слов; exselback → к опциям ученика
   └─ /cancel → STUDENT_OPTIONS
 
 EXERCISE_REVIEW
-  ├─ exreview:approve → публикация интерактивной ссылки + PDF (ученик + ответы учителя) → STUDENT_OPTIONS
-  ├─ exreview:remark → AWAITING_EXERCISE_REMARK (кнопки «📝 Замечание» нет для детерминированного типа matching; подсказка ревью без упоминания замечания)
+  ├─ exreview:approve → публикация текущего ID + ссылка и два PDF, без генерации → STUDENT_OPTIONS
+  ├─ exreview:remark → AWAITING_EXERCISE_REMARK (кнопка/подсказка только для доступных LLM-типов)
+  │     └─ отказ по снятому типу до ввода или на вводе → то же ревью, без записи; если ID/строки нет → STUDENT_OPTIONS
   ├─ exreview:good → оценка GOOD (upsert, идемпотентно) + подтверждение; состояние/контекст и меню ревью не меняются
   ├─ exreview:bad → оценка BAD (upsert, идемпотентно) + подтверждение; состояние/контекст и меню ревью не меняются
   ├─ exreview:<неизвестный> → USE_BUTTONS_BELOW; состояние/контекст не меняются
@@ -246,7 +257,8 @@ prlesson:<malformed> → PROGRESS_LESSON_NOT_FOUND без смены состо�
   `StudentReviewView.empty` («✅ На сегодня всё повторено», только «🔙 Назад»). Обе формы —
   `EditMessageText`; страница клампится к последней существующей.
 - **«🎯 Повторить сейчас»** (`StartCbStudentReviewTransition`): свежее чтение `FindDueWords` →
-  0 due-слов: остаёмся в `STUDENT_REVIEW` с пустым экраном (без квоты и генерации); иначе квота
+  0 due-слов: остаёмся в `STUDENT_REVIEW` с пустым экраном (без квоты и генерации); иначе проверка
+  допуска режима Gap Fill и квота
   `GENERATE` (отказ → сброс в `STUDENT_OPTIONS`, `LLM_RATE_LIMIT_EXCEEDED`); контекст
   `EXERCISE_TYPE = FILL_IN_THE_BLANK`, `EXERCISE_TOPIC = ReviewTopic.INSTANCE`, тематика
   удаляется, `WORD_SELECTION` = первые `N_max` (`eta.chatbot.review.max-words`, default 10) due-слов;
@@ -321,7 +333,7 @@ no-op: «Нет активного действия для отмены», со�
 | `poschange` | — | «🔄 Изменить часть речи» |
 | `pos` | `noun`/`verb`/`adjective`/`expression` | ручной выбор части речи |
 | `translation` | `index`/`own` | выбор/свой перевод |
-| `exercise` | `fillintheblank`/`multiplechoice`/`opencloze`/`sentencetransformation`/`matching` | выбор типа упражнения (5 кнопок; callback-данные каждого типа ≤ 64 байт; `matching` ведёт сразу к выбору слов) |
+| `exercise` | `fillintheblank`/`multiplechoice`/`opencloze`/`sentencetransformation`/`matching` | три кнопки; старые `opencloze`/`sentencetransformation` распознаются для отказа; `matching` ведёт сразу к выбору слов |
 | `exreview` | `approve`/`remark`/`good`/`bad` | ревью упражнения: «✅ Одобрить» / «📝 Замечание» / «👍 Хорошо» / «👎 Плохо» |
 | `exword`/`exfilter`/`expg`/`exdone`/`excont`/`exback`/`exselback` | — | шаг выбора слов |
 | `dedup` | `update`/`skip` | дубль слова: «обновить переводы» / «пропустить» |

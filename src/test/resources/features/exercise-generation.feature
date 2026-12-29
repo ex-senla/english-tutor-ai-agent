@@ -192,7 +192,7 @@
     И в базе ровно 0 строк в таблице "exercise_word_info"
     И мок генератора не вызывался
 
-  # trace: issue-103 / new-exercise-types / P-05: matching Готово с 0 слов и Продолжить
+  # trace: issue-188 / S-21: Matching без слов
   Сценарий: Matching — пустой выбор и продолжение без слов
     Дано ученик "Иван" со словарём (уровень "B1")
     И в словарь добавлено слово "apple" с переводом "яблоко"
@@ -200,17 +200,17 @@
     И учитель выбирает ученика "Иван"
     И учитель нажимает callback "action:exercise"
     И учитель нажимает callback "exercise:matching"
-    Когда учитель нажимает callback "exdone"
+    Когда учитель нажимает callback выбора пар Matching "exdone"
     Тогда бот переходит в состояние "AWAITING_EXERCISE_WORD_SELECTION"
-    И бот показывает предупреждение о пустом выборе
-    Когда учитель нажимает callback "excont"
-    Тогда бот показал сообщение о нехватке пар 0 из 4
+    И бот объясняет как выбрать пары для Matching
+    Когда учитель нажимает callback выбора пар Matching "excont"
+    Тогда бот объясняет как выбрать пары для Matching
     И бот переходит в состояние "AWAITING_EXERCISE_WORD_SELECTION"
     И в базе ровно 0 строк в таблице "exercise"
     И мок генератора не вызывался
 
-  # trace: issue-103 / new-exercise-types / P-08, P-09: полный флоу новых LLM-типов
-  Структура сценария: Полный флоу нового LLM-типа упражнения
+  # trace: issue-188 / S-35: полный флоу доступных LLM-типов
+  Структура сценария: Полный флоу доступного LLM-типа упражнения
     Дано ученик "Иван" со словарём (уровень "B1")
     И в словарь добавлено слово "apple" с переводом "яблоко"
     И мок генератора возвращает сгенерированное упражнение типа "<тип>"
@@ -236,11 +236,11 @@
     Тогда бот отправил два PDF и интерактивную ссылку
     Примеры:
       | тип                     | callback               | подпись                    |
-      | OPEN_CLOZE              | opencloze              | ✏️ Open cloze              |
-      | SENTENCE_TRANSFORMATION | sentencetransformation | ✏️ Sentence transformation |
+      | FILL_IN_THE_BLANK       | fillintheblank         | ✏️ Fill in the blank       |
+      | MULTIPLE_CHOICE         | multiplechoice         | 🔤 Multiple choice         |
 
-  # trace: issue-103 / new-exercise-types / P-11, P-12: регенерация по замечанию
-  Структура сценария: Регенерация нового LLM-типа по замечанию
+  # trace: issue-188 / S-26: регенерация по замечанию
+  Структура сценария: Регенерация доступного LLM-типа по замечанию
     Дано ученик "Иван" со словарём (уровень "B1")
     И в словарь добавлено слово "apple" с переводом "яблоко"
     И мок генератора возвращает сгенерированное упражнение типа "<тип>"
@@ -262,18 +262,18 @@
     И в базе ровно 2 строк в таблице "exercise"
     Примеры:
       | тип                     | callback               | подпись                    |
-      | OPEN_CLOZE              | opencloze              | ✏️ Open cloze              |
-      | SENTENCE_TRANSFORMATION | sentencetransformation | ✏️ Sentence transformation |
+      | FILL_IN_THE_BLANK       | fillintheblank         | ✏️ Fill in the blank       |
+      | MULTIPLE_CHOICE         | multiplechoice         | 🔤 Multiple choice         |
 
-  # trace: issue-103 / new-exercise-types / P-13: платная тема для FREE → отказ без LLM
-  Сценарий: Open cloze — платная тема для бесплатного плана
+  # trace: issue-188 / S-16: платная тема для FREE → отказ без LLM
+  Сценарий: Multiple choice — платная тема для бесплатного плана
     Дано ученик "Иван" со словарём (уровень "B1")
     И в словарь добавлено слово "apple" с переводом "яблоко"
-    И мок генератора возвращает сгенерированное упражнение типа "OPEN_CLOZE"
+    И мок генератора возвращает сгенерированное упражнение типа "MULTIPLE_CHOICE"
     Когда учитель открывает список учеников
     И учитель выбирает ученика "Иван"
     И учитель нажимает callback "action:exercise"
-    И учитель нажимает callback "exercise:opencloze"
+    И учитель нажимает callback "exercise:multiplechoice"
     Когда учитель нажимает callback "topic:present-continuous"
     Тогда бот показывает сообщение о платном доступе
     И бот переходит в состояние "AWAITING_EXERCISE_TOPIC"

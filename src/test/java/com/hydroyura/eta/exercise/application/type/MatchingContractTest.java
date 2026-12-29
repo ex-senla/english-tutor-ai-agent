@@ -142,6 +142,25 @@ class MatchingContractTest {
     }
 
     @Test
+    void eachInvalidSourceLeavesOnlyTheUnambiguousPairs() {
+        for (var rejected : List.of(List.of(word(" ", "value")), List.of(word("missing")),
+                List.of(word("blank-first", " ", "usable-second")),
+                List.of(word("Same", "valueA"), word("same", "valueB")),
+                List.of(word("a", "don't"), word("b", "do not")))) {
+            var input = validWords(3);
+            input.addAll(rejected);
+            assertThatThrownBy(() -> compose(input)).isInstanceOfSatisfying(InsufficientMatchingPairsException.class,
+                    failure -> {
+                        assertThat(failure.availablePairs()).isEqualTo(3);
+                        assertThat(failure.requiredPairs()).isEqualTo(4);
+                    });
+            input.add(word("word4", "translation4"));
+            assertThat(compose(input)).extracting(CandidateItem::sentence)
+                    .containsExactlyInAnyOrder("word1", "word2", "word3", "word4");
+        }
+    }
+
+    @Test
     void shouldBeReproducibleForSameSet() {
         var input = validWords(8);
 

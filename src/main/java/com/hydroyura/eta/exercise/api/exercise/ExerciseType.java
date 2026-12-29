@@ -1,5 +1,6 @@
 package com.hydroyura.eta.exercise.api.exercise;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -22,6 +23,8 @@ public enum ExerciseType {
             AnswerFormat.WRITE_IN, true),
     OPEN_CLOZE("Open cloze", "Complete each sentence with the missing word or phrase. There is no hint.",
             AnswerFormat.WRITE_IN, true);
+
+    private static final List<ExerciseType> GENERATION_TYPES = List.of(FILL_IN_THE_BLANK, MULTIPLE_CHOICE, MATCHING);
 
     private final String label;
 
@@ -58,6 +61,14 @@ public enum ExerciseType {
      */
     public boolean usesLlm() {
         return usesLlm;
+    }
+
+    public static List<ExerciseType> generationTypes() {
+        return GENERATION_TYPES;
+    }
+
+    public boolean isGenerationAllowed() {
+        return GENERATION_TYPES.contains(this);
     }
 
     /** Тип упражнения режима «Повторение» (issue #102): {@link #FILL_IN_THE_BLANK}. */

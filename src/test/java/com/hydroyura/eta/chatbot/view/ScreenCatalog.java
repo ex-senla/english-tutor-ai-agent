@@ -209,6 +209,8 @@ final class ScreenCatalog {
                 // ExerciseView
                 screen("ExerciseView#exerciseTypeEdit(int)", AWAITING_EXERCISE_TYPE,
                         () -> ExerciseView.exerciseTypeEdit(1)),
+                screen("ExerciseView#exerciseTypeUnavailable()", AWAITING_EXERCISE_TYPE,
+                        ExerciseView::exerciseTypeUnavailable),
 
                 // TopicSelectionView
                 screen("TopicSelectionView#tree(int,String,List,int,int,String,String,AccessMarks)",

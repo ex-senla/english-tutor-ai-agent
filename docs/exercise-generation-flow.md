@@ -6,12 +6,15 @@
 
 ## Флоу в боте
 
-После выбора типа упражнения преподаватель выбирает грамматическую тему: дерево каталога / 🔍 поиск /
+Для Gap Fill и Multiple Choice преподаватель выбирает грамматическую тему: дерево каталога / 🔍 поиск /
 ✍️ «Своя тема» (с LLM-валидацией `ValidateCustomTopic`), затем — опциональный шаг тематики
 (`AWAITING_EXERCISE_THEMATIC_TOPIC`, свободный текст до 100 символов или «⏭ Пропустить»), затем выбирает слова
 и запускает генерацию (`GenerateCbAwaitingExerciseWordSelectionTransition`). После генерации — ревью
-(`EXERCISE_REVIEW`): «✅ Одобрить» отправляет два PDF, «📝 Замечание» перегенерирует упражнение с замечанием
-(`InputAwaitingExerciseRemarkTransition`).
+(`EXERCISE_REVIEW`): «✅ Одобрить» публикует текущий ID и выдаёт ссылку и два PDF без регенерации.
+«📝 Замечание» предлагается только для Gap Fill и Multiple Choice (включая SRS): успех меняет активный ID,
+сбой генерации/лимита оставляет прежнюю версию. Open cloze и Sentence transformation — только для
+совместимости; продолжение старой настройки возвращает к выбору типа, замечание — к сохранённому ревью
+(или опциям ученика, если задания нет). Допуск типа предшествует проверке темы и квоте.
 
 Тема в контракте — `ExerciseTopic` (`CatalogTopic(slug)`, `CustomTopic(name)`, `ReviewTopic` —
 режим «Повторение» с подписью «Повторение слов», issue #102, или `NoTopic` — «без темы» для
@@ -25,12 +28,13 @@ nullable-поле `thematicTopic` в `GenerateExerciseCommand`/`ExerciseDto`; п
 
 ```
 GenerateExerciseUseCase.execute(command)
+  0. ExerciseType.isGenerationAllowed()                 ← до темы, чтения слов и записи
   1. TopicAccess.requireAccess(teacherId, topic)       ← доступность темы, затем тарифный план; для NoTopic сразу разрешено
   2. FindWords.findByDictionaryIdAndWordIds(...)       ← только выбранные слова
   3. Exercise.create(...) (тип, тема, тематика, wordIds)
   4. ExerciseDraftComposer.compose(command, words)     ← единая точка сборки черновика (issue #103)
        ветка по contract.usesLlm():
-       A) LLM-тип (Gap Fill / MC / Open Cloze / Sentence Transformation):
+       A) LLM-тип (Gap Fill / Multiple Choice):
             PromptTopic = тема каталога (findSelectable + topicSpec) | «своя тема» | review
             ExerciseDraftService.generate(command, promptTopic, words)    ← validation-retry (max-attempts, D8)
                  PromptAssembler.assemble(...)          → LlmRequest(system, user)   (Core + тип + тема, контекст)
@@ -53,8 +57,9 @@ GenerateExerciseUseCase.execute(command)
   и каталог; `ExerciseLlmClient`, `PromptAssembler`, LLM-метрики и квота `GENERATE` не затрагиваются;
   пункты собираются из выбранных слов словаря (первый перевод — эталон, пул переводов, минимум 4 пары);
   при нехватке пар композер бросает `InsufficientMatchingPairsException`, бот показывает
-  `MATCHING_NOT_ENOUGH_PAIRS` и сохраняет выбор слов.
-- **Режим «Повторение» (#102).** `ReviewTopic`: `TopicAccess` не применяется, `PromptTopic.review()`
+  `MATCHING_NOT_ENOUGH_PAIRS` и сохраняет выбор слов. Без отметок или со старым excont —
+  подсказка выбрать минимум 4 пары, без попытки генерации.
+- **Режим Gap Fill «Повторение слов» (#102).** `ReviewTopic`: `TopicAccess` не применяется, `PromptTopic.review()`
   (без грамматической темы и слоя 3), эффективное число пунктов
   `min(sentence-count, itemCount)` где `itemCount = 2 × dueCount` (`ReviewExerciseItemCount`),
   передаётся и в `PromptContext.sentenceCount`, и в `ExerciseValidator.validate(..., requestedCount)`;

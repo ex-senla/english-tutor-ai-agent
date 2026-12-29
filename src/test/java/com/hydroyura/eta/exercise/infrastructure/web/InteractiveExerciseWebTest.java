@@ -1,5 +1,8 @@
 package com.hydroyura.eta.exercise.infrastructure.web;
 
+import java.util.Map;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import com.hydroyura.eta.PostgresIntegrationTestBase;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordCommand;
 import com.hydroyura.eta.dictionary.api.dictionary.AddWordToDictionary;
@@ -17,10 +20,12 @@ import com.hydroyura.eta.exercise.domain.exercise.Exercise;
 import com.hydroyura.eta.exercise.domain.exercise.ExerciseRepository;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -136,6 +141,147 @@ class InteractiveExerciseWebTest extends PostgresIntegrationTestBase {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("50%")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("✅ Верно")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("❌ Неверно")));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExerciseType.class, names = {"OPEN_CLOZE",
+            "SENTENCE_TRANSFORMATION"})
+    void earlierLinkShouldKeepInputPositionKeyAndCompletedResult(ExerciseType type) throws Exception {
+        var saved = savedLegacyExercise(type);
+        var token = publish(saved);
+        var form = "/exercises/" + token;
+        var html = mockMvc.perform(get(form)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(html).doesNotContain("key alpha", "key beta", "key gamma", "type=\"radio\"");
+        var rendered = Pattern.compile("<div class=\"sentence\">([^\\r\\n]*?)</div>")
+                .matcher(html).results().map(match -> match.group(1)).toList();
+        if (type == ExerciseType.OPEN_CLOZE) {
+            assertThat(rendered).containsExactly("Read " + answerInput(0) + " aloud",
+                    "Please read " + answerInput(1) + " slowly", "We read " + answerInput(2) + " together");
+            assertThat(html).doesNotContain("___");
+        } else {
+            assertThat(rendered).containsExactly("Rewrite alpha " + answerInput(0), "Read beta " + answerInput(1),
+                    "Read gamma " + answerInput(2));
+        }
+        var opening = jdbcTemplate.queryForList("SELECT started_at FROM interactive_exercise");
+        mockMvc.perform(get(form)).andExpect(status().isOk());
+        assertThat(jdbcTemplate.queryForList("SELECT started_at FROM interactive_exercise")).isEqualTo(opening);
+        var before = jdbcTemplate.queryForList("SELECT * FROM word_info");
+        var firstResult = mockMvc.perform(post(form + "/submit").param("answer0", "  KEY alpha ")
+                .param("answer1", "wrong").param("answer2", ""))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("33%")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(java.util.regex.Pattern.compile("✅ Верно|❌ Неверно").matcher(firstResult).results()
+                .map(java.util.regex.MatchResult::group)).containsExactly("✅ Верно", "❌ Неверно", "❌ Неверно");
+        assertThat(jdbcTemplate.queryForMap("SELECT status, attempts_used FROM interactive_exercise"))
+                .containsAllEntriesOf(Map.of("status", "IN_PROGRESS", "attempts_used", 1));
+        assertThat(jdbcTemplate.queryForList("SELECT * FROM word_info")).isEqualTo(before);
+        mockMvc.perform(correctAnswers(token, saved.exercise().getExpectedAnswers()))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("100%")));
+        var publication = jdbcTemplate.queryForMap("SELECT status, attempts_used FROM interactive_exercise");
+        assertThat(publication).containsAllEntriesOf(Map.of("status", "COMPLETED", "attempts_used", 2));
+        var after = jdbcTemplate.queryForList("SELECT * FROM word_info");
+        var events = jdbcTemplate.queryForList("SELECT * FROM word_info_status_event");
+        mockMvc.perform(post(form + "/submit").param("answer0", "wrong"))
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("100%")));
+        assertThat(jdbcTemplate.queryForList("SELECT * FROM word_info")).isEqualTo(after);
+        assertThat(jdbcTemplate.queryForList("SELECT * FROM word_info_status_event")).isEqualTo(events);
+        assertThat(jdbcTemplate.queryForMap("SELECT status, attempts_used FROM interactive_exercise")).isEqualTo(
+                publication);
+        var loaded = exerciseRepository.findById(saved.exercise().getId()).orElseThrow();
+        assertThat(loaded.getItems()).isEqualTo(saved.exercise().getItems());
+        assertThat(loaded.getExpectedAnswers()).isEqualTo(saved.exercise().getExpectedAnswers());
+        assertThat(loaded.getWordInfoIds()).isEqualTo(saved.exercise().getWordInfoIds());
+        assertThat(loaded.getType()).isEqualTo(type);
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM exercise", Integer.class)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExerciseType.class, names = {"OPEN_CLOZE",
+            "SENTENCE_TRANSFORMATION"})
+    void invalidLinksAndClosedWindowsShouldNotAccommodateAnswers(ExerciseType type) throws Exception {
+        var saved = savedLegacyExercise(type);
+        var token = publish(saved);
+        var inactive = "Ссылка недействительна";
+        var expired = "Время истекло";
+        var answers = saved.exercise().getExpectedAnswers();
+        assertThat(answers).hasSize(3);
+        assertInvalidGetAndPost("unknown-test-link", inactive, answers);
+        assertRejectedSubmit(token, expired, answers);
+        var id = saved.exercise().getId().value();
+        jdbcTemplate.update(
+                "UPDATE interactive_exercise SET expires_at = now() - interval '1 minute' WHERE exercise_id = ?", id);
+        assertInvalidGetAndPost(token, inactive, answers);
+        jdbcTemplate.update("""
+                UPDATE interactive_exercise SET expires_at = now() + interval '1 hour',
+                    started_at = now() - interval '40 minutes', status = 'IN_PROGRESS' WHERE exercise_id = ?
+                """, id);
+        assertRejectedSubmit(token, expired, answers);
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM exercise WHERE id = ?", String.class, id))
+                .isEqualTo("GENERATED");
+    }
+
+    private String answerInput(int index) {
+        return "<input type=\"text\" name=\"answer" + index + "\">";
+    }
+
+    private MockHttpServletRequestBuilder correctAnswers(String token, List<String> answers) {
+        var request = post("/exercises/{token}/submit", token);
+        for (int i = 0; i < answers.size(); i++) {
+            request.param("answer" + i, answers.get(i));
+        }
+        return request;
+    }
+
+    private void assertInvalidGetAndPost(String token, String expected, List<String> answers) throws Exception {
+        var rows = untouchedState();
+        mockMvc.perform(get("/exercises/{token}", token)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(expected)));
+        assertThat(untouchedState()).isEqualTo(rows);
+        assertRejectedSubmit(token, expected, answers);
+    }
+
+    private void assertRejectedSubmit(String token, String expected, List<String> answers) throws Exception {
+        var rows = untouchedState();
+        mockMvc.perform(correctAnswers(token, answers)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(expected)));
+        assertThat(untouchedState()).isEqualTo(rows);
+    }
+
+    private List<List<Map<String, Object>>> untouchedState() {
+        return List.of(jdbcTemplate.queryForList("SELECT * FROM exercise ORDER BY id"),
+                jdbcTemplate.queryForList("SELECT * FROM exercise_word_info ORDER BY exercise_id, word_info_id"),
+                jdbcTemplate.queryForList("SELECT * FROM interactive_exercise ORDER BY exercise_id"),
+                jdbcTemplate.queryForList("SELECT * FROM word_info ORDER BY id"),
+                jdbcTemplate.queryForList("SELECT * FROM word_info_status_event ORDER BY id"));
+    }
+
+    private record SavedLegacyExercise(com.hydroyura.eta.dictionary.api.dictionary.DictionaryId dictionaryId,
+            Exercise exercise) {
+    }
+
+    private SavedLegacyExercise savedLegacyExercise(ExerciseType type) {
+        var dictionary = createDictionary.execute(new CreateDictionaryCommand("compatibility"));
+        var word = addWordToDictionary.execute(new AddWordCommand(dictionary, "read", List.of("читать"),
+                PartOfSpeech.VERB));
+        var saved = Exercise.create(ExerciseId.generate(), type, new CatalogTopic("present-simple"), null, Set.of(
+                word));
+        var prompts = type == ExerciseType.OPEN_CLOZE
+                ? List.of("Read ___ aloud", "Please read ___ slowly", "We read ___ together")
+                : List.of("Rewrite alpha", "Read beta", "Read gamma");
+        var items = List.of(new ExerciseItem(prompts.get(0), List.of(), "key alpha"),
+                new ExerciseItem(prompts.get(1), List.of(), "key beta"),
+                new ExerciseItem(prompts.get(2), List.of(), "key gamma"));
+        saved.setItems(items);
+        saved.setExpectedAnswers(items.stream().map(ExerciseItem::correctAnswer).toList());
+        saved.setContent(String.join("\n", prompts));
+        exerciseRepository.save(saved);
+        return new SavedLegacyExercise(dictionary, saved);
+    }
+
+    private String publish(SavedLegacyExercise saved) {
+        return tokenOf(publishInteractiveExercise.execute(
+                new PublishInteractiveExerciseCommand(saved.exercise().getId(), saved.dictionaryId(), CHAT_ID, "Anna"))
+                .url());
     }
 
     private String publishMatching() {

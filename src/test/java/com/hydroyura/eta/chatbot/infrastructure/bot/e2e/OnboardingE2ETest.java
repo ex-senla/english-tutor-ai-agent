@@ -14,6 +14,30 @@ class OnboardingE2ETest extends BotE2eTestBase {
     private static final Long TEACHER_B_CHAT_ID = 888L;
 
     @Test
+    void allFourEntryPointsExplainTheOptionalTopicWithoutListingFormats() {
+        register("Иван");
+        var registration = botTester.lastMessage().text();
+        botTester.button(Buttons.ACCOUNT);
+        botTester.callback("account:onboarding");
+        var account = botTester.edits().getLast().text();
+        botTester.command("/start");
+        botTester.command("/help");
+        var help = botTester.lastMessage().text();
+        botTester.callback("videos:menu");
+        botTester.callback("videos:back");
+        var fromVideos = botTester.edits().getLast().text();
+        assertThat(account).isEqualTo(help).isEqualTo(fromVideos);
+        assertThat(registration).startsWith(help);
+        assertThat(List.of(registration, account, help, fromVideos)).allSatisfy(text -> {
+            assertThat(text).contains("Шаг темы зависит от формата: для Matching тема не нужна", "интерактивную ссылку",
+                    "PDF для ученика и PDF с ответами")
+                    .doesNotContain("Fill in the blank", "Multiple choice", "Open cloze", "Sentence transformation")
+                    .hasSizeLessThanOrEqualTo(1200);
+        });
+        assertThat(botTester.count("exercise")).isZero();
+    }
+
+    @Test
     void shouldShowOnboardingReviewFromAccountWithoutChangingFlag() {
         register("Иван");
 

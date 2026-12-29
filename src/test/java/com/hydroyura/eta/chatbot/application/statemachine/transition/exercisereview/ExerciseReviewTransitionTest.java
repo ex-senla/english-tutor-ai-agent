@@ -34,6 +34,7 @@ import com.hydroyura.eta.exercise.api.exercise.TopicAccess;
 import com.hydroyura.eta.exercise.api.exercise.TopicAccessDeniedException;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.AccessTestFixtures;
 import com.hydroyura.eta.chatbot.application.statemachine.transition.ChatTeacherResolver;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.ExerciseRemarkSupport;
 import com.hydroyura.eta.teacher.api.teacher.SubscriptionPlan;
 import com.hydroyura.eta.exercise.api.exercise.TopicUnavailableException;
 import com.hydroyura.eta.exercise.application.topic.GrammarTopicCatalog;
@@ -272,7 +273,8 @@ class ExerciseReviewTransitionTest {
     void remarkShouldEnterAwaitingRemark() {
         var chat = reviewChat();
 
-        var result = new RemarkCbExerciseReviewTransition().transit(chat, Action.callback("exreview:remark", 1));
+        var result = new RemarkCbExerciseReviewTransition(remarkSupport(mock(FindExercise.class), false)).transit(chat,
+                Action.callback("exreview:remark", 1));
 
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_REMARK);
         assertThat(result).isInstanceOf(ActionResult.TextResponse.class);
@@ -290,7 +292,8 @@ class ExerciseReviewTransitionTest {
         when(generate.execute(any())).thenReturn(exercise());
 
         var chat = reviewChat();
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise,
+                false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -320,7 +323,8 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
         chat.put(EXERCISE_TOPIC, ReviewTopic.INSTANCE);
         chat.putStringSet(WORD_SELECTION, Set.of(wordA.value().toString()));
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise,
+                false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай проще"));
@@ -342,7 +346,7 @@ class ExerciseReviewTransitionTest {
         chatTwo.put(EXERCISE_TOPIC, ReviewTopic.INSTANCE);
         chatTwo.putStringSet(WORD_SELECTION,
                 Set.of(wordA.value().toString(), wordB.value().toString()));
-        new InputAwaitingExerciseRemarkTransition(generateTwo, support, findExercise, properties,
+        new InputAwaitingExerciseRemarkTransition(generateTwo, support, remarkSupport(findExercise, false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver())
                 .transit(chatTwo, new Action.Input("сделай проще"));
         var captorTwo = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
@@ -364,7 +368,8 @@ class ExerciseReviewTransitionTest {
 
         var chat = reviewChat();
         chat.put(EXERCISE_TOPIC, new CustomTopic("Past Simple"));
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise,
+                false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         transition.transit(chat, new Action.Input("сделай проще"));
@@ -390,7 +395,8 @@ class ExerciseReviewTransitionTest {
         var previousId = chat.get(EXERCISE_ID, ExerciseId.class);
         when(findExercise.findById(previousId)).thenReturn(Optional.of(exercise()));
 
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise,
+                false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -415,7 +421,8 @@ class ExerciseReviewTransitionTest {
         when(findExercise.findById(any())).thenReturn(Optional.empty());
         var chat = reviewChat();
 
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise,
+                false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -442,7 +449,8 @@ class ExerciseReviewTransitionTest {
         when(findExercise.findById(any())).thenReturn(Optional.empty());
         var chat = reviewChat();
 
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise, true),
+                properties,
                 allowingSupport(), optionsSupport(true), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -467,7 +475,8 @@ class ExerciseReviewTransitionTest {
         chat.put(EXERCISE_TOPIC, new CatalogTopic(slug));
 
         var transition = new InputAwaitingExerciseRemarkTransition(generate, mock(ExerciseWordSelectionSupport.class),
-                findExercise, properties, rateLimit, optionsSupport(false), topicAccess(), AccessTestFixtures
+                remarkSupport(findExercise, false), properties, rateLimit, optionsSupport(false), topicAccess(),
+                AccessTestFixtures
                         .resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -492,7 +501,8 @@ class ExerciseReviewTransitionTest {
         when(generate.execute(any())).thenThrow(new TopicUnavailableException("present-simple"));
         var chat = reviewChat();
 
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(findExercise,
+                false), properties,
                 allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -510,7 +520,8 @@ class ExerciseReviewTransitionTest {
         var chat = reviewChat();
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-continuous"));
         var transition = new InputAwaitingExerciseRemarkTransition(generate, mock(ExerciseWordSelectionSupport.class),
-                mock(FindExercise.class), new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport(false),
+                remarkSupport(mock(FindExercise.class), false), new ChatbotExerciseGenerationProperties(), rateLimit,
+                optionsSupport(false),
                 topicAccess(SubscriptionPlan.FREE), AccessTestFixtures.resolver());
 
         var result = transition.transit(chat, new Action.Input("сделай про путешествия"));
@@ -534,7 +545,8 @@ class ExerciseReviewTransitionTest {
         when(generate.execute(any()))
                 .thenThrow(new TopicAccessDeniedException("present-continuous", AccessTier.PREMIUM));
         var chat = reviewChat();
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, mock(FindExercise.class),
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(mock(
+                FindExercise.class), false),
                 properties, allowingSupport(), optionsSupport(false), topicAccess(),
                 AccessTestFixtures.resolver());
 
@@ -557,7 +569,8 @@ class ExerciseReviewTransitionTest {
         when(support.selectedWordIds(any())).thenReturn(Set.of());
         when(generate.execute(any())).thenReturn(exercise());
         var chat = reviewChat();
-        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, mock(FindExercise.class),
+        var transition = new InputAwaitingExerciseRemarkTransition(generate, support, remarkSupport(mock(
+                FindExercise.class), false),
                 new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport(false), access,
                 AccessTestFixtures.resolver());
 
@@ -603,66 +616,6 @@ class ExerciseReviewTransitionTest {
         assertThat(((ActionResult.SendDocuments) result).text()).contains("http://localhost:8080/exercises/tok");
     }
 
-    @Test
-    void remarkInputForOpenClozeShouldRegenerateSameTypeAndShowItsLabel() {
-        var generate = mock(GenerateExercise.class);
-        var support = mock(ExerciseWordSelectionSupport.class);
-        var findExercise = mock(FindExercise.class);
-        var properties = new ChatbotExerciseGenerationProperties();
-        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
-        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
-        when(support.selectedWordIds(any())).thenReturn(Set.of());
-        var regenerated = new ExerciseDto(ExerciseId.generate(), ExerciseType.OPEN_CLOZE,
-                new CatalogTopic("present-simple"), null, "content", List.of("walks"),
-                List.of(new ExerciseItem("She ___ to school every morning.", List.of(), "walks")),
-                ExerciseStatus.GENERATED);
-        when(generate.execute(any())).thenReturn(regenerated);
-        var chat = reviewChat();
-        chat.put(EXERCISE_TYPE, ExerciseType.OPEN_CLOZE);
-
-        var result = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver())
-                .transit(chat, new Action.Input("сделай сложнее"));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
-        assertThat(((ActionResult.TextMessages) result).messages().getFirst().text())
-                .contains("✏️ Open cloze")
-                .doesNotContain("🔤 Multiple choice");
-        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
-        verify(generate).execute(captor.capture());
-        assertThat(captor.getValue().type()).isEqualTo(ExerciseType.OPEN_CLOZE);
-        assertThat(captor.getValue().remark()).isEqualTo("сделай сложнее");
-    }
-
-    @Test
-    void remarkInputForSentenceTransformationShouldRegenerateSameTypeAndShowItsLabel() {
-        var generate = mock(GenerateExercise.class);
-        var support = mock(ExerciseWordSelectionSupport.class);
-        var findExercise = mock(FindExercise.class);
-        var properties = new ChatbotExerciseGenerationProperties();
-        when(support.dictionaryId(any())).thenReturn(DictionaryId.generate());
-        when(support.cefrLevel(any())).thenReturn(CefrLevel.B1);
-        when(support.selectedWordIds(any())).thenReturn(Set.of());
-        var regenerated = new ExerciseDto(ExerciseId.generate(), ExerciseType.SENTENCE_TRANSFORMATION,
-                new CatalogTopic("present-simple"), null, "content", List.of("She does not like tea."),
-                List.of(new ExerciseItem("Rewrite as a negative statement: She likes tea.", List.of(),
-                        "She does not like tea.")), ExerciseStatus.GENERATED);
-        when(generate.execute(any())).thenReturn(regenerated);
-        var chat = reviewChat();
-        chat.put(EXERCISE_TYPE, ExerciseType.SENTENCE_TRANSFORMATION);
-
-        var result = new InputAwaitingExerciseRemarkTransition(generate, support, findExercise, properties,
-                allowingSupport(), optionsSupport(false), topicAccess(), AccessTestFixtures.resolver())
-                .transit(chat, new Action.Input("другие пункты"));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.EXERCISE_REVIEW);
-        assertThat(((ActionResult.TextMessages) result).messages().getFirst().text())
-                .contains("✏️ Sentence transformation");
-        var captor = ArgumentCaptor.forClass(GenerateExerciseCommand.class);
-        verify(generate).execute(captor.capture());
-        assertThat(captor.getValue().type()).isEqualTo(ExerciseType.SENTENCE_TRANSFORMATION);
-    }
-
     private static TopicAccess topicAccess() {
         return topicAccess(SubscriptionPlan.PREMIUM);
     }
@@ -675,6 +628,10 @@ class ExerciseReviewTransitionTest {
 
         private static final GrammarTopicCatalog CATALOG =
                 new GrammarTopicCatalog("/exercise/topics/grammar-topics.json");
+    }
+
+    private static ExerciseRemarkSupport remarkSupport(FindExercise findExercise, boolean hasActiveLesson) {
+        return new ExerciseRemarkSupport(findExercise, optionsSupport(hasActiveLesson));
     }
 
     private static StudentOptionsSupport optionsSupport(boolean hasActiveLesson) {

@@ -1,13 +1,10 @@
 # Типы упражнений
 
-> Issue #166 (PR-3), расширение issue #103. Поддерживаются пять типов: **Gap Fill**
-> (`FILL_IN_THE_BLANK`), **Multiple Choice** (`MULTIPLE_CHOICE`), **Matching** (`MATCHING`),
-> **Sentence transformation** (`SENTENCE_TRANSFORMATION`) и **Open cloze** (`OPEN_CLOZE`).
-> Имена значений хранятся в БД (`exercise.exercise_type`) и в контексте чата —
-> не переименовывать (каждое ≤ 32 символов). Сборка запроса к LLM —
-> `docs/exercise-prompt-architecture.md`; общий поток — `docs/exercise-generation-flow.md`.
-
-Для **новой генерации в MVP v1.0.0** утверждены Gap Fill с подсказкой, Multiple Choice и Matching ([граница релиза](mvp-scope.md#актуализация-границы-релиза-186)). Ниже описаны все пять реализованных контрактов. Ограничение новой генерации и совместимость ранее созданных заданий — отдельная задача [#188](https://github.com/ex-senla/english-tutor-ai-agent/issues/188).
+В MVP v1.0.0 доступны три формата **новой генерации**: **Gap Fill** с подсказкой (`FILL_IN_THE_BLANK`),
+**Multiple Choice** (`MULTIPLE_CHOICE`) и **Matching** (`MATCHING`). SRS («Повторение слов») — режим Gap Fill.
+**Open cloze** (`OPEN_CLOZE`) и **Sentence transformation** (`SENTENCE_TRANSFORMATION`) сохранены только
+для совместимости (#188): старые задания можно читать, одобрять, выдавать и проверять, но не регенерировать.
+Все пять контрактов и строковые имена в БД и контексте чата сохраняются; имена не переименовывать.
 
 ## 1. Что такое тип
 
@@ -18,6 +15,7 @@
    - `studentDirections()` — инструкция ученику;
    - `answerFormat()` — `AnswerFormat.WRITE_IN` (ученик пишет ответ: строка в PDF, текстовое поле на
      странице) или `AnswerFormat.SELECT_OPTION` (варианты A–D в PDF, radio-кнопки на странице);
+   - `generationTypes()` / `isGenerationAllowed()` — допуск создания отдельно от способа сборки;
    - `usesLlm()` — генерируется ли тип через LLM (`false` только у `MATCHING`: детерминированная
      сборка из данных словаря, без грамматической темы, без LLM-метрик и без квоты `GENERATE`).
    Шаблоны `exercise.html`, `answers.html`, `interactive-page.html` не сравнивают имена типов: модуль
@@ -50,7 +48,7 @@
 | Число пунктов | `sentence-count` | `sentence-count` | `sentence-count` | `sentence-count` | равно числу участвующих пар (≥ 4), `sentence-count` не применяется |
 | PDF ученика | предложение + линия для письма | предложение + варианты A–D | предложение + линия для письма | задание и предложение + линия для письма | слово + `A) перевод`…; бейдж темы отсутствует |
 | Интерактив | `<input type="text">` на месте `___` | `<input type="radio">` × 4 | `<input type="text">` на месте `___` | `<input type="text">` после текста пункта (даже без `___`) | `<input type="radio">` × N (пул переводов), без раскрытия верного ответа |
-| «📝 Замечание» на ревью | да | да | да | да | **нет** (только «✅ Одобрить») |
+| «📝 Замечание» на ревью | да | да | нет | нет | нет |
 
 Различие типов — не только наличие поля `options`: у LLM-типов разные файлы правил и структурные правила,
 у детерминированного `MATCHING` нет файла правил и LLM-пути, а пункты строятся из словаря ученика
@@ -63,6 +61,7 @@
 - отбрасывает слова без значения или без первого перевода; исключает слова с дублирующимся
   (нормализованным) значением и **все** слова с эквивалентным первым переводом (сравнение через
   `AnswerNormalizer.equivalenceKey`, с раскрытием стяжений);
+- пустой выбор или старая кнопка продолжения без слов оставляют на выборе, без генерации;
 - при числе пар меньше 4 бросает `InsufficientMatchingPairsException` (наследник
   `ExerciseGenerationException`, поля `availablePairs`/`requiredPairs`); бот перехватывает его до общего
   исключения генерации и показывает `MATCHING_NOT_ENOUGH_PAIRS`, сохраняя выбор слов и контекст;
@@ -134,11 +133,9 @@
    `levelBasisSentence(...)`; общий разбор — `CandidateItemParser`) и зарегистрируйте бин
    `ExerciseTypeContract` в `ExerciseModuleConfig` — реестр подхватит его автоматически. Без контракта
    приложение не стартует.
-4. **UI выбора типа в боте.** Добавьте кнопку и callback (`ExerciseView`, `Callbacks`, `Messages`), сопоставление
-   callback → тип в `ExerciseCbAwaitingExerciseTypeTransition` и подпись в `ExerciseReviewView`; добавлять переходы
-   `StateMachine` не нужно. Для детерминированного типа там же выбирается ветка `usesLlm()` (пропуск темы и
-   тематики, отсутствие квоты `GENERATE` и кнопки «📝 Замечание»). Эти файлы — единственные в chatbot, которым
-   разрешено называть конкретные типы (список — в `ExerciseTypeBranchingGuardTest`).
+4. **UI выбора типа в боте.** При утверждённом допуске добавьте тип в `generationTypes()`, а callback и метку —
+   в `ExerciseView` (`Callbacks`, `Messages`); общее ветвление остаётся по `usesLlm()`, а не по именам типов
+   (гард `ExerciseTypeBranchingGuardTest`).
 5. **Тесты.** Тест контракта по образцу `GapFillContractTest`/`MatchingContractTest` (образец принимается,
    нарушение каждого правила отвергается, `parse` на ограждениях и мусоре, `renderContent`); добавьте контракт в
    `PromptTypeResourcesTest`, `PromptLayersConsistencyTest` и `ExerciseLlmFixtures` (валидный ответ на N пунктов

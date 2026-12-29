@@ -31,10 +31,8 @@ class ExerciseTypeBranchingGuardTest {
             "exercise/application/type/OpenClozeContract.java",
             "exercise/application/type/SentenceTransformationContract.java",
             "exercise/application/type/MatchingContract.java",
-            // UI выбора типа в боте: callback ↔ тип
-            "chatbot/application/statemachine/transition/awaitingexercisetype/ExerciseCbAwaitingExerciseTypeTransition.java",
-            // UI: эмодзи-подпись типа в сообщении ревью
-            "chatbot/view/exercise/ExerciseReviewView.java");
+            // UI: callback ↔ тип и метки ревью
+            "chatbot/view/exercise/ExerciseView.java");
 
     private static final Pattern TYPE_CONSTANT_REFERENCE =
             Pattern.compile(

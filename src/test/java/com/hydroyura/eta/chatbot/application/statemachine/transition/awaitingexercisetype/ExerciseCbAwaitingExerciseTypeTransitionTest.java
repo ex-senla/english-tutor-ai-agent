@@ -22,6 +22,8 @@ import com.hydroyura.eta.exercise.api.exercise.ExerciseType;
 import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_TOPIC;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.EXERCISE_THEMATIC_TOPIC;
@@ -59,27 +61,23 @@ class ExerciseCbAwaitingExerciseTypeTransitionTest {
         assertThat(result).isNotNull();
     }
 
-    @Test
-    void shouldMapOpenClozePayloadAndEnterTopicSelection() {
-        var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
+    @ParameterizedTest
+    @ValueSource(strings = {"opencloze",
+            "sentencetransformation"})
+    void shouldRecognizeRemovedPayloadAndKeepSelection(String payload) {
+        var support = mock(TopicFlowSupport.class);
+        var transition = new ExerciseCbAwaitingExerciseTypeTransition(support);
         var chat = chat();
+        var before = chat.contextView();
 
-        transition.transit(chat, Action.callback("exercise:opencloze", 1));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class)).isEqualTo(ExerciseType.OPEN_CLOZE);
-    }
-
-    @Test
-    void shouldMapSentenceTransformationPayloadAndEnterTopicSelection() {
-        var transition = new ExerciseCbAwaitingExerciseTypeTransition(support());
-        var chat = chat();
-
-        transition.transit(chat, Action.callback("exercise:sentencetransformation", 1));
-
-        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TOPIC);
-        assertThat(chat.get(EXERCISE_TYPE, ExerciseType.class))
-                .isEqualTo(ExerciseType.SENTENCE_TRANSFORMATION);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var result = transition.transit(chat, Action.callback("exercise:" + payload, 1));
+            assertThat(result).isInstanceOfSatisfying(ActionResult.TextWithInlineKeyboard.class,
+                    response -> assertThat(response.text()).startsWith("Этот формат недоступен"));
+            assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_TYPE);
+            assertThat(chat.contextView()).isEqualTo(before);
+        }
+        org.mockito.Mockito.verifyNoInteractions(support);
     }
 
     @Test

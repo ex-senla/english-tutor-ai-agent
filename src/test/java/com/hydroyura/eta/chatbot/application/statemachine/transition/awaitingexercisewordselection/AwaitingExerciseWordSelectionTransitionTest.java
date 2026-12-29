@@ -189,6 +189,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 new ChatbotExerciseGenerationProperties(), allowingSupport(), optionsSupport, topicAccess(),
                 AccessTestFixtures.resolver());
         var chat = chatWithSelection(Set.of());
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
 
@@ -426,6 +427,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 new ChatbotExerciseGenerationProperties(), rejectingSupport(), activeOptions, topicAccess(),
                 AccessTestFixtures.resolver());
         var chat = chatWithSelection(Set.of(WordInfoId.generate().value().toString()));
+        chat.put(EXERCISE_TYPE, ExerciseType.FILL_IN_THE_BLANK);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         var result = transition.transit(chat, Action.callback("exdone", 1));
@@ -717,48 +719,48 @@ class AwaitingExerciseWordSelectionTransitionTest {
         verify(generateExercise).execute(any());
     }
 
-    @Test
-    void shouldKeepSelectionAndShowNoticeWhenMatchingContinuedWithoutWords() {
-        var generateExercise = mock(GenerateExercise.class);
-        var rateLimit = allowingSupport();
-        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(wordProjections(2));
-        when(studentQuery.getCefrLevel(studentId)).thenReturn(Optional.of(CefrLevel.B1));
-        when(generateExercise.execute(any())).thenThrow(new InsufficientMatchingPairsException(0, 4));
-        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(false, support, generateExercise,
-                new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
-                AccessTestFixtures.resolver());
-        var chat = chatWithSelection(Set.of());
-        chat.put(EXERCISE_TYPE, ExerciseType.MATCHING);
-        chat.put(EXERCISE_TOPIC, NoTopic.INSTANCE);
-
-        var result = transition.transit(chat, Action.callback("excont", 1));
-
-        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
-        assertThat(((ActionResult.EditMessageText) result).text()).contains("Подходящих пар: 0 из 4");
-        assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
-        assertThat(chat.contextView()).containsKeys(EXERCISE_TYPE.getValue(), EXERCISE_TOPIC.getValue(),
-                WORD_SELECTION.getValue());
-        assertThat(chat.get(EXERCISE_ID, ExerciseId.class)).isNull();
-        verifyNoInteractions(rateLimit);
+    @ParameterizedTest
+    @ValueSource(ints = {0,
+            4})
+    void shouldKeepSelectionAndShowNoticeWhenMatchingContinuedWithoutWords(int selectedCount) {
+        var words = wordProjections(4);
+        var selected = words.stream().limit(selectedCount).map(word -> word.id().value().toString())
+                .collect(Collectors.toSet());
+        assertMatchingWordRequirement(false, selected, words);
     }
 
     @Test
-    void shouldShowExistingEmptyWarningForMatchingDoneWithNoSelection() {
+    void shouldShowMatchingWordRequirementWhenDoneWithNoSelection() {
+        assertMatchingWordRequirement(true, Set.of(), wordProjections(4));
+    }
+
+    private void assertMatchingWordRequirement(boolean withWords, Set<String> selected, Set<WordProjection> words) {
         var generateExercise = mock(GenerateExercise.class);
         var rateLimit = mock(LlmRateLimitSupport.class);
-        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(true, support, generateExercise,
+        when(findWords.findByDictionaryId(dictionaryId)).thenReturn(words);
+        var transition = new GenerateCbAwaitingExerciseWordSelectionTransition(withWords, support, generateExercise,
                 new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
                 AccessTestFixtures.resolver());
-        var chat = chatWithSelection(Set.of());
+        var chat = chatWithSelection(selected);
         chat.put(EXERCISE_TYPE, ExerciseType.MATCHING);
         chat.put(EXERCISE_TOPIC, NoTopic.INSTANCE);
+        chat.put(WORD_FILTER, "ALL");
+        chat.put(SELECTION_PAGE, 0);
+        var before = chat.contextView();
 
-        var result = transition.transit(chat, Action.callback("exdone", 1));
+        var result = transition.transit(chat, Action.callback(withWords ? "exdone" : "excont", 1));
 
-        assertThat(result).isInstanceOf(ActionResult.EditMessageText.class);
-        assertThat(((ActionResult.EditMessageText) result).text())
-                .isEqualTo(Messages.WORD_SELECTION_EMPTY_WARNING);
+        assertThat(result).isInstanceOfSatisfying(ActionResult.EditMessageText.class, edit -> {
+            assertThat(edit.text()).contains(Messages.MATCHING_WORDS_REQUIRED).doesNotContain("Подходящих пар:");
+            assertThat(edit.keyboard().stream().flatMap(List::stream).map(ActionResult.InlineButton::callbackData))
+                    .contains("exdone").doesNotContain("excont");
+        });
         assertThat(chat.getState()).isEqualTo(ChatState.AWAITING_EXERCISE_WORD_SELECTION);
+        assertThat(chat.contextView()).isEqualTo(before);
+        var id = words.iterator().next().id().value().toString();
+        new WordToggleCbAwaitingExerciseWordSelectionTransition(support)
+                .transit(chat, Action.callback("exword:" + id, 1));
+        assertThat(chat.getStringSet(WORD_SELECTION).contains(id)).isNotEqualTo(selected.contains(id));
         verifyNoInteractions(rateLimit, generateExercise);
     }
 
@@ -772,7 +774,7 @@ class AwaitingExerciseWordSelectionTransitionTest {
                 new ChatbotExerciseGenerationProperties(), rateLimit, optionsSupport, topicAccess(),
                 AccessTestFixtures.resolver());
         var chat = chatWithSelection(Set.of());
-        chat.put(EXERCISE_TYPE, ExerciseType.OPEN_CLOZE);
+        chat.put(EXERCISE_TYPE, ExerciseType.MULTIPLE_CHOICE);
         chat.put(EXERCISE_TOPIC, new CatalogTopic("present-simple"));
 
         transition.transit(chat, Action.callback("excont", 1));
