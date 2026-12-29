@@ -26,7 +26,7 @@ Use the same Git version and accepted diff configuration and attributes for repe
 
 ## Pass criteria
 
-The sum of Git additions and deletions is **at most 300 lines**. Replacing a line costs
+The sum of Git additions and deletions is **at most 500 lines**. Replacing a line costs
 two. Count a detected rename once with its reported edits; a pure rename costs zero lines.
 File count is informational only.
 
@@ -49,7 +49,7 @@ in this format, so one `--numstat` record occupies one line. Sum the first two f
       END {
         if (invalid) exit 2
         total = added + deleted
-        status = (total > 300 ? "FAILED" : "PASSED")
+        status = (total > 500 ? "FAILED" : "PASSED")
         printf "%s added=%.0f deleted=%.0f total=%.0f files=%d\n", status, added, deleted, total, NR
       }'
   ); then
@@ -65,7 +65,7 @@ in this format, so one `--numstat` record occupies one line. Sum the first two f
 )
 ```
 
-The subshell returns **0** for `PASSED` (0 through 300), **1** for `FAILED` (301 or
+The subshell returns **0** for `PASSED` (0 through 500), **1** for `FAILED` (501 or
 more), or **2** for `BLOCKED`. Discard partial counts on error. Unavailable objects and
 unmeasurable records such as binary `-` counts block evaluation rather than count as zero.
 

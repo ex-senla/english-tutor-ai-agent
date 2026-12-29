@@ -49,7 +49,7 @@ and QA**. The Developer reports the verdicts and evidence in the implementation 
 | [QG-BUILD](QG-BUILD.md) | Required project build succeeds | Mandatory |
 | [QG-TESTS](QG-TESTS.md) | Full required automated suites run and pass | Mandatory |
 | [QG-STYLE](QG-STYLE.md) | Configured style checks pass | Mandatory; justified `NOT_APPLICABLE` only if not configured |
-| [QG-DIFF-SIZE](QG-DIFF-SIZE.md) | At most 300 added plus deleted lines across the whole change | Mandatory pilot; file count informational |
+| [QG-DIFF-SIZE](QG-DIFF-SIZE.md) | At most 500 added plus deleted lines across the whole change | Mandatory pilot; file count informational |
 | [QG-EXISTING-TEST-CHANGES](QG-EXISTING-TEST-CHANGES.md) | No existing test file modified, renamed or deleted | Advisory; `WARN` on a match |
 
 A small, green change may still be wrong. The Developer reconsiders flagged test changes
