@@ -4,8 +4,11 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+import static com.hydroyura.eta.chatbot.view.Messages.ALREADY_REGISTERED;
+import static com.hydroyura.eta.chatbot.view.Messages.CANCELLED;
 import static com.hydroyura.eta.chatbot.view.Messages.ENTER_YOUR_NAME;
 import static com.hydroyura.eta.chatbot.view.Messages.ONBOARDING_REVIEW;
+import static com.hydroyura.eta.chatbot.view.Messages.WELCOME;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RegistrationE2ETest extends BotE2eTestBase {
@@ -92,6 +95,39 @@ class RegistrationE2ETest extends BotE2eTestBase {
         assertThat(botTester.lastMessage().inlineButtons()).containsExactly(
                 List.of(new BotButton(Buttons.LEARNING_VIDEOS, "videos:menu")),
                 List.of(new BotButton("🔙 Назад", "mainmenu:main")));
+    }
+
+    @Test
+    void cancelledRegistrationShouldAllowNewNamePromptWithoutTeacher() {
+        botTester.command("/register");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_REGISTRATION_NAME");
+
+        botTester.command("/cancel");
+
+        assertThat(botTester.chatState()).isEqualTo("INITIAL");
+        assertThat(botTester.lastMessage().text()).isEqualTo(CANCELLED + "\n\n" + WELCOME);
+        assertThat(botTester.rows("teacher")).isEmpty();
+        botTester.command("/register");
+        assertThat(botTester.lastMessage().text()).isEqualTo(ENTER_YOUR_NAME);
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_REGISTRATION_NAME");
+        assertThat(botTester.rows("teacher")).isEmpty();
+    }
+
+    @Test
+    void repeatedRegistrationShouldKeepOriginalTeacherAndAccount() {
+        register();
+        var teachers = botTester.rows("teacher");
+        assertThat(teachers).hasSize(1);
+        botTester.reset();
+
+        botTester.command("/register");
+
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(botTester.messages()).extracting(BotCall.SentMessage::text).containsExactly(ALREADY_REGISTERED);
+        botTester.command("/account");
+        assertThat(botTester.chatState()).isEqualTo("ACCOUNT");
+        assertThat(botTester.lastMessage().text()).contains("Имя: Иван");
+        assertThat(botTester.rows("teacher")).isEqualTo(teachers);
     }
 
     private void register() {

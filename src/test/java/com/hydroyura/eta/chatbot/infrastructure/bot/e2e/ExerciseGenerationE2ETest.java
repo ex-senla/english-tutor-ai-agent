@@ -192,6 +192,7 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("AWAITING_EXERCISE_WORD_SELECTION");
 
         botTester.callback("exword:" + wordInfoId);
+        var generationStart = botTester.calls().size();
         botTester.callback("exdone");
 
         assertThat(botTester.chatState()).isEqualTo("EXERCISE_REVIEW");
@@ -203,9 +204,16 @@ class ExerciseGenerationE2ETest extends BotE2eTestBase {
         assertThat(review.inlineButtons().stream().flatMap(List::stream).map(BotButton::label).toList())
                 .contains("✅ Одобрить", "📝 Замечание");
 
-        assertThat(botTester.messages()).anyMatch(message -> message.text() != null
-                && message.text().contains("Генерирую"));
-        assertThat(botTester.deletes()).isNotEmpty();
+        assertThat(botTester.messages()).filteredOn(message -> "⏳ Генерирую упражнение…".equals(message.text()))
+                .singleElement().satisfies(indicator -> {
+                    assertThat(indicator.chatId()).isEqualTo(CHAT_ID);
+                    var deletion = new BotCall.DeletedMessage(indicator.messageId());
+                    assertThat(botTester.deletes()).containsOnlyOnce(deletion);
+                    int indicatorSendIndex = callIndex(indicator::equals);
+                    assertThat(indicatorSendIndex).isGreaterThanOrEqualTo(generationStart);
+                    assertThat(callIndex(deletion::equals)).isGreaterThan(indicatorSendIndex)
+                            .isLessThan(callIndex(review::equals));
+                });
 
         assertThat(botTester.count("exercise")).isEqualTo(1);
         assertThat(botTester.rows("exercise").get(0).get("status")).isEqualTo("GENERATED");

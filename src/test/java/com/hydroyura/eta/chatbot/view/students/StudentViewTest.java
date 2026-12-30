@@ -218,6 +218,24 @@ class StudentViewTest {
     }
 
     @Test
+    void detailsShouldLabelEachCounterAndOnlyShowActiveLessonWhenPresent() {
+        var stats = new DictionaryStats(6, 3, 2, 1);
+        var idle = (ActionResult.EditMessageText) StudentView.studentDetails(42,
+                new StudentDetails("Анна", stats, false, CefrLevel.B1));
+        var active = (ActionResult.EditMessageText) StudentView.studentDetails(42,
+                new StudentDetails("Анна", stats, true, CefrLevel.B1));
+
+        assertThat(idle.text()).contains("Анна", "Уровень: B1", "Словарь: всего 6", "Новые: 3",
+                "В процессе: 2", "Выучено: 1").doesNotContain("Активный урок:");
+        assertThat(active.text()).isEqualTo(idle.text() + "\n\n▶ Активный урок: есть");
+        assertThat(idle.messageId()).isEqualTo(42);
+        assertThat(active.messageId()).isEqualTo(idle.messageId());
+        assertThat(active.keyboard()).isEqualTo(idle.keyboard());
+        assertThat(labels(idle.keyboard())).containsExactly(Buttons.CHANGE_LEVEL, Buttons.PROGRESS,
+                Buttons.DELETE_STUDENT, Buttons.BACK);
+    }
+
+    @Test
     void detailsKeyboardShouldContainDeleteButton() {
         var details = new StudentDetails("Anna", new DictionaryStats(0, 0, 0, 0), false, CefrLevel.B1);
 

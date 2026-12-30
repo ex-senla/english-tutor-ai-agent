@@ -19,23 +19,34 @@ class AddStudentE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
         assertThat(botTester.lastMessage().text()).isEqualTo(ENTER_NEW_STUDENT_NAME);
 
-        botTester.text("Пётр");
+        botTester.text("Аня");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_LEVEL");
         var levelMessage = botTester.lastMessage();
         assertThat(levelMessage.keyboard()).isEqualTo(KeyboardKind.INLINE);
         assertThat(flattenCallbacks(levelMessage.inlineButtons()))
                 .containsExactly("level:A1", "level:A2", "level:B1", "level:B2", "level:C1", "level:C2");
 
-        botTester.callback("level:B1");
+        botTester.callback("level:A2");
         assertThat(botTester.chatState()).isEqualTo("ACTIVE");
         var added = botTester.lastMessage();
         assertThat(added.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(added.text()).contains(STUDENT_ADDED.formatted("Пётр"));
+        assertThat(added.text()).contains(STUDENT_ADDED.formatted("Аня"), "Главное меню:");
+        assertThat(added.inlineButtons()).containsExactly(
+                List.of(new BotButton(Buttons.LIST_STUDENT, "mainmenu:list"),
+                        new BotButton(Buttons.NEW_STUDENT, "mainmenu:new")),
+                List.of(new BotButton(Buttons.FIND_STUDENT, "mainmenu:find"),
+                        new BotButton(Buttons.ACCOUNT, "mainmenu:account")));
         assertThat(botTester.liveInlineMenuId()).isEqualTo(added.messageId());
         assertThat(botTester.count("student")).isEqualTo(1);
         assertThat(botTester.count("dictionary")).isEqualTo(1);
         assertThat(botTester.count("teacher_student")).isEqualTo(1);
-        assertThat(botTester.rows("student").get(0).get("cefr_level")).isEqualTo("B1");
+        var student = botTester.rows("student").getFirst();
+        assertThat(student).containsEntry("name", "Аня").containsEntry("cefr_level", "A2")
+                .containsEntry("dictionary_id", botTester.rows("dictionary").getFirst().get("id"));
+        assertThat(botTester.rows("teacher_student").getFirst())
+                .containsEntry("student_id", student.get("id"))
+                .containsEntry("teacher_id", botTester.rows("teacher").getFirst().get("id"));
+        assertThat(botTester.rows("word_info")).isEmpty();
     }
 
     @Test

@@ -113,6 +113,8 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
         botTester.callback("adm:feedback");
         int showcaseId = botTester.lastMessageId();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(showcaseId);
+        var audit = botTester.rows("audit_log");
+        var feedback = botTester.rows("exercise_feedback");
 
         botTester.reset();
         botTester.callback("adm:back:menu");
@@ -128,11 +130,14 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
         assertThat(botTester.deletes()).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isEqualTo(showcaseId);
         assertThat(botTester.liveInlineMenuIds()).containsExactly(showcaseId);
+        assertThat(botTester.rows("audit_log")).isEqualTo(audit);
+        assertThat(botTester.rows("exercise_feedback")).isEqualTo(feedback);
     }
 
     @Test
     void cancelShouldReturnToAdminMenuAndClearAdminSessionKeys() {
         registerAdmin();
+        seedFeedback("FILL_IN_THE_BLANK", "present-simple", "catalog", "BAD", "2026-01-01T10:00:00Z");
         botTester.command("/admin");
         botTester.callback("adm:feedback");
         assertThat(botTester.chatState()).isEqualTo("ADMIN_FEEDBACK");
@@ -147,6 +152,8 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
                 """, CHAT_ID);
         clearSession();
         botTester.reset();
+        var audit = botTester.rows("audit_log");
+        var feedback = botTester.rows("exercise_feedback");
 
         botTester.command("/cancel");
 
@@ -158,6 +165,8 @@ class AdminFeedbackE2ETest extends BotE2eTestBase {
                 .doesNotContainKeys("adminSelectedTeacherId", "adminSelectedTeacherName", "supportThreadId")
                 .containsKey("activeInlineMenuId");
         assertThat(botTester.liveInlineMenuIds()).hasSize(1);
+        assertThat(botTester.rows("audit_log")).isEqualTo(audit);
+        assertThat(botTester.rows("exercise_feedback")).isEqualTo(feedback);
     }
 
     private void registerAdmin() {
