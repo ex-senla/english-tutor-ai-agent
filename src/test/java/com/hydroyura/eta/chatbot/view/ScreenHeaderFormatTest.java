@@ -103,7 +103,7 @@ class ScreenHeaderFormatTest {
             "StudentProgressView#lessonDetail(int,LessonProgressDetails)");
 
     private static final Set<String> CLASS_B = Set.of(
-            "StudentView#deleteConfirmation(int,String)",
+            "StudentView#deleteConfirmation(int,String,String)",
             "StudentView#studentNotFoundOrDeleted(int,List)",
             "StudentView#deletedStudentsList(int,List)",
             "StudentView#searchNothingFound()",

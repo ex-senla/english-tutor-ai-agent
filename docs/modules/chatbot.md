@@ -617,6 +617,7 @@ chatbot только отображает результат и ловит ош�
 `optionsFresh(String,boolean,int)` с кнопкой `▶ Продолжить урок` (`Buttons.CONTINUE_LESSON`) при активном
 уроке выбранного ученика или `▶ Начать урок` без него (#153), кнопка «🗑 Удалить ученика» в карточке,
 экран `deleteConfirmation`, рендер `deletedStudentsList`/`studentNotFoundOrDeleted`),
+`Chat` хранит `STUDENT_DELETE_CONFIRMATION` в контексте как [ID ученика, messageId, UUID открытия] (#209); при выходе из `AWAITING_STUDENT_DELETE` привязка очищается.
 `StudentDictionaryView` (меню «Словарь»:
 при `totalPages > 1` первой строкой текста — индикатор «Страница N/M» (`ViewUtils.pageIndicator`),
 пагинация (ряд «⬅️/➡️» через `ViewUtils.appendPaginationRow`), кнопка «↺» только для LEARNED, кнопка

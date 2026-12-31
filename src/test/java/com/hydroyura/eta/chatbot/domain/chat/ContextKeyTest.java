@@ -76,6 +76,7 @@ class ContextKeyTest {
         var expected = EnumSet.of(
                 ContextKey.SELECTED_STUDENT_ID,
                 ContextKey.SELECTED_STUDENT_NAME,
+                ContextKey.STUDENT_DELETE_CONFIRMATION,
                 ContextKey.ACTIVE_LESSON_ID,
                 ContextKey.PENDING_STUDENT_NAME,
                 ContextKey.DICTIONARY_PAGE,

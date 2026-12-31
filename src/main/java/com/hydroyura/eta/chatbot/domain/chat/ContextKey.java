@@ -31,6 +31,7 @@ public enum ContextKey {
     TOPIC_MATCHED_SLUG("topicMatchedSlug", String.class),
     SELECTED_STUDENT_ID("selectedStudentId", String.class),
     SELECTED_STUDENT_NAME("selectedStudentName", String.class),
+    STUDENT_DELETE_CONFIRMATION("studentDeleteConfirmation", List.class),
     TEACHER_NAME("teacherName", String.class),
     PENDING_STUDENT_NAME("pendingStudentName", String.class),
     WORD_POS("wordPos", PartOfSpeech.class),
@@ -76,7 +77,7 @@ public enum ContextKey {
         PROGRESS_KEYS = EnumSet.of(PROGRESS_PERIOD, PROGRESS_PAGE);
         TEACHER_BOUND_KEYS = EnumSet.of(
                 SELECTED_STUDENT_ID, SELECTED_STUDENT_NAME, ACTIVE_LESSON_ID, PENDING_STUDENT_NAME, DICTIONARY_PAGE,
-                REVIEW_PAGE);
+                REVIEW_PAGE, STUDENT_DELETE_CONFIRMATION);
         TEACHER_BOUND_KEYS.addAll(WORD_FLOW_KEYS);
         TEACHER_BOUND_KEYS.addAll(WORD_SELECTION_KEYS);
         TEACHER_BOUND_KEYS.addAll(TOPIC_NAVIGATION_KEYS);

@@ -268,14 +268,15 @@ class StudentViewTest {
 
     @Test
     void deleteConfirmationShouldContainNameAndButtons() {
-        var result = StudentView.deleteConfirmation(42, "Anna");
+        var token = "00000000-0000-4000-8000-000000000001";
+        var result = StudentView.deleteConfirmation(42, "Anna", token);
         var edit = (ActionResult.EditMessageText) result;
 
         assertThat(edit.text()).contains("Anna");
         var buttons = edit.keyboard().stream().flatMap(List::stream).toList();
         assertThat(buttons).extracting(ActionResult.InlineButton::text)
                 .containsExactly(Buttons.DELETE_CONFIRM, Buttons.DELETE_CANCEL);
-        assertThat(buttons.get(0).callbackData()).isEqualTo(Callbacks.STUDENT_DELETE_CONFIRM);
+        assertThat(buttons.get(0).callbackData()).isEqualTo(Callbacks.STUDENT_DELETE_CONFIRM + ":" + token);
         assertThat(buttons.get(1).callbackData()).isEqualTo(Callbacks.BACK + ":" + Callbacks.MAIN);
     }
 
