@@ -4,6 +4,7 @@ import com.hydroyura.eta.chatbot.application.ChatService;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
+import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.infrastructure.bot.InlineMenuPolicy.MenuTracking;
 import java.util.List;
 import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
@@ -28,8 +29,10 @@ import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_CUSTOM_TO
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_EXERCISE_WORD_SELECTION;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.AWAITING_POS;
 import static com.hydroyura.eta.chatbot.domain.chat.ChatState.IN_LESSON;
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DICTIONARY;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.ACTIVE_INLINE_MENU_ID;
 import static com.hydroyura.eta.chatbot.view.Messages.CHECKING_TOPIC;
+import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_DICTIONARY_PDF;
 import static com.hydroyura.eta.chatbot.view.Messages.GENERATING_EXERCISE;
 import static com.hydroyura.eta.chatbot.view.Messages.PLEASE_SEND_TEXT;
 import static com.hydroyura.eta.chatbot.view.Messages.TRANSLATING_WORD;
@@ -140,43 +143,45 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
 
             // 3. perform action in chat
             var oldState = chat.getState();
-            ActionResult result;
             try {
-                result = stateMachine.applyAction(chat, parsedAction);
+                var result = stateMachine.applyAction(chat, parsedAction);
+                // Экспорт словаря сохраняет индикатор до доставки результата; остальные — до ответа.
+                if (!isDictionaryExport(oldState, parsedAction)) {
+                    deleteProcessingIndicator(chatId, progressMessageId);
+                    progressMessageId = null;
+                }
+                var newState = chat.getState();
+
+                // 4. план активного inline-меню и применение известного до доставки отслеживания
+                var menuPlan = InlineMenuPolicy.plan(trackedBefore, oldState != newState, result);
+                applyTrackingBeforeDelivery(chat, trackedBefore, menuPlan.tracking());
+
+                // 5. save chat
+                chatService.save(chat);
+
+                // 6. delete stale inline messages (cleanup signal + previous active menu), fail-soft
+                deleteStaleMessages(chatId, menuPlan.deleteBeforeDelivery());
+
+                // 7. remove reply keyboard by the single policy decision (leaving lesson/
+                // ACTIVE, entering ACTIVE); at most once per update (issue #151, design D2)
+                if (ReplyKeyboardPolicy.shouldRemove(oldState, newState)) {
+                    removeReplyKeyboard(chatId);
+                }
+
+                // 8. send documents / send/edit/delete message
+                var sentMenuId = deliver(result, chatId);
+
+                // 9. записать id нового активного inline-меню после доставки (fail-soft)
+                if (menuPlan.tracking() instanceof MenuTracking.TrackSent && sentMenuId != null) {
+                    chat.put(ACTIVE_INLINE_MENU_ID, sentMenuId);
+                    saveTrackingFailSoft(chat, chatId);
+                }
+
+                // 10. синхронизировать нативное меню команд после доставки ответа на /start (fail-soft, #148)
+                syncCommandMenuAfterStart(parsedAction, chatId);
             } finally {
-                // 3.1 удалить сообщение-индикатор после завершения обработки; выполняется и при
-                // исключении перехода — до handleError/sendNotice/reRender (design D4)
                 deleteProcessingIndicator(chatId, progressMessageId);
             }
-            var newState = chat.getState();
-
-            // 4. план активного inline-меню и применение известного до доставки отслеживания
-            var menuPlan = InlineMenuPolicy.plan(trackedBefore, oldState != newState, result);
-            applyTrackingBeforeDelivery(chat, trackedBefore, menuPlan.tracking());
-
-            // 5. save chat
-            chatService.save(chat);
-
-            // 6. delete stale inline messages (cleanup signal + previous active menu), fail-soft
-            deleteStaleMessages(chatId, menuPlan.deleteBeforeDelivery());
-
-            // 7. remove reply keyboard by the single policy decision (leaving lesson/
-            // ACTIVE, entering ACTIVE); at most once per update (issue #151, design D2)
-            if (ReplyKeyboardPolicy.shouldRemove(oldState, newState)) {
-                removeReplyKeyboard(chatId);
-            }
-
-            // 8. send documents / send/edit/delete message
-            var sentMenuId = deliver(result, chatId);
-
-            // 9. записать id нового активного inline-меню после доставки (fail-soft)
-            if (menuPlan.tracking() instanceof MenuTracking.TrackSent && sentMenuId != null) {
-                chat.put(ACTIVE_INLINE_MENU_ID, sentMenuId);
-                saveTrackingFailSoft(chat, chatId);
-            }
-
-            // 10. синхронизировать нативное меню команд после доставки ответа на /start (fail-soft, #148)
-            syncCommandMenuAfterStart(parsedAction, chatId);
         } catch (Exception e) {
             handleError(e, chat, chatId);
         }
@@ -470,6 +475,9 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
     }
 
     String indicatorFor(Chat chat, Action action) {
+        if (isDictionaryExport(chat.getState(), action)) {
+            return GENERATING_DICTIONARY_PDF;
+        }
         if (chat.getState() == AWAITING_EXERCISE_WORD_SELECTION
                 && action instanceof Action.Callback callback
                 && (Callbacks.EXERCISE_WORD_DONE.equals(callback.prefix())
@@ -487,6 +495,11 @@ public class EnglishTutorBot extends TelegramLongPollingBot {
             return TRANSLATING_WORD;
         }
         return null;
+    }
+
+    private static boolean isDictionaryExport(ChatState state, Action action) {
+        return state == STUDENT_DICTIONARY && action instanceof Action.Callback callback
+                && Callbacks.WORD_DICTIONARY_PDF.equals(callback.prefix());
     }
 
     /**

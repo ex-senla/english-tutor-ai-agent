@@ -17,12 +17,17 @@ import com.hydroyura.eta.shared.api.DomainException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.slf4j.LoggerFactory;
+import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
@@ -46,11 +51,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Конвейер индикатора «⏳ Перевожу…» в {@code EnglishTutorBot}: порядок шагов 2.1 → 3 → 3.1 →
- * обработка ошибок/доставка, удаление индикатора при любом исходе (включая исключение перехода —
- * {@code try/finally}, design D4/D5, issue #134).
+ * Конвейер индикаторов в {@code EnglishTutorBot}: прежние индикаторы убираются до ответа
+ * (#134), индикатор PDF словаря — после попытки отправить результат (#200).
  *
- * <p>Чат теста — {@code IN_LESSON} + {@code Action.Input}, пара-триггер индикатора, поэтому
+ * <p>По умолчанию тест использует {@code IN_LESSON} + {@code Action.Input}, поэтому
  * проверяется ровно один индикатор за апдейт. Стаб {@code send(SendMessage)} на
  * {@code Message(id)} для индикатора обязателен (G4 F7): без него мок вернёт {@code null},
  * {@code showProcessingIndicator} поглотит NPE и удаления не будет (сценарий U-24).</p>
@@ -122,6 +126,32 @@ class EnglishTutorBotIndicatorPipelineTest {
 
         assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(INDICATOR_ID);
         verify(stateMachine, never()).render(any());
+    }
+
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("exerciseIndicatorActions")
+    void shouldDeleteExerciseFlowIndicatorBeforeMainResponse(ChatState state, Action action, String expectedText)
+            throws Exception {
+        chat.updateState(state);
+        when(updateParser.parseUpdate(any())).thenReturn(Optional.of(action));
+
+        bot.onUpdateReceived(textUpdate());
+
+        InOrder order = inOrder(responseSender, stateMachine);
+        order.verify(responseSender).send(argThat((SendMessage message) -> expectedText.equals(message.getText())));
+        order.verify(stateMachine).applyAction(chat, action);
+        order.verify(responseSender).delete(argThat(delete -> delete.getMessageId() == INDICATOR_ID));
+        order.verify(responseSender).send(argThat((SendMessage message) -> isMainResponse(message)));
+        assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(INDICATOR_ID);
+    }
+
+    private static Stream<Arguments> exerciseIndicatorActions() {
+        return Stream.of(
+                Arguments.of(ChatState.AWAITING_CUSTOM_TOPIC, new Action.Input("Travel"), "⏳ Проверяю тему…"),
+                Arguments.of(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("exdone", 7),
+                        "⏳ Генерирую упражнение…"),
+                Arguments.of(ChatState.AWAITING_EXERCISE_WORD_SELECTION, Action.callback("excont", 7),
+                        "⏳ Генерирую упражнение…"));
     }
 
     @Test
@@ -318,12 +348,36 @@ class EnglishTutorBotIndicatorPipelineTest {
 
         bot.onUpdateReceived(textUpdate());
 
-        InOrder order = inOrder(responseSender);
+        InOrder order = inOrder(responseSender, stateMachine);
         order.verify(responseSender).send(argThat((SendMessage message) -> isIndicator(message)));
+        order.verify(stateMachine).applyAction(chat, Action.callback("pos:noun", 7));
         order.verify(responseSender).delete(argThat((DeleteMessage delete) -> delete.getMessageId() == INDICATOR_ID));
         order.verify(responseSender).edit(argThat((EditMessageText edit) -> edit.getMessageId() == 7));
 
         assertThat(capturedMessages()).filteredOn(message -> !isIndicator(message)).isEmpty();
+        assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(INDICATOR_ID);
+    }
+
+    @Test
+    void shouldDeleteDictionaryIndicatorBeforeRerenderWhenDocumentSendFails() throws Exception {
+        chat.updateState(ChatState.STUDENT_DICTIONARY);
+        var export = Action.callback("wdpdf", 7);
+        when(updateParser.parseUpdate(any())).thenReturn(Optional.of(export));
+        when(stateMachine.applyAction(chat, export))
+                .thenReturn(new ActionResult.SendDocument("dictionary.pdf", new byte[]{1}, "Словарь"));
+        doThrow(new TelegramApiException("document send failed")).when(responseSender).send(any(SendDocument.class));
+        when(stateMachine.render(chat)).thenReturn(new ActionResult.TextResponse("default-view"));
+
+        bot.onUpdateReceived(textUpdate());
+
+        InOrder order = inOrder(responseSender, stateMachine);
+        order.verify(responseSender).send(argThat((SendMessage message) -> "⏳ Формирую PDF словаря…".equals(message
+                .getText())));
+        order.verify(stateMachine).applyAction(chat, export);
+        order.verify(responseSender).send(any(SendDocument.class));
+        order.verify(responseSender).delete(argThat(delete -> delete.getMessageId() == INDICATOR_ID));
+        order.verify(stateMachine).render(chat);
+        order.verify(responseSender).send(argThat((SendMessage message) -> "default-view".equals(message.getText())));
         assertThat(capturedDeletes()).extracting(DeleteMessage::getMessageId).containsExactly(INDICATOR_ID);
     }
 

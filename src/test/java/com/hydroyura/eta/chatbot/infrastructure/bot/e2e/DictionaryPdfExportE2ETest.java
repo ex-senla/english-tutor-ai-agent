@@ -1,22 +1,222 @@
 package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
+import com.hydroyura.eta.chatbot.application.ChatService;
+import com.hydroyura.eta.chatbot.application.statemachine.StateMachine;
+import com.hydroyura.eta.chatbot.application.statemachine.transition.studentdictionary.ExportCbStudentDictionaryTransition;
+import com.hydroyura.eta.chatbot.domain.action.Action;
+import com.hydroyura.eta.chatbot.domain.action.ActionResult;
+import com.hydroyura.eta.chatbot.domain.chat.Chat;
+import com.hydroyura.eta.chatbot.infrastructure.bot.BotErrorMapper;
+import com.hydroyura.eta.chatbot.infrastructure.bot.BotHealthMetrics;
+import com.hydroyura.eta.chatbot.infrastructure.bot.CommandMenuSynchronizer;
+import com.hydroyura.eta.chatbot.infrastructure.bot.EnglishTutorBot;
+import com.hydroyura.eta.chatbot.infrastructure.bot.ResponseSender;
+import com.hydroyura.eta.chatbot.infrastructure.bot.SendMessageConverter;
+import com.hydroyura.eta.chatbot.infrastructure.bot.UpdateParser;
 import com.hydroyura.eta.chatbot.view.Buttons;
+import com.hydroyura.eta.chatbot.view.Callbacks;
 import com.hydroyura.eta.chatbot.view.Messages;
+import com.hydroyura.eta.dictionary.api.dictionary.FindWords;
+import com.hydroyura.eta.generator.api.document.GenerateDictionaryPdf;
+import com.hydroyura.eta.generator.api.document.PdfDocument;
+import com.hydroyura.eta.generator.api.document.PdfRenderException;
+import com.hydroyura.eta.student.api.student.StudentQuery;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
+import static com.hydroyura.eta.chatbot.domain.chat.ChatState.STUDENT_DICTIONARY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 class DictionaryPdfExportE2ETest extends BotE2eTestBase {
+
+    private static final String PDF_INDICATOR = "⏳ Формирую PDF словаря…";
+
+    private static final String PDF_ERROR = "⚠️ Не удалось сформировать PDF словаря\n\nПопробуйте ещё раз.";
+
+    @Autowired
+    private ChatService chatService;
+
+    @Autowired
+    private StudentQuery studentQuery;
+
+    @Autowired
+    private FindWords findWords;
+
+    private enum ExportOutcome {
+        PDF, RENDER_ERROR
+    }
+
+    private enum Exit {
+        BACK, CANCEL
+    }
+
+    @ParameterizedTest(name = "{0} then {1}")
+    @CsvSource({"PDF, BACK",
+            "PDF, CANCEL",
+            "RENDER_ERROR, BACK",
+            "RENDER_ERROR, CANCEL"})
+    void shouldFinishExportBeforeRemovingIndicatorAndKeepDictionary(ExportOutcome outcome, Exit exit)
+            throws TelegramApiException {
+        register();
+        addStudentViaMainMenu("Пётр", "B1");
+        var dictionaryId = dictionaryId();
+        seedWords(dictionaryId);
+        openDictionary();
+        var firstPage = lastEdit(botTester);
+        botTester.callback("wdpg:next");
+        var secondPage = lastEdit(botTester);
+        int menuId = secondPage.messageId();
+        var context = botTester.chatContextDecoded();
+        var words = dictionaryRows(dictionaryId);
+        assertThat(secondPage.text()).contains("Страница 2/2");
+        assertThat(context).containsEntry("selectedStudentId", studentId()).containsEntry("selectedStudentName", "Пётр")
+                .containsEntry("dictionaryPage", 1).containsEntry("activeInlineMenuId", menuId);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(menuId);
+        var buttons = outgoingCallsRecorder.liveInlineMenuButtons(CHAT_ID);
+        assertThat(buttons.get(menuId)).contains(new BotButton("📄 Экспорт в PDF", "wdpdf"));
+        assertThat(words).hasSize(10);
+
+        var events = new ArrayList<String>();
+        byte[] content = "%PDF-test".getBytes(StandardCharsets.US_ASCII);
+        var exportBot = exportBot(command -> {
+            events.add("generator.execute");
+            if (outcome == ExportOutcome.RENDER_ERROR) {
+                throw new PdfRenderException("controlled rendering failure");
+            }
+            return new PdfDocument("controlled.pdf", content);
+        }, events);
+        botTester.reset();
+        clearInvocations(responseSender);
+
+        exportBot.onUpdateReceived(TestUpdates.callback(CHAT_ID, menuId, "wdpdf"));
+
+        var indicator = assertIndicatorRemoved(menuId);
+        String resultEvent;
+        if (outcome == ExportOutcome.PDF) {
+            assertThat(botTester.messages()).containsExactly(indicator);
+            assertThat(botTester.documents()).singleElement().satisfies(document -> {
+                assertThat(document.caption()).isEqualTo("📚 Словарь: Пётр");
+                assertThat(document.fileName()).isEqualTo("controlled.pdf");
+                assertThat(document.content()).containsExactly(content);
+            });
+            verify(responseSender).send(argThat((SendDocument request) -> CHAT_ID.toString().equals(request
+                    .getChatId())));
+            resultEvent = "sent document";
+        } else {
+            assertThat(botTester.documents()).isEmpty();
+            assertThat(botTester.messages()).hasSize(2);
+            var error = botTester.lastMessage();
+            assertThat(error.text()).isEqualTo(PDF_ERROR);
+            assertThat(error.chatId()).isEqualTo(CHAT_ID);
+            assertThat(error.messageId()).isNotIn(menuId, indicator.messageId());
+            resultEvent = "sent text " + error.messageId();
+        }
+        assertThat(events).containsExactly("sent text " + indicator.messageId(), "applyAction", "generator.execute",
+                resultEvent, "deleted " + indicator.messageId());
+        assertThat(botTester.edits()).isEmpty();
+        assertThat(botTester.chatState()).isEqualTo(STUDENT_DICTIONARY.name());
+        assertThat(botTester.chatContextDecoded()).isEqualTo(context);
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(menuId);
+        assertThat(outgoingCallsRecorder.liveInlineMenuButtons(CHAT_ID)).isEqualTo(buttons);
+        assertThat(dictionaryRows(dictionaryId)).isEqualTo(words);
+
+        botTester.reset();
+        if (exit == Exit.BACK) {
+            botTester.callback("wdpg:prev");
+            assertThat(lastEdit(botTester)).isEqualTo(firstPage);
+            botTester.callback("wdback");
+            assertThat(lastEdit(botTester).messageId()).isEqualTo(menuId);
+            assertThat(lastEdit(botTester).text()).isEqualTo("🧑‍🎓 Ученик: Пётр");
+            assertThat(botTester.deletes()).isEmpty();
+        } else {
+            botTester.command("/cancel");
+            assertThat(botTester.lastMessage().text()).contains(Messages.CANCELLED, "🧑‍🎓 Ученик: Пётр");
+            assertThat(botTester.chatContextDecoded()).doesNotContainKey("dictionaryPage");
+        }
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(botTester.chatContextDecoded()).containsEntry("selectedStudentId", context.get("selectedStudentId"));
+    }
+
+    private EnglishTutorBot exportBot(GenerateDictionaryPdf generator, List<String> events)
+            throws TelegramApiException {
+        // Подмена действует только на этот Update: Spring-бины и таблицы переходов не меняются.
+        var machine = new StateMachine(Map.of(), (state, command) -> Optional.empty(),
+                (state, action) -> Optional.empty()) {
+
+            @Override
+            public ActionResult applyAction(Chat chat, Action action) {
+                events.add("applyAction");
+                return super.applyAction(chat, action);
+            }
+        };
+        machine.onCallback(STUDENT_DICTIONARY, Callbacks.WORD_DICTIONARY_PDF,
+                new ExportCbStudentDictionaryTransition(studentQuery, findWords, generator));
+
+        var sender = mock(ResponseSender.class, delegatesTo(responseSender));
+        doAnswer(invocation -> {
+            var sent = responseSender.send(invocation.getArgument(0, SendMessage.class));
+            events.add("sent text " + sent.getMessageId());
+            return sent;
+        }).when(sender).send(any(SendMessage.class));
+        doAnswer(invocation -> {
+            responseSender.send(invocation.getArgument(0, SendDocument.class));
+            events.add("sent document");
+            return null;
+        }).when(sender).send(any(SendDocument.class));
+        doAnswer(invocation -> {
+            var delete = invocation.getArgument(0, DeleteMessage.class);
+            responseSender.delete(delete);
+            events.add("deleted " + delete.getMessageId());
+            return null;
+        }).when(sender).delete(any(DeleteMessage.class));
+        return new EnglishTutorBot("test-token", "test-bot", chatService, new UpdateParser(),
+                new SendMessageConverter(),
+                machine, sender, new BotErrorMapper(), new BotHealthMetrics(), mock(CommandMenuSynchronizer.class));
+    }
+
+    private List<Map<String, Object>> dictionaryRows(UUID dictionaryId) {
+        return jdbcTemplate.queryForList("""
+                SELECT w.*, t.translation, t.position FROM word_info w
+                LEFT JOIN word_info_translation t ON t.word_info_id = w.id
+                WHERE w.dictionary_id = ? ORDER BY w.id, t.position
+                """, dictionaryId);
+    }
+
+    private BotCall.SentMessage assertIndicatorRemoved(int menuId) throws TelegramApiException {
+        var indicators = botTester.messages().stream().filter(message -> PDF_INDICATOR.equals(message.text())).toList();
+        assertThat(indicators).as("dictionary PDF processing indicator").hasSize(1);
+        var indicator = indicators.getFirst();
+        assertThat(indicator.messageId()).isNotEqualTo(menuId);
+        verify(responseSender).send(argThat((SendMessage message) -> PDF_INDICATOR.equals(message.getText())
+                && message.getReplyMarkup() == null && CHAT_ID.toString().equals(message.getChatId())));
+        assertThat(deletedMessageIds()).containsExactly(indicator.messageId());
+        verify(responseSender).delete(argThat(delete -> CHAT_ID.toString().equals(delete.getChatId())
+                && delete.getMessageId().equals(indicator.messageId())));
+        return indicator;
+    }
 
     @Test
     void shouldExportDictionaryPdfAndKeepNavigationWorking() throws IOException,
@@ -47,13 +247,18 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(flattenCallbacks(secondPage.buttons())).contains("wdpg:prev", "wdpdf").doesNotContain("wdpg:next");
         assertThat(secondPage.text()).startsWith("📚 Словарь:\nСтраница 2/2\n").contains("w9");
         assertThat(secondPage.text().lines().skip(2)).containsExactly("w9: перевод 9 (📛 Существительное, 🆕 Новое)");
-        int before = botTester.documents().size();
+        assertThat(botTester.documents()).isEmpty();
+        botTester.reset();
+        clearInvocations(responseSender);
 
         botTester.callback("wdpdf");
 
         var documents = botTester.documents();
-        assertThat(documents).hasSize(before + 1);
-        var document = documents.get(before);
+        assertThat(documents).hasSize(1);
+        var document = documents.getFirst();
+        var indicator = assertIndicatorRemoved(secondPage.messageId());
+        assertThat(botTester.calls()).containsExactly(indicator, document, botTester.deletes().getFirst());
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(secondPage.messageId());
         var request = ArgumentCaptor.forClass(SendDocument.class);
         verify(responseSender).send(request.capture());
         assertThat(request.getValue().getChatId()).isEqualTo(CHAT_ID.toString());
@@ -77,6 +282,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
 
         botTester.callback("wdback");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        assertThat(lastEdit(botTester).messageId()).isEqualTo(secondPage.messageId());
     }
 
     private static void assertFirstEight(String page) {
@@ -139,11 +345,13 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         addStudentViaMainMenu("Пётр", "B1");
         seedWords(dictionaryId());
         var studentId = studentId();
+        botTester.reset();
         openDictionary();
         botTester.callback("wdpg:next");
 
         botTester.command("/cancel");
 
+        assertNoExport();
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
         var screen = botTester.lastMessage();
         assertThat(screen.text()).contains(Messages.CANCELLED).contains("🧑‍🎓 Ученик: Пётр");
@@ -160,9 +368,14 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         addStudentViaMainMenu("Пётр", "B1");
         seedWords(dictionaryId());
         var wordId = jdbcTemplate.queryForObject("SELECT id FROM word_info WHERE word_value = 'big'", UUID.class);
+        botTester.reset();
         openDictionary();
+        botTester.callback("wdpg:next");
+        assertThat(lastEdit(botTester).text()).contains("Страница 2/2");
+        botTester.callback("wdpg:prev");
 
         var before = lastEdit(botTester);
+        assertThat(before.text()).contains("Страница 1/2");
         assertThat(flattenCallbacks(before.buttons())).contains("wdreset:" + wordId);
         assertThat(before.text()).contains("big: большой (🎨 Прилагательное, ✅ Выучено)");
         var otherWords = botTester.rows("word_info").stream().filter(row -> !wordId.equals(row.get("id"))).toList();
@@ -178,6 +391,12 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
                 .satisfies(row -> assertThat(row.get("current_repetitions")).isEqualTo(0));
         assertThat(botTester.rows("word_info")).filteredOn(row -> !wordId.equals(row.get("id")))
                 .containsExactlyInAnyOrderElementsOf(otherWords);
+
+        botTester.text("📄 Экспорт в PDF");
+        botTester.callback("wdback");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+        botTester.callback("wdpdf");
+        assertNoExport();
     }
 
     @Test
@@ -185,12 +404,21 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         register();
         addStudentViaMainMenu("Пётр", "B1");
 
+        botTester.reset();
         openDictionary();
 
+        assertNoExport();
         var dictionaryEdit = lastEdit(botTester);
         assertThat(dictionaryEdit.text()).isEqualTo("📚 Словарь пуст");
         assertThat(flattenLabels(dictionaryEdit.buttons())).doesNotContain("📄 Экспорт в PDF");
         assertThat(flattenLabels(dictionaryEdit.buttons())).containsExactly("🔙 Назад");
+        assertThat(flattenCallbacks(dictionaryEdit.buttons())).containsExactly("wdback");
+    }
+
+    private void assertNoExport() {
+        assertThat(botTester.messages()).noneMatch(message -> PDF_INDICATOR.equals(message.text()));
+        assertThat(botTester.edits()).noneMatch(edit -> PDF_INDICATOR.equals(edit.text()));
+        assertThat(botTester.documents()).isEmpty();
     }
 
     private void register() {
