@@ -2,10 +2,12 @@ package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotButton;
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotTester;
+import io.cucumber.java.ru.Дано;
 import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
 import io.cucumber.java.ru.Тогда;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import static com.hydroyura.eta.chatbot.view.Messages.SEARCH_NOTHING_FOUND;
@@ -22,6 +24,16 @@ public class StudentManagementSteps {
 
     @Autowired
     private CucumberScenarioState state;
+
+    private List<Map<String, Object>> studentsBeforeSearch;
+
+    @Дано("зафиксированы ID учеников {string} и {string}")
+    public void зафиксированыIdУчеников(String first, String second) {
+        studentsBeforeSearch = state.getBotTester().rows("student");
+        assertThat(studentsBeforeSearch).extracting(row -> row.get("name")).containsExactlyInAnyOrder(first, second);
+        assertThat(studentsBeforeSearch).extracting(row -> row.get("id")).doesNotContainNull().doesNotHaveDuplicates();
+        assertThat(studentsBeforeSearch).extracting(row -> row.get("deleted")).containsOnly(false);
+    }
 
     @Когда("учитель вводит фрагмент поиска {string}")
     public void учительВводитФрагментПоиска(String fragment) {
@@ -48,7 +60,9 @@ public class StudentManagementSteps {
 
     @Тогда("ответ содержит подсказку {string}")
     public void ответСодержитПодсказку(String name) {
-        assertThat(flattenLabels(state.getBotTester().lastMessage().inlineButtons())).contains(name);
+        var botTester = state.getBotTester();
+        assertThat(botTester.lastMessage().text()).isEqualTo("🔍 Найдено:");
+        assertThat(flattenLabels(botTester.lastMessage().inlineButtons())).containsExactly(name, "🔙 Назад");
     }
 
     @Тогда("ответ не содержит подсказку {string}")
@@ -61,6 +75,32 @@ public class StudentManagementSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.chatState()).isEqualTo(chatState);
         assertThat(botTester.lastMessage().text()).isEqualTo(SEARCH_NOTHING_FOUND);
+        assertThat(botTester.lastMessage().inlineButtons())
+                .containsExactly(List.of(new BotButton("🔙 Назад", "back:main")));
+    }
+
+    @Тогда("бот возвращает главное меню, сохранив обоих учеников")
+    public void ботВозвращаетГлавноеМенюСохранивОбоихУчеников() {
+        var botTester = state.getBotTester();
+        var menu = botTester.lastMessage();
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        assertThat(menu.text()).isEqualTo("🏠 Главное меню:");
+        assertThat(menu.inlineButtons()).hasSize(2);
+        assertThat(menu.inlineButtons().stream().flatMap(List::stream)).extracting(BotButton::callbackData)
+                .containsExactly("mainmenu:list", "mainmenu:new", "mainmenu:find", "mainmenu:account");
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
+        assertThat(studentsBeforeSearch).hasSize(2);
+        assertThat(botTester.rows("student")).containsExactlyInAnyOrderElementsOf(studentsBeforeSearch);
+    }
+
+    @Тогда("в списке остался тот же ученик {string}")
+    public void вСпискеОсталсяТотЖеУченик(String name) {
+        var botTester = state.getBotTester();
+        assertThat(botTester.chatState()).isEqualTo("STUDENTS_LIST");
+        assertThat(lastEdit(botTester).buttons().stream().flatMap(List::stream))
+                .contains(new BotButton(name, "student:" + state.getStudentId()));
+        assertThat(botTester.rows("student")).singleElement().satisfies(row -> assertThat(row.get("id").toString())
+                .isEqualTo(state.getStudentId()));
     }
 
     @Тогда("бот показывает карточку ученика {string} с уровнем {string}")

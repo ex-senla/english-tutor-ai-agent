@@ -7,6 +7,7 @@ import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Messages;
 import com.hydroyura.eta.dictionary.api.word.PartOfSpeech;
 import com.hydroyura.eta.dictionary.api.word.WordPosTranslations;
+import com.hydroyura.eta.dictionary.api.word.WordTranslationCommand;
 import com.hydroyura.eta.teacher.api.teacher.FindTeacher;
 import java.util.Comparator;
 import java.util.List;
@@ -72,8 +73,9 @@ class LessonWordE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
         var confirmation = botTester.lastMessage();
         assertThat(confirmation.keyboard()).isEqualTo(KeyboardKind.INLINE);
-        assertThat(confirmation.text()).contains("apple");
-        assertThat(flattenCallbacks(confirmation.inlineButtons())).contains("translation:0", "translation:1");
+        assertThat(confirmation.text()).contains("📝 Слово: apple", "Выберите перевод:");
+        assertThat(confirmation.inlineButtons().stream().flatMap(List::stream)).contains(
+                new BotButton("яблоко", "translation:0"), new BotButton("плод", "translation:1"));
         verify(wordTranslator).suggestPosAndTranslations("apple");
 
         botTester.callback("translation:0");
@@ -83,6 +85,7 @@ class LessonWordE2ETest extends BotE2eTestBase {
         assertThat(botTester.count("lesson_word_info")).isEqualTo(1);
         assertThat(botTester.rows("word_info").get(0).get("word_value")).isEqualTo("apple");
         assertThat(botTester.rows("word_info_translation").get(0).get("translation")).isEqualTo("яблоко");
+        assertThat(orderedPositions("apple")).containsExactly(0);
     }
 
     @Test
@@ -160,6 +163,7 @@ class LessonWordE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
         assertThat(orderedTranslations("house")).containsExactly("дом");
 
+        var word = botTester.rows("word_info").getFirst();
         botTester.reset();
         botTester.text("house");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
@@ -168,13 +172,40 @@ class LessonWordE2ETest extends BotE2eTestBase {
         botTester.text("здание, дом");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_DEDUP");
         assertThat(botTester.lastMessage().text()).contains("Переводы: здание, дом");
+        assertThat(botTester.rows("word_info")).containsExactly(word);
+        assertThat(orderedTranslations("house")).containsExactly("дом");
 
         botTester.callback("dedup:update");
 
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
         assertThat(botTester.lastMessage().text()).contains("здание, дом");
+        assertThat(botTester.rows("word_info")).singleElement()
+                .satisfies(row -> assertThat(row.get("id")).isEqualTo(word.get("id")));
         assertThat(orderedTranslations("house")).containsExactly("здание", "дом");
         assertThat(orderedPositions("house")).containsExactly(0, 1);
+    }
+
+    @Test
+    void skippingDuplicateShouldKeepExistingTranslationAndWordId() {
+        reachInLesson();
+        when(wordTranslator.suggestPosAndTranslations("house")).thenReturn(
+                new WordPosTranslations(PartOfSpeech.NOUN, List.of("дом")),
+                new WordPosTranslations(PartOfSpeech.NOUN, List.of("здание", "жилище")));
+        botTester.text("house");
+        botTester.callback("translation:0");
+        var saved = botTester.rows("word_info").getFirst();
+
+        botTester.text("house");
+        botTester.callback("translation:0");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_DEDUP");
+        assertThat(botTester.rows("word_info")).containsExactly(saved);
+        assertThat(orderedTranslations("house")).containsExactly("дом");
+
+        botTester.callback("dedup:skip");
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(botTester.rows("word_info")).containsExactly(saved);
+        assertThat(orderedTranslations("house")).containsExactly("дом");
+        assertThat(orderedPositions("house")).containsExactly(0);
     }
 
     @Test
@@ -282,12 +313,25 @@ class LessonWordE2ETest extends BotE2eTestBase {
         when(wordTranslator.suggestPosAndTranslations("light"))
                 .thenReturn(new WordPosTranslations(PartOfSpeech.NOUN, List.of("свет")));
         botTester.text("light");
+        assertThat(botTester.lastMessage().text()).contains("Существительное");
+        assertThat(botTester.lastMessage().inlineButtons().getFirst()).containsExactly(new BotButton("свет",
+                "translation:0"));
         botTester.callback("poschange");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_POS");
         var posMenuId = botTester.liveInlineMenuId();
         assertThat(posMenuId).isNotNull();
 
-        when(wordTranslator.translate(any())).thenReturn(List.of("лёгкий"));
+        var posMenu = lastEdit();
+        assertThat(posMenu.messageId()).isEqualTo(posMenuId);
+        assertThat(posMenu.text()).contains("📝 Слово: light", "Выберите часть речи:");
+        assertThat(posMenu.buttons().stream().flatMap(List::stream)).containsExactly(
+                new BotButton(Buttons.NOUN, "pos:noun"), new BotButton(Buttons.VERB, "pos:verb"),
+                new BotButton(Buttons.ADJECTIVE, "pos:adjective"), new BotButton(Buttons.EXPRESSION, "pos:expression"));
+
+        when(wordTranslator.translate(new WordTranslationCommand("light", PartOfSpeech.NOUN)))
+                .thenReturn(List.of("свет"));
+        when(wordTranslator.translate(new WordTranslationCommand("light", PartOfSpeech.VERB)))
+                .thenReturn(List.of("зажигать"));
         botTester.reset();
 
         botTester.callback(posMenuId, "pos:verb");
@@ -300,7 +344,9 @@ class LessonWordE2ETest extends BotE2eTestBase {
                         && edited.messageId() == posMenuId));
         var lastEdit = lastEdit();
         assertThat(lastEdit.messageId()).isEqualTo(posMenuId);
-        assertThat(lastEdit.text()).contains("light");
+        assertThat(lastEdit.text()).contains("light", "Глагол").doesNotContain("Существительное", "Перевожу");
+        assertThat(lastEdit.buttons().getFirst()).containsExactly(new BotButton("зажигать", "translation:0"));
+        assertThat(lastEdit.buttons().stream().flatMap(List::stream).map(BotButton::label)).doesNotContain("свет");
         assertThat(botTester.liveInlineMenuId()).isEqualTo(posMenuId);
         assertTranslatingIndicatorRemoved();
     }
@@ -329,6 +375,8 @@ class LessonWordE2ETest extends BotE2eTestBase {
         when(wordTranslator.suggestPosAndTranslations("zebra"))
                 .thenReturn(new WordPosTranslations(null, List.of()));
         botTester.text("zebra");
+        assertThat(flattenCallbacks(botTester.lastMessage().inlineButtons()))
+                .containsExactly("pos:noun", "pos:verb", "pos:adjective", "pos:expression");
         var posMenuId = botTester.liveInlineMenuId();
         assertThat(posMenuId).isNotNull();
 
@@ -344,6 +392,13 @@ class LessonWordE2ETest extends BotE2eTestBase {
         assertThat(prompt.buttons().stream().flatMap(List::stream)).isEmpty();
         assertThat(botTester.liveInlineMenuId()).isNull();
         assertTranslatingIndicatorRemoved();
+        assertThat(botTester.rows("word_info")).isEmpty();
+        assertThat(botTester.rows("lesson_word_info")).isEmpty();
+
+        botTester.text("зебра");
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(orderedTranslations("zebra")).containsExactly("зебра");
+        assertThat(botTester.rows("lesson_word_info")).hasSize(1);
     }
 
     @Test

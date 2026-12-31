@@ -94,11 +94,19 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
                 .contains("student:" + studentId(АННА), "newstudent", "back:main");
         assertThat(botTester.liveInlineMenuIds()).containsExactly(listId);
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", listId);
+
+        var students = botTester.rows("student");
+        botTester.callback("back:main");
+        assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId)
+                .filteredOn(id -> id == listId).hasSize(1);
+        assertReturnedMainMenu("🏠 Главное меню:");
+        assertThat(botTester.rows("student")).isEqualTo(students);
     }
 
     @Test
     void newStudentQuickButtonShouldEnterNameFlow() {
-        register();
+        registerAndAddStudent(АННА);
+        var students = botTester.rows("student");
         int menuId = botTester.liveInlineMenuId();
         botTester.reset();
 
@@ -113,6 +121,10 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         assertThat(replyKeyboardRemovals()).hasSize(1);
         assertThat(botTester.liveInlineMenuId()).isNull();
         assertThat(botTester.liveInlineMenuIds()).isEmpty();
+
+        botTester.command("/cancel");
+        assertReturnedMainMenu(Messages.CANCELLED + "\n\n🏠 Главное меню:");
+        assertThat(botTester.rows("student")).isEqualTo(students);
     }
 
     @Test
@@ -149,6 +161,30 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         assertQuickRows(menu.inlineButtons());
         assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
         assertThat(botTester.chatContextDecoded()).containsEntry("activeInlineMenuId", menu.messageId());
+    }
+
+    @Test
+    void cancelFromSearchAndNewCommandsShouldReturnOneMainMenuWithoutChangingStudents() {
+        registerAndAddStudent(АННА);
+        var students = botTester.rows("student");
+
+        botTester.callback("mainmenu:find");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_SEARCH");
+        botTester.command("/cancel");
+        assertReturnedMainMenu(Messages.CANCELLED + "\n\n🏠 Главное меню:");
+        assertThat(botTester.rows("student")).isEqualTo(students);
+
+        botTester.command("/find");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_SEARCH");
+        botTester.command("/cancel");
+        assertReturnedMainMenu(Messages.CANCELLED + "\n\n🏠 Главное меню:");
+        assertThat(botTester.rows("student")).isEqualTo(students);
+
+        botTester.command("/new");
+        assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_NAME");
+        botTester.command("/cancel");
+        assertReturnedMainMenu(Messages.CANCELLED + "\n\n🏠 Главное меню:");
+        assertThat(botTester.rows("student")).isEqualTo(students);
     }
 
     @Test
@@ -370,6 +406,15 @@ class MainMenuButtonsE2ETest extends BotE2eTestBase {
         botTester.callback("student:" + studentId(name));
         botTester.callback("action:startlesson");
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+    }
+
+    private void assertReturnedMainMenu(String text) {
+        assertThat(botTester.chatState()).isEqualTo("ACTIVE");
+        var menu = botTester.lastMessage();
+        assertThat(menu.text()).isEqualTo(text);
+        assertThat(menu.keyboard()).isEqualTo(KeyboardKind.INLINE);
+        assertQuickRows(menu.inlineButtons());
+        assertThat(botTester.liveInlineMenuIds()).containsExactly(menu.messageId());
     }
 
     private void assertQuickRows(List<List<BotButton>> rows) {

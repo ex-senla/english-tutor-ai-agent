@@ -155,6 +155,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         botTester.command("/list");
         botTester.callback("student:" + studentId);
         int optionsId = botTester.liveInlineMenuId();
+        assertThat(flattenLabels(lastEdit().buttons())).contains(Buttons.START_LESSON);
 
         botTester.reset();
         botTester.callback("action:startlesson");
@@ -166,7 +167,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(callIndexOfDelete(optionsId)).isLessThan(callIndexOfSend(lessonMessage.messageId()));
         assertThat(lessonMessage.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(lessonMessage.replyButtons()).contains(Buttons.FINISH_LESSON);
-        assertThat(lessonMessage.text()).contains(Messages.LESSON_STARTED.formatted(АННА));
+        assertThat(lessonMessage.text()).isEqualTo("▶ Урок начат: Анна\n\n"
+                + "Просто отправьте слово — добавим его в словарь.\n🏁 Завершить урок — завершить урок");
         assertThat(botTester.liveInlineMenuId()).isNull();
 
         botTester.reset();
@@ -346,7 +348,8 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         var added = botTester.lastMessage();
         assertThat(added.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(added.replyButtons()).contains(Buttons.FINISH_LESSON);
-        assertThat(added.text()).contains("apple");
+        assertThat(added.text()).contains("✅ Слово 'apple'", "Существительное", "Переводы: яблоко\n",
+                "Отправьте следующее слово.", "🏁 Завершить урок — завершить урок").doesNotContain("плод");
         assertThat(botTester.count("word_info")).isEqualTo(1);
     }
 
@@ -354,10 +357,10 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     void ownTranslationShouldEditWithoutKeyboardAndLeaveNoInlineMenu() {
         registerAndAddStudent(АННА);
         startLessonFor(АННА);
-        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко"));
+        stubWord("building", PartOfSpeech.NOUN, List.of("строение"));
         botTester.reset();
 
-        botTester.text("apple");
+        botTester.text("building");
         int choiceId = botTester.lastMessageId();
         botTester.reset();
         botTester.callback("translation:own");
@@ -370,7 +373,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         assertThat(botTester.liveInlineMenuId()).isNull();
 
         botTester.reset();
-        botTester.text("яблоко");
+        botTester.text("здание, дом");
 
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
         assertThat(botTester.liveInlineMenuId()).isNull();
@@ -378,20 +381,27 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         var added = botTester.lastMessage();
         assertThat(added.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(added.replyButtons()).contains(Buttons.FINISH_LESSON);
+        assertThat(added.text()).contains("building", "Существительное", "Переводы: здание, дом\n",
+                "Отправьте следующее слово").doesNotContain("строение");
         assertThat(botTester.count("word_info")).isEqualTo(1);
+        var translations = jdbcTemplate.queryForList(
+                "SELECT translation, position FROM word_info_translation ORDER BY position");
+        assertThat(translations).extracting(row -> row.get("translation")).containsExactly("здание", "дом");
+        assertThat(translations).extracting(row -> ((Number) row.get("position")).intValue()).containsExactly(0, 1);
     }
 
     @Test
     void duplicateWordShouldDeleteChoiceAndDedupScreens() {
         registerAndAddStudent(АННА);
         startLessonFor(АННА);
-        stubWord("apple", PartOfSpeech.NOUN, List.of("яблоко"));
-        botTester.text("apple");
+        stubWord("house", PartOfSpeech.NOUN, List.of("дом"));
+        botTester.text("house");
         botTester.callback("translation:0");
         assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
 
+        stubWord("House", PartOfSpeech.NOUN, List.of("жилище"));
         botTester.reset();
-        botTester.text("apple");
+        botTester.text("House");
         int choiceId = botTester.lastMessageId();
         assertThat(botTester.chatState()).isEqualTo("AWAITING_TRANSLATION_CHOICE");
 
@@ -400,8 +410,13 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         int dedupId = botTester.lastMessageId();
         assertThat(botTester.chatState()).isEqualTo("AWAITING_DEDUP");
         assertThat(botTester.deletes()).extracting(BotCall.DeletedMessage::messageId).containsExactly(choiceId);
-        assertThat(botTester.lastMessage().text()).contains("уже есть в словаре");
+        var dedup = botTester.lastMessage();
+        assertThat(dedup.text()).contains("уже есть в словаре", "Обновить переводы или пропустить?");
         assertThat(botTester.liveInlineMenuId()).isEqualTo(dedupId);
+        assertThat(dedup.inlineButtons().stream().flatMap(List::stream)).containsExactly(
+                new BotButton(Buttons.UPDATE_TRANSLATIONS, "dedup:update"),
+                new BotButton(Buttons.SKIP_DEDUP, "dedup:skip"));
+        assertThat(botTester.count("word_info")).isEqualTo(1);
 
         botTester.reset();
         botTester.callback("dedup:update");
@@ -413,7 +428,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
         // подкейс dedup:skip
         botTester.reset();
-        botTester.text("apple");
+        botTester.text("house");
         int secondChoiceId = botTester.lastMessageId();
         botTester.callback("translation:0");
         int secondDedupId = botTester.lastMessageId();
@@ -432,6 +447,14 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     void cancelFromTranslationChoiceShouldDeleteChoiceScreen() {
         registerAndAddStudent(АННА);
         startLessonFor(АННА);
+        var activeLesson = botTester.rows("lesson");
+        assertThat(activeLesson).hasSize(1);
+        botTester.command("/cancel");
+        assertThat(botTester.lastMessage().text()).isEqualTo(Messages.NOTHING_TO_CANCEL);
+        assertThat(botTester.chatState()).isEqualTo("IN_LESSON");
+        assertThat(botTester.rows("lesson")).isEqualTo(activeLesson);
+        assertThat(botTester.replyKeyboardVisible()).isTrue();
+
         stubWord("house", PartOfSpeech.NOUN, List.of("дом"));
         botTester.reset();
         botTester.text("house");
@@ -446,6 +469,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
         var reply = botTester.lastMessage();
         assertThat(reply.keyboard()).isEqualTo(KeyboardKind.REPLY);
         assertThat(reply.replyButtons()).contains(Buttons.FINISH_LESSON);
+        assertThat(reply.text()).isEqualTo(Messages.CANCELLED + "\n\n" + Messages.LESSON_INSTRUCTION);
     }
 
     @Test

@@ -2,48 +2,90 @@ package com.hydroyura.eta.chatbot.infrastructure.bot.e2e;
 
 import com.hydroyura.eta.chatbot.view.Buttons;
 import com.hydroyura.eta.chatbot.view.Messages;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 
 class DictionaryPdfExportE2ETest extends BotE2eTestBase {
 
     @Test
-    void shouldExportDictionaryPdfAndKeepNavigationWorking() {
+    void shouldExportDictionaryPdfAndKeepNavigationWorking() throws IOException,
+            TelegramApiException {
         register();
         addStudentViaMainMenu("Пётр", "B1");
-        seedWords(dictionaryId());
+        var dictionaryId = dictionaryId();
+        seedFirstEight(dictionaryId);
 
         openDictionary();
+        var singlePage = lastEdit(botTester);
+        assertThat(singlePage.text()).startsWith("📚 Словарь:\n").doesNotContain("Страница");
+        assertThat(flattenCallbacks(singlePage.buttons())).doesNotContain("wdpg:next", "wdpg:prev");
+        assertFirstEight(singlePage.text());
 
-        var dictionaryEdit = lastEdit(botTester);
-        assertThat(flattenLabels(dictionaryEdit.buttons())).contains("📄 Экспорт в PDF");
-        assertThat(flattenCallbacks(dictionaryEdit.buttons())).contains("wdpdf");
+        seedWord(dictionaryId, "w9", "NOUN", 3, 0, "перевод 9");
+        botTester.callback("wdback");
+        botTester.callback("action:dictionary");
+        var firstPage = lastEdit(botTester);
+        assertThat(flattenLabels(firstPage.buttons())).contains("📄 Экспорт в PDF");
+        assertThat(flattenCallbacks(firstPage.buttons())).contains("wdpdf", "wdpg:next").doesNotContain("wdpg:prev");
+        assertThat(firstPage.text()).startsWith("📚 Словарь:\nСтраница 1/2\n");
+        assertFirstEight(firstPage.text());
+
+        botTester.callback("wdpg:next");
+        assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
+        var secondPage = lastEdit(botTester);
+        assertThat(flattenCallbacks(secondPage.buttons())).contains("wdpg:prev", "wdpdf").doesNotContain("wdpg:next");
+        assertThat(secondPage.text()).startsWith("📚 Словарь:\nСтраница 2/2\n").contains("w9");
+        assertThat(secondPage.text().lines().skip(2)).containsExactly("w9: перевод 9 (📛 Существительное, 🆕 Новое)");
+        int before = botTester.documents().size();
 
         botTester.callback("wdpdf");
 
         var documents = botTester.documents();
-        assertThat(documents).hasSize(1);
-        var document = documents.get(0);
+        assertThat(documents).hasSize(before + 1);
+        var document = documents.get(before);
+        var request = ArgumentCaptor.forClass(SendDocument.class);
+        verify(responseSender).send(request.capture());
+        assertThat(request.getValue().getChatId()).isEqualTo(CHAT_ID.toString());
         assertThat(document.fileName()).startsWith("dictionary_").contains("пётр").endsWith(".pdf");
         assertThat(document.caption()).isEqualTo("📚 Словарь: Пётр");
         assertThat(document.content()).isNotEmpty();
         assertThat(new String(document.content(), 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
+        try (var pdf = PDDocument.load(document.content())) {
+            var text = new PDFTextStripper().getText(pdf).replaceAll("(?U)\\s+", " ").trim();
+            assertThat(text).contains("Пётр", "CEFR level: B1", "Total: 9", "New: 7", "In progress: 1", "Learned: 1");
+            assertThat(text).containsSubsequence("New (7)", "Noun", "apple — яблоко, плод", "w5 — перевод 5",
+                    "w6 — перевод 6", "w7 — перевод 7", "w8 — перевод 8", "w9 — перевод 9", "Expression",
+                    "good morning — доброе утро", "In progress (1)", "Verb", "run — бегать",
+                    "Learned (1)", "Adjective", "big — большой");
+        }
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
-        assertThat(dictionaryEdit.text()).startsWith("📚 Словарь:\nСтраница 1/2\n");
-
-        botTester.callback("wdpg:next");
-        assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
-        assertThat(lastEdit(botTester).text()).startsWith("📚 Словарь:\nСтраница 2/2\n").contains("w9");
 
         botTester.callback("wdpg:prev");
-        assertThat(lastEdit(botTester).text()).startsWith("📚 Словарь:\nСтраница 1/2\n").contains("apple");
+        assertThat(lastEdit(botTester).text()).isEqualTo(firstPage.text());
+        assertThat(lastEdit(botTester).messageId()).isEqualTo(secondPage.messageId());
 
         botTester.callback("wdback");
         assertThat(botTester.chatState()).isEqualTo("STUDENT_OPTIONS");
+    }
+
+    private static void assertFirstEight(String page) {
+        assertThat(page.lines().filter(line -> !line.startsWith("📚 Словарь:") && !line.startsWith("Страница")))
+                .containsExactlyInAnyOrder("apple: яблоко, плод (📛 Существительное, 🆕 Новое)",
+                        "run: бегать (🏃 Глагол, 🔄 В процессе)", "big: большой (🎨 Прилагательное, ✅ Выучено)",
+                        "good morning: доброе утро (🗣️ Выражение, 🆕 Новое)",
+                        "w5: перевод 5 (📛 Существительное, 🆕 Новое)", "w6: перевод 6 (📛 Существительное, 🆕 Новое)",
+                        "w7: перевод 7 (📛 Существительное, 🆕 Новое)", "w8: перевод 8 (📛 Существительное, 🆕 Новое)");
     }
 
     @Test
@@ -70,6 +112,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menuId);
         assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId);
         assertThat(botTester.chatContextDecoded().get("selectedStudentName")).isEqualTo("Пётр");
+        assertThat(flattenCallbacks(menu.buttons())).contains("review:open");
 
         botTester.callback("action:dictionary");
 
@@ -106,6 +149,7 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         assertThat(screen.text()).contains(Messages.CANCELLED).contains("🧑‍🎓 Ученик: Пётр");
         assertThat(flattenLabels(screen.inlineButtons())).contains(Buttons.DETAILS, Buttons.DICTIONARY,
                 Buttons.EXERCISE).doesNotContain("Изменить уровень");
+        assertThat(flattenCallbacks(screen.inlineButtons())).contains("review:open");
         assertThat(botTester.chatContextDecoded()).doesNotContainKey("dictionaryPage");
         assertThat(botTester.chatContextDecoded().get("selectedStudentId")).isEqualTo(studentId);
     }
@@ -118,9 +162,22 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         var wordId = jdbcTemplate.queryForObject("SELECT id FROM word_info WHERE word_value = 'big'", UUID.class);
         openDictionary();
 
+        var before = lastEdit(botTester);
+        assertThat(flattenCallbacks(before.buttons())).contains("wdreset:" + wordId);
+        assertThat(before.text()).contains("big: большой (🎨 Прилагательное, ✅ Выучено)");
+        var otherWords = botTester.rows("word_info").stream().filter(row -> !wordId.equals(row.get("id"))).toList();
+
         botTester.callback("wdreset:" + wordId);
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
+        var after = lastEdit(botTester);
+        assertThat(after.text()).isEqualTo(before.text().replace("big: большой (🎨 Прилагательное, ✅ Выучено)",
+                "big: большой (🎨 Прилагательное, 🆕 Новое)"));
+        assertThat(flattenCallbacks(after.buttons())).doesNotContain("wdreset:" + wordId);
+        assertThat(botTester.rows("word_info")).filteredOn(row -> wordId.equals(row.get("id"))).singleElement()
+                .satisfies(row -> assertThat(row.get("current_repetitions")).isEqualTo(0));
+        assertThat(botTester.rows("word_info")).filteredOn(row -> !wordId.equals(row.get("id")))
+                .containsExactlyInAnyOrderElementsOf(otherWords);
     }
 
     @Test
@@ -163,7 +220,12 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
     }
 
     private void seedWords(UUID dictionaryId) {
-        seedWord(dictionaryId, "apple", "NOUN", 3, 0, "яблоко");
+        seedFirstEight(dictionaryId);
+        seedWord(dictionaryId, "w9", "NOUN", 3, 0, "перевод 9");
+    }
+
+    private void seedFirstEight(UUID dictionaryId) {
+        seedWord(dictionaryId, "apple", "NOUN", 3, 0, "яблоко", "плод");
         seedWord(dictionaryId, "run", "VERB", 3, 1, "бегать");
         seedWord(dictionaryId, "big", "ADJECTIVE", 3, 3, "большой");
         seedWord(dictionaryId, "good morning", "EXPRESSION", 3, 0, "доброе утро");
@@ -171,7 +233,6 @@ class DictionaryPdfExportE2ETest extends BotE2eTestBase {
         seedWord(dictionaryId, "w6", "NOUN", 3, 0, "перевод 6");
         seedWord(dictionaryId, "w7", "NOUN", 3, 0, "перевод 7");
         seedWord(dictionaryId, "w8", "NOUN", 3, 0, "перевод 8");
-        seedWord(dictionaryId, "w9", "NOUN", 3, 0, "перевод 9");
     }
 
     private void seedWord(UUID dictionaryId, String value, String pos, int target, int current,
