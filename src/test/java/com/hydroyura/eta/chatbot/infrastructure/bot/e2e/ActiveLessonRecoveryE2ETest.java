@@ -343,10 +343,11 @@ class ActiveLessonRecoveryE2ETest extends BotE2eTestBase {
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DETAILS");
         botTester.callback("studentdel");
         assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_DELETE");
-        assertThat(botTester.edits().get(botTester.edits().size() - 1).text())
-                .contains("Подтвердите удаление");
-
-        botTester.callback("studentdelok");
+        var confirmation = botTester.edits().getLast();
+        assertThat(confirmation.text()).contains("Подтвердите удаление");
+        var confirm = confirmation.buttons().stream().flatMap(List::stream)
+                .filter(button -> Buttons.DELETE_CONFIRM.equals(button.label())).findFirst().orElseThrow();
+        botTester.callback(confirmation.messageId(), confirm.callbackData());
 
         assertThat(botTester.chatState()).isEqualTo("STUDENTS_LIST");
         assertThat(studentDeleted(АННА)).isTrue();

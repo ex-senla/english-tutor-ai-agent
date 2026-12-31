@@ -41,6 +41,7 @@ class ChatbotContextGuardTest {
             "topicMatchedSlug",
             "selectedStudentId",
             "selectedStudentName",
+            "studentDeleteConfirmation",
             "teacherName",
             "pendingStudentName",
             "wordPos",

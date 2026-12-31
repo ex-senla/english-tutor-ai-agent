@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_ID;
 import static com.hydroyura.eta.chatbot.domain.chat.ContextKey.SELECTED_STUDENT_NAME;
+import static com.hydroyura.eta.chatbot.view.Messages.BUTTON_NOT_ACTIVE;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -29,6 +30,10 @@ public class DeleteConfirmCbAwaitingStudentDeleteTransition implements Transitio
 
     @Override
     public ActionResult transit(Chat chat, Action.Callback callback) {
+        if (callback.data().parts().size() != 2 || !chat.isCurrentStudentDelete(callback.messageId(), callback.data()
+                .arg(0))) {
+            return new ActionResult.TextResponse(BUTTON_NOT_ACTIVE);
+        }
         var studentId = StudentSupport.selectedStudentId(chat);
         deleteStudent.execute(new DeleteStudentCommand(studentId));
 

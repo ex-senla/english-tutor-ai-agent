@@ -5,7 +5,6 @@ import com.hydroyura.eta.chatbot.application.statemachine.transition.Transition;
 import com.hydroyura.eta.chatbot.domain.action.Action;
 import com.hydroyura.eta.chatbot.domain.action.ActionResult;
 import com.hydroyura.eta.chatbot.domain.chat.Chat;
-import com.hydroyura.eta.chatbot.domain.chat.ChatState;
 import com.hydroyura.eta.chatbot.view.students.StudentView;
 import com.hydroyura.eta.student.api.lesson.FindActiveLesson;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +25,8 @@ public class DeleteCbStudentDetailsTransition implements Transition<Action.Callb
             return new ActionResult.TextResponse(STUDENT_DELETE_LESSON_ACTIVE);
         }
 
-        chat.updateState(ChatState.AWAITING_STUDENT_DELETE);
+        var token = chat.beginStudentDelete(callback.messageId());
         var name = chat.get(SELECTED_STUDENT_NAME, String.class);
-        return StudentView.deleteConfirmation(callback.messageId(), name);
+        return StudentView.deleteConfirmation(callback.messageId(), name, token);
     }
 }

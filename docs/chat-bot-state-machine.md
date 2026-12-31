@@ -13,7 +13,7 @@
 | `STUDENT_OPTIONS` | Меню действий для выбранного ученика; кнопка запуска урока (`action:startlesson`) подписана «▶ Продолжить урок» при активном уроке выбранного ученика, иначе «▶ Начать урок» (#153) |
 | `STUDENT_DETAILS` | Карточка ученика |
 | `AWAITING_STUDENT_LEVEL_CHANGE` | Выбор нового CEFR-уровня ученика |
-| `AWAITING_STUDENT_DELETE` | Подтверждение удаления ученика |
+| `AWAITING_STUDENT_DELETE` | Подтверждение удаления ученика: только `studentdelok:<UUID>` текущего открытия в активном меню; старая кнопка (включая `studentdelok` без токена) отклоняется без смены выбора или меню (#209) |
 | `IN_LESSON` | Активный урок, режим ввода слов |
 | `AWAITING_POS` | Ручное меню выбора части речи (fallback) |
 | `AWAITING_TRANSLATION_CHOICE` | Экран подтверждения/выбора перевода |
@@ -287,7 +287,7 @@ prlesson:<malformed> → PROGRESS_LESSON_NOT_FOUND без смены состо�
 | `AWAITING_STUDENT_NAME` | `ACTIVE` | `pendingStudentName` |
 | `AWAITING_STUDENT_LEVEL` | `ACTIVE` | `pendingStudentName` |
 | `AWAITING_STUDENT_LEVEL_CHANGE` | `STUDENT_DETAILS` | — |
-| `AWAITING_STUDENT_DELETE` | `STUDENT_DETAILS` | — |
+| `AWAITING_STUDENT_DELETE` | `STUDENT_DETAILS` | `studentDeleteConfirmation` (автоматически при выходе из состояния) |
 | `AWAITING_POS` | `IN_LESSON` | `wordValue` |
 | `AWAITING_TRANSLATION_CHOICE` | `IN_LESSON` | `wordValue`, `wordPos`, `wordTranslations` |
 | `AWAITING_MANUAL_TRANSLATION` | `IN_LESSON` | `wordValue`, `wordPos`, `wordTranslations` |

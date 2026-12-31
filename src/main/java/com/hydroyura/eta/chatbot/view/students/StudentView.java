@@ -121,10 +121,10 @@ public class StudentView {
                 students));
     }
 
-    public static ActionResult deleteConfirmation(int messageId, String name) {
+    public static ActionResult deleteConfirmation(int messageId, String name, String token) {
         return new ActionResult.EditMessageText(messageId, STUDENT_DELETE_CONFIRM.formatted(name), List.of(
                 List.of(new ActionResult.InlineButton(Buttons.DELETE_CONFIRM,
-                        createCallbackData(Callbacks.STUDENT_DELETE_CONFIRM))),
+                        createCallbackData(Callbacks.STUDENT_DELETE_CONFIRM, token))),
                 List.of(new ActionResult.InlineButton(Buttons.DELETE_CANCEL,
                         createCallbackData(Callbacks.BACK, Callbacks.MAIN)))
         ));

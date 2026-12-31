@@ -2,6 +2,7 @@ package com.hydroyura.eta.chatbot.infrastructure.bot.e2e.cucumber;
 
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotButton;
 import com.hydroyura.eta.chatbot.infrastructure.bot.e2e.BotTester;
+import com.hydroyura.eta.chatbot.view.Buttons;
 import io.cucumber.java.ru.Дано;
 import io.cucumber.java.ru.И;
 import io.cucumber.java.ru.Когда;
@@ -120,6 +121,15 @@ public class StudentManagementSteps {
         var botTester = state.getBotTester();
         assertThat(botTester.chatState()).isEqualTo("AWAITING_STUDENT_DELETE");
         assertThat(lastEditText(botTester)).isEqualTo(STUDENT_DELETE_CONFIRM.formatted(name));
+    }
+
+    @Когда("учитель подтверждает удаление выданной кнопкой")
+    public void учительПодтверждаетУдалениеВыданнойКнопкой() {
+        var botTester = state.getBotTester();
+        var confirmation = lastEdit(botTester);
+        var confirm = confirmation.buttons().stream().flatMap(List::stream)
+                .filter(button -> Buttons.DELETE_CONFIRM.equals(button.label())).findFirst().orElseThrow();
+        botTester.callback(confirmation.messageId(), confirm.callbackData());
     }
 
     @Тогда("бот показывает список учеников без {string}")

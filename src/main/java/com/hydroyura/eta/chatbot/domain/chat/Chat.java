@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,38 @@ public final class Chat {
     }
 
     public void updateState(ChatState chatState) {
+        if (state == ChatState.AWAITING_STUDENT_DELETE && chatState != state) {
+            remove(ContextKey.STUDENT_DELETE_CONFIRMATION);
+        }
         this.state = chatState;
+    }
+
+    public String beginStudentDelete(int messageId) {
+        var token = UUID.randomUUID().toString();
+        var studentId = get(ContextKey.SELECTED_STUDENT_ID, String.class);
+        putStringList(ContextKey.STUDENT_DELETE_CONFIRMATION, List.of(studentId, Integer.toString(messageId), token));
+        updateState(ChatState.AWAITING_STUDENT_DELETE);
+        return token;
+    }
+
+    public boolean isCurrentStudentDelete(int messageId, String token) {
+        return state == ChatState.AWAITING_STUDENT_DELETE && messageId > 0
+                && Integer.valueOf(messageId).equals(context.get(ContextKey.ACTIVE_INLINE_MENU_ID))
+                && context.get(ContextKey.SELECTED_STUDENT_ID) instanceof String studentId
+                && isCanonicalUuid(studentId) && isCanonicalUuid(token)
+                && List.of(studentId, Integer.toString(messageId), token)
+                        .equals(context.get(ContextKey.STUDENT_DELETE_CONFIRMATION));
+    }
+
+    private static boolean isCanonicalUuid(String value) {
+        if (value == null || value.length() != 36) {
+            return false;
+        }
+        try {
+            return UUID.fromString(value).toString().equals(value);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     /**
