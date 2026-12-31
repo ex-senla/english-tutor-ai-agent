@@ -252,6 +252,8 @@ public final class Messages {
 
     public static final String DICTIONARY_EMPTY = Glyphs.DICTIONARY + " Словарь пуст";
 
+    public static final String GENERATING_DICTIONARY_PDF = Glyphs.PENDING + " Формирую PDF словаря…";
+
     public static final String DICTIONARY_PDF_CAPTION = Glyphs.DICTIONARY + " Словарь: %s";
 
     public static final String DICTIONARY_PDF_ERROR =

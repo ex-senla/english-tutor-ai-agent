@@ -31,6 +31,8 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import static com.hydroyura.eta.chatbot.view.Messages.STUDENT_DELETE_LESSON_ACTIVE;
@@ -713,7 +715,7 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
     }
 
     @Test
-    void dictionaryPdfExportShouldKeepMenu() {
+    void dictionaryPdfExportShouldKeepMenu() throws TelegramApiException {
         register();
         addStudentViaMainMenu("Пётр", "B1");
         seedDictionaryWords(dictionaryId());
@@ -732,7 +734,18 @@ class ActiveInlineMenuE2ETest extends BotE2eTestBase {
 
         assertThat(botTester.chatState()).isEqualTo("STUDENT_DICTIONARY");
         assertThat(botTester.documents()).hasSize(1);
-        assertThat(botTester.deletes()).isEmpty();
+        assertThat(botTester.messages()).hasSize(1);
+        var indicator = botTester.lastMessage();
+        assertThat(indicator.text()).isEqualTo("⏳ Формирую PDF словаря…");
+        assertThat(indicator.keyboard()).isEqualTo(KeyboardKind.NONE);
+        assertThat(indicator.chatId()).isEqualTo(CHAT_ID);
+        assertThat(indicator.messageId()).isNotEqualTo(menuId);
+        verify(responseSender).send(argThat((SendDocument request) -> CHAT_ID.toString().equals(request.getChatId())));
+        assertThat(deletedMessageIds()).containsExactly(indicator.messageId());
+        verify(responseSender).delete(argThat((DeleteMessage delete) -> CHAT_ID.toString().equals(delete.getChatId())
+                && delete.getMessageId().equals(indicator.messageId())));
+        assertThat(botTester.calls()).containsExactly(indicator, botTester.documents().getFirst(),
+                botTester.deletes().getFirst());
         assertThat(botTester.liveInlineMenuId()).isEqualTo(menuId);
 
         botTester.reset();

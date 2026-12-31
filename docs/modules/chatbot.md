@@ -849,16 +849,19 @@ Spring): `GlyphCatalogTest` (правила каталога и инвариан
   `UpdateParser` → индикатор «⏳ Генерирую упражнение…» для `AWAITING_EXERCISE_WORD_SELECTION` +
   callback `exdone`/`excont`, «⏳ Проверяю тему…» для `AWAITING_CUSTOM_TOPIC` + Input и
   «⏳ Перевожу…» для `IN_LESSON` + Input и `AWAITING_POS` + callback `pos:*` (issue #134;
-  на шаге тематической темы `AWAITING_EXERCISE_THEMATIC_TOPIC` индикатор не отправляется) →
-  `StateMachine.applyAction` в `try/finally` (удаление индикатора в `finally` шагом 3.1 —
-  выполняется и при исключении перехода, до `handleError`/`sendNotice`/`reRender`, ровно один
-  `DeleteMessage` за апдейт, fail-soft WARN) → `InlineMenuPolicy.plan(trackedBefore,
+  на шаге тематической темы `AWAITING_EXERCISE_THEMATIC_TOPIC` индикатор не отправляется) и
+  «⏳ Формирую PDF словаря…» только для `STUDENT_DICTIONARY` + callback `wdpdf` (#200) →
+  `StateMachine.applyAction` → уборка индикатора перевода, темы или упражнения → `InlineMenuPolicy.plan(trackedBefore,
   oldState != newState, result)` → применение известного до доставки отслеживания к `Chat` →
   `ChatService.save` → `deleteStaleMessages` (удаление `cleanupMessageId` и предыдущего активного
   inline-меню, fail-soft) → скрытие reply-клавиатуры → `deliver` (возвращает id последнего
   отправленного сообщения с непустой inline-клавиатурой) → запись `ACTIVE_INLINE_MENU_ID` и
   дополнительный fail-soft `save` при новом меню → (шаг 10, #148) `syncChat(chatId)` для точного
-  `/start`. `SendMessageConverter` → порт `ResponseSender`
+  `/start` → уборка индикатора экспорта после отправки PDF или штатного текста ошибки,
+  без удаления или изменения меню словаря. `finally` охватывает шаги 3–10: при исключении
+  оставшийся индикатор удаляется до `handleError`/`sendNotice`/`reRender`. Id индикатора локален
+  для апдейта; не более одной попытки удаления, сбои показа и удаления — fail-soft WARN.
+  `SendMessageConverter` → порт `ResponseSender`
   (send/edit/delete). `SendDocuments` отправляется батчем: документы по одному, затем текст с
   inline-клавиатурой. Скрытие reply-клавиатуры (`ReplyKeyboardRemove` + удаление служебного
   сообщения, шаг 7) — одна точка вызова: `ReplyKeyboardPolicy.shouldRemove(old, new)`
